@@ -67,7 +67,7 @@ public:
 
         llama_backend_init();
         llama_model_params mp = llama_model_default_params();
-        mp.use_mmap = true; mp.n_gpu_layers = 0;
+        mp.load_mode = LLAMA_LOAD_MODE_MMAP; mp.n_gpu_layers = 0;
         model_ = llama_model_load_from_file(cfg.plamo_model_path, mp);
         if (!model_) { llama_backend_free(); return false; }
 

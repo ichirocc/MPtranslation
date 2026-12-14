@@ -1,6 +1,8 @@
 ﻿param(
     [string]$ModelsDir = "models",
-    [string]$LlamaRef = "",
+    # Pinned llama.cpp release. The core uses llama.h APIs that change often
+    # (e.g. use_mmap -> load_mode), so do not build against an unpinned master.
+    [string]$LlamaRef = "b13263",
     [string]$Generator = "",
     [switch]$AllowIncompleteModels,
     [switch]$CleanBuild
@@ -57,7 +59,13 @@ if ($modelsFull) {
 }
 
 
-if (!(Test-Path "third_party/llama.cpp/.git") -or !(Test-Path "third_party/llama.cpp/CMakeLists.txt")) {
+$llamaOk = (Test-Path "third_party/llama.cpp/.git") -and (Test-Path "third_party/llama.cpp/CMakeLists.txt")
+if ($llamaOk -and $LlamaRef) {
+    # Re-clone when an existing checkout is at a different ref than requested.
+    $curTag = (& git -C third_party/llama.cpp describe --tags --exact-match 2>$null)
+    if ($curTag -ne $LlamaRef) { $llamaOk = $false }
+}
+if (!$llamaOk) {
     if (Test-Path "third_party/llama.cpp") { Remove-Item "third_party/llama.cpp" -Recurse -Force }
     Write-Host "[1/6] Cloning llama.cpp..."
     if ($LlamaRef) {
