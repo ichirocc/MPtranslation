@@ -587,16 +587,18 @@ private:
                 }
 
                 bool ctx_ok = false;
+                // Punctuation-only changes from the N-best are not reported as corrections.
+                bool word_change = res.refined && !magi_refine::same_words(res.text, res.original);
                 if (task.src_lang == "ja") {
                     // A refined result weighs less so a mistake cannot reinforce itself (spec 4.4).
-                    push_recent_ja_context(text, res.refined ? kCtxRefined : kCtxAsr, task.hist_gen);
+                    push_recent_ja_context(text, word_change ? kCtxRefined : kCtxAsr, task.hist_gen);
                     if (refine && record_refine_ms(res.refine_ms)) notify_status("ja_refine_auto_off");
                 } else {
                     // Only confidently recognised speech of the other side may feed context.
                     ctx_ok = res.n_tokens > 0 && res.avg_logprob >= kOtherMinLogprob &&
                              static_cast<int>(magi_refine::to_u32(text).size()) >= kOtherMinChars;
                 }
-                if (res.refined) {
+                if (word_change) {
                     notify_status("ja_refined");
                     notify_refined(task.id, text, res.original);
                 }

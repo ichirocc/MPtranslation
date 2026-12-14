@@ -139,6 +139,8 @@ int main() {
         CHECK(choose({{"お薬は飲みました", -1.0f}, {"お薬は飲みませんでした", -1.1f}}, biased) == 0);
         CHECK(choose({{"お薬を2錠飲みます", -1.0f}, {"お薬を3錠飲みます", -1.1f}}, biased) == 0);
     }
+    CHECK(same_words("暴動、鎮圧用です。", "暴動鎮圧用です"));
+    CHECK(!same_words("東方の文化", "東宝の文化"));
     CHECK(tail_chars("あいうえお", 3) == "うえお");
     std::printf(fails ? "%d failure(s)\n" : "all tests passed\n", fails);
     return fails ? 1 : 0;

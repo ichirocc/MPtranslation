@@ -317,6 +317,17 @@ inline Gate check_gates(const Candidate& base, const Candidate& cand, const Para
     return Gate::Pass;
 }
 
+// True when two texts differ only in punctuation or spacing; such a change
+// is not shown as a correction (UI label) and keeps the normal context weight.
+inline bool same_words(const std::string& a, const std::string& b) {
+    auto keep = [](const std::string& t) {
+        std::u32string o;
+        for (char32_t c : to_u32(t)) if (is_word_char(c) || (c >= 0x4E00 && c <= 0x9FFF)) o += c;
+        return o;
+    };
+    return keep(a) == keep(b);
+}
+
 // Index of the candidate to use; 0 (the greedy result) unless another one
 // passes every gate and scores higher with its context bonus.
 inline size_t choose(const std::vector<Candidate>& cands, const Scorer& sc) {
