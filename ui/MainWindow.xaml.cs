@@ -42,6 +42,16 @@ public class ChatBubble : INotifyPropertyChanged
 
     public Brush OriginalBrush => _isFinal ? FinalOriginalBrush : PartialOriginalBrush;
 
+    // Set when context refine replaced the greedy recognition (spec 7, 8).
+    private string _refinedFrom = "";
+    public string RefinedFrom
+    {
+        get => _refinedFrom;
+        set { _refinedFrom = value; OnPropertyChanged(); OnPropertyChanged(nameof(RefinedVisibility)); OnPropertyChanged(nameof(RefinedTip)); }
+    }
+    public Visibility RefinedVisibility => string.IsNullOrEmpty(_refinedFrom) ? Visibility.Collapsed : Visibility.Visible;
+    public string RefinedTip => "\u5143\u306E\u8A8D\u8B58: " + _refinedFrom;
+
     public string Translated
     {
         get => _translated;
@@ -87,6 +97,8 @@ public partial class MainWindow : Window
     private string _lastLatency = "";
     private NativeMethods.AsrCallback? _asrCb;
     private NativeMethods.AsrPartialCallback? _partialCb;
+    private NativeMethods.AsrRefinedCallback? _refinedCb;
+    private readonly Dictionary<long, string> _refinedOriginals = new();
     private NativeMethods.TransCallback? _transCb;
     private NativeMethods.StatusCallback? _statusCb;
     private CancellationTokenSource? _downloadCts;
@@ -256,13 +268,14 @@ public partial class MainWindow : Window
                 }
 
                 StatusText.Text = "\u30E2\u30C7\u30EB\u8AAD\u8FBC\u4E2D...";
-                _asrCb = OnAsr; _partialCb = OnAsrPartial; _transCb = OnTrans; _statusCb = OnStatus;
+                _asrCb = OnAsr; _partialCb = OnAsrPartial; _refinedCb = OnAsrRefined; _transCb = OnTrans; _statusCb = OnStatus;
                 var cfg = check.Config;
                 bool refineEnabled = _settings.JaRefineEnabled;
                 int rc = await Task.Run(() =>
                 {
                     NativeMethods.magi_set_callbacks(_asrCb, _transCb, _statusCb, IntPtr.Zero);
                     NativeMethods.magi_set_partial_callback(_partialCb);
+                    NativeMethods.magi_set_refined_callback(_refinedCb);
                     NativeMethods.magi_set_ja_refine_enabled(refineEnabled ? 1 : 0);
                     return NativeMethods.magi_init(ref cfg);
                 });
@@ -441,6 +454,20 @@ public partial class MainWindow : Window
         });
     }
 
+    private void OnAsrRefined(long uttId, IntPtr rPtr, IntPtr oPtr, IntPtr _)
+    {
+        string original = Marshal.PtrToStringUTF8(oPtr) ?? "";
+        string refined = Marshal.PtrToStringUTF8(rPtr) ?? "";
+        AppSettings.Log($"ASR refined #{uttId}: '{original}' -> '{refined}'");
+        // Runs before OnAsr for the same utterance (same dispatcher order).
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (_isClosing || uttId <= _minValidUttId) return;
+            _refinedOriginals[uttId] = original;
+            while (_refinedOriginals.Count > 64) _refinedOriginals.Remove(_refinedOriginals.Keys.Min());
+        });
+    }
+
     private void OnAsr(long uttId, IntPtr tPtr, IntPtr lPtr, double ms, IntPtr _)
     {
         string text = Marshal.PtrToStringUTF8(tPtr) ?? "";
@@ -471,6 +498,8 @@ public partial class MainWindow : Window
                 _pendingBubbles[uttId] = bubble;
                 AddBubble(bubble);
             }
+            if (_refinedOriginals.Remove(uttId, out var orig) && _pendingBubbles.TryGetValue(uttId, out var rb))
+                rb.RefinedFrom = orig;
             ScrollToBottom();
             StatusText.Text = $"\u8A8D\u8B58 ({ms:F0}ms)";
         });
@@ -567,6 +596,7 @@ public partial class MainWindow : Window
                 "queue_drop" => "\u51E6\u7406\u6DF7\u96D1\u306E\u305F\u3081\u4E00\u90E8\u30B9\u30AD\u30C3\u30D7",
                 "input_too_long" => "\u5165\u529B\u304C\u9577\u3059\u304E\u307E\u3059",
                 "decode_error" => "\u63A8\u8AD6\u30A8\u30E9\u30FC\u304C\u767A\u751F\u3057\u307E\u3057\u305F",
+                "ja_refine_auto_off" => "\u6587\u8108\u6821\u6B63\u3092\u4E00\u6642\u505C\u6B62\uFF08\u51E6\u7406\u304C\u9045\u3044\u305F\u3081\uFF09",
                 "mic_disconnected" => "\u30DE\u30A4\u30AF\u304C\u5207\u65AD\u3055\u308C\u307E\u3057\u305F",
                 "idle" => string.IsNullOrEmpty(_lastLatency) ? "\u5F85\u6A5F\u4E2D" : $"\u5F85\u6A5F\u4E2D ({_lastLatency})",
                 _ => st

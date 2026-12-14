@@ -1,12 +1,15 @@
 #pragma once
 #include "magi_fbank.hpp"
+#include "magi_ja_refine.hpp"
 #include <onnxruntime_cxx_api.h>
 #include <algorithm>
 #include <atomic>
 #include <cctype>
 #include <cmath>
 #include <cstdint>
+#include <chrono>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -15,6 +18,17 @@
 #ifdef _WIN32
 #include <windows.h>
 #endif
+
+// Result of one final transcription.
+struct AsrResult {
+    std::string text;          // text to use (refined when refined == true)
+    std::string original;      // greedy text when refined, else empty
+    bool refined = false;
+    double refine_ms = 0.0;    // extra decoding time spent on N-best + re-ranking
+    float avg_logprob = 0.0f;  // Whisper: mean log probability of the text tokens
+    int n_tokens = 0;
+    std::vector<magi_refine::Candidate> candidates;   // refine only: [0] is greedy (diagnostics)
+};
 
 class MagiAsrEngine {
 public:
@@ -88,36 +102,55 @@ public:
         }
     }
 
-    std::string transcribe(const std::vector<float>& pcm16k, const std::string& lang,
-                           bool ja_refine = false,
-                           const std::vector<std::string>& context_hints = {},
-                           bool* refined_applied = nullptr) {
-        if (refined_applied) *refined_applied = false;
-        if (abort_.load()) return "";
+    // Final transcription. For Japanese with ja_refine, N-best candidates are
+    // re-ranked with ctx and the caregiving lexicon (docs/spec_ja_context_refine.md).
+    AsrResult transcribe_ex(const std::vector<float>& pcm16k, const std::string& lang,
+                            bool ja_refine, const std::vector<magi_refine::ContextItem>& ctx) {
+        AsrResult r;
+        if (abort_.load()) return r;
         std::lock_guard<std::mutex> lk(mtx_);
-        if (abort_.load() || magi_audio::is_silent_pcm(pcm16k)) return "";
-        if (lang == "ja") {
-            if ((!parakeet_enc_sess_ || !parakeet_dec_sess_) && !load_parakeet()) return "";
-            try {
-                return run_parakeet(pcm16k, ja_refine, context_hints, refined_applied);
-            } catch (const Ort::Exception&) {
-                return "";
-            } catch (...) {
-                return "";
+        if (abort_.load() || magi_audio::is_silent_pcm(pcm16k)) return r;
+        try {
+            if (lang == "ja") {
+                if ((!parakeet_enc_sess_ || !parakeet_dec_sess_) && !load_parakeet()) return r;
+                run_parakeet(pcm16k, ja_refine, ctx, r);
+            } else if (whisper_enc_sess_ && whisper_dec_sess_ && !whisper_vocab_.empty()) {
+                r.text = run_whisper(pcm16k, lang, &r.avg_logprob, &r.n_tokens);
             }
-        } else {
-            if (whisper_enc_sess_ && whisper_dec_sess_ && !whisper_vocab_.empty()) {
-                try {
-                    return run_whisper(pcm16k, lang);
-                } catch (const Ort::Exception&) {
-                    return "";
-                } catch (...) {
-                    return "";
-                }
-            }
-            return "";
+        } catch (...) {
+            r = AsrResult{};
         }
+        return r;
     }
+
+    // Greedy transcription (partial previews).
+    std::string transcribe(const std::vector<float>& pcm16k, const std::string& lang) {
+        return transcribe_ex(pcm16k, lang, false, {}).text;
+    }
+
+    // Words added to the built-in caregiving lexicon (care_lexicon_ja.txt).
+    int load_care_lexicon(const std::string& path) {
+        std::vector<std::string> words;
+#ifdef _WIN32
+        std::ifstream ifs(utf8_to_wide(path));
+#else
+        std::ifstream ifs(path);
+#endif
+        if (!ifs) return -1;
+        std::string line;
+        while (std::getline(ifs, line) && words.size() < 2000) {
+            if (words.empty() && line.size() >= 3 && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line.erase(0, 3);
+            while (!line.empty() && (line.back() == '\r' || line.back() == ' ' || line.back() == '\t')) line.pop_back();
+            size_t st = line.find_first_not_of(" \t");
+            if (st == std::string::npos || line[st] == '#') continue;
+            words.push_back(line.substr(st));
+        }
+        std::lock_guard<std::mutex> lk(mtx_);
+        lexicon_ = magi_refine::default_lexicon();
+        lexicon_.insert(lexicon_.end(), words.begin(), words.end());
+        return static_cast<int>(words.size());
+    }
+
 
 private:
     // ORT takes wide paths on Windows and UTF-8 paths elsewhere.
@@ -347,64 +380,6 @@ private:
         return h.find(needle) != std::string::npos;
     }
 
-    // Score a Japanese candidate against recent 3-minute context and caregiving lexicon.
-    static float score_ja_context_bonus(const std::string& cand, const std::vector<std::string>& context_hints) {
-        if (cand.empty()) return 0.0f;
-        float bonus = 0.0f;
-        static const char* kCareTerms[] = {
-            "ユマニチュード", // ユマニチュード
-            "介護",             // 介護
-            "体温",             // 体温
-            "血圧",             // 血圧
-            "服薬",             // 服薬
-            "リハビリ", // リハビリ
-            "水分",             // 水分
-            "車椅子", // 車椅子
-            "トイレ", // トイレ
-            "食事",             // 食事
-            "排泄",             // 排泄
-            "清拭",             // 清拭
-            "移乗",             // 移乗
-            "嚥下",             // 嚥下
-            "褥瘡",             // 褥瘡
-            "認知症", // 認知症
-            "大丈夫", // 大丈夫
-            "痛み",             // 痛み
-            "痛い",             // 痛い
-            "お水",             // お水
-            "お薬",             // お薬
-            "お風呂"  // お風呂
-        };
-        for (const char* term : kCareTerms) {
-            if (cand.find(term) != std::string::npos) bonus += 0.65f;
-        }
-        // Extract 2+ UTF-8 character substrings from recent context hints (3-minute window).
-        for (const auto& ctx : context_hints) {
-            if (ctx.size() < 6) continue;
-            std::vector<size_t> starts;
-            for (size_t i = 0; i < ctx.size();) {
-                uint8_t c = static_cast<uint8_t>(ctx[i]);
-                starts.push_back(i);
-                if (c < 0x80) i += 1;
-                else if ((c & 0xE0) == 0xC0) i += 2;
-                else if ((c & 0xF0) == 0xE0) i += 3;
-                else i += 4;
-            }
-            starts.push_back(ctx.size());
-            int hits = 0;
-            for (size_t i = 0; i + 2 < starts.size() && hits < 3; ++i) {
-                size_t len = starts[i + 2] - starts[i];
-                if (len < 6) continue; // Only match 2+ multibyte (Japanese) chars
-                std::string gram = ctx.substr(starts[i], len);
-                if (cand.find(gram) != std::string::npos) {
-                    bonus += 0.35f;
-                    ++hits;
-                }
-            }
-        }
-        return std::min(bonus, 2.2f);
-    }
-
     static bool is_state_h(const std::string& nm) {
         return contains_ci(nm, "states.1") || contains_ci(nm, "state1") ||
                contains_ci(nm, "_h") || contains_ci(nm, "h_") || nm == "h" || contains_ci(nm, "hidden");
@@ -415,11 +390,10 @@ private:
                contains_ci(nm, "_c") || contains_ci(nm, "c_") || nm == "c" || contains_ci(nm, "cell");
     }
 
-    std::string run_parakeet(const std::vector<float>& pcm, bool ja_refine,
-                             const std::vector<std::string>& context_hints,
-                             bool* refined_applied) {
-        if (!parakeet_enc_sess_ || !parakeet_dec_sess_ || parakeet_vocab_.empty()) return "";
-        if (abort_.load()) return "";
+    void run_parakeet(const std::vector<float>& pcm, bool ja_refine,
+                      const std::vector<magi_refine::ContextItem>& ctx, AsrResult& res) {
+        if (!parakeet_enc_sess_ || !parakeet_dec_sess_ || parakeet_vocab_.empty()) return;
+        if (abort_.load()) return;
         Ort::AllocatorWithDefaultOptions alloc;
         auto in0 = parakeet_enc_sess_->GetInputNameAllocated(0, alloc);
         auto in1 = parakeet_enc_sess_->GetInputNameAllocated(1, alloc);
@@ -428,11 +402,11 @@ private:
 
         auto feat_sh = parakeet_enc_sess_->GetInputTypeInfo(len_first ? 1 : 0).GetTensorTypeAndShapeInfo().GetShape();
         int n_mels = (feat_sh.size() == 3 && feat_sh[1] > 0) ? static_cast<int>(feat_sh[1]) : 80;
-        if (n_mels != 80 && n_mels != 128) return "";
+        if (n_mels != 80 && n_mels != 128) return;
 
         int frames = 0;
         auto mel = magi_audio::compute_log_mel(pcm, frames, n_mels, true, 0, false);
-        if (frames <= 0 || abort_.load()) return "";
+        if (frames <= 0 || abort_.load()) return;
 
         Ort::MemoryInfo mem = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
         std::vector<float> mel_t(mel.size());
@@ -452,11 +426,11 @@ private:
         const char* enc_in_n[] = {in0.get(), in1.get()}, *enc_out_n[] = {out0.get()};
 
         auto enc_outs = parakeet_enc_sess_->Run(Ort::RunOptions{nullptr}, enc_in_n, enc_inputs.data(), 2, enc_out_n, 1);
-        if (enc_outs.empty() || abort_.load()) return "";
+        if (enc_outs.empty() || abort_.load()) return;
 
         auto eshape = enc_outs[0].GetTensorTypeAndShapeInfo().GetShape();
         auto static_eshape = parakeet_enc_sess_->GetOutputTypeInfo(0).GetTensorTypeAndShapeInfo().GetShape();
-        if (eshape.size() != 3) return "";
+        if (eshape.size() != 3) return;
 
         size_t dec_in_c = parakeet_dec_sess_->GetInputCount(), dec_out_c = parakeet_dec_sess_->GetOutputCount();
         std::vector<Ort::AllocatedStringPtr> din_a, dout_a;
@@ -584,158 +558,171 @@ private:
             }
         };
 
-        if (!ja_refine) {
-            // Fast greedy decoding (default low-latency mode and partial snapshots).
+        auto t_of = [&](int64_t t) {
+            for (int64_t d = 0; d < enc_dim; ++d)
+                eframe[static_cast<size_t>(d)] = dim_first ? enc_data[static_cast<size_t>(d) * enc_len + t] : enc_data[static_cast<size_t>(t) * enc_dim + d];
+        };
+        // Log-softmax pieces of one joint output: token part [0, vsz), duration part after it.
+        struct JointOut { int64_t vsz = 0; float log_z = 0.0f; int dur = 0; float lp_dur = 0.0f; };
+        auto analyse = [&](const float* lg, int64_t total_out) {
+            JointOut j;
+            j.vsz = std::min<int64_t>(total_out, static_cast<int64_t>(parakeet_vocab_.size()));
+            float mx = -1e30f;
+            for (int64_t v = 0; v < j.vsz; ++v) mx = std::max(mx, lg[v]);
+            double se = 0.0;
+            for (int64_t v = 0; v < j.vsz; ++v) se += std::exp(static_cast<double>(lg[v] - mx));
+            j.log_z = mx + static_cast<float>(std::log(std::max(se, 1e-30)));
+            if (total_out > j.vsz) {
+                int64_t dn = total_out - j.vsz;
+                float dm = -1e30f; int best = 0;
+                for (int64_t d = 0; d < dn; ++d) if (lg[j.vsz + d] > dm) { dm = lg[j.vsz + d]; best = static_cast<int>(d); }
+                double ds = 0.0;
+                for (int64_t d = 0; d < dn; ++d) ds += std::exp(static_cast<double>(lg[j.vsz + d] - dm));
+                j.dur = best;
+                j.lp_dur = -static_cast<float>(std::log(std::max(ds, 1e-30)));
+            }
+            return j;
+        };
+        constexpr int kMaxSymbolsPerFrame = 6;
+
+        // Greedy TDT decoding; also gives the acoustic score of its path.
+        std::vector<int> g_ids;
+        float g_score = 0.0f;
+        {
             std::vector<float> s1(st1_sz, 0.0f), s2(st2_sz, 0.0f);
             int last_tok = parakeet_blank_id_;
-            std::vector<int> ids;
-
             for (int64_t t = 0; t < enc_len;) {
-                if (abort_.load()) return "";
-                for (int64_t d = 0; d < enc_dim; ++d)
-                    eframe[static_cast<size_t>(d)] = dim_first ? enc_data[static_cast<size_t>(d) * enc_len + t] : enc_data[static_cast<size_t>(t) * enc_dim + d];
-                int64_t step_advance = 0;
-                for (int sym = 0; sym < 6; ++sym) {
-                    if (abort_.load()) return "";
+                if (abort_.load()) return;
+                t_of(t);
+                int64_t advance = 1;
+                for (int sym = 0; sym < kMaxSymbolsPerFrame; ++sym) {
+                    if (abort_.load()) return;
                     auto dout = run_dec_step(eframe, last_tok, s1, s2);
                     if (dout.empty()) break;
                     const float* lg = dout[0].GetTensorData<float>();
                     int64_t total_out = dout[0].GetTensorTypeAndShapeInfo().GetShape().back();
-                    int64_t vsz = std::min<int64_t>(total_out, static_cast<int64_t>(parakeet_vocab_.size()));
-
+                    JointOut j = analyse(lg, total_out);
                     int bid = parakeet_blank_id_; float bv = -1e30f;
-                    for (int64_t v = 0; v < vsz; ++v) if (lg[v] > bv) { bv = lg[v]; bid = static_cast<int>(v); }
-
-                    step_advance = 0;
-                    if (total_out > vsz) {
-                        int64_t dur_n = total_out - vsz;
-                        int64_t best_dur = 0; float bdv = -1e30f;
-                        for (int64_t d = 0; d < dur_n; ++d) if (lg[vsz + d] > bdv) { bdv = lg[vsz + d]; best_dur = d; }
-                        step_advance = best_dur;
-                    }
-
+                    for (int64_t v = 0; v < j.vsz; ++v) if (lg[v] > bv) { bv = lg[v]; bid = static_cast<int>(v); }
+                    g_score += (bv - j.log_z) + j.lp_dur;
+                    advance = std::max(1, j.dur);
                     if (bid == parakeet_blank_id_) break;
-                    ids.push_back(bid); last_tok = bid;
+                    g_ids.push_back(bid); last_tok = bid;
                     copy_states(dout, s1, s2);
-                    if (total_out > vsz && step_advance > 0) break;
-                    if (total_out <= vsz) { step_advance = 0; }
+                    if (total_out > j.vsz && j.dur > 0) break;
+                    advance = 1;   // duration 0 (or no duration head): next symbol on this frame
                 }
-                t += std::max<int64_t>(1, step_advance);
+                t += advance;
             }
-            return detokenize_sp(ids, parakeet_vocab_);
         }
+        res.text = detokenize_sp(g_ids, parakeet_vocab_);
+        if (!ja_refine || res.text.empty()) return;
 
-        // High-accuracy mode: lightweight beam search (beam=3) over Parakeet acoustic scores
-        // followed by 3-minute context + caregiving lexicon reranking with acoustic score gate.
-        struct BeamHyp {
+        // N-best by frame-synchronous TDT beam search (spec 5.2): hypotheses are
+        // compared only with others at the same frame; scores include the
+        // duration; duration 0 keeps a hypothesis on its frame (up to 6 symbols).
+        auto t_begin = std::chrono::steady_clock::now();
+        struct Hyp {
             std::vector<int> ids;
             std::vector<float> s1, s2;
             int last_tok = 0;
             float score = 0.0f;
-            int64_t next_t = 0;
+            int sym = 0;
         };
-        constexpr size_t kBeamSize = 3;
-        std::vector<BeamHyp> beams(1);
-        beams[0].s1.assign(st1_sz, 0.0f);
-        beams[0].s2.assign(st2_sz, 0.0f);
-        beams[0].last_tok = parakeet_blank_id_;
-
-        for (int64_t t = 0; t < enc_len; ++t) {
-            if (abort_.load()) return "";
-            for (int64_t d = 0; d < enc_dim; ++d)
-                eframe[static_cast<size_t>(d)] = dim_first ? enc_data[static_cast<size_t>(d) * enc_len + t] : enc_data[static_cast<size_t>(t) * enc_dim + d];
-
-            std::vector<BeamHyp> next_beams;
-            next_beams.reserve(kBeamSize * 3);
-            for (auto& h : beams) {
-                if (h.next_t > t) {
-                    next_beams.push_back(h);
-                    continue;
-                }
-                auto dout = run_dec_step(eframe, h.last_tok, h.s1, h.s2);
-                if (dout.empty()) { next_beams.push_back(h); continue; }
-                const float* lg = dout[0].GetTensorData<float>();
-                int64_t total_out = dout[0].GetTensorTypeAndShapeInfo().GetShape().back();
-                int64_t vsz = std::min<int64_t>(total_out, static_cast<int64_t>(parakeet_vocab_.size()));
-
-                float max_lg = -1e30f;
-                int top1 = parakeet_blank_id_, top2 = -1;
-                float v1 = -1e30f, v2 = -1e30f;
-                for (int64_t v = 0; v < vsz; ++v) {
-                    float val = lg[v];
-                    if (val > max_lg) max_lg = val;
-                    if (val > v1) { v2 = v1; top2 = top1; v1 = val; top1 = static_cast<int>(v); }
-                    else if (val > v2) { v2 = val; top2 = static_cast<int>(v); }
-                }
-                double sum_exp = 0.0;
-                for (int64_t v = 0; v < vsz; ++v) sum_exp += std::exp(static_cast<double>(lg[v] - max_lg));
-                float log_z = max_lg + static_cast<float>(std::log(std::max(sum_exp, 1e-12)));
-
-                int64_t dur_step = 1;
-                if (total_out > vsz) {
-                    int64_t dur_n = total_out - vsz;
-                    int64_t best_dur = 0; float bdv = -1e30f;
-                    for (int64_t d = 0; d < dur_n; ++d) if (lg[vsz + d] > bdv) { bdv = lg[vsz + d]; best_dur = d; }
-                    dur_step = std::max<int64_t>(1, best_dur);
-                }
-
-                int cands[2] = {top1, top2};
-                float cvals[2] = {v1, v2};
-                int n_cands = (top2 >= 0 && (v1 - v2) < 2.5f) ? 2 : 1;
-                for (int ci = 0; ci < n_cands; ++ci) {
-                    int tok = cands[ci];
-                    float lp = cvals[ci] - log_z;
-                    BeamHyp nh = h;
-                    nh.score += lp;
-                    nh.next_t = t + dur_step;
-                    if (tok != parakeet_blank_id_) {
-                        nh.ids.push_back(tok);
-                        nh.last_tok = tok;
-                        copy_states(dout, nh.s1, nh.s2);
-                    }
-                    next_beams.push_back(std::move(nh));
-                }
-            }
-            if (next_beams.empty()) break;
-            std::sort(next_beams.begin(), next_beams.end(), [](const BeamHyp& a, const BeamHyp& b) {
-                return a.score > b.score;
-            });
-            // Deduplicate identical token sequences before pruning.
-            beams.clear();
-            for (auto& cand : next_beams) {
+        constexpr size_t kBeam = 4;
+        constexpr float kSecondTokenMargin = 2.5f;
+        auto prune = [&](std::vector<Hyp>& v) {
+            std::sort(v.begin(), v.end(), [](const Hyp& x, const Hyp& y) { return x.score > y.score; });
+            std::vector<Hyp> out;
+            for (auto& h : v) {
                 bool dup = false;
-                for (const auto& kept : beams) {
-                    if (kept.ids == cand.ids) { dup = true; break; }
-                }
-                if (!dup) {
-                    beams.push_back(std::move(cand));
-                    if (beams.size() >= kBeamSize) break;
-                }
+                for (const auto& k : out) if (k.ids == h.ids) { dup = true; break; }
+                if (!dup) { out.push_back(std::move(h)); if (out.size() >= kBeam) break; }
             }
+            v.swap(out);
+        };
+        std::map<int64_t, std::vector<Hyp>> buckets;
+        {
+            Hyp h0;
+            h0.s1.assign(st1_sz, 0.0f); h0.s2.assign(st2_sz, 0.0f);
+            h0.last_tok = parakeet_blank_id_;
+            buckets[0].push_back(std::move(h0));
         }
-
-        if (beams.empty()) return "";
-        std::string top_text = detokenize_sp(beams[0].ids, parakeet_vocab_);
-        float best_acoustic = beams[0].score;
-        float best_total = best_acoustic + score_ja_context_bonus(top_text, context_hints);
-        std::string chosen = top_text;
-
-        for (size_t i = 1; i < beams.size(); ++i) {
-            // Acoustic safety gate: never accept a candidate too far below the top acoustic score.
-            if (beams[i].score < best_acoustic - 2.5f) continue;
-            std::string cand_text = detokenize_sp(beams[i].ids, parakeet_vocab_);
-            if (cand_text.empty() || cand_text == top_text) continue;
-            float total = beams[i].score + score_ja_context_bonus(cand_text, context_hints);
-            if (total > best_total) {
-                best_total = total;
-                chosen = std::move(cand_text);
+        std::vector<Hyp> finished;
+        while (!buckets.empty()) {
+            int64_t t = buckets.begin()->first;
+            std::vector<Hyp> pool = std::move(buckets.begin()->second);
+            buckets.erase(buckets.begin());
+            if (t >= enc_len) { for (auto& h : pool) finished.push_back(std::move(h)); continue; }
+            t_of(t);
+            while (!pool.empty()) {
+                prune(pool);
+                std::vector<Hyp> same_frame;
+                for (auto& h : pool) {
+                    if (abort_.load()) return;
+                    auto dout = run_dec_step(eframe, h.last_tok, h.s1, h.s2);
+                    if (dout.empty()) continue;
+                    const float* lg = dout[0].GetTensorData<float>();
+                    int64_t total_out = dout[0].GetTensorTypeAndShapeInfo().GetShape().back();
+                    JointOut j = analyse(lg, total_out);
+                    int top1 = parakeet_blank_id_, top2 = -1; float v1 = -1e30f, v2 = -1e30f;
+                    for (int64_t v = 0; v < j.vsz; ++v) {
+                        if (lg[v] > v1) { v2 = v1; top2 = top1; v1 = lg[v]; top1 = static_cast<int>(v); }
+                        else if (lg[v] > v2) { v2 = lg[v]; top2 = static_cast<int>(v); }
+                    }
+                    int toks[2] = {top1, top2};
+                    float vals[2] = {v1, v2};
+                    int n = (top2 >= 0 && v1 - v2 < kSecondTokenMargin) ? 2 : 1;
+                    for (int c = 0; c < n; ++c) {
+                        Hyp nh = h;
+                        nh.score += (vals[c] - j.log_z) + j.lp_dur;
+                        int64_t adv = std::max(1, j.dur);
+                        if (toks[c] == parakeet_blank_id_) {
+                            nh.sym = 0;
+                            buckets[t + adv].push_back(std::move(nh));
+                            continue;
+                        }
+                        nh.ids.push_back(toks[c]);
+                        nh.last_tok = toks[c];
+                        copy_states(dout, nh.s1, nh.s2);
+                        bool stay = (total_out <= j.vsz || j.dur == 0) && h.sym + 1 < kMaxSymbolsPerFrame;
+                        if (stay) { nh.sym = h.sym + 1; same_frame.push_back(std::move(nh)); }
+                        else { nh.sym = 0; buckets[t + ((total_out > j.vsz && j.dur > 0) ? adv : 1)].push_back(std::move(nh)); }
+                    }
+                }
+                pool.swap(same_frame);
             }
+            // Keep bucket sizes bounded before they are popped.
+            for (auto& kv : buckets) if (kv.second.size() > kBeam * 4) prune(kv.second);
         }
-        if (refined_applied && chosen != top_text) *refined_applied = true;
-        return chosen;
+        prune(finished);
+
+        std::vector<magi_refine::Candidate> cands;
+        cands.push_back({res.text, g_score});
+        for (const auto& h : finished) {
+            if (h.ids == g_ids) continue;
+            std::string tx = detokenize_sp(h.ids, parakeet_vocab_);
+            if (tx.empty()) continue;
+            bool dup = false;
+            for (const auto& c : cands) if (c.text == tx) { dup = true; break; }
+            if (!dup) cands.push_back({tx, h.score});
+        }
+        magi_refine::Scorer scorer(ctx, lexicon_);
+        size_t pick = magi_refine::choose(cands, scorer);
+        res.candidates = cands;
+        res.refine_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t_begin).count();
+        if (pick != 0) {
+            res.original = res.text;
+            res.text = cands[pick].text;
+            res.refined = true;
+        }
     }
 
-    std::string run_whisper(const std::vector<float>& pcm, const std::string& lang) {
+    std::string run_whisper(const std::vector<float>& pcm, const std::string& lang,
+                            float* avg_logprob = nullptr, int* n_tokens = nullptr) {
+        double lp_sum = 0.0; int lp_n = 0;
+        if (avg_logprob) *avg_logprob = 0.0f;
+        if (n_tokens) *n_tokens = 0;
         if (!whisper_enc_sess_ || !whisper_dec_sess_ || whisper_vocab_.empty()) return "";
         if (abort_.load()) return "";
         auto esh = whisper_enc_sess_->GetInputTypeInfo(0).GetTensorTypeAndShapeInfo().GetShape();
@@ -825,6 +812,13 @@ private:
             int64_t nid = eot; float bv = -1e30f;
             for (int64_t v = 0; v < lsh[2]; ++v) if (last_lg[v] > bv) { bv = last_lg[v]; nid = v; }
             if (nid == eot) break;
+            if (nid < eot) {
+                // Confidence of text tokens (spec 4.4): log-softmax of the chosen token.
+                float mx = bv; double se = 0.0;
+                for (int64_t v = 0; v < lsh[2]; ++v) se += std::exp(static_cast<double>(last_lg[v] - mx));
+                lp_sum += -std::log(std::max(se, 1e-30));
+                ++lp_n;
+            }
             if (nid > nots) { if (++ts_streak >= 6) break; } else { ts_streak = 0; }
             toks.push_back(nid); out_ids.push_back(static_cast<int>(nid));
             if (out_ids.size() >= 8) {
@@ -835,11 +829,14 @@ private:
                 }
             }
         }
+        if (avg_logprob && lp_n > 0) *avg_logprob = static_cast<float>(lp_sum / lp_n);
+        if (n_tokens) *n_tokens = lp_n;
         return detokenize_whisper(out_ids);
     }
 
     int threads_ = 2, parakeet_blank_id_ = 0;
     bool whisper_is_gpt2_bpe_ = false, whisper_is_base64_ = false, whisper_unsupported_ = false;
+    std::vector<std::string> lexicon_ = magi_refine::default_lexicon();   // guarded by mtx_
     std::atomic<bool> abort_{false};
     std::mutex mtx_; std::unique_ptr<Ort::Env> env_; Ort::SessionOptions opts_;
     std::string parakeet_enc_path_, parakeet_dec_path_, whisper_enc_path_, whisper_dec_path_;

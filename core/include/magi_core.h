@@ -20,6 +20,8 @@ extern "C" {
 
 typedef void (MAGI_CALL *magi_asr_callback_t)(int64_t utt_id, const char* text_utf8, const char* lang_utf8, double elapsed_ms, void* user_data);
 typedef void (MAGI_CALL *magi_asr_partial_callback_t)(int64_t utt_id, const char* text_utf8, const char* lang_utf8, int32_t is_final, double elapsed_ms, void* user_data);
+/* Japanese ASR result chosen by context refine: refined text and the greedy original. */
+typedef void (MAGI_CALL *magi_asr_refined_callback_t)(int64_t utt_id, const char* refined_utf8, const char* original_utf8, void* user_data);
 typedef void (MAGI_CALL *magi_trans_callback_t)(int64_t utt_id, const char* source_utf8, const char* translated_utf8, const char* pair_utf8, double elapsed_ms, void* user_data);
 typedef void (MAGI_CALL *magi_status_callback_t)(const char* status_utf8, void* user_data);
 
@@ -45,6 +47,12 @@ MAGI_API int32_t MAGI_CALL magi_has_whisper_unsupported(void);
 MAGI_API void    MAGI_CALL magi_set_callbacks(magi_asr_callback_t on_asr, magi_trans_callback_t on_trans, magi_status_callback_t on_status, void* user_data);
 MAGI_API void    MAGI_CALL magi_set_partial_callback(magi_asr_partial_callback_t on_partial);
 MAGI_API void    MAGI_CALL magi_set_ja_refine_enabled(int32_t enabled);
+MAGI_API void    MAGI_CALL magi_set_refined_callback(magi_asr_refined_callback_t on_refined);
+/* source: 0 = Japanese ASR, 1 = typed Japanese, 2 = Japanese translation of the other side. */
+MAGI_API void    MAGI_CALL magi_add_ja_context(const char* text_utf8, int32_t source);
+/* Adds the words of a UTF-8 file (one per line, # comments) to the caregiving lexicon.
+   Returns the number of words read, or -1. care_lexicon_ja.txt next to tokens.txt is read at init. */
+MAGI_API int32_t MAGI_CALL magi_load_care_lexicon(const char* path_utf8);
 MAGI_API int32_t MAGI_CALL magi_start_listening(const char* source_lang, const char* target_lang);
 MAGI_API void    MAGI_CALL magi_stop_listening(void);
 MAGI_API int64_t MAGI_CALL magi_translate_text(const char* text_utf8, const char* source_lang, const char* target_lang);

@@ -26,6 +26,9 @@ internal static class NativeMethods
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void AsrCallback(long uttId, IntPtr textUtf8, IntPtr langUtf8, double elapsedMs, IntPtr userData);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void AsrRefinedCallback(long uttId, IntPtr refinedUtf8, IntPtr originalUtf8, IntPtr userData);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void AsrPartialCallback(long uttId, IntPtr textUtf8, IntPtr langUtf8, int isFinal, double elapsedMs, IntPtr userData);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void TransCallback(long uttId, IntPtr sourceUtf8, IntPtr translatedUtf8, IntPtr pairUtf8, double elapsedMs, IntPtr userData);
@@ -52,6 +55,9 @@ internal static class NativeMethods
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void magi_set_ja_refine_enabled(int enabled);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void magi_set_refined_callback(AsrRefinedCallback? onRefined);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int magi_start_listening(

@@ -20,7 +20,7 @@
                     <Button x:Name="BtnClearHistory" Content="履歴消去" Margin="0,0,8,0" Padding="8,4" Click="ClearHistory_Click"/>
                     <CheckBox x:Name="ChkJaRefine" Content="文脈校正" VerticalAlignment="Center" FontSize="12"
                               Checked="ChkJaRefine_Changed" Unchecked="ChkJaRefine_Changed"
-                              ToolTip="直近3分の文脈と元音声の音響スコアで日本語認識を校正してから翻訳します"/>
+                              ToolTip="直近3分の会話と介護用語で、日本語の聞き取りを選び直します。否定・数値は変えません。"/>
                 </WrapPanel>
                 <TextBlock x:Name="StatusText" Margin="2,6,0,0" Foreground="#555" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="待機中"/>
             </StackPanel>
@@ -55,6 +55,9 @@
                             <TextBox Text="{Binding Original, Mode=OneWay}" FontFamily="Yu Gothic UI, Nirmala UI, Segoe UI" FontSize="{Binding SubFontSize}" Foreground="{Binding OriginalBrush}" IsReadOnly="True" IsUndoEnabled="False" VerticalScrollBarVisibility="Disabled" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Padding="0,2" IsTabStop="False"/>
                             <TextBox Text="{Binding Translated, Mode=OneWay}" FontFamily="Yu Gothic UI, Nirmala UI, Segoe UI" FontSize="{Binding MainFontSize}" FontWeight="SemiBold" Foreground="#111" Margin="0,4,0,0" IsReadOnly="True" IsUndoEnabled="False" VerticalScrollBarVisibility="Disabled" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Padding="0,2" IsTabStop="False"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                                <Border Visibility="{Binding RefinedVisibility}" ToolTip="{Binding RefinedTip}" Background="#E8F5E9" BorderBrush="#81C784" BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <TextBlock Text="校正" FontSize="11" Foreground="#2E7D32"/>
+                                </Border>
                                 <Button Content="原文" Padding="6,2" FontSize="11" Margin="0,0,6,0" IsEnabled="{Binding IsFinal}" Tag="{Binding Original}" Click="CopyOriginal_Click"/>
                                 <Button Content="コピー" Padding="8,2" FontSize="12" IsEnabled="{Binding CanCopy}" Tag="{Binding Translated}" Click="CopyBubble_Click"/>
                             </StackPanel>

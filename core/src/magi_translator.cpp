@@ -49,9 +49,16 @@ constexpr auto kHistoryTtl = std::chrono::seconds(180); // 3-minute history TTL
 
 struct AsrTask { int64_t id; uint64_t gen; uint64_t hist_gen; std::vector<float> pcm; std::string src_lang, dst_lang; };
 struct PartialTask { int64_t id; uint64_t gen; uint64_t hist_gen; std::vector<float> pcm; std::string src_lang; };
-struct TransTask { int64_t id; uint64_t hist_gen; std::string text, src_lang, dst_lang; };
+// ctx_ok: a Japanese translation of this task may become refine context (spec 4.4).
+struct TransTask { int64_t id; uint64_t hist_gen; std::string text, src_lang, dst_lang; bool ctx_ok = false; };
 struct HistTurn { std::string input, output; Clock::time_point ts; };
-struct ContextEntry { std::string text; Clock::time_point ts; };
+struct ContextEntry { std::string text; float weight; Clock::time_point ts; };
+// Context weights and limits (docs/spec_ja_context_refine.md 4.2, 4.4).
+constexpr float kCtxTyped = 1.0f, kCtxAsr = 0.6f, kCtxTrans = 0.4f, kCtxRefined = 0.3f;
+constexpr size_t kCtxMaxEntries = 8, kCtxMaxChars = 200;
+constexpr float kOtherMinLogprob = -0.7f;   // Whisper confidence needed for ja_trans context
+constexpr int kOtherMinChars = 3;
+constexpr double kRefineAutoOffMs = 1000.0; // mean extra time over the last 5 refined utterances
 
 class MagiRuntime {
 public:
@@ -106,6 +113,20 @@ public:
             llama_backend_free();
             return false;
         }
+        // Optional facility lexicon next to the models (spec 5.5).
+        if (cfg.parakeet_vocab_path && cfg.parakeet_vocab_path[0]) {
+            std::string dir = cfg.parakeet_vocab_path;
+            size_t cut = dir.find_last_of("/\\");
+            dir = (cut == std::string::npos) ? std::string() : dir.substr(0, cut + 1);
+            asr_.load_care_lexicon(dir + "care_lexicon_ja.txt");
+        }
+        {
+            std::lock_guard<std::mutex> lk(state_mtx_);
+            ja_context_hist_.clear();
+            ctx_pair_.clear();
+            refine_ms_hist_.clear();
+            refine_auto_off_ = false;
+        }
 
         workers_running_.store(true);
         asr_worker_ = std::thread(&MagiRuntime::asr_loop, this);
@@ -118,7 +139,27 @@ public:
     bool has_lora_error() const { return lora_error_.load(); }
     bool has_whisper_unsupported() const { return asr_.whisper_unsupported(); }
 
-    void set_ja_refine_enabled(bool enabled) { ja_refine_enabled_.store(enabled); }
+    void set_ja_refine_enabled(bool enabled) {
+        ja_refine_enabled_.store(enabled);
+        if (enabled) reset_refine_timing();
+    }
+
+    void set_refined_callback(magi_asr_refined_callback_t cb) {
+        std::lock_guard<std::mutex> lk(cb_mtx_);
+        on_refined_ = cb;
+    }
+
+    int32_t load_care_lexicon(const char* path) {
+        if (!path || !path[0]) return -1;
+        return asr_.load_care_lexicon(path);
+    }
+
+    // External context (spec 7): 0 = ASR, 1 = typed, 2 = translation.
+    void add_ja_context(const char* text, int32_t source) {
+        if (!text || !text[0]) return;
+        float w = source == 1 ? kCtxTyped : (source == 2 ? kCtxTrans : kCtxAsr);
+        push_recent_ja_context(text, w, current_hist_gen());
+    }
 
     bool load_lora(const char* path) {
         std::lock_guard<std::mutex> lk(llm_mtx_);
@@ -132,6 +173,7 @@ public:
             history_by_pair_.clear();
             llama_memory_clear(llama_get_memory(ctx_), true);
             lora_error_.store(false);
+            clear_ja_context();
             return true;
         }
         llama_adapter_lora* next_lora = llama_adapter_lora_init(model_, path);
@@ -148,6 +190,7 @@ public:
         history_by_pair_.clear();
         llama_memory_clear(llama_get_memory(ctx_), true);
         lora_error_.store(false);
+        clear_ja_context();
         return true;
     }
 
@@ -175,6 +218,7 @@ public:
         // Switching mic/pair while listening discards the cut-off session
         // (including the utterance stop() flushes now). A session ended by the
         // Stop button is not discarded: its last utterance is still translated.
+        note_ctx_pair(s == "ja" ? d : s);
         bool was_listening = is_listening_.load();
         uint64_t prev_gen = listen_gen_.load();
         capture_.stop();
@@ -255,7 +299,12 @@ public:
                 trans_queue_.pop();
                 has_dropped = true;
             }
-            trans_queue_.push({id, hg, std::move(clean), src ? src : "ja", dst ? dst : "ne"});
+            std::string s_lang = src ? src : "ja", d_lang = dst ? dst : "ne";
+            note_ctx_pair_locked(s_lang == "ja" ? d_lang : s_lang);
+            // Typed Japanese is reliable context; typed text of the other side
+            // did not go through ASR, so its translation may be context too.
+            if (s_lang == "ja") push_ctx_locked(clean, kCtxTyped);
+            trans_queue_.push({id, hg, clean, s_lang, d_lang, s_lang != "ja"});
         }
         if (has_dropped) {
             notify_status("queue_drop");
@@ -278,6 +327,8 @@ public:
             std::queue<TransTask> empty_t;
             std::swap(trans_queue_, empty_t);
             ja_context_hist_.clear();
+            refine_ms_hist_.clear();
+            refine_auto_off_ = false;
         }
         std::lock_guard<std::mutex> lk(llm_mtx_);
         history_by_pair_.clear();
@@ -322,6 +373,7 @@ private:
         }
         set_callbacks(nullptr, nullptr, nullptr, nullptr);
         set_partial_callback(nullptr);
+        set_refined_callback(nullptr);
         std::lock_guard<std::mutex> lk(llm_mtx_);
         if (sampler_) { llama_sampler_free(sampler_); sampler_ = nullptr; }
         if (lora_ && ctx_) { llama_set_adapters_lora(ctx_, nullptr, 0, nullptr); llama_adapter_lora_free(lora_); lora_ = nullptr; }
@@ -418,27 +470,71 @@ private:
         trans_cv_.notify_one();
     }
 
-    std::vector<std::string> get_recent_ja_context() {
+    std::vector<magi_refine::ContextItem> get_recent_ja_context() {
         auto now = Clock::now();
-        std::vector<std::string> res;
+        std::vector<magi_refine::ContextItem> res;
         std::lock_guard<std::mutex> lk(state_mtx_);
         while (!ja_context_hist_.empty() && (now - ja_context_hist_.front().ts) > kHistoryTtl) {
             ja_context_hist_.erase(ja_context_hist_.begin());
         }
-        for (const auto& e : ja_context_hist_) res.push_back(e.text);
+        for (const auto& e : ja_context_hist_) res.push_back({e.text, e.weight});
         return res;
     }
 
-    void push_recent_ja_context(const std::string& text, uint64_t expected_hist_gen) {
+    void push_ctx_locked(const std::string& text, float weight) {
         if (text.empty()) return;
         auto now = Clock::now();
-        std::lock_guard<std::mutex> lk(state_mtx_);
-        if (expected_hist_gen != history_gen_) return;
         while (!ja_context_hist_.empty() && (now - ja_context_hist_.front().ts) > kHistoryTtl) {
             ja_context_hist_.erase(ja_context_hist_.begin());
         }
-        ja_context_hist_.push_back({text, now});
-        if (ja_context_hist_.size() > 6) ja_context_hist_.erase(ja_context_hist_.begin());
+        ja_context_hist_.push_back({magi_refine::tail_chars(text, kCtxMaxChars), weight, now});
+        while (ja_context_hist_.size() > kCtxMaxEntries) ja_context_hist_.erase(ja_context_hist_.begin());
+    }
+
+    void push_recent_ja_context(const std::string& text, float weight, uint64_t expected_hist_gen) {
+        std::lock_guard<std::mutex> lk(state_mtx_);
+        if (expected_hist_gen != history_gen_) return;
+        push_ctx_locked(text, weight);
+    }
+
+    void clear_ja_context() {
+        std::lock_guard<std::mutex> lk(state_mtx_);
+        ja_context_hist_.clear();
+    }
+
+    // Switching the language pair (ne <-> vi) starts a new conversation (spec 4.3).
+    void note_ctx_pair_locked(const std::string& other) {
+        if (!ctx_pair_.empty() && ctx_pair_ != other) ja_context_hist_.clear();
+        ctx_pair_ = other;
+    }
+    void note_ctx_pair(const std::string& other) {
+        std::lock_guard<std::mutex> lk(state_mtx_);
+        note_ctx_pair_locked(other);
+    }
+
+    void reset_refine_timing() {
+        std::lock_guard<std::mutex> lk(state_mtx_);
+        refine_ms_hist_.clear();
+        refine_auto_off_ = false;
+    }
+
+    // Returns true when refining just got switched off for being too slow (spec 9).
+    bool record_refine_ms(double ms) {
+        std::lock_guard<std::mutex> lk(state_mtx_);
+        refine_ms_hist_.push_back(ms);
+        if (refine_ms_hist_.size() > 5) refine_ms_hist_.erase(refine_ms_hist_.begin());
+        if (refine_auto_off_ || refine_ms_hist_.size() < 5) return false;
+        double sum = 0.0;
+        for (double v : refine_ms_hist_) sum += v;
+        if (sum / 5.0 <= kRefineAutoOffMs) return false;
+        refine_auto_off_ = true;
+        return true;
+    }
+
+    bool refine_active() {
+        if (!ja_refine_enabled_.load()) return false;
+        std::lock_guard<std::mutex> lk(state_mtx_);
+        return !refine_auto_off_;
     }
 
     uint64_t current_hist_gen() {
@@ -476,13 +572,13 @@ private:
                 }
                 asr_busy_.store(true);
                 update_status();
-                bool refine = (task.src_lang == "ja") && ja_refine_enabled_.load();
-                std::vector<std::string> ctx_hints = refine ? get_recent_ja_context() : std::vector<std::string>{};
-                bool refined_applied = false;
+                bool refine = (task.src_lang == "ja") && refine_active();
+                std::vector<magi_refine::ContextItem> ctx = refine ? get_recent_ja_context() : std::vector<magi_refine::ContextItem>{};
                 auto t0 = Clock::now();
-                std::string text = asr_.transcribe(task.pcm, task.src_lang, refine, ctx_hints, &refined_applied);
+                AsrResult res = asr_.transcribe_ex(task.pcm, task.src_lang, refine, ctx);
                 double ms = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
                 asr_busy_.store(false);
+                std::string text = res.text;
 
                 if (text.empty() || !listen_gen_valid(task.gen) || task.hist_gen != current_hist_gen()) {
                     notify_partial(task.id, "", task.src_lang, 1, 0.0);
@@ -490,16 +586,28 @@ private:
                     continue;
                 }
 
-                if (task.src_lang == "ja") push_recent_ja_context(text, task.hist_gen);
-                if (refined_applied) notify_status("ja_refined");
+                bool ctx_ok = false;
+                if (task.src_lang == "ja") {
+                    // A refined result weighs less so a mistake cannot reinforce itself (spec 4.4).
+                    push_recent_ja_context(text, res.refined ? kCtxRefined : kCtxAsr, task.hist_gen);
+                    if (refine && record_refine_ms(res.refine_ms)) notify_status("ja_refine_auto_off");
+                } else {
+                    // Only confidently recognised speech of the other side may feed context.
+                    ctx_ok = res.n_tokens > 0 && res.avg_logprob >= kOtherMinLogprob &&
+                             static_cast<int>(magi_refine::to_u32(text).size()) >= kOtherMinChars;
+                }
+                if (res.refined) {
+                    notify_status("ja_refined");
+                    notify_refined(task.id, text, res.original);
+                }
                 notify_partial(task.id, text, task.src_lang, 1, ms);
                 notify_asr(task.id, text, task.src_lang, ms);
-                enqueue_trans({task.id, task.hist_gen, std::move(text), std::move(task.src_lang), std::move(task.dst_lang)});
+                enqueue_trans({task.id, task.hist_gen, std::move(text), std::move(task.src_lang), std::move(task.dst_lang), ctx_ok});
             } else if (partial_task.has_value()) {
                 auto& p = *partial_task;
                 if (p.gen != listen_gen_.load() || p.hist_gen != current_hist_gen()) continue;
                 auto t0 = Clock::now();
-                std::string text = asr_.transcribe(p.pcm, p.src_lang, false);
+                std::string text = asr_.transcribe(p.pcm, p.src_lang);
                 double ms = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
                 if (!text.empty() && p.gen == listen_gen_.load() && p.hist_gen == current_hist_gen()) {
                     notify_partial(p.id, text, p.src_lang, 0, ms);
@@ -528,6 +636,8 @@ private:
             trans_busy_.store(false);
             if (task.hist_gen == current_hist_gen()) {
                 notify_trans(task.id, task.text, tr, task.src_lang + "->" + task.dst_lang, tms);
+                if (task.ctx_ok && task.dst_lang == "ja" && !tr.empty())
+                    push_recent_ja_context(tr, kCtxTrans, task.hist_gen);
             }
             update_status();
             if (err_code == 1) notify_status("input_too_long");
@@ -806,6 +916,7 @@ private:
     }
 
     void notify_asr(int64_t id, const std::string& t, const std::string& l, double ms) { std::lock_guard<std::mutex> lk(cb_mtx_); if (on_asr_) on_asr_(id, t.c_str(), l.c_str(), ms, user_data_); }
+    void notify_refined(int64_t id, const std::string& refined, const std::string& original) { std::lock_guard<std::mutex> lk(cb_mtx_); if (on_refined_) on_refined_(id, refined.c_str(), original.c_str(), user_data_); }
     void notify_partial(int64_t id, const std::string& t, const std::string& l, int32_t is_final, double ms) { std::lock_guard<std::mutex> lk(cb_mtx_); if (on_partial_) on_partial_(id, t.c_str(), l.c_str(), is_final, ms, user_data_); }
     void notify_trans(int64_t id, const std::string& s, const std::string& tr, const std::string& p, double ms) { std::lock_guard<std::mutex> lk(cb_mtx_); if (on_trans_) on_trans_(id, s.c_str(), tr.c_str(), p.c_str(), ms, user_data_); }
     void notify_status(const std::string& st) { std::lock_guard<std::mutex> lk(cb_mtx_); if (on_status_) on_status_(st.c_str(), user_data_); }
@@ -832,6 +943,10 @@ private:
     std::unordered_map<std::string, std::unordered_map<std::string, std::string>> phrasebook_;
     magi_asr_callback_t on_asr_ = nullptr;
     magi_asr_partial_callback_t on_partial_ = nullptr;
+    magi_asr_refined_callback_t on_refined_ = nullptr;
+    std::string ctx_pair_;                 // guarded by state_mtx_
+    std::vector<double> refine_ms_hist_;   // guarded by state_mtx_
+    bool refine_auto_off_ = false;         // guarded by state_mtx_
     magi_trans_callback_t on_trans_ = nullptr;
     magi_status_callback_t on_status_ = nullptr;
     void* user_data_ = nullptr;
@@ -847,6 +962,9 @@ MAGI_API int32_t MAGI_CALL magi_has_whisper_unsupported(void) { return g_rt.has_
 MAGI_API void MAGI_CALL magi_set_callbacks(magi_asr_callback_t a, magi_trans_callback_t t, magi_status_callback_t s, void* ud) { g_rt.set_callbacks(a, t, s, ud); }
 MAGI_API void MAGI_CALL magi_set_partial_callback(magi_asr_partial_callback_t p) { g_rt.set_partial_callback(p); }
 MAGI_API void MAGI_CALL magi_set_ja_refine_enabled(int32_t enabled) { g_rt.set_ja_refine_enabled(enabled != 0); }
+MAGI_API void MAGI_CALL magi_set_refined_callback(magi_asr_refined_callback_t on_refined) { g_rt.set_refined_callback(on_refined); }
+MAGI_API void MAGI_CALL magi_add_ja_context(const char* text_utf8, int32_t source) { g_rt.add_ja_context(text_utf8, source); }
+MAGI_API int32_t MAGI_CALL magi_load_care_lexicon(const char* path_utf8) { return g_rt.load_care_lexicon(path_utf8); }
 MAGI_API int32_t MAGI_CALL magi_start_listening(const char* src, const char* dst) { return g_rt.start_listening(src, dst) ? 0 : -1; }
 MAGI_API void MAGI_CALL magi_stop_listening(void) { g_rt.stop_listening(); }
 MAGI_API int64_t MAGI_CALL magi_translate_text(const char* txt, const char* src, const char* dst) { return g_rt.translate_text_async(txt, src, dst); }
