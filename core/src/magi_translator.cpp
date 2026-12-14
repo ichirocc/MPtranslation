@@ -16,6 +16,7 @@
 #include <string_view>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #ifdef _WIN32
 #include <windows.h>
@@ -164,7 +165,13 @@ public:
         if (s != "ja" && !asr_.has_whisper()) return false;
 
 
+        // Switching mic/pair while listening discards the cut-off session
+        // (including the utterance stop() flushes now). A session ended by the
+        // Stop button is not discarded: its last utterance is still translated.
+        bool was_listening = is_listening_.load();
+        uint64_t prev_gen = listen_gen_.load();
         capture_.stop();
+        if (was_listening) discard_listen_gen(prev_gen);
         uint64_t gen = listen_gen_.fetch_add(1) + 1;
         is_listening_.store(true);
         update_status();
@@ -231,6 +238,12 @@ private:
     void shutdown_unlocked() {
         if (!initialized_.exchange(false)) return;
         listen_gen_.fetch_add(1);
+        {
+            // Nothing recorded before shutdown is processed afterwards.
+            std::lock_guard<std::mutex> lk(gen_mtx_);
+            min_valid_gen_ = listen_gen_.load() + 1;
+            discarded_gens_.clear();
+        }
         history_gen_.fetch_add(1);
         is_listening_.store(false);
         capture_.stop();
@@ -254,6 +267,22 @@ private:
         if (ctx_) { llama_free(ctx_); ctx_ = nullptr; }
         if (model_) { llama_model_free(model_); model_ = nullptr; }
         llama_backend_free();
+    }
+
+
+    void discard_listen_gen(uint64_t gen) {
+        std::lock_guard<std::mutex> lk(gen_mtx_);
+        discarded_gens_.insert(gen);
+        // The ASR queue holds at most 8 tasks, so very old entries cannot matter.
+        for (auto it = discarded_gens_.begin(); it != discarded_gens_.end();) {
+            if (*it + 64 < gen) it = discarded_gens_.erase(it); else ++it;
+        }
+    }
+
+
+    bool listen_gen_valid(uint64_t gen) {
+        std::lock_guard<std::mutex> lk(gen_mtx_);
+        return gen >= min_valid_gen_ && discarded_gens_.count(gen) == 0;
     }
 
 
@@ -309,7 +338,7 @@ private:
                 task = std::move(asr_queue_.front());
                 asr_queue_.pop();
             }
-            if (task.gen != listen_gen_.load()) continue;
+            if (!listen_gen_valid(task.gen)) continue;
             uint64_t hg = history_gen_.load();
             asr_busy_.store(true);
             update_status();
@@ -317,7 +346,7 @@ private:
             std::string text = asr_.transcribe(task.pcm, task.src_lang);
             double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
             asr_busy_.store(false);
-            if (text.empty() || task.gen != listen_gen_.load() || hg != history_gen_.load()) { update_status(); continue; }
+            if (text.empty() || !listen_gen_valid(task.gen) || hg != history_gen_.load()) { update_status(); continue; }
 
 
             notify_asr(task.id, text, task.src_lang, ms);
@@ -595,6 +624,9 @@ private:
     std::atomic<bool> initialized_{false}, workers_running_{false}, is_listening_{false}, asr_busy_{false}, trans_busy_{false}, lora_error_{false};
     std::atomic<int64_t> next_utt_id_{1};
     std::atomic<uint64_t> listen_gen_{0}, history_gen_{0};
+    std::mutex gen_mtx_;
+    uint64_t min_valid_gen_ = 1;                    // guarded by gen_mtx_
+    std::unordered_set<uint64_t> discarded_gens_;   // guarded by gen_mtx_
     int max_utt_ms_ = 12000, vad_sil_ms_ = 1000;
     std::unordered_map<std::string, std::vector<HistTurn>> history_by_pair_;
     std::unordered_map<std::string, std::unordered_map<std::string, std::string>> phrasebook_;
