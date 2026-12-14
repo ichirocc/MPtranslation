@@ -54,7 +54,7 @@ public:
         for (size_t i = 0; i < whisper_vocab_.size(); ++i) {
             const auto& tok = whisper_vocab_[i];
             if (!tok.empty()) whisper_token_to_id_[tok] = static_cast<int64_t>(i);
-            if (tok.find("\xC4\xA0") != std::string::npos) whisper_is_gpt2_bpe_ = true;
+            if (tok.find("Ġ") != std::string::npos) whisper_is_gpt2_bpe_ = true;
         }
         whisper_is_base64_ = (!whisper_is_gpt2_bpe_ && whisper_vocab_.size() > 220 && whisper_vocab_[220] == "IA==");
         init_gpt2_byte_decoder();
@@ -352,28 +352,28 @@ private:
         if (cand.empty()) return 0.0f;
         float bonus = 0.0f;
         static const char* kCareTerms[] = {
-            "\xE3\x83\xA6\xE3\x83\x9E\xE3\x83\x8B\xE3\x83\x81\xE3\x83\xA5\xE3\x83\xBC\xE3\x83\x89", // ユマニチュード
-            "\xE4\xBB\x8B\xE8\xAD\xB7",             // 介護
-            "\xE4\xBD\x93\xE6\xB8\xA9",             // 体温
-            "\xE8\xA1\x80\xE5\x9C\xA7",             // 血圧
-            "\xE6\x9C\x8D\xE8\x96\xAC",             // 服薬
-            "\xE3\x83\xAA\xE3\x83\x8F\xE3\x83\x93\xE3\x83\xAA", // リハビリ
-            "\xE6\xB0\xB4\xE5\x88\x86",             // 水分
-            "\xE8\xBB\x8A\xE6\xA4\x85\xE5\xAD\x90", // 車椅子
-            "\xE3\x83\x88\xE3\x82\xA4\xE3\x83\xAC", // トイレ
-            "\xE9\xA3\x9F\xE4\xBA\x8B",             // 食事
-            "\xE6\x8E\x92\xE6\xB3\x84",             // 排泄
-            "\xE6\xB8\x85\xE6\x8B\xAD",             // 清拭
-            "\xE7\xA7\xBB\xE4\xB9\x97",             // 移乗
-            "\xE5\x9A\xA5\xE4\xB8\x8B",             // 嚥下
-            "\xE8\xA4\xA5\xE7\x98\xA1",             // 褥瘡
-            "\xE8\xAA\x8D\xE7\x9F\xA5\xE7\x97\x87", // 認知症
-            "\xE5\xA4\xA7\xE4\xB8\x88\xE5\xA4\xAB", // 大丈夫
-            "\xE7\x97\x9B\xE3\x81\xBF",             // 痛み
-            "\xE7\x97\x9B\xE3\x81\x84",             // 痛い
-            "\xE3\x81\x8A\xE6\xB0\xB4",             // お水
-            "\xE3\x81\x8A\xE8\x96\xAC",             // お薬
-            "\xE3\x81\x8A\xE9\xA2\xA8\xE5\x91\x82"  // お風呂
+            "ユマニチュード", // ユマニチュード
+            "介護",             // 介護
+            "体温",             // 体温
+            "血圧",             // 血圧
+            "服薬",             // 服薬
+            "リハビリ", // リハビリ
+            "水分",             // 水分
+            "車椅子", // 車椅子
+            "トイレ", // トイレ
+            "食事",             // 食事
+            "排泄",             // 排泄
+            "清拭",             // 清拭
+            "移乗",             // 移乗
+            "嚥下",             // 嚥下
+            "褥瘡",             // 褥瘡
+            "認知症", // 認知症
+            "大丈夫", // 大丈夫
+            "痛み",             // 痛み
+            "痛い",             // 痛い
+            "お水",             // お水
+            "お薬",             // お薬
+            "お風呂"  // お風呂
         };
         for (const char* term : kCareTerms) {
             if (cand.find(term) != std::string::npos) bonus += 0.65f;
