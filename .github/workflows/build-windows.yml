@@ -3,6 +3,11 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      bundle_models:
+        description: "Download the models in model_manifest.json and bundle them (about 2.4 GB)"
+        type: boolean
+        default: true
 
 
 jobs:
@@ -18,7 +23,12 @@ jobs:
           path: |
             third_party/onnxruntime
             dist/prereq
-          key: win-deps-ort1.20.1-v1
+          key: win-deps-ort1.32.0-v1
+      - uses: actions/cache@v4
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.bundle_models }}
+        with:
+          path: models
+          key: models-${{ hashFiles('model_manifest.json') }}
       - name: Install Inno Setup 6
         shell: pwsh
         run: |
@@ -31,7 +41,13 @@ jobs:
       - name: Build & Package All-in-One
         shell: pwsh
         run: |
-          ./build_all_in_one.ps1 -AllowIncompleteModels
+          # Pushes build code only; a manual run can bundle the models. The app
+          # downloads missing models on first start either way.
+          if ("${{ github.event_name == 'workflow_dispatch' && inputs.bundle_models }}" -eq "true") {
+            ./build_all_in_one.ps1
+          } else {
+            ./build_all_in_one.ps1 -SkipModelDownload -AllowIncompleteModels
+          }
           if (Test-Path "third_party/llama.cpp/.git") {
             "llama.cpp commit: $(git -C third_party/llama.cpp rev-parse HEAD)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           }

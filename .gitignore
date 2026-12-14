@@ -21,6 +21,9 @@ models/*.data
 models/*.model
 models/tokens.txt
 models/whisper_tokens.txt
+models/*.json
+models/*.part
+models/*.tmp
 
 
 # IDE & OS

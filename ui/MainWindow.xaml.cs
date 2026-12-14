@@ -69,6 +69,7 @@ public partial class MainWindow : Window
     private NativeMethods.AsrCallback? _asrCb;
     private NativeMethods.TransCallback? _transCb;
     private NativeMethods.StatusCallback? _statusCb;
+    private CancellationTokenSource? _downloadCts;
 
 
     public MainWindow()
@@ -77,7 +78,7 @@ public partial class MainWindow : Window
         ChatList.ItemsSource = _bubbles;
         SetControlsEnabled(false);
         Loaded += MainWindow_Loaded;
-        Closing += (_, _) => { _isClosing = true; SetControlsEnabled(false); Hide(); };
+        Closing += (_, _) => { _isClosing = true; _downloadCts?.Cancel(); SetControlsEnabled(false); Hide(); };
         Closed += (_, _) => { _isClosing = true; NativeMethods.magi_shutdown(); };
     }
 
@@ -204,8 +205,27 @@ public partial class MainWindow : Window
                 if (!check.IsReady)
                 {
                     StatusText.Text = "\u30E2\u30C7\u30EB\u4E0D\u8DB3";
+                    // Required models plus Whisper, downloaded from the URLs in model_manifest.json.
+                    var toGet = ModelDownloader.MissingFiles(modelDir, ModelDownloader.GroupTranslation,
+                                                             ModelDownloader.GroupAsrJa, ModelDownloader.GroupWhisper);
+                    if (toGet.Count > 0)
+                    {
+                        string dlMsg = "\u5FC5\u8981\u306A\u30E2\u30C7\u30EB\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093:\n\u30FB" + string.Join("\n\u30FB", check.MissingRequired) +
+                            $"\n\n\u30A4\u30F3\u30BF\u30FC\u30CD\u30C3\u30C8\u304B\u3089\u81EA\u52D5\u30C0\u30A6\u30F3\u30ED\u30FC\u30C9\u3057\u307E\u3059\u304B\uFF1F\uFF08\u7D04 {ModelDownloader.TotalBytes(toGet) / 1e9:F1} GB\uFF09" +
+                            "\n\n\u300C\u306F\u3044\u300D: \u81EA\u52D5\u30C0\u30A6\u30F3\u30ED\u30FC\u30C9\n\u300C\u3044\u3044\u3048\u300D: \u30E2\u30C7\u30EB\u30D5\u30A9\u30EB\u30C0\u3092\u9078\u629E";
+                        var ans = MessageBox.Show(dlMsg, "MagiTranslator", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+                        if (ans == MessageBoxResult.Yes)
+                        {
+                            string? newDir = await DownloadModelsAsync(modelDir, ModelDownloader.GroupTranslation,
+                                                                       ModelDownloader.GroupAsrJa, ModelDownloader.GroupWhisper);
+                            if (newDir == null) { UpdateLoraButton(null); return; }
+                            modelDir = newDir;
+                            continue;
+                        }
+                        if (ans == MessageBoxResult.Cancel) { UpdateLoraButton(null); return; }
+                    }
                     string msg = "\u5FC5\u8981\u306A\u30E2\u30C7\u30EB\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093:\n\u30FB" + string.Join("\n\u30FB", check.MissingRequired) + "\n\n\u30D5\u30A9\u30EB\u30C0\u3092\u9078\u629E\u3057\u307E\u3059\u304B\uFF1F";
-                    if (MessageBox.Show(msg, "MagiTranslator", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                    if (toGet.Count > 0 || MessageBox.Show(msg, "MagiTranslator", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
                     {
                         var dlg = new OpenFolderDialog { Title = "\u30E2\u30C7\u30EB\u30D5\u30A9\u30EB\u30C0\u3092\u9078\u629E" };
                         if (dlg.ShowDialog() == true)
@@ -269,6 +289,64 @@ public partial class MainWindow : Window
         {
             _isInitializing = false;
             if (!_isClosing) SetControlsEnabled(_engineReady);
+        }
+    }
+
+
+    /// <summary>
+    /// Downloads the missing files of the given groups. Returns the folder the
+    /// models are in (a per-user folder if modelDir is not writable), or null
+    /// if the download failed or was cancelled. Partial files are resumed next time.
+    /// </summary>
+    private async Task<string?> DownloadModelsAsync(string modelDir, params string[] groups)
+    {
+        string dir = ModelDownloader.WritableModelDir(modelDir);
+        if (!string.Equals(Path.GetFullPath(dir), Path.GetFullPath(modelDir), StringComparison.OrdinalIgnoreCase))
+        {
+            // Copy what the read-only folder already has, so only missing files are downloaded.
+            foreach (var f in Directory.Exists(modelDir) ? Directory.GetFiles(modelDir) : Array.Empty<string>())
+            {
+                string dst = Path.Combine(dir, Path.GetFileName(f));
+                if (!File.Exists(dst)) { try { File.Copy(f, dst); } catch { } }
+            }
+            AppSettings.Log($"Model folder not writable ({modelDir}); using {dir}");
+        }
+        var files = ModelDownloader.MissingFiles(dir, groups);
+        if (!ModelDownloader.HasFreeSpace(dir, ModelDownloader.TotalBytes(files)))
+        {
+            StatusText.Text = "\u30C7\u30A3\u30B9\u30AF\u306E\u7A7A\u304D\u5BB9\u91CF\u304C\u4E0D\u8DB3\u3057\u3066\u3044\u307E\u3059";
+            return null;
+        }
+        _downloadCts = new CancellationTokenSource();
+        var progress = new Progress<DownloadProgress>(p =>
+        {
+            if (_isClosing) return;
+            double pct = p.Total > 0 ? 100.0 * p.Done / p.Total : 0;
+            StatusText.Text = $"\u30E2\u30C7\u30EB\u3092\u30C0\u30A6\u30F3\u30ED\u30FC\u30C9\u4E2D ({p.Index + 1}/{p.Count}) {p.File} {pct:F0}% " +
+                              $"({p.Done / 1048576} / {p.Total / 1048576} MB)";
+        });
+        try
+        {
+            await ModelDownloader.DownloadAsync(dir, files, progress, _downloadCts.Token);
+            _settings.ModelDir = dir;
+            _settings.Save();
+            return dir;
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        catch (Exception ex)
+        {
+            AppSettings.Log($"Model download failed: {ex}");
+            if (!_isClosing)
+                StatusText.Text = $"\u30E2\u30C7\u30EB\u306E\u30C0\u30A6\u30F3\u30ED\u30FC\u30C9\u306B\u5931\u6557\u3057\u307E\u3057\u305F: {ex.Message}";
+            return null;
+        }
+        finally
+        {
+            _downloadCts.Dispose();
+            _downloadCts = null;
         }
     }
 
@@ -471,13 +549,26 @@ public partial class MainWindow : Window
     }
 
 
-    private void MicTarget_Click(object s, RoutedEventArgs e)
+    private async void MicTarget_Click(object s, RoutedEventArgs e)
     {
         if (!_engineReady) return;
         if (NativeMethods.magi_has_whisper() != 1)
         {
             SetMicHighlight("none");
             StatusText.Text = "\u76F8\u624B\u97F3\u58F0\u306B\u306FWhisper\u30E2\u30C7\u30EB\u304C\u5FC5\u8981\u3067\u3059";
+            var toGet = ModelDownloader.MissingFiles(_settings.ModelDir, ModelDownloader.GroupWhisper);
+            if (toGet.Count == 0) return;   // files present but not loadable: keep the message
+            string q = "\u76F8\u624B\u306E\u97F3\u58F0\u5165\u529B\u306B\u4F7F\u3046 Whisper \u30E2\u30C7\u30EB\u3092\u81EA\u52D5\u30C0\u30A6\u30F3\u30ED\u30FC\u30C9\u3057\u307E\u3059\u304B\uFF1F" +
+                       $"\uFF08\u7D04 {ModelDownloader.TotalBytes(toGet) / 1e9:F1} GB\uFF09";
+            if (MessageBox.Show(q, "MagiTranslator", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (_isInitializing || _isLoraBusy) return;
+            _isInitializing = true;
+            SetControlsEnabled(false);
+            string? dir;
+            try { dir = await DownloadModelsAsync(_settings.ModelDir, ModelDownloader.GroupWhisper); }
+            finally { _isInitializing = false; }
+            if (dir == null || _isClosing) { if (!_isClosing) SetControlsEnabled(_engineReady); return; }
+            await InitializeEngineAsync(dir);
             return;
         }
         if (NativeMethods.magi_start_listening(_targetLang, "ja") == 0) SetMicHighlight("target");

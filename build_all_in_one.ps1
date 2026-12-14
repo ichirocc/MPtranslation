@@ -5,6 +5,8 @@
     [string]$LlamaRef = "b13263",
     [string]$Generator = "",
     [switch]$AllowIncompleteModels,
+    # Do not download models (download_models.ps1); use whatever is in $ModelsDir.
+    [switch]$SkipModelDownload,
     [switch]$CleanBuild
 )
 
@@ -45,7 +47,7 @@ function Download-Checked {
 Write-Host "=== MagiTranslator All-in-One Build & Package ===" -ForegroundColor Cyan
 
 
-New-Item -ItemType Directory -Path "third_party", "dist/prereq", "models" -Force | Out-Null
+New-Item -ItemType Directory -Path "third_party", "dist/prereq", $ModelsDir -Force | Out-Null
 
 
 $distFull = [System.IO.Path]::GetFullPath((Join-Path (Get-Location) "dist/MagiTranslator"))
@@ -79,9 +81,12 @@ if (!(Test-Path "third_party/miniaudio/miniaudio.h")) {
     New-Item -ItemType Directory -Path "third_party/miniaudio" -Force | Out-Null
     Download-Checked -Uri "https://raw.githubusercontent.com/mackron/miniaudio/master/miniaudio.h" -OutFile "third_party/miniaudio/miniaudio.h" -MinBytes 100KB
 }
-if (!(Test-Path "third_party/onnxruntime/lib/onnxruntime.dll")) {
-    Write-Host "[1/6] Downloading ONNX Runtime 1.20.1..."
-    $ortVer = "1.20.1"
+# 1.32+ is needed for the int8 Parakeet encoder (ConvInteger with int8 weights).
+$ortVer = "1.32.0"
+$ortVerFile = "third_party/onnxruntime/VERSION_NUMBER"
+$ortOk = (Test-Path "third_party/onnxruntime/lib/onnxruntime.dll") -and (Test-Path $ortVerFile) -and ((Get-Content $ortVerFile -Raw).Trim() -eq $ortVer)
+if (!$ortOk) {
+    Write-Host "[1/6] Downloading ONNX Runtime $ortVer..."
     Download-Checked -Uri "https://github.com/microsoft/onnxruntime/releases/download/v$ortVer/onnxruntime-win-x64-$ortVer.zip" -OutFile "ort.zip" -MinBytes 1MB
     Expand-Archive -Path "ort.zip" -DestinationPath "third_party" -Force
     if (Test-Path "third_party/onnxruntime") { Remove-Item "third_party/onnxruntime" -Recurse -Force }
@@ -91,6 +96,12 @@ if (!(Test-Path "third_party/onnxruntime/lib/onnxruntime.dll")) {
 if (!(Test-Path "dist/prereq/vc_redist.x64.exe") -or (Get-Item "dist/prereq/vc_redist.x64.exe").Length -lt 1MB) {
     Write-Host "[1/6] Downloading vc_redist.x64.exe..."
     Download-Checked -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile "dist/prereq/vc_redist.x64.exe" -MinBytes 1MB
+}
+
+
+if (!$SkipModelDownload) {
+    Write-Host "[1/6] Downloading models (model_manifest.json)..."
+    & (Join-Path $PSScriptRoot "download_models.ps1") -ModelsDir $ModelsDir
 }
 
 

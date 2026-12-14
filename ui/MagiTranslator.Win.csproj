@@ -9,4 +9,8 @@
     <SelfContained>true</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Same model list as download_models.ps1; read by ModelDownloader. -->
+    <EmbeddedResource Include="..\model_manifest.json" LogicalName="model_manifest.json" />
+  </ItemGroup>
 </Project>

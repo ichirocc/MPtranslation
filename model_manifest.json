@@ -1,0 +1,82 @@
+{
+  "comment": "Models downloaded by build_all_in_one.ps1 / download_models.ps1 and by the app on first start. URLs are pinned to a repository revision; every file is checked against size and sha256.",
+  "files": [
+    {
+      "group": "translation",
+      "required": true,
+      "target": "plamo-3-translate-0.8b-Q4_K_M.gguf",
+      "url": "https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF/resolve/437115d67f543bcf630eac1cdc0735f8cdee4b2e/plamo-3-translate-0.8b-Q4_K_M.gguf",
+      "size": 573126848,
+      "sha256": "70891ec70dc7ab4205745a38307867c2881b99239f20327927633abfe4bc9ec6",
+      "license": "PLaMo Community License (pfnet/plamo-3-translate-0.8b-GGUF)"
+    },
+    {
+      "group": "asr-ja",
+      "required": true,
+      "target": "encoder.int8.onnx",
+      "url": "https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx/resolve/4353e7b9e2e9ebdd35e85b8140c7351d03c2219c/encoder-model.int8.onnx",
+      "size": 652467248,
+      "sha256": "3c9f3f8840b105fad60ac743e50a2bbe01e467205ea0978f3a3407b2b18148b2",
+      "license": "CC-BY-4.0 (nvidia/parakeet-tdt_ctc-0.6b-ja)"
+    },
+    {
+      "group": "asr-ja",
+      "required": true,
+      "target": "decoder_joint.int8.onnx",
+      "url": "https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx/resolve/4353e7b9e2e9ebdd35e85b8140c7351d03c2219c/decoder_joint-model.int8.onnx",
+      "size": 11627915,
+      "sha256": "1de334dbbf66233309e18b6242b5dbc34005851f282cd89e36597c3cb8564498",
+      "license": "CC-BY-4.0 (nvidia/parakeet-tdt_ctc-0.6b-ja)"
+    },
+    {
+      "group": "asr-ja",
+      "required": true,
+      "target": "tokens.txt",
+      "url": "https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx/resolve/4353e7b9e2e9ebdd35e85b8140c7351d03c2219c/vocab.txt",
+      "size": 28557,
+      "sha256": "732f64c53909f2620c713f4106b487d92e6f54a6915b3cd3d1dbd32f9f4f392a",
+      "license": "CC-BY-4.0 (nvidia/parakeet-tdt_ctc-0.6b-ja)"
+    },
+    {
+      "group": "whisper",
+      "required": false,
+      "target": "Whisper_encoder.onnx",
+      "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/onnx/encoder_model_quantized.onnx",
+      "size": 644822195,
+      "sha256": "d2f853dc3254fdc0079f55dd4433ea716ac98ec5574d3b475f288f2a77cebba9",
+      "license": "MIT (openai/whisper-large-v3-turbo)"
+    },
+    {
+      "group": "whisper",
+      "required": false,
+      "target": "Whisper_decoder.onnx",
+      "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/onnx/decoder_model_quantized.onnx",
+      "size": 439684851,
+      "sha256": "b54c67a80cf31304d75b8d525393e8758c23f848027d4fa916f26077e9f4bde2",
+      "license": "MIT (openai/whisper-large-v3-turbo)"
+    },
+    {
+      "group": "whisper",
+      "required": false,
+      "target": "whisper_vocab.json",
+      "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/vocab.json",
+      "size": 1036558,
+      "sha256": "e2aa043ef015641d363d8288e7c241c85e36a5c761fb303598e0710233344387",
+      "license": "MIT (openai/whisper-large-v3-turbo)"
+    },
+    {
+      "group": "whisper",
+      "required": false,
+      "target": "whisper_added_tokens.json",
+      "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/added_tokens.json",
+      "size": 34648,
+      "sha256": "3c51f66c4c21f9e126970078f11ae77a78c74aee8df606ee9daba86e467108e0",
+      "license": "MIT (openai/whisper-large-v3-turbo)"
+    }
+  ],
+  "whisper_tokens": {
+    "vocab": "whisper_vocab.json",
+    "added_tokens": "whisper_added_tokens.json",
+    "target": "whisper_tokens.txt"
+  }
+}
