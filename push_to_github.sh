@@ -16,7 +16,7 @@ fi
 
 git add -A
 if ! git diff --cached --quiet; then
-  git commit -m "Merge MagiTranslator Windows v11 (x64 AVX2)"
+  git commit -m "Merge MagiTranslator Windows v12 (x64 AVX2)"
 fi
 
 git push -u origin main

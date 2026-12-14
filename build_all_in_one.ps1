@@ -1,25 +1,21 @@
 ﻿param(
     [string]$ModelsDir = "models",
-    # Pinned llama.cpp release. The core uses llama.h APIs that change often
-    # (e.g. use_mmap -> load_mode), so do not build against an unpinned master.
     [string]$LlamaRef = "b13263",
+    [string]$MiniaudioRef = "0.11.21",
     [string]$Generator = "",
     [switch]$AllowIncompleteModels,
     [switch]$CleanBuild
 )
 
-
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-
 
 function Invoke-Checked {
     param([scriptblock]$Cmd, [string]$ErrMsg)
     & $Cmd
     if ($LASTEXITCODE -ne 0) { throw "$ErrMsg (exit=$LASTEXITCODE)" }
 }
-
 
 function Download-Checked {
     param([string]$Uri, [string]$OutFile, [long]$MinBytes)
@@ -41,12 +37,9 @@ function Download-Checked {
     throw "Download failed or too small: $Uri"
 }
 
-
 Write-Host "=== MagiTranslator All-in-One Build & Package ===" -ForegroundColor Cyan
 
-
 New-Item -ItemType Directory -Path "third_party", "dist/prereq", "models" -Force | Out-Null
-
 
 $distFull = [System.IO.Path]::GetFullPath((Join-Path (Get-Location) "dist/MagiTranslator"))
 $distPrefix = $distFull.TrimEnd('\', '/') + '\'
@@ -58,27 +51,31 @@ if ($modelsFull) {
     }
 }
 
-
 $llamaOk = (Test-Path "third_party/llama.cpp/.git") -and (Test-Path "third_party/llama.cpp/CMakeLists.txt")
 if ($llamaOk -and $LlamaRef) {
-    # Re-clone when an existing checkout is at a different ref than requested.
     $curTag = (& git -C third_party/llama.cpp describe --tags --exact-match 2>$null)
     if ($curTag -ne $LlamaRef) { $llamaOk = $false }
 }
 if (!$llamaOk) {
     if (Test-Path "third_party/llama.cpp") { Remove-Item "third_party/llama.cpp" -Recurse -Force }
-    Write-Host "[1/6] Cloning llama.cpp..."
+    Write-Host "[1/6] Cloning llama.cpp ($LlamaRef)..."
     if ($LlamaRef) {
         Invoke-Checked { git clone --depth 1 --branch $LlamaRef https://github.com/ggml-org/llama.cpp third_party/llama.cpp } "llama.cpp clone failed"
     } else {
         Invoke-Checked { git clone --depth 1 https://github.com/ggml-org/llama.cpp third_party/llama.cpp } "llama.cpp clone failed"
     }
 }
-if (!(Test-Path "third_party/miniaudio/miniaudio.h")) {
-    Write-Host "[1/6] Downloading miniaudio.h..."
+
+# No.47: pin miniaudio.h to a release tag instead of floating master.
+$miniaudioMarker = "third_party/miniaudio/.ref"
+$curMaRef = if (Test-Path $miniaudioMarker) { (Get-Content $miniaudioMarker -Raw).Trim() } else { "" }
+if (!(Test-Path "third_party/miniaudio/miniaudio.h") -or $curMaRef -ne $MiniaudioRef) {
+    Write-Host "[1/6] Downloading miniaudio.h ($MiniaudioRef)..."
     New-Item -ItemType Directory -Path "third_party/miniaudio" -Force | Out-Null
-    Download-Checked -Uri "https://raw.githubusercontent.com/mackron/miniaudio/master/miniaudio.h" -OutFile "third_party/miniaudio/miniaudio.h" -MinBytes 100KB
+    Download-Checked -Uri "https://raw.githubusercontent.com/mackron/miniaudio/$MiniaudioRef/miniaudio.h" -OutFile "third_party/miniaudio/miniaudio.h" -MinBytes 100KB
+    Set-Content -Path $miniaudioMarker -Value $MiniaudioRef -NoNewline
 }
+
 if (!(Test-Path "third_party/onnxruntime/lib/onnxruntime.dll")) {
     Write-Host "[1/6] Downloading ONNX Runtime 1.20.1..."
     $ortVer = "1.20.1"
@@ -92,7 +89,6 @@ if (!(Test-Path "dist/prereq/vc_redist.x64.exe") -or (Get-Item "dist/prereq/vc_r
     Write-Host "[1/6] Downloading vc_redist.x64.exe..."
     Download-Checked -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile "dist/prereq/vc_redist.x64.exe" -MinBytes 1MB
 }
-
 
 $reqSpecs = @{
     "plamo-3-translate-0.8b-Q4_K_M.gguf" = 100MB
@@ -109,18 +105,20 @@ if ($missing.Count -gt 0 -and !$AllowIncompleteModels) {
     throw "Required models missing or invalid in '$ModelsDir': $($missing -join ', '). Use -AllowIncompleteModels for code-only build."
 }
 
-
 Write-Host "[2/6] Building magi_core.dll (x64 AVX2)..."
 if ($CleanBuild -and (Test-Path "build")) { Remove-Item "build" -Recurse -Force }
 if (Test-Path "build/CMakeCache.txt") {
     $cacheTime = (Get-Item "build/CMakeCache.txt").LastWriteTime
-    if ((Get-Item "CMakeLists.txt").LastWriteTime -gt $cacheTime) {
-        Remove-Item "build/CMakeCache.txt" -Force
+    $invalidate = (Get-Item "CMakeLists.txt").LastWriteTime -gt $cacheTime
+    # No.48: also clear build cache when switching CMake generator.
+    if ($Generator) {
+        $genLine = Select-String -Path "build/CMakeCache.txt" -Pattern "^CMAKE_GENERATOR:INTERNAL=(.+)$" | Select-Object -First 1
+        if ($genLine -and $genLine.Matches.Groups[1].Value.Trim() -ne $Generator) {
+            $invalidate = $true
+        }
     }
+    if ($invalidate) { Remove-Item "build" -Recurse -Force }
 }
-# Let CMake pick the newest installed Visual Studio unless -Generator is given
-# (e.g. -Generator "Visual Studio 17 2022"). Hard-coding one breaks on runners
-# that only ship a newer Visual Studio.
 if ($Generator) {
     Invoke-Checked { cmake -B build -G $Generator -A x64 } "CMake configure failed"
 } else {
@@ -128,13 +126,11 @@ if ($Generator) {
 }
 Invoke-Checked { cmake --build build --config Release --target magi_core } "CMake build failed"
 
-
 Write-Host "[3/6] Publishing MagiTranslator.Win..."
 if (Test-Path "dist/MagiTranslator") { Remove-Item "dist/MagiTranslator" -Recurse -Force }
 Invoke-Checked { dotnet publish ui/MagiTranslator.Win.csproj -c Release -r win-x64 --self-contained -o dist/MagiTranslator } "dotnet publish failed"
 Copy-Item "build/Release/magi_core.dll" "dist/MagiTranslator/" -Force
 Copy-Item "build/Release/onnxruntime.dll" "dist/MagiTranslator/" -Force
-
 
 Write-Host "[4/6] Bundling models from '$ModelsDir'..."
 $destModels = "dist/MagiTranslator/models"
@@ -152,13 +148,11 @@ if ($modelsFull) {
     }
 }
 
-
 Write-Host "[5/6] Creating Portable ZIP..."
 $zipPath = [System.IO.Path]::GetFullPath((Join-Path (Get-Location) "dist/MagiTranslator-Win-x64-AllInOne-Portable.zip"))
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory($distFull, $zipPath, [System.IO.Compression.CompressionLevel]::Optimal, $false)
-
 
 Write-Host "[6/6] Building Inno Setup All-in-One Installer..."
 Get-ChildItem -Path "dist" -Filter "MagiTranslator-AllInOne-Setup-x64*" -File | Remove-Item -Force
@@ -167,7 +161,6 @@ $iscc = @(
     "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
     "C:\Program Files\Inno Setup 6\ISCC.exe"
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
-
 
 if ($iscc) {
     if ($totalPackageBytes -gt 1800MB) {

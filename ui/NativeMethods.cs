@@ -1,9 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-
 namespace MagiTranslator.Win;
-
 
 [StructLayout(LayoutKind.Sequential)]
 public struct MagiConfig
@@ -22,47 +20,46 @@ public struct MagiConfig
     public int vad_silence_ms;
 }
 
-
 internal static class NativeMethods
 {
     private const string DllName = "magi_core.dll";
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void AsrCallback(long uttId, IntPtr textUtf8, IntPtr langUtf8, double elapsedMs, IntPtr userData);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void AsrPartialCallback(long uttId, IntPtr textUtf8, IntPtr langUtf8, int isFinal, double elapsedMs, IntPtr userData);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void TransCallback(long uttId, IntPtr sourceUtf8, IntPtr translatedUtf8, IntPtr pairUtf8, double elapsedMs, IntPtr userData);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void StatusCallback(IntPtr statusUtf8, IntPtr userData);
 
-
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int magi_init(ref MagiConfig config);
-
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int magi_has_whisper();
 
-
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int magi_has_lora_error();
-
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int magi_has_whisper_unsupported();
 
-
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void magi_set_callbacks(AsrCallback? onAsr, TransCallback? onTrans, StatusCallback? onStatus, IntPtr userData);
 
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void magi_set_partial_callback(AsrPartialCallback? onPartial);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void magi_set_ja_refine_enabled(int enabled);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int magi_start_listening(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string sourceLang,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string targetLang);
 
-
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void magi_stop_listening();
-
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern long magi_translate_text(
@@ -70,14 +67,11 @@ internal static class NativeMethods
         [MarshalAs(UnmanagedType.LPUTF8Str)] string sourceLang,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string targetLang);
 
-
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int magi_load_lora([MarshalAs(UnmanagedType.LPUTF8Str)] string loraPathUtf8);
 
-
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern long magi_clear_history();
-
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void magi_shutdown();

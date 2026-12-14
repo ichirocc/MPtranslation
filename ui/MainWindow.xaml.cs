@@ -15,36 +15,54 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
-
 namespace MagiTranslator.Win;
-
 
 public class ChatBubble : INotifyPropertyChanged
 {
+    private static readonly Brush FinalOriginalBrush = new SolidColorBrush(Color.FromRgb(0x44, 0x44, 0x44));
+    private static readonly Brush PartialOriginalBrush = new SolidColorBrush(Color.FromRgb(0x77, 0x77, 0x77));
+
+    private string _original = "";
     private string _translated = "";
+    private bool _isFinal = true;
     private double _mainFontSize = 20;
     private double _subFontSize = 14;
 
+    public string Original
+    {
+        get => _original;
+        set { _original = value; OnPropertyChanged(); }
+    }
 
-    public string Original { get; set; } = "";
+    public bool IsFinal
+    {
+        get => _isFinal;
+        set { _isFinal = value; OnPropertyChanged(); OnPropertyChanged(nameof(OriginalBrush)); OnPropertyChanged(nameof(CanCopy)); }
+    }
+
+    public Brush OriginalBrush => _isFinal ? FinalOriginalBrush : PartialOriginalBrush;
+
     public string Translated
     {
         get => _translated;
         set { _translated = value; OnPropertyChanged(); OnPropertyChanged(nameof(CanCopy)); }
     }
-    public bool CanCopy => !string.IsNullOrWhiteSpace(_translated) && _translated != "\u7FFB\u8A33\u4E2D..." && _translated != "(\u30B9\u30AD\u30C3\u30D7)";
+
+    public bool CanCopy => _isFinal && !string.IsNullOrWhiteSpace(_translated) &&
+                           _translated != "\u8A8D\u8B58\u4E2D..." &&
+                           _translated != "\u7FFB\u8A33\u4E2D..." &&
+                           _translated != "(\u30B9\u30AD\u30C3\u30D7)";
+
     public HorizontalAlignment Align { get; set; }
     public Thickness BubbleMargin { get; set; } = new(0, 6, 44, 6);
     public Brush BubbleBrush { get; set; } = Brushes.LightBlue;
     public double MainFontSize { get => _mainFontSize; set { _mainFontSize = value; OnPropertyChanged(); } }
     public double SubFontSize { get => _subFontSize; set { _subFontSize = value; OnPropertyChanged(); } }
 
-
     public event PropertyChangedEventHandler? PropertyChanged;
     private void OnPropertyChanged([CallerMemberName] string? name = null) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
-
 
 public partial class MainWindow : Window
 {
@@ -54,6 +72,7 @@ public partial class MainWindow : Window
     private readonly List<string> _inputHistory = new();
     private readonly AppSettings _settings = AppSettings.Load();
     private int _historyIdx = -1;
+    private string _draftInput = "";
     private double _fontScale = 1.25;
     private string _targetLang = "ne";
     private string _activeMic = "none";
@@ -63,13 +82,13 @@ public partial class MainWindow : Window
     private bool _isLoraBusy = false;
     private bool _isClosing = false;
     private bool _suppressPairChanged = false;
-    private bool _suppressNextIdleStatus = false;
+    private bool _suppressRefineChanged = false;
     private long _minValidUttId = 0;
     private string _lastLatency = "";
     private NativeMethods.AsrCallback? _asrCb;
+    private NativeMethods.AsrPartialCallback? _partialCb;
     private NativeMethods.TransCallback? _transCb;
     private NativeMethods.StatusCallback? _statusCb;
-
 
     public MainWindow()
     {
@@ -80,7 +99,6 @@ public partial class MainWindow : Window
         Closing += (_, _) => { _isClosing = true; SetControlsEnabled(false); Hide(); };
         Closed += (_, _) => { _isClosing = true; NativeMethods.magi_shutdown(); };
     }
-
 
     private void SetControlsEnabled(bool enabled)
     {
@@ -93,10 +111,10 @@ public partial class MainWindow : Window
         InputBox.IsEnabled = canUse;
         BtnLoadLora.IsEnabled = canUse;
         BtnClearHistory.IsEnabled = canUse;
+        ChkJaRefine.IsEnabled = canUse;
         PairCombo.IsEnabled = !_isInitializing && !_isLoraBusy;
         BtnModelDir.IsEnabled = !_isInitializing && !_isLoraBusy;
     }
-
 
     private void UpdateLoraButton(string? activeLoraPath)
     {
@@ -107,7 +125,6 @@ public partial class MainWindow : Window
             : "\u30AF\u30EA\u30C3\u30AF: LoRA\u9078\u629E / \u53F3\u30AF\u30EA\u30C3\u30AF: LoRA\u89E3\u9664";
     }
 
-
     private void ScrollToBottom()
     {
         if (_bubbles.Count == 0) return;
@@ -117,7 +134,6 @@ public partial class MainWindow : Window
                 ChatList.ScrollIntoView(_bubbles[^1]);
         }, DispatcherPriority.Background);
     }
-
 
     private static bool TrySetClipboardText(string text)
     {
@@ -136,7 +152,6 @@ public partial class MainWindow : Window
         return false;
     }
 
-
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         try
@@ -146,6 +161,11 @@ public partial class MainWindow : Window
             _suppressPairChanged = true;
             try { PairCombo.SelectedIndex = _targetLang == "vi" ? 1 : 0; }
             finally { _suppressPairChanged = false; }
+
+            _suppressRefineChanged = true;
+            try { ChkJaRefine.IsChecked = _settings.JaRefineEnabled; }
+            finally { _suppressRefineChanged = false; }
+
             UpdateTargetLabels();
             await InitializeEngineAsync(_settings.ModelDir);
             if (_engineReady && !_isClosing) InputBox.Focus();
@@ -157,7 +177,6 @@ public partial class MainWindow : Window
         }
     }
 
-
     private void UpdateTargetLabels()
     {
         BtnTargetMic.Content = _targetLang == "ne" ? "\u0928\u0947 (\u76F8\u624B)" : "\u0102 (\u76F8\u624B)";
@@ -165,13 +184,11 @@ public partial class MainWindow : Window
         TextDirBtn.Content = _textDirMode switch { 1 => $"\u65E5\u2192{shortTag}", 2 => $"{shortTag}\u2192\u65E5", _ => "\u81EA\u52D5" };
     }
 
-
     private void AddBubble(ChatBubble bubble)
     {
         _bubbles.Add(bubble);
         while (_bubbles.Count > 200) _bubbles.RemoveAt(0);
     }
-
 
     private async Task InitializeEngineAsync(string initialDir)
     {
@@ -189,7 +206,6 @@ public partial class MainWindow : Window
                 SetMicHighlight("none");
                 await Task.Run(() => NativeMethods.magi_shutdown());
 
-
                 StatusText.Text = "\u30E2\u30C7\u30EB\u691C\u8A3C\u4E2D...";
                 try { Directory.CreateDirectory(modelDir); } catch { }
                 var check = ModelManager.Validate(modelDir, _settings.LoraPath, _settings.LoraDisabled);
@@ -199,7 +215,6 @@ public partial class MainWindow : Window
                     _settings.LoraPath = null;
                     _settings.Save();
                 }
-
 
                 if (!check.IsReady)
                 {
@@ -220,13 +235,15 @@ public partial class MainWindow : Window
                     return;
                 }
 
-
                 StatusText.Text = "\u30E2\u30C7\u30EB\u8AAD\u8FBC\u4E2D...";
-                _asrCb = OnAsr; _transCb = OnTrans; _statusCb = OnStatus;
+                _asrCb = OnAsr; _partialCb = OnAsrPartial; _transCb = OnTrans; _statusCb = OnStatus;
                 var cfg = check.Config;
+                bool refineEnabled = _settings.JaRefineEnabled;
                 int rc = await Task.Run(() =>
                 {
                     NativeMethods.magi_set_callbacks(_asrCb, _transCb, _statusCb, IntPtr.Zero);
+                    NativeMethods.magi_set_partial_callback(_partialCb);
+                    NativeMethods.magi_set_ja_refine_enabled(refineEnabled ? 1 : 0);
                     return NativeMethods.magi_init(ref cfg);
                 });
                 if (_isClosing) return;
@@ -239,13 +256,18 @@ public partial class MainWindow : Window
                     return;
                 }
 
-
                 bool whisperOk = NativeMethods.magi_has_whisper() == 1;
                 bool whisperUnsupported = NativeMethods.magi_has_whisper_unsupported() == 1;
                 bool loraErr = NativeMethods.magi_has_lora_error() == 1;
-                if (loraErr) AppSettings.Log($"LoRA load failed during init: {cfg.lora_path}");
+                if (loraErr)
+                {
+                    // No.41: clear broken LoRA setting so startup does not repeatedly fail on every launch.
+                    AppSettings.Log($"LoRA load failed during init: {cfg.lora_path}; disabling broken LoRA.");
+                    _settings.LoraPath = null;
+                    _settings.LoraDisabled = true;
+                    _settings.Save();
+                }
                 UpdateLoraButton(loraErr ? null : cfg.lora_path);
-
 
                 if (!whisperOk)
                 {
@@ -256,8 +278,7 @@ public partial class MainWindow : Window
                     BtnTargetMic.ToolTip = null;
                 }
 
-
-                if (loraErr) StatusText.Text = "\u6E96\u5099\u5B8C\u4E86 (LoRA\u8AAD\u8FBC\u5931\u6557\u30FB\u30D9\u30FC\u30B9\u30E2\u30C7\u30EB\u3067\u7A3C\u50CD)";
+                if (loraErr) StatusText.Text = "\u6E96\u5099\u5B8C\u4E86 (LoRA\u8AAD\u8FBC\u5931\u6557\u30FB\u89E3\u9664\u6E08\u307F)";
                 else if (check.MissingOverrideLora) StatusText.Text = "\u6E96\u5099\u5B8C\u4E86 (\u65E7LoRA\u4E0D\u5728)";
                 else if (whisperUnsupported || (check.HasWhisper && !whisperOk)) StatusText.Text = "\u6E96\u5099\u5B8C\u4E86 (Whisper\u975E\u5BFE\u5FDC)";
                 else if (_settings.ModelDirFallbackUsed) { _settings.ModelDirFallbackUsed = false; StatusText.Text = "\u6E96\u5099\u5B8C\u4E86 (\u65E2\u5B9A\u30D5\u30A9\u30EB\u30C0)"; }
@@ -272,7 +293,6 @@ public partial class MainWindow : Window
         }
     }
 
-
     private async void SelectModelDir_Click(object s, RoutedEventArgs e)
     {
         if (_isInitializing || _isLoraBusy) return;
@@ -286,6 +306,61 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ChkJaRefine_Changed(object s, RoutedEventArgs e)
+    {
+        if (_suppressRefineChanged) return;
+        bool enabled = ChkJaRefine.IsChecked == true;
+        _settings.JaRefineEnabled = enabled;
+        _settings.Save();
+        if (_engineReady) NativeMethods.magi_set_ja_refine_enabled(enabled ? 1 : 0);
+        StatusText.Text = enabled
+            ? "\u6587\u8108\u6821\u6B63 (N-best\u97F3\u97FF\u7167\u5408): ON"
+            : "\u6587\u8108\u6821\u6B63: OFF (\u4F4E\u9045\u5EF6)";
+    }
+
+    private void OnAsrPartial(long uttId, IntPtr tPtr, IntPtr lPtr, int isFinal, double ms, IntPtr _)
+    {
+        string text = Marshal.PtrToStringUTF8(tPtr) ?? "";
+        string lang = Marshal.PtrToStringUTF8(lPtr) ?? "ja";
+        bool isJa = lang == "ja";
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (_isClosing || uttId <= _minValidUttId) return;
+            if (isFinal != 0 && string.IsNullOrWhiteSpace(text))
+            {
+                // Rejected short/silent utterance: remove any temporary partial bubble.
+                if (_pendingBubbles.Remove(uttId, out var temp))
+                {
+                    _bubbles.Remove(temp);
+                }
+                return;
+            }
+            if (isFinal == 0)
+            {
+                if (_pendingBubbles.TryGetValue(uttId, out var existing))
+                {
+                    if (!existing.IsFinal) existing.Original = text;
+                }
+                else
+                {
+                    var bubble = new ChatBubble
+                    {
+                        Original = text,
+                        Translated = "\u8A8D\u8B58\u4E2D...",
+                        IsFinal = false,
+                        Align = isJa ? HorizontalAlignment.Left : HorizontalAlignment.Right,
+                        BubbleMargin = isJa ? new Thickness(0, 6, 44, 6) : new Thickness(44, 6, 0, 6),
+                        BubbleBrush = new SolidColorBrush(isJa ? Color.FromRgb(0xD6, 0xEF, 0xFF) : Color.FromRgb(0xFF, 0xF0, 0xC2)),
+                        MainFontSize = 18 * _fontScale,
+                        SubFontSize = 13 * _fontScale
+                    };
+                    _pendingBubbles[uttId] = bubble;
+                    AddBubble(bubble);
+                    ScrollToBottom();
+                }
+            }
+        });
+    }
 
     private void OnAsr(long uttId, IntPtr tPtr, IntPtr lPtr, double ms, IntPtr _)
     {
@@ -295,23 +370,32 @@ public partial class MainWindow : Window
         Dispatcher.InvokeAsync(() =>
         {
             if (_isClosing || uttId <= _minValidUttId) return;
-            var bubble = new ChatBubble
+            if (_pendingBubbles.TryGetValue(uttId, out var existing))
             {
-                Original = text,
-                Translated = "\u7FFB\u8A33\u4E2D...",
-                Align = isJa ? HorizontalAlignment.Left : HorizontalAlignment.Right,
-                BubbleMargin = isJa ? new Thickness(0, 6, 44, 6) : new Thickness(44, 6, 0, 6),
-                BubbleBrush = new SolidColorBrush(isJa ? Color.FromRgb(0xD6, 0xEF, 0xFF) : Color.FromRgb(0xFF, 0xF0, 0xC2)),
-                MainFontSize = 18 * _fontScale,
-                SubFontSize = 13 * _fontScale
-            };
-            _pendingBubbles[uttId] = bubble;
-            AddBubble(bubble);
+                existing.Original = text;
+                existing.IsFinal = true;
+                existing.Translated = "\u7FFB\u8A33\u4E2D...";
+            }
+            else
+            {
+                var bubble = new ChatBubble
+                {
+                    Original = text,
+                    Translated = "\u7FFB\u8A33\u4E2D...",
+                    IsFinal = true,
+                    Align = isJa ? HorizontalAlignment.Left : HorizontalAlignment.Right,
+                    BubbleMargin = isJa ? new Thickness(0, 6, 44, 6) : new Thickness(44, 6, 0, 6),
+                    BubbleBrush = new SolidColorBrush(isJa ? Color.FromRgb(0xD6, 0xEF, 0xFF) : Color.FromRgb(0xFF, 0xF0, 0xC2)),
+                    MainFontSize = 18 * _fontScale,
+                    SubFontSize = 13 * _fontScale
+                };
+                _pendingBubbles[uttId] = bubble;
+                AddBubble(bubble);
+            }
             ScrollToBottom();
             StatusText.Text = $"\u8A8D\u8B58 ({ms:F0}ms)";
         });
     }
-
 
     private void OnTrans(long uttId, IntPtr sPtr, IntPtr trPtr, IntPtr pPtr, double ms, IntPtr _)
     {
@@ -323,8 +407,22 @@ public partial class MainWindow : Window
         {
             _pendingRawTexts.Remove(uttId, out var rawText);
             if (_isClosing || uttId <= _minValidUttId) return;
+
+            // No.8: distinguish queue overflow drop from translation/length errors.
+            if (pair == "queue_drop")
+            {
+                if (_pendingBubbles.Remove(uttId, out var droppedBubble))
+                {
+                    droppedBubble.IsFinal = true;
+                    droppedBubble.Translated = "(\u30B9\u30AD\u30C3\u30D7)";
+                }
+                StatusText.Text = "\u51E6\u7406\u6DF7\u96D1\u306E\u305F\u3081\u4E00\u90E8\u30B9\u30AD\u30C3\u30D7";
+                return;
+            }
+
             if (_pendingBubbles.TryGetValue(uttId, out var existing))
             {
+                existing.IsFinal = true;
                 if (string.IsNullOrWhiteSpace(tr))
                 {
                     existing.Translated = "(\u30B9\u30AD\u30C3\u30D7)";
@@ -345,6 +443,7 @@ public partial class MainWindow : Window
                 {
                     Original = src,
                     Translated = tr,
+                    IsFinal = true,
                     Align = isJa ? HorizontalAlignment.Left : HorizontalAlignment.Right,
                     BubbleMargin = isJa ? new Thickness(0, 6, 44, 6) : new Thickness(44, 6, 0, 6),
                     BubbleBrush = new SolidColorBrush(isJa ? Color.FromRgb(0xD6, 0xEF, 0xFF) : Color.FromRgb(0xFF, 0xF0, 0xC2)),
@@ -367,41 +466,35 @@ public partial class MainWindow : Window
         });
     }
 
-
     private void OnStatus(IntPtr stPtr, IntPtr _)
     {
-        // The pointer is only valid during this call (it may point into a
-        // temporary std::string), so copy it before going to the UI thread.
+        // Copy string synchronously before dispatching (No.1).
         string st = Marshal.PtrToStringUTF8(stPtr) ?? "";
-        Dispatcher.InvokeAsync(() => HandleStatus(st));
-    }
-
-
-    private void HandleStatus(string st)
-    {
-        if (_isClosing) return;
-        if (st == "idle" && _suppressNextIdleStatus)
+        Dispatcher.InvokeAsync(() =>
         {
-            _suppressNextIdleStatus = false;
-            return;
-        }
-        if (st == "decode_error") AppSettings.Log("LLM decode/tokenize error");
-        if (st == "mic_disconnected") SetMicHighlight("none");
-        string label = st switch
-        {
-            "listening" => string.IsNullOrEmpty(_lastLatency) ? "\u5F85\u6A5F\u30FB\u9332\u97F3\u4E2D" : $"\u9332\u97F3\u4E2D (\u524D\u56DE {_lastLatency})",
-            "recognizing" => "\u97F3\u58F0\u8A8D\u8B58\u4E2D...",
-            "translating" => "\u7FFB\u8A33\u4E2D...",
-            "queue_drop" => "\u51E6\u7406\u6DF7\u96D1\u306E\u305F\u3081\u4E00\u90E8\u30B9\u30AD\u30C3\u30D7",
-            "input_too_long" => "\u5165\u529B\u304C\u9577\u3059\u304E\u307E\u3059",
-            "decode_error" => "\u63A8\u8AD6\u30A8\u30E9\u30FC\u304C\u767A\u751F\u3057\u307E\u3057\u305F",
-            "mic_disconnected" => "\u30DE\u30A4\u30AF\u304C\u5207\u65AD\u3055\u308C\u307E\u3057\u305F",
-            "idle" => string.IsNullOrEmpty(_lastLatency) ? "\u5F85\u6A5F\u4E2D" : $"\u5F85\u6A5F\u4E2D ({_lastLatency})",
-            _ => st
-        };
-        StatusText.Text = label;
+            if (_isClosing) return;
+            if (st == "ja_refined")
+            {
+                AppSettings.Log("Japanese ASR candidate refined using 3-min context + acoustic score");
+                return;
+            }
+            if (st == "decode_error") AppSettings.Log("LLM decode/tokenize error");
+            if (st == "mic_disconnected") SetMicHighlight("none");
+            string label = st switch
+            {
+                "listening" => string.IsNullOrEmpty(_lastLatency) ? "\u5F85\u6A5F\u30FB\u9332\u97F3\u4E2D" : $"\u9332\u97F3\u4E2D (\u524D\u56DE {_lastLatency})",
+                "recognizing" => "\u97F3\u58F0\u8A8D\u8B58\u4E2D...",
+                "translating" => "\u7FFB\u8A33\u4E2D...",
+                "queue_drop" => "\u51E6\u7406\u6DF7\u96D1\u306E\u305F\u3081\u4E00\u90E8\u30B9\u30AD\u30C3\u30D7",
+                "input_too_long" => "\u5165\u529B\u304C\u9577\u3059\u304E\u307E\u3059",
+                "decode_error" => "\u63A8\u8AD6\u30A8\u30E9\u30FC\u304C\u767A\u751F\u3057\u307E\u3057\u305F",
+                "mic_disconnected" => "\u30DE\u30A4\u30AF\u304C\u5207\u65AD\u3055\u308C\u307E\u3057\u305F",
+                "idle" => string.IsNullOrEmpty(_lastLatency) ? "\u5F85\u6A5F\u4E2D" : $"\u5F85\u6A5F\u4E2D ({_lastLatency})",
+                _ => st
+            };
+            StatusText.Text = label;
+        });
     }
-
 
     private void SetMicHighlight(string active)
     {
@@ -410,58 +503,64 @@ public partial class MainWindow : Window
         BtnTargetMic.Background = new SolidColorBrush(active == "target" ? Color.FromRgb(0xFF, 0xD6, 0x66) : Color.FromRgb(0xFF, 0xF0, 0xC2));
     }
 
-
     private static bool IsAsciiOnly(string text)
     {
         foreach (char c in text) if (c > 0x7F) return false;
         return true;
     }
 
-
+    // No.34: exclude short ambiguous words ("met", "dau") that collide with English.
     private static bool LooksLikeAsciiVietnamese(string text)
     {
         string lower = text.ToLowerInvariant();
-        string[] hints = { "xin chao", "cam on", "khong", "nguoi", "bac si", "co dau", "dau bung", "uong nuoc", "ve sinh", "ban co", "an com", "met", "dau", "khat", "di ve sinh" };
+        string[] hints = { "xin chao", "cam on", "khong", "nguoi", "bac si", "co dau", "dau bung", "uong nuoc", "ve sinh", "ban co", "an com", "di ve sinh", "khat nuoc" };
         foreach (var h in hints)
             if (Regex.IsMatch(lower, $@"\b{Regex.Escape(h)}\b")) return true;
         return false;
     }
-
 
     private static bool LooksLikeAsciiNepali(string text)
     {
         string lower = text.ToLowerInvariant();
-        string[] hints = { "namaste", "dhanyabad", "kasto chha", "thik chha", "dukhyo", "dukhcha", "pani", "khana", "ausadhi", "bhok lagyo", "chiso", "tato" };
+        string[] hints = { "namaste", "dhanyabad", "kasto chha", "thik chha", "dukhyo", "dukhcha", "khana", "ausadhi", "bhok lagyo", "chiso", "tato" };
         foreach (var h in hints)
             if (Regex.IsMatch(lower, $@"\b{Regex.Escape(h)}\b")) return true;
         return false;
     }
 
-
+    // No.30-34: respect selected _targetLang, include halfwidth kana/CJK Ext-A/々,
+    // use majority script count when mixed, and avoid classifying generic Latin-1 as Vietnamese.
     private (string src, string dst) ResolveTextPair(string text)
     {
         if (_textDirMode == 1) return ("ja", _targetLang);
         if (_textDirMode == 2) return (_targetLang, "ja");
 
-
-        bool hasNe = false, hasVi = false, hasJa = false;
+        int neCount = 0, viStrongCount = 0, jaCount = 0;
         foreach (char c in text)
         {
-            if (c >= '\u0900' && c <= '\u097F') hasNe = true;
-            else if ((c >= '\u3040' && c <= '\u30FF') || (c >= '\u4E00' && c <= '\u9FFF')) hasJa = true;
-            else if ((c >= '\u0102' && c <= '\u01B0') || (c >= '\u1EA0' && c <= '\u1EF9') ||
-                     (c >= '\u00C0' && c <= '\u00FF' && c != '\u00D7' && c != '\u00F7')) hasVi = true;
+            if (c >= '\u0900' && c <= '\u097F') neCount++;
+            else if ((c >= '\u3040' && c <= '\u30FF') ||
+                     (c >= '\u3400' && c <= '\u4DBF') ||
+                     (c >= '\u4E00' && c <= '\u9FFF') ||
+                     (c >= '\uFF66' && c <= '\uFF9F') ||
+                     c == '\u3005') jaCount++;
+            else if ((c >= '\u0102' && c <= '\u01B0') || (c >= '\u1EA0' && c <= '\u1EF9')) viStrongCount++;
         }
-        if (hasNe) return ("ne", "ja");
-        if (hasVi) return ("vi", "ja");
-        if (!hasJa && IsAsciiOnly(text))
+
+        if (_targetLang == "ne" && neCount > 0 && neCount >= jaCount) return ("ne", "ja");
+        if (_targetLang == "vi" && viStrongCount > 0 && viStrongCount >= jaCount) return ("vi", "ja");
+        if (jaCount == 0)
         {
-            if (_targetLang == "vi" && LooksLikeAsciiVietnamese(text)) return ("vi", "ja");
-            if (_targetLang == "ne" && LooksLikeAsciiNepali(text)) return ("ne", "ja");
+            if (neCount > 0 && _targetLang == "ne") return ("ne", "ja");
+            if (viStrongCount > 0 && _targetLang == "vi") return ("vi", "ja");
+            if (IsAsciiOnly(text))
+            {
+                if (_targetLang == "vi" && LooksLikeAsciiVietnamese(text)) return ("vi", "ja");
+                if (_targetLang == "ne" && LooksLikeAsciiNepali(text)) return ("ne", "ja");
+            }
         }
         return ("ja", _targetLang);
     }
-
 
     private void MicJa_Click(object s, RoutedEventArgs e)
     {
@@ -469,7 +568,6 @@ public partial class MainWindow : Window
         if (NativeMethods.magi_start_listening("ja", _targetLang) == 0) SetMicHighlight("ja");
         else { SetMicHighlight("none"); StatusText.Text = "\u30DE\u30A4\u30AF\u958B\u59CB\u5931\u6557\uFF08\u63A5\u7D9A\u30FB\u6A29\u9650\u3092\u78BA\u8A8D\uFF09"; }
     }
-
 
     private void MicTarget_Click(object s, RoutedEventArgs e)
     {
@@ -484,16 +582,13 @@ public partial class MainWindow : Window
         else { SetMicHighlight("none"); StatusText.Text = "\u30DE\u30A4\u30AF\u958B\u59CB\u5931\u6557\uFF08\u63A5\u7D9A\u30FB\u6A29\u9650\u3092\u78BA\u8A8D\uFF09"; }
     }
 
-
     private void MicStop_Click(object s, RoutedEventArgs e) { SetMicHighlight("none"); NativeMethods.magi_stop_listening(); }
-
 
     private void ToggleTextDir_Click(object s, RoutedEventArgs e)
     {
         _textDirMode = (_textDirMode + 1) % 3;
         UpdateTargetLabels();
     }
-
 
     private void SendText_Click(object s, RoutedEventArgs e)
     {
@@ -507,6 +602,7 @@ public partial class MainWindow : Window
             _inputHistory.Add(t);
             if (_inputHistory.Count > 100) _inputHistory.RemoveAt(0);
             _historyIdx = _inputHistory.Count;
+            _draftInput = "";
             InputBox.Clear();
         }
         else
@@ -515,7 +611,6 @@ public partial class MainWindow : Window
         }
         InputBox.Focus();
     }
-
 
     private void InputBox_PreviewKeyDown(object s, KeyEventArgs e)
     {
@@ -526,6 +621,12 @@ public partial class MainWindow : Window
         }
         else if (e.Key == Key.Up && InputBox.LineCount <= 1 && _inputHistory.Count > 0)
         {
+            // No.42: preserve current unsent draft before stepping into history.
+            if (_historyIdx == _inputHistory.Count || _historyIdx < 0)
+            {
+                _draftInput = InputBox.Text;
+                _historyIdx = _inputHistory.Count;
+            }
             _historyIdx = Math.Max(0, _historyIdx - 1);
             InputBox.Text = _inputHistory[_historyIdx];
             InputBox.CaretIndex = InputBox.Text.Length;
@@ -533,13 +634,13 @@ public partial class MainWindow : Window
         }
         else if (e.Key == Key.Down && InputBox.LineCount <= 1 && _inputHistory.Count > 0)
         {
+            if (_historyIdx < 0) return;
             _historyIdx = Math.Min(_inputHistory.Count, _historyIdx + 1);
-            InputBox.Text = _historyIdx < _inputHistory.Count ? _inputHistory[_historyIdx] : "";
+            InputBox.Text = _historyIdx < _inputHistory.Count ? _inputHistory[_historyIdx] : _draftInput;
             InputBox.CaretIndex = InputBox.Text.Length;
             e.Handled = true;
         }
     }
-
 
     private void PasteInput_Click(object s, RoutedEventArgs e)
     {
@@ -560,7 +661,6 @@ public partial class MainWindow : Window
         catch { StatusText.Text = "\u8CBC\u4ED8\u306B\u5931\u6557\u3057\u307E\u3057\u305F"; }
     }
 
-
     private void CopyOriginal_Click(object s, RoutedEventArgs e)
     {
         if (s is Button btn && btn.Tag is string text && !string.IsNullOrEmpty(text))
@@ -571,17 +671,16 @@ public partial class MainWindow : Window
         }
     }
 
-
     private void CopyBubble_Click(object s, RoutedEventArgs e)
     {
-        if (s is Button btn && btn.Tag is string text && !string.IsNullOrEmpty(text) && text != "\u7FFB\u8A33\u4E2D..." && text != "(\u30B9\u30AD\u30C3\u30D7)")
+        if (s is Button btn && btn.Tag is string text && !string.IsNullOrEmpty(text) &&
+            text != "\u8A8D\u8B58\u4E2D..." && text != "\u7FFB\u8A33\u4E2D..." && text != "(\u30B9\u30AD\u30C3\u30D7)")
         {
             StatusText.Text = TrySetClipboardText(text)
                 ? "\u7FFB\u8A33\u7D50\u679C\u3092\u30B3\u30D4\u30FC\u3057\u307E\u3057\u305F"
                 : "\u30B3\u30D4\u30FC\u306B\u5931\u6557\u3057\u307E\u3057\u305F";
         }
     }
-
 
     private void ClearHistory_Click(object s, RoutedEventArgs e)
     {
@@ -592,14 +691,12 @@ public partial class MainWindow : Window
         StatusText.Text = "\u5C65\u6B74\u3092\u6D88\u53BB\u3057\u307E\u3057\u305F";
     }
 
-
     private void ToggleFontSize_Click(object s, RoutedEventArgs e)
     {
         _fontScale = _fontScale >= 1.7 ? 1.0 : Math.Round(_fontScale + 0.25, 2);
         _settings.FontScale = _fontScale; _settings.Save();
         foreach (var b in _bubbles) { b.MainFontSize = 18 * _fontScale; b.SubFontSize = 13 * _fontScale; }
     }
-
 
     private void PairCombo_Changed(object s, SelectionChangedEventArgs e)
     {
@@ -621,10 +718,13 @@ public partial class MainWindow : Window
             {
                 if (NativeMethods.magi_has_whisper() != 1)
                 {
-                    _suppressNextIdleStatus = true;
+                    // No.38: stop first, then queue the status message at lower priority so no sticky flag is needed.
                     NativeMethods.magi_stop_listening();
                     SetMicHighlight("none");
-                    StatusText.Text = "\u76F8\u624B\u97F3\u58F0\u306B\u306FWhisper\u30E2\u30C7\u30EB\u304C\u5FC5\u8981\u3067\u3059";
+                    Dispatcher.InvokeAsync(() =>
+                    {
+                        if (!_isClosing) StatusText.Text = "\u76F8\u624B\u97F3\u58F0\u306B\u306FWhisper\u30E2\u30C7\u30EB\u304C\u5FC5\u8981\u3067\u3059";
+                    }, DispatcherPriority.Background);
                 }
                 else if (NativeMethods.magi_start_listening(_targetLang, "ja") != 0)
                 {
@@ -634,7 +734,6 @@ public partial class MainWindow : Window
             }
         }
     }
-
 
     private async void LoadLora_Click(object s, RoutedEventArgs e)
     {
@@ -661,7 +760,6 @@ public partial class MainWindow : Window
             }
         }
     }
-
 
     private async void UnloadLora_Click(object s, MouseButtonEventArgs e)
     {
