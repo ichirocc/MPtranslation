@@ -80,7 +80,13 @@ public:
         return true;
     }
 
-    void request_abort() { abort_.store(true); }
+    // Also cancels an ONNX Runtime Run in progress (a long encoder pass), so
+    // stop/shutdown returns quickly (spec 10, T6).
+    void request_abort() {
+        abort_.store(true);
+        std::lock_guard<std::mutex> lk(ro_mtx_);
+        if (active_ro_) active_ro_->SetTerminate();
+    }
     void clear_abort()   { abort_.store(false); }
 
     bool has_whisper() const { return whisper_enc_sess_ && whisper_dec_sess_ && !whisper_vocab_.empty(); }
@@ -110,6 +116,9 @@ public:
         if (abort_.load()) return r;
         std::lock_guard<std::mutex> lk(mtx_);
         if (abort_.load() || magi_audio::is_silent_pcm(pcm16k)) return r;
+        Ort::RunOptions ro;
+        ActiveRunOptions guard(*this, ro);
+        if (abort_.load()) return r;
         try {
             if (lang == "ja") {
                 if ((!parakeet_enc_sess_ || !parakeet_dec_sess_) && !load_parakeet()) return r;
@@ -425,7 +434,7 @@ private:
         }
         const char* enc_in_n[] = {in0.get(), in1.get()}, *enc_out_n[] = {out0.get()};
 
-        auto enc_outs = parakeet_enc_sess_->Run(Ort::RunOptions{nullptr}, enc_in_n, enc_inputs.data(), 2, enc_out_n, 1);
+        auto enc_outs = parakeet_enc_sess_->Run(*ro_, enc_in_n, enc_inputs.data(), 2, enc_out_n, 1);
         if (enc_outs.empty() || abort_.load()) return;
 
         auto eshape = enc_outs[0].GetTensorTypeAndShapeInfo().GetShape();
@@ -540,7 +549,7 @@ private:
                     di.push_back(Ort::Value::CreateTensor<float>(mem, s2.data(), s2.size(), st2_sh.data(), st2_sh.size()));
                 }
             }
-            return parakeet_dec_sess_->Run(Ort::RunOptions{nullptr}, din_n.data(), di.data(), di.size(), dout_n.data(), dout_n.size());
+            return parakeet_dec_sess_->Run(*ro_, din_n.data(), di.data(), di.size(), dout_n.data(), dout_n.size());
         };
 
         auto copy_states = [&](const std::vector<Ort::Value>& dout, std::vector<float>& dst_s1, std::vector<float>& dst_s2) {
@@ -746,7 +755,7 @@ private:
         auto ein = whisper_enc_sess_->GetInputNameAllocated(0, alloc), eout = whisper_enc_sess_->GetOutputNameAllocated(0, alloc);
         const char* ein_n[] = {ein.get()}, *eout_n[] = {eout.get()};
         Ort::Value e_in = Ort::Value::CreateTensor<float>(mem, mel_t.data(), mel_t.size(), msh, 3);
-        auto enc_outs = whisper_enc_sess_->Run(Ort::RunOptions{nullptr}, ein_n, &e_in, 1, eout_n, 1);
+        auto enc_outs = whisper_enc_sess_->Run(*ro_, ein_n, &e_in, 1, eout_n, 1);
         if (enc_outs.empty() || abort_.load()) return "";
 
         if (whisper_dec_sess_->GetInputCount() != 2) return "";
@@ -791,7 +800,7 @@ private:
                 di.push_back(std::move(enc_outs[0]));
                 di.push_back(std::move(tok_val));
             }
-            auto dout = whisper_dec_sess_->Run(Ort::RunOptions{nullptr}, din_n, di.data(), 2, dout_n, 1);
+            auto dout = whisper_dec_sess_->Run(*ro_, din_n, di.data(), 2, dout_n, 1);
             enc_outs[0] = std::move(tok_first ? di[1] : di[0]);
             if (dout.empty()) break;
             auto lsh = dout[0].GetTensorTypeAndShapeInfo().GetShape();
@@ -837,6 +846,21 @@ private:
     int threads_ = 2, parakeet_blank_id_ = 0;
     bool whisper_is_gpt2_bpe_ = false, whisper_is_base64_ = false, whisper_unsupported_ = false;
     std::vector<std::string> lexicon_ = magi_refine::default_lexicon();   // guarded by mtx_
+    // RunOptions of the transcription in progress; request_abort() terminates it.
+    std::mutex ro_mtx_;
+    Ort::RunOptions* active_ro_ = nullptr;   // guarded by ro_mtx_
+    Ort::RunOptions* ro_ = nullptr;          // used under mtx_ by the decoding thread
+    struct ActiveRunOptions {
+        MagiAsrEngine& e;
+        ActiveRunOptions(MagiAsrEngine& eng, Ort::RunOptions& ro) : e(eng) {
+            std::lock_guard<std::mutex> lk(e.ro_mtx_);
+            e.active_ro_ = &ro; e.ro_ = &ro;
+        }
+        ~ActiveRunOptions() {
+            std::lock_guard<std::mutex> lk(e.ro_mtx_);
+            e.active_ro_ = nullptr; e.ro_ = nullptr;
+        }
+    };
     std::atomic<bool> abort_{false};
     std::mutex mtx_; std::unique_ptr<Ort::Env> env_; Ort::SessionOptions opts_;
     std::string parakeet_enc_path_, parakeet_dec_path_, whisper_enc_path_, whisper_dec_path_;
