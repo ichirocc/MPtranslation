@@ -1,5 +1,9 @@
 ﻿#define MyAppName "MagiTranslator"
+#ifdef AppVer
+#define MyAppVersion AppVer
+#else
 #define MyAppVersion "3.1.0"
+#endif
 #define MyAppExeName "MagiTranslator.Win.exe"
 
 [Setup]
@@ -16,13 +20,18 @@ MinVersion=10.0.22000
 CloseApplications=yes
 CloseApplicationsFilter=*.exe,*.dll
 RestartIfNeededByRun=yes
-OutputDir=..\dist
+OutputDir=..\dist\setup
 OutputBaseFilename=MagiTranslator-AllInOne-Setup-x64
 Compression=lzma2/normal
 SolidCompression=yes
 WizardStyle=modern
+AppPublisher=MagiTranslator
+VersionInfoVersion={#MyAppVersion}
+UninstallDisplayIcon={app}\{#MyAppExeName}
 #ifdef DISK_SPAN
 DiskSpanning=yes
+; Keep each file under GitHub's 2 GiB release-asset limit.
+DiskSliceSize=2000000000
 #endif
 
 [Languages]
@@ -53,6 +62,25 @@ Type: files; Name: "{localappdata}\MagiTranslator\settings.json"
 Type: dirifempty; Name: "{localappdata}\MagiTranslator"
 
 [Code]
+function IsProcessorFeaturePresent(Feature: Cardinal): Boolean;
+  external 'IsProcessorFeaturePresent@kernel32.dll stdcall';
+
+const
+  PF_AVX2_INSTRUCTIONS_AVAILABLE = 40;
+
+function InitializeSetup: Boolean;
+begin
+  Result := True;
+  // magi_core.dll is built for AVX2; without it the app would crash on start.
+  if not IsProcessorFeaturePresent(PF_AVX2_INSTRUCTIONS_AVAILABLE) then
+  begin
+    SuppressibleMsgBox('このPCのCPUは AVX2 に対応していないため、MagiTranslator は動作しません。' + #13#10 +
+      '（Intel 第4世代 Core 以降、または AMD Ryzen 以降が必要です）',
+      mbCriticalError, MB_OK, IDOK);
+    Result := False;
+  end;
+end;
+
 function NeedsVCRedist: Boolean;
 var
   Installed: Cardinal;

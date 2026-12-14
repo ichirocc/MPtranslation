@@ -8,11 +8,28 @@ on:
         description: "Download the models in model_manifest.json and bundle them (about 2.4 GB)"
         type: boolean
         default: true
+      release_tag:
+        description: "Optional: publish the setup files as a GitHub Release with this tag (e.g. v3.1.0). Empty = artifacts only"
+        type: string
+        default: ""
 
+
+permissions:
+  contents: write
 
 jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Japanese ASR refine unit tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I core/src tests/test_ja_refine.cpp -o test_ja_refine
+          ./test_ja_refine
+
   build-win:
     runs-on: windows-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -51,10 +68,29 @@ jobs:
           if (Test-Path "third_party/llama.cpp/.git") {
             "llama.cpp commit: $(git -C third_party/llama.cpp rev-parse HEAD)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           }
+      - name: Install smoke test (silent install, DLL load, translation, uninstall)
+        shell: pwsh
+        run: ./installer/smoke_test.ps1 -SetupDir dist/setup
       - uses: actions/upload-artifact@v4
         with:
-          name: MagiTranslator-Win-x64-AllInOne
+          name: MagiTranslator-Setup-Win11-x64
           if-no-files-found: error
-          path: |
-            dist/MagiTranslator-Win-x64-AllInOne-Portable.zip
-            dist/MagiTranslator-AllInOne-Setup-x64*
+          compression-level: 0
+          path: dist/setup/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MagiTranslator-Portable-Win11-x64
+          if-no-files-found: error
+          compression-level: 0
+          path: dist/MagiTranslator-Win-x64-AllInOne-Portable.zip
+      - name: Publish GitHub Release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          $files = Get-ChildItem dist/setup -File | ForEach-Object { $_.FullName }
+          $notes = "Windows 11 (64bit) setup. Put every file in one folder and run MagiTranslator-AllInOne-Setup-x64.exe. See INSTALL.txt."
+          gh release create $env:TAG @files --target $env:GITHUB_SHA --title "MagiTranslator $env:TAG" --notes $notes
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
