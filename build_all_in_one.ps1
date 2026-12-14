@@ -1,6 +1,7 @@
 ﻿param(
     [string]$ModelsDir = "models",
     [string]$LlamaRef = "",
+    [string]$Generator = "",
     [switch]$AllowIncompleteModels,
     [switch]$CleanBuild
 )
@@ -109,7 +110,14 @@ if (Test-Path "build/CMakeCache.txt") {
         Remove-Item "build/CMakeCache.txt" -Force
     }
 }
-Invoke-Checked { cmake -B build -G "Visual Studio 17 2022" -A x64 } "CMake configure failed"
+# Let CMake pick the newest installed Visual Studio unless -Generator is given
+# (e.g. -Generator "Visual Studio 17 2022"). Hard-coding one breaks on runners
+# that only ship a newer Visual Studio.
+if ($Generator) {
+    Invoke-Checked { cmake -B build -G $Generator -A x64 } "CMake configure failed"
+} else {
+    Invoke-Checked { cmake -B build -A x64 } "CMake configure failed"
+}
 Invoke-Checked { cmake --build build --config Release --target magi_core } "CMake build failed"
 
 
