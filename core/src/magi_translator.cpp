@@ -211,7 +211,7 @@ public:
         if (s != "ja" && !asr_.has_whisper()) return false;
 
         // No.25: pressing the same active mic button again should not discard in-progress speech.
-        if (is_listening_.load() && active_src_ == s && active_dst_ == d) {
+        if (is_listening_.load() && same_active_pair(s, d)) {
             return true;
         }
 
@@ -224,8 +224,7 @@ public:
         capture_.stop();
         if (was_listening) discard_listen_gen(prev_gen);
         uint64_t gen = listen_gen_.fetch_add(1) + 1;
-        active_src_ = s;
-        active_dst_ = d;
+        set_active_pair(s, d);
         is_listening_.store(true);
         update_status();
         bool ok = capture_.start(
@@ -259,13 +258,13 @@ public:
             },
             [this](const char* err) {
                 is_listening_.store(false);
-                active_src_.clear(); active_dst_.clear();
+                set_active_pair("", "");
                 notify_status(err);
             }
         );
         if (!ok) {
             is_listening_.store(false);
-            active_src_.clear(); active_dst_.clear();
+            set_active_pair("", "");
             update_status();
         }
         return ok;
@@ -273,7 +272,7 @@ public:
 
     void stop_listening() {
         is_listening_.store(false);
-        active_src_.clear(); active_dst_.clear();
+        set_active_pair("", "");
         capture_.stop();
         update_status();
     }
@@ -357,7 +356,7 @@ private:
             ++history_gen_;
         }
         is_listening_.store(false);
-        active_src_.clear(); active_dst_.clear();
+        set_active_pair("", "");
         capture_.stop();
         workers_running_.store(false);
         asr_cv_.notify_all();
@@ -510,6 +509,15 @@ private:
     void note_ctx_pair(const std::string& other) {
         std::lock_guard<std::mutex> lk(state_mtx_);
         note_ctx_pair_locked(other);
+    }
+
+    void set_active_pair(const std::string& s, const std::string& d) {
+        std::lock_guard<std::mutex> lk(active_mtx_);
+        active_src_ = s; active_dst_ = d;
+    }
+    bool same_active_pair(const std::string& s, const std::string& d) {
+        std::lock_guard<std::mutex> lk(active_mtx_);
+        return active_src_ == s && active_dst_ == d;
     }
 
     void reset_refine_timing() {
@@ -936,7 +944,8 @@ private:
     std::atomic<uint64_t> listen_gen_{0};
     int64_t next_utt_id_ = 1;                       // guarded by state_mtx_
     uint64_t history_gen_ = 0;                      // guarded by state_mtx_
-    std::string active_src_, active_dst_;
+    std::mutex active_mtx_;
+    std::string active_src_, active_dst_;   // guarded by active_mtx_ (also written by the capture thread)
     std::mutex gen_mtx_;
     uint64_t min_valid_gen_ = 1;                    // guarded by gen_mtx_
     std::unordered_set<uint64_t> discarded_gens_;   // guarded by gen_mtx_

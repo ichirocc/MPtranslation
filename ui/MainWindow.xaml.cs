@@ -644,7 +644,7 @@ public partial class MainWindow : Window
         if (_textDirMode == 1) return ("ja", _targetLang);
         if (_textDirMode == 2) return (_targetLang, "ja");
 
-        int neCount = 0, viStrongCount = 0, jaCount = 0;
+        int neCount = 0, viStrongCount = 0, jaCount = 0, latinAccentCount = 0;
         foreach (char c in text)
         {
             if (c >= '\u0900' && c <= '\u097F') neCount++;
@@ -654,6 +654,7 @@ public partial class MainWindow : Window
                      (c >= '\uFF66' && c <= '\uFF9F') ||
                      c == '\u3005') jaCount++;
             else if ((c >= '\u0102' && c <= '\u01B0') || (c >= '\u1EA0' && c <= '\u1EF9')) viStrongCount++;
+            else if (c >= '\u00C0' && c <= '\u00FD' && c != '\u00D7' && c != '\u00F7') latinAccentCount++;
         }
 
         if (_targetLang == "ne" && neCount > 0 && neCount >= jaCount) return ("ne", "ja");
@@ -662,6 +663,9 @@ public partial class MainWindow : Window
         {
             if (neCount > 0 && _targetLang == "ne") return ("ne", "ja");
             if (viStrongCount > 0 && _targetLang == "vi") return ("vi", "ja");
+            // Vietnamese often uses only Latin-1 accents (Tôi khát, Bác sĩ có...):
+            // with the vi pair selected and no Japanese, that is Vietnamese.
+            if (latinAccentCount > 0 && _targetLang == "vi") return ("vi", "ja");
             if (IsAsciiOnly(text))
             {
                 if (_targetLang == "vi" && LooksLikeAsciiVietnamese(text)) return ("vi", "ja");
