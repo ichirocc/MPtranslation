@@ -2,7 +2,9 @@
 #include "magi_fbank.hpp"
 #include <onnxruntime_cxx_api.h>
 #include <algorithm>
+#include <atomic>
 #include <cctype>
+#include <cmath>
 #include <cstdint>
 #include <fstream>
 #include <memory>
@@ -14,15 +16,13 @@
 #include <windows.h>
 #endif
 
-
 class MagiAsrEngine {
 public:
     bool init(const std::string& parakeet_enc, const std::string& parakeet_dec,
               const std::string& parakeet_vocab, const std::string& whisper_enc,
               const std::string& whisper_dec, const std::string& whisper_vocab, int threads) {
         std::lock_guard<std::mutex> lk(mtx_);
-        // Re-init (e.g. a different model folder): sessions from the previous
-        // folder must not survive, or has_whisper() keeps reporting old models.
+        abort_.store(false);
         unload_whisper();
         unload_parakeet();
         threads_ = std::clamp(threads, 1, 4);
@@ -35,13 +35,11 @@ public:
         opts_.DisableCpuMemArena();
         opts_.AddConfigEntry("session.set_denormal_as_zero", "1");
 
-
         parakeet_enc_path_ = parakeet_enc; parakeet_dec_path_ = parakeet_dec;
         whisper_enc_path_ = whisper_enc;   whisper_dec_path_ = whisper_dec;
         whisper_unsupported_ = false;
         load_vocab(parakeet_vocab, parakeet_vocab_);
         load_vocab(whisper_vocab, whisper_vocab_);
-
 
         parakeet_blank_id_ = parakeet_vocab_.empty() ? 0 : static_cast<int>(parakeet_vocab_.size()) - 1;
         for (size_t i = 0; i < parakeet_vocab_.size(); ++i) {
@@ -50,7 +48,6 @@ public:
                 break;
             }
         }
-
 
         whisper_is_gpt2_bpe_ = false;
         whisper_token_to_id_.clear();
@@ -62,7 +59,6 @@ public:
         whisper_is_base64_ = (!whisper_is_gpt2_bpe_ && whisper_vocab_.size() > 220 && whisper_vocab_[220] == "IA==");
         init_gpt2_byte_decoder();
 
-
         if (parakeet_vocab_.empty() || !load_parakeet()) return false;
         if (!whisper_enc_path_.empty() && !whisper_dec_path_.empty() && !whisper_vocab_.empty()) {
             load_whisper();
@@ -70,10 +66,11 @@ public:
         return true;
     }
 
+    void request_abort() { abort_.store(true); }
+    void clear_abort()   { abort_.store(false); }
 
     bool has_whisper() const { return whisper_enc_sess_ && whisper_dec_sess_ && !whisper_vocab_.empty(); }
     bool whisper_unsupported() const { return whisper_unsupported_; }
-
 
     static void trim_incomplete_utf8(std::string& s) {
         while (!s.empty()) {
@@ -91,14 +88,18 @@ public:
         }
     }
 
-
-    std::string transcribe(const std::vector<float>& pcm16k, const std::string& lang) {
+    std::string transcribe(const std::vector<float>& pcm16k, const std::string& lang,
+                           bool ja_refine = false,
+                           const std::vector<std::string>& context_hints = {},
+                           bool* refined_applied = nullptr) {
+        if (refined_applied) *refined_applied = false;
+        if (abort_.load()) return "";
         std::lock_guard<std::mutex> lk(mtx_);
-        if (magi_audio::is_silent_pcm(pcm16k)) return "";
+        if (abort_.load() || magi_audio::is_silent_pcm(pcm16k)) return "";
         if (lang == "ja") {
             if ((!parakeet_enc_sess_ || !parakeet_dec_sess_) && !load_parakeet()) return "";
             try {
-                return run_parakeet(pcm16k);
+                return run_parakeet(pcm16k, ja_refine, context_hints, refined_applied);
             } catch (const Ort::Exception&) {
                 return "";
             } catch (...) {
@@ -118,8 +119,17 @@ public:
         }
     }
 
-
 private:
+    // ORT takes wide paths on Windows and UTF-8 paths elsewhere.
+    using OrtPath = std::basic_string<ORTCHAR_T>;
+    static OrtPath ort_path(const std::string& s) {
+#ifdef _WIN32
+        return utf8_to_wide(s);
+#else
+        return s;
+#endif
+    }
+
     static std::wstring utf8_to_wide(const std::string& s) {
         if (s.empty()) return L"";
 #ifdef _WIN32
@@ -132,7 +142,6 @@ private:
         return std::wstring(s.begin(), s.end());
 #endif
     }
-
 
     static std::string decode_base64(const std::string& in) {
         static const int T[256] = {
@@ -152,7 +161,6 @@ private:
         return out;
     }
 
-
     void init_gpt2_byte_decoder() {
         gpt2_u2b_.clear();
         std::vector<int> bs;
@@ -171,7 +179,6 @@ private:
         for (size_t i = 0; i < bs.size(); ++i) gpt2_u2b_[cs[i]] = static_cast<uint8_t>(bs[i]);
     }
 
-
     static void append_utf8_cp(std::string& out, uint32_t cp) {
         if (cp < 0x80) out.push_back(static_cast<char>(cp));
         else if (cp < 0x800) {
@@ -189,7 +196,6 @@ private:
         }
     }
 
-
     std::string decode_gpt2_bpe(const std::string& raw) const {
         std::string out;
         size_t i = 0;
@@ -205,7 +211,6 @@ private:
                 cp = ((c & 0x07) << 18) | ((static_cast<uint8_t>(raw[i + 1]) & 0x3F) << 12) | ((static_cast<uint8_t>(raw[i + 2]) & 0x3F) << 6) | (static_cast<uint8_t>(raw[i + 3]) & 0x3F); i += 4;
             } else { ++i; continue; }
 
-
             auto it = gpt2_u2b_.find(static_cast<int>(cp));
             if (it != gpt2_u2b_.end()) out.push_back(static_cast<char>(it->second));
             else append_utf8_cp(out, cp);
@@ -213,23 +218,21 @@ private:
         return out;
     }
 
-
     bool load_parakeet() {
         if (parakeet_enc_path_.empty() || parakeet_dec_path_.empty()) return false;
         try {
-            parakeet_enc_sess_ = std::make_unique<Ort::Session>(*env_, utf8_to_wide(parakeet_enc_path_).c_str(), opts_);
-            parakeet_dec_sess_ = std::make_unique<Ort::Session>(*env_, utf8_to_wide(parakeet_dec_path_).c_str(), opts_);
+            parakeet_enc_sess_ = std::make_unique<Ort::Session>(*env_, ort_path(parakeet_enc_path_).c_str(), opts_);
+            parakeet_dec_sess_ = std::make_unique<Ort::Session>(*env_, ort_path(parakeet_dec_path_).c_str(), opts_);
             return true;
         } catch (...) { unload_parakeet(); return false; }
     }
     void unload_parakeet() { parakeet_dec_sess_.reset(); parakeet_enc_sess_.reset(); }
 
-
     bool load_whisper() {
         if (whisper_enc_path_.empty() || whisper_dec_path_.empty()) return false;
         try {
-            whisper_enc_sess_ = std::make_unique<Ort::Session>(*env_, utf8_to_wide(whisper_enc_path_).c_str(), opts_);
-            whisper_dec_sess_ = std::make_unique<Ort::Session>(*env_, utf8_to_wide(whisper_dec_path_).c_str(), opts_);
+            whisper_enc_sess_ = std::make_unique<Ort::Session>(*env_, ort_path(whisper_enc_path_).c_str(), opts_);
+            whisper_dec_sess_ = std::make_unique<Ort::Session>(*env_, ort_path(whisper_dec_path_).c_str(), opts_);
             if (whisper_dec_sess_->GetInputCount() != 2) {
                 whisper_unsupported_ = true;
                 unload_whisper();
@@ -253,13 +256,11 @@ private:
     }
     void unload_whisper() { whisper_dec_sess_.reset(); whisper_enc_sess_.reset(); }
 
-
     static bool is_digits(const std::string& s) {
         if (s.empty()) return false;
         for (unsigned char c : s) if (!std::isdigit(c)) return false;
         return true;
     }
-
 
     void load_vocab(const std::string& path, std::vector<std::string>& dst) {
         dst.clear();
@@ -286,12 +287,10 @@ private:
         }
     }
 
-
     int64_t lookup_whisper_tok(const char* name, int64_t fallback) const {
         auto it = whisper_token_to_id_.find(name);
         return (it != whisper_token_to_id_.end()) ? it->second : fallback;
     }
-
 
     static std::string detokenize_sp(const std::vector<int>& ids, const std::vector<std::string>& vocab) {
         std::string out;
@@ -314,7 +313,6 @@ private:
         while (!out.empty() && out.back() == ' ') out.pop_back();
         return out;
     }
-
 
     std::string detokenize_whisper(const std::vector<int>& ids) const {
         std::string out;
@@ -343,40 +341,104 @@ private:
         return out;
     }
 
-
     static bool contains_ci(const std::string& hay, const char* needle) {
         std::string h = hay;
         for (char& c : h) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
         return h.find(needle) != std::string::npos;
     }
 
+    // Score a Japanese candidate against recent 3-minute context and caregiving lexicon.
+    static float score_ja_context_bonus(const std::string& cand, const std::vector<std::string>& context_hints) {
+        if (cand.empty()) return 0.0f;
+        float bonus = 0.0f;
+        static const char* kCareTerms[] = {
+            "\xE3\x83\xA6\xE3\x83\x9E\xE3\x83\x8B\xE3\x83\x81\xE3\x83\xA5\xE3\x83\xBC\xE3\x83\x89", // ユマニチュード
+            "\xE4\xBB\x8B\xE8\xAD\xB7",             // 介護
+            "\xE4\xBD\x93\xE6\xB8\xA9",             // 体温
+            "\xE8\xA1\x80\xE5\x9C\xA7",             // 血圧
+            "\xE6\x9C\x8D\xE8\x96\xAC",             // 服薬
+            "\xE3\x83\xAA\xE3\x83\x8F\xE3\x83\x93\xE3\x83\xAA", // リハビリ
+            "\xE6\xB0\xB4\xE5\x88\x86",             // 水分
+            "\xE8\xBB\x8A\xE6\xA4\x85\xE5\xAD\x90", // 車椅子
+            "\xE3\x83\x88\xE3\x82\xA4\xE3\x83\xAC", // トイレ
+            "\xE9\xA3\x9F\xE4\xBA\x8B",             // 食事
+            "\xE6\x8E\x92\xE6\xB3\x84",             // 排泄
+            "\xE6\xB8\x85\xE6\x8B\xAD",             // 清拭
+            "\xE7\xA7\xBB\xE4\xB9\x97",             // 移乗
+            "\xE5\x9A\xA5\xE4\xB8\x8B",             // 嚥下
+            "\xE8\xA4\xA5\xE7\x98\xA1",             // 褥瘡
+            "\xE8\xAA\x8D\xE7\x9F\xA5\xE7\x97\x87", // 認知症
+            "\xE5\xA4\xA7\xE4\xB8\x88\xE5\xA4\xAB", // 大丈夫
+            "\xE7\x97\x9B\xE3\x81\xBF",             // 痛み
+            "\xE7\x97\x9B\xE3\x81\x84",             // 痛い
+            "\xE3\x81\x8A\xE6\xB0\xB4",             // お水
+            "\xE3\x81\x8A\xE8\x96\xAC",             // お薬
+            "\xE3\x81\x8A\xE9\xA2\xA8\xE5\x91\x82"  // お風呂
+        };
+        for (const char* term : kCareTerms) {
+            if (cand.find(term) != std::string::npos) bonus += 0.65f;
+        }
+        // Extract 2+ UTF-8 character substrings from recent context hints (3-minute window).
+        for (const auto& ctx : context_hints) {
+            if (ctx.size() < 6) continue;
+            std::vector<size_t> starts;
+            for (size_t i = 0; i < ctx.size();) {
+                uint8_t c = static_cast<uint8_t>(ctx[i]);
+                starts.push_back(i);
+                if (c < 0x80) i += 1;
+                else if ((c & 0xE0) == 0xC0) i += 2;
+                else if ((c & 0xF0) == 0xE0) i += 3;
+                else i += 4;
+            }
+            starts.push_back(ctx.size());
+            int hits = 0;
+            for (size_t i = 0; i + 2 < starts.size() && hits < 3; ++i) {
+                size_t len = starts[i + 2] - starts[i];
+                if (len < 6) continue; // Only match 2+ multibyte (Japanese) chars
+                std::string gram = ctx.substr(starts[i], len);
+                if (cand.find(gram) != std::string::npos) {
+                    bonus += 0.35f;
+                    ++hits;
+                }
+            }
+        }
+        return std::min(bonus, 2.2f);
+    }
 
-    std::string run_parakeet(const std::vector<float>& pcm) {
+    static bool is_state_h(const std::string& nm) {
+        return contains_ci(nm, "states.1") || contains_ci(nm, "state1") ||
+               contains_ci(nm, "_h") || contains_ci(nm, "h_") || nm == "h" || contains_ci(nm, "hidden");
+    }
+
+    static bool is_state_c(const std::string& nm) {
+        return contains_ci(nm, "states.2") || contains_ci(nm, "state2") ||
+               contains_ci(nm, "_c") || contains_ci(nm, "c_") || nm == "c" || contains_ci(nm, "cell");
+    }
+
+    std::string run_parakeet(const std::vector<float>& pcm, bool ja_refine,
+                             const std::vector<std::string>& context_hints,
+                             bool* refined_applied) {
         if (!parakeet_enc_sess_ || !parakeet_dec_sess_ || parakeet_vocab_.empty()) return "";
+        if (abort_.load()) return "";
         Ort::AllocatorWithDefaultOptions alloc;
         auto in0 = parakeet_enc_sess_->GetInputNameAllocated(0, alloc);
         auto in1 = parakeet_enc_sess_->GetInputNameAllocated(1, alloc);
         auto out0 = parakeet_enc_sess_->GetOutputNameAllocated(0, alloc);
         bool len_first = contains_ci(in0.get(), "len");
 
-
-        // The feature size (80 or 128 mels) is the encoder's choice, not ours.
         auto feat_sh = parakeet_enc_sess_->GetInputTypeInfo(len_first ? 1 : 0).GetTensorTypeAndShapeInfo().GetShape();
         int n_mels = (feat_sh.size() == 3 && feat_sh[1] > 0) ? static_cast<int>(feat_sh[1]) : 80;
         if (n_mels != 80 && n_mels != 128) return "";
 
-
         int frames = 0;
         auto mel = magi_audio::compute_log_mel(pcm, frames, n_mels, true, 0, false);
-        if (frames <= 0) return "";
-
+        if (frames <= 0 || abort_.load()) return "";
 
         Ort::MemoryInfo mem = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
         std::vector<float> mel_t(mel.size());
         for (int t = 0; t < frames; ++t)
             for (int m = 0; m < n_mels; ++m)
                 mel_t[static_cast<size_t>(m) * frames + t] = mel[static_cast<size_t>(t) * n_mels + m];
-
 
         int64_t mel_shape[3] = {1, n_mels, frames}, len_val = frames, len_shape[1] = {1};
         std::vector<Ort::Value> enc_inputs;
@@ -389,15 +451,12 @@ private:
         }
         const char* enc_in_n[] = {in0.get(), in1.get()}, *enc_out_n[] = {out0.get()};
 
-
         auto enc_outs = parakeet_enc_sess_->Run(Ort::RunOptions{nullptr}, enc_in_n, enc_inputs.data(), 2, enc_out_n, 1);
-        if (enc_outs.empty()) return "";
-
+        if (enc_outs.empty() || abort_.load()) return "";
 
         auto eshape = enc_outs[0].GetTensorTypeAndShapeInfo().GetShape();
         auto static_eshape = parakeet_enc_sess_->GetOutputTypeInfo(0).GetTensorTypeAndShapeInfo().GetShape();
         if (eshape.size() != 3) return "";
-
 
         size_t dec_in_c = parakeet_dec_sess_->GetInputCount(), dec_out_c = parakeet_dec_sess_->GetOutputCount();
         std::vector<Ort::AllocatedStringPtr> din_a, dout_a;
@@ -405,29 +464,41 @@ private:
         for (size_t i = 0; i < dec_in_c; ++i) { din_a.push_back(parakeet_dec_sess_->GetInputNameAllocated(i, alloc)); din_n.push_back(din_a.back().get()); }
         for (size_t i = 0; i < dec_out_c; ++i) { dout_a.push_back(parakeet_dec_sess_->GetOutputNameAllocated(i, alloc)); dout_n.push_back(dout_a.back().get()); }
 
-
+        // Strict LSTM state input/output matching (No.20): match h/c or 1/2 explicitly,
+        // then fall back to positional order.
         int enc_in_idx = 0, tgt_idx = -1, tgt_len_idx = -1, st1_idx = -1, st2_idx = -1;
         for (size_t i = 0; i < dec_in_c; ++i) {
             std::string nm = din_n[i];
             if (contains_ci(nm, "enc")) enc_in_idx = static_cast<int>(i);
             else if (contains_ci(nm, "len")) tgt_len_idx = static_cast<int>(i);
             else if (contains_ci(nm, "target") || contains_ci(nm, "token") || contains_ci(nm, "pred")) tgt_idx = static_cast<int>(i);
-            else if (st1_idx < 0) st1_idx = static_cast<int>(i);
-            else if (st2_idx < 0) st2_idx = static_cast<int>(i);
+            else if (is_state_h(nm) && st1_idx < 0) st1_idx = static_cast<int>(i);
+            else if (is_state_c(nm) && st2_idx < 0) st2_idx = static_cast<int>(i);
+        }
+        for (size_t i = 0; i < dec_in_c; ++i) {
+            int idx = static_cast<int>(i);
+            if (idx == enc_in_idx || idx == tgt_idx || idx == tgt_len_idx || idx == st1_idx || idx == st2_idx) continue;
+            if (st1_idx < 0) st1_idx = idx;
+            else if (st2_idx < 0) st2_idx = idx;
         }
         if (st1_idx >= 0 && st2_idx >= 0 && contains_ci(din_n[st1_idx], "2") && contains_ci(din_n[st2_idx], "1")) {
             std::swap(st1_idx, st2_idx);
         }
         if (tgt_idx < 0 && dec_in_c >= 2) tgt_idx = (enc_in_idx == 0) ? 1 : 0;
 
-
         int out_st1_idx = -1, out_st2_idx = -1;
         for (size_t oi = 1; oi < dec_out_c; ++oi) {
             std::string nm = dout_n[oi];
-            if (contains_ci(nm, "1") && out_st1_idx < 0) out_st1_idx = static_cast<int>(oi);
-            else if (contains_ci(nm, "2") && out_st2_idx < 0) out_st2_idx = static_cast<int>(oi);
+            if (is_state_h(nm) && out_st1_idx < 0) out_st1_idx = static_cast<int>(oi);
+            else if (is_state_c(nm) && out_st2_idx < 0) out_st2_idx = static_cast<int>(oi);
         }
-
+        for (size_t oi = 1; oi < dec_out_c; ++oi) {
+            int idx = static_cast<int>(oi);
+            if (idx == out_st1_idx || idx == out_st2_idx) continue;
+            if (parakeet_dec_sess_->GetOutputTypeInfo(oi).GetTensorTypeAndShapeInfo().GetElementType() != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) continue;
+            if (out_st1_idx < 0) out_st1_idx = idx;
+            else if (out_st2_idx < 0) out_st2_idx = idx;
+        }
 
         auto dec_enc_sh = parakeet_dec_sess_->GetInputTypeInfo(enc_in_idx).GetTensorTypeAndShapeInfo().GetShape();
         int64_t expected_dim = -1;
@@ -440,7 +511,6 @@ private:
             expected_dim = dec_enc_sh[1];
         }
 
-
         auto is_known_dim = [](int64_t v) {
             return v == 176 || v == 256 || v == 320 || v == 384 || v == 512 || v == 640 || v == 768 || v == 1024;
         };
@@ -450,7 +520,6 @@ private:
         int64_t enc_dim = dim_first ? eshape[1] : eshape[2];
         int64_t enc_len = dim_first ? eshape[2] : eshape[1];
         const float* enc_data = enc_outs[0].GetTensorData<float>();
-
 
         auto get_st_shape = [&](int idx) -> std::vector<int64_t> {
             if (idx < 0 || static_cast<size_t>(idx) >= dec_in_c) return {2, 1, 640};
@@ -463,111 +532,212 @@ private:
         for (auto d : st1_sh) st1_sz *= static_cast<size_t>(d);
         for (auto d : st2_sh) st2_sz *= static_cast<size_t>(d);
 
-
         bool tgt_is_i64 = (tgt_idx >= 0) && parakeet_dec_sess_->GetInputTypeInfo(tgt_idx).GetTensorTypeAndShapeInfo().GetElementType() == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64;
         bool tgt_is_1d = (tgt_idx >= 0) && parakeet_dec_sess_->GetInputTypeInfo(tgt_idx).GetTensorTypeAndShapeInfo().GetShape().size() == 1;
         bool len_is_i64 = (tgt_len_idx >= 0) && parakeet_dec_sess_->GetInputTypeInfo(tgt_len_idx).GetTensorTypeAndShapeInfo().GetElementType() == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64;
 
-
-        std::vector<float> s1(st1_sz, 0.0f), s2(st2_sz, 0.0f), eframe(static_cast<size_t>(enc_dim));
         int64_t ef_sh3[3] = {1, dec_time_middle ? 1 : enc_dim, dec_time_middle ? enc_dim : 1};
         int64_t ef_sh2[2] = {1, enc_dim};
-        int last_tok = parakeet_blank_id_;
-        std::vector<int> ids;
+        std::vector<float> eframe(static_cast<size_t>(enc_dim));
 
+        auto run_dec_step = [&](const std::vector<float>& ef, int tok,
+                                std::vector<float>& s1, std::vector<float>& s2) -> std::vector<Ort::Value> {
+            int32_t yv32 = tok, yl32 = 1;
+            int64_t yv64 = tok, yl64 = 1;
+            int64_t ys2[2] = {1, 1}, ys1[1] = {1}, yls[1] = {1};
+            std::vector<Ort::Value> di;
+            di.reserve(dec_in_c);
+            for (size_t i = 0; i < dec_in_c; ++i) {
+                int idx = static_cast<int>(i);
+                if (idx == enc_in_idx) {
+                    if (dec_is_2d) di.push_back(Ort::Value::CreateTensor<float>(mem, const_cast<float*>(ef.data()), ef.size(), ef_sh2, 2));
+                    else di.push_back(Ort::Value::CreateTensor<float>(mem, const_cast<float*>(ef.data()), ef.size(), ef_sh3, 3));
+                } else if (idx == tgt_idx) {
+                    const int64_t* ysh = tgt_is_1d ? ys1 : ys2;
+                    size_t yndim = tgt_is_1d ? 1 : 2;
+                    if (tgt_is_i64) di.push_back(Ort::Value::CreateTensor<int64_t>(mem, &yv64, 1, ysh, yndim));
+                    else di.push_back(Ort::Value::CreateTensor<int32_t>(mem, &yv32, 1, ysh, yndim));
+                } else if (idx == tgt_len_idx) {
+                    if (len_is_i64) di.push_back(Ort::Value::CreateTensor<int64_t>(mem, &yl64, 1, yls, 1));
+                    else di.push_back(Ort::Value::CreateTensor<int32_t>(mem, &yl32, 1, yls, 1));
+                } else if (idx == st1_idx) {
+                    di.push_back(Ort::Value::CreateTensor<float>(mem, s1.data(), s1.size(), st1_sh.data(), st1_sh.size()));
+                } else if (idx == st2_idx) {
+                    di.push_back(Ort::Value::CreateTensor<float>(mem, s2.data(), s2.size(), st2_sh.data(), st2_sh.size()));
+                }
+            }
+            return parakeet_dec_sess_->Run(Ort::RunOptions{nullptr}, din_n.data(), di.data(), di.size(), dout_n.data(), dout_n.size());
+        };
 
-        for (int64_t t = 0; t < enc_len;) {
+        auto copy_states = [&](const std::vector<Ort::Value>& dout, std::vector<float>& dst_s1, std::vector<float>& dst_s2) {
+            if (out_st1_idx > 0 && static_cast<size_t>(out_st1_idx) < dout.size()) {
+                auto info = dout[out_st1_idx].GetTensorTypeAndShapeInfo();
+                if (info.GetElementType() == ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT && info.GetElementCount() == dst_s1.size()) {
+                    std::copy_n(dout[out_st1_idx].GetTensorData<float>(), dst_s1.size(), dst_s1.begin());
+                }
+            }
+            if (out_st2_idx > 0 && static_cast<size_t>(out_st2_idx) < dout.size()) {
+                auto info = dout[out_st2_idx].GetTensorTypeAndShapeInfo();
+                if (info.GetElementType() == ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT && info.GetElementCount() == dst_s2.size()) {
+                    std::copy_n(dout[out_st2_idx].GetTensorData<float>(), dst_s2.size(), dst_s2.begin());
+                }
+            }
+        };
+
+        if (!ja_refine) {
+            // Fast greedy decoding (default low-latency mode and partial snapshots).
+            std::vector<float> s1(st1_sz, 0.0f), s2(st2_sz, 0.0f);
+            int last_tok = parakeet_blank_id_;
+            std::vector<int> ids;
+
+            for (int64_t t = 0; t < enc_len;) {
+                if (abort_.load()) return "";
+                for (int64_t d = 0; d < enc_dim; ++d)
+                    eframe[static_cast<size_t>(d)] = dim_first ? enc_data[static_cast<size_t>(d) * enc_len + t] : enc_data[static_cast<size_t>(t) * enc_dim + d];
+                int64_t step_advance = 0;
+                for (int sym = 0; sym < 6; ++sym) {
+                    if (abort_.load()) return "";
+                    auto dout = run_dec_step(eframe, last_tok, s1, s2);
+                    if (dout.empty()) break;
+                    const float* lg = dout[0].GetTensorData<float>();
+                    int64_t total_out = dout[0].GetTensorTypeAndShapeInfo().GetShape().back();
+                    int64_t vsz = std::min<int64_t>(total_out, static_cast<int64_t>(parakeet_vocab_.size()));
+
+                    int bid = parakeet_blank_id_; float bv = -1e30f;
+                    for (int64_t v = 0; v < vsz; ++v) if (lg[v] > bv) { bv = lg[v]; bid = static_cast<int>(v); }
+
+                    step_advance = 0;
+                    if (total_out > vsz) {
+                        int64_t dur_n = total_out - vsz;
+                        int64_t best_dur = 0; float bdv = -1e30f;
+                        for (int64_t d = 0; d < dur_n; ++d) if (lg[vsz + d] > bdv) { bdv = lg[vsz + d]; best_dur = d; }
+                        step_advance = best_dur;
+                    }
+
+                    if (bid == parakeet_blank_id_) break;
+                    ids.push_back(bid); last_tok = bid;
+                    copy_states(dout, s1, s2);
+                    if (total_out > vsz && step_advance > 0) break;
+                    if (total_out <= vsz) { step_advance = 0; }
+                }
+                t += std::max<int64_t>(1, step_advance);
+            }
+            return detokenize_sp(ids, parakeet_vocab_);
+        }
+
+        // High-accuracy mode: lightweight beam search (beam=3) over Parakeet acoustic scores
+        // followed by 3-minute context + caregiving lexicon reranking with acoustic score gate.
+        struct BeamHyp {
+            std::vector<int> ids;
+            std::vector<float> s1, s2;
+            int last_tok = 0;
+            float score = 0.0f;
+            int64_t next_t = 0;
+        };
+        constexpr size_t kBeamSize = 3;
+        std::vector<BeamHyp> beams(1);
+        beams[0].s1.assign(st1_sz, 0.0f);
+        beams[0].s2.assign(st2_sz, 0.0f);
+        beams[0].last_tok = parakeet_blank_id_;
+
+        for (int64_t t = 0; t < enc_len; ++t) {
+            if (abort_.load()) return "";
             for (int64_t d = 0; d < enc_dim; ++d)
                 eframe[static_cast<size_t>(d)] = dim_first ? enc_data[static_cast<size_t>(d) * enc_len + t] : enc_data[static_cast<size_t>(t) * enc_dim + d];
-            int64_t step_advance = 0;
-            for (int sym = 0; sym < 6; ++sym) {
-                int32_t yv32 = last_tok, yl32 = 1;
-                int64_t yv64 = last_tok, yl64 = 1;
-                int64_t ys2[2] = {1, 1}, ys1[1] = {1}, yls[1] = {1};
-                std::vector<Ort::Value> di;
-                di.reserve(dec_in_c);
-                for (size_t i = 0; i < dec_in_c; ++i) {
-                    int idx = static_cast<int>(i);
-                    if (idx == enc_in_idx) {
-                        if (dec_is_2d) di.push_back(Ort::Value::CreateTensor<float>(mem, eframe.data(), eframe.size(), ef_sh2, 2));
-                        else di.push_back(Ort::Value::CreateTensor<float>(mem, eframe.data(), eframe.size(), ef_sh3, 3));
-                    } else if (idx == tgt_idx) {
-                        const int64_t* ysh = tgt_is_1d ? ys1 : ys2;
-                        size_t yndim = tgt_is_1d ? 1 : 2;
-                        if (tgt_is_i64) di.push_back(Ort::Value::CreateTensor<int64_t>(mem, &yv64, 1, ysh, yndim));
-                        else di.push_back(Ort::Value::CreateTensor<int32_t>(mem, &yv32, 1, ysh, yndim));
-                    } else if (idx == tgt_len_idx) {
-                        if (len_is_i64) di.push_back(Ort::Value::CreateTensor<int64_t>(mem, &yl64, 1, yls, 1));
-                        else di.push_back(Ort::Value::CreateTensor<int32_t>(mem, &yl32, 1, yls, 1));
-                    } else if (idx == st1_idx) {
-                        di.push_back(Ort::Value::CreateTensor<float>(mem, s1.data(), s1.size(), st1_sh.data(), st1_sh.size()));
-                    } else if (idx == st2_idx) {
-                        di.push_back(Ort::Value::CreateTensor<float>(mem, s2.data(), s2.size(), st2_sh.data(), st2_sh.size()));
-                    }
+
+            std::vector<BeamHyp> next_beams;
+            next_beams.reserve(kBeamSize * 3);
+            for (auto& h : beams) {
+                if (h.next_t > t) {
+                    next_beams.push_back(h);
+                    continue;
                 }
-
-
-                auto dout = parakeet_dec_sess_->Run(Ort::RunOptions{nullptr}, din_n.data(), di.data(), di.size(), dout_n.data(), dout_n.size());
-                if (dout.empty()) break;
+                auto dout = run_dec_step(eframe, h.last_tok, h.s1, h.s2);
+                if (dout.empty()) { next_beams.push_back(h); continue; }
                 const float* lg = dout[0].GetTensorData<float>();
                 int64_t total_out = dout[0].GetTensorTypeAndShapeInfo().GetShape().back();
                 int64_t vsz = std::min<int64_t>(total_out, static_cast<int64_t>(parakeet_vocab_.size()));
 
+                float max_lg = -1e30f;
+                int top1 = parakeet_blank_id_, top2 = -1;
+                float v1 = -1e30f, v2 = -1e30f;
+                for (int64_t v = 0; v < vsz; ++v) {
+                    float val = lg[v];
+                    if (val > max_lg) max_lg = val;
+                    if (val > v1) { v2 = v1; top2 = top1; v1 = val; top1 = static_cast<int>(v); }
+                    else if (val > v2) { v2 = val; top2 = static_cast<int>(v); }
+                }
+                double sum_exp = 0.0;
+                for (int64_t v = 0; v < vsz; ++v) sum_exp += std::exp(static_cast<double>(lg[v] - max_lg));
+                float log_z = max_lg + static_cast<float>(std::log(std::max(sum_exp, 1e-12)));
 
-                int bid = parakeet_blank_id_; float bv = -1e30f;
-                for (int64_t v = 0; v < vsz; ++v) if (lg[v] > bv) { bv = lg[v]; bid = static_cast<int>(v); }
-
-
-                step_advance = 0;
+                int64_t dur_step = 1;
                 if (total_out > vsz) {
                     int64_t dur_n = total_out - vsz;
                     int64_t best_dur = 0; float bdv = -1e30f;
                     for (int64_t d = 0; d < dur_n; ++d) if (lg[vsz + d] > bdv) { bdv = lg[vsz + d]; best_dur = d; }
-                    step_advance = best_dur;
+                    dur_step = std::max<int64_t>(1, best_dur);
                 }
 
-
-                if (bid == parakeet_blank_id_) break;
-                ids.push_back(bid); last_tok = bid;
-                bool updated_s1 = false, updated_s2 = false;
-                if (out_st1_idx > 0 && static_cast<size_t>(out_st1_idx) < dout.size()) {
-                    auto info = dout[out_st1_idx].GetTensorTypeAndShapeInfo();
-                    if (info.GetElementType() == ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT && info.GetElementCount() == s1.size()) {
-                        std::copy_n(dout[out_st1_idx].GetTensorData<float>(), s1.size(), s1.begin());
-                        updated_s1 = true;
+                int cands[2] = {top1, top2};
+                float cvals[2] = {v1, v2};
+                int n_cands = (top2 >= 0 && (v1 - v2) < 2.5f) ? 2 : 1;
+                for (int ci = 0; ci < n_cands; ++ci) {
+                    int tok = cands[ci];
+                    float lp = cvals[ci] - log_z;
+                    BeamHyp nh = h;
+                    nh.score += lp;
+                    nh.next_t = t + dur_step;
+                    if (tok != parakeet_blank_id_) {
+                        nh.ids.push_back(tok);
+                        nh.last_tok = tok;
+                        copy_states(dout, nh.s1, nh.s2);
                     }
+                    next_beams.push_back(std::move(nh));
                 }
-                if (out_st2_idx > 0 && static_cast<size_t>(out_st2_idx) < dout.size()) {
-                    auto info = dout[out_st2_idx].GetTensorTypeAndShapeInfo();
-                    if (info.GetElementType() == ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT && info.GetElementCount() == s2.size()) {
-                        std::copy_n(dout[out_st2_idx].GetTensorData<float>(), s2.size(), s2.begin());
-                        updated_s2 = true;
-                    }
-                }
-                for (size_t oi = 1; oi < dout.size(); ++oi) {
-                    if (static_cast<int>(oi) == out_st1_idx || static_cast<int>(oi) == out_st2_idx) continue;
-                    auto info = dout[oi].GetTensorTypeAndShapeInfo();
-                    if (info.GetElementType() != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) continue;
-                    size_t cnt = info.GetElementCount();
-                    if (!updated_s1 && cnt == s1.size()) {
-                        std::copy_n(dout[oi].GetTensorData<float>(), s1.size(), s1.begin());
-                        updated_s1 = true;
-                    } else if (!updated_s2 && cnt == s2.size()) {
-                        std::copy_n(dout[oi].GetTensorData<float>(), s2.size(), s2.begin());
-                        updated_s2 = true;
-                    }
-                }
-                if (total_out > vsz && step_advance > 0) break;
-                if (total_out <= vsz) { step_advance = 0; }
             }
-            t += std::max<int64_t>(1, step_advance);
+            if (next_beams.empty()) break;
+            std::sort(next_beams.begin(), next_beams.end(), [](const BeamHyp& a, const BeamHyp& b) {
+                return a.score > b.score;
+            });
+            // Deduplicate identical token sequences before pruning.
+            beams.clear();
+            for (auto& cand : next_beams) {
+                bool dup = false;
+                for (const auto& kept : beams) {
+                    if (kept.ids == cand.ids) { dup = true; break; }
+                }
+                if (!dup) {
+                    beams.push_back(std::move(cand));
+                    if (beams.size() >= kBeamSize) break;
+                }
+            }
         }
-        return detokenize_sp(ids, parakeet_vocab_);
-    }
 
+        if (beams.empty()) return "";
+        std::string top_text = detokenize_sp(beams[0].ids, parakeet_vocab_);
+        float best_acoustic = beams[0].score;
+        float best_total = best_acoustic + score_ja_context_bonus(top_text, context_hints);
+        std::string chosen = top_text;
+
+        for (size_t i = 1; i < beams.size(); ++i) {
+            // Acoustic safety gate: never accept a candidate too far below the top acoustic score.
+            if (beams[i].score < best_acoustic - 2.5f) continue;
+            std::string cand_text = detokenize_sp(beams[i].ids, parakeet_vocab_);
+            if (cand_text.empty() || cand_text == top_text) continue;
+            float total = beams[i].score + score_ja_context_bonus(cand_text, context_hints);
+            if (total > best_total) {
+                best_total = total;
+                chosen = std::move(cand_text);
+            }
+        }
+        if (refined_applied && chosen != top_text) *refined_applied = true;
+        return chosen;
+    }
 
     std::string run_whisper(const std::vector<float>& pcm, const std::string& lang) {
         if (!whisper_enc_sess_ || !whisper_dec_sess_ || whisper_vocab_.empty()) return "";
+        if (abort_.load()) return "";
         auto esh = whisper_enc_sess_->GetInputTypeInfo(0).GetTensorTypeAndShapeInfo().GetShape();
         if (esh.size() >= 2 && esh[1] > 0 && esh[1] != 80 && esh[1] != 128) return "";
         int n_mels = 80;
@@ -576,8 +746,7 @@ private:
         int target_f = (esh.size() >= 3 && esh[2] > 0) ? static_cast<int>(esh[2]) : 3000;
         int frames = 0;
         auto mel = magi_audio::compute_log_mel(pcm, frames, n_mels, false, target_f, true);
-        if (frames <= 0) return "";
-
+        if (frames <= 0 || abort_.load()) return "";
 
         Ort::MemoryInfo mem = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
         std::vector<float> mel_t(mel.size());
@@ -585,15 +754,13 @@ private:
             for (int m = 0; m < n_mels; ++m)
                 mel_t[static_cast<size_t>(m) * frames + t] = mel[static_cast<size_t>(t) * n_mels + m];
 
-
         int64_t msh[3] = {1, n_mels, frames};
         Ort::AllocatorWithDefaultOptions alloc;
         auto ein = whisper_enc_sess_->GetInputNameAllocated(0, alloc), eout = whisper_enc_sess_->GetOutputNameAllocated(0, alloc);
         const char* ein_n[] = {ein.get()}, *eout_n[] = {eout.get()};
         Ort::Value e_in = Ort::Value::CreateTensor<float>(mem, mel_t.data(), mel_t.size(), msh, 3);
         auto enc_outs = whisper_enc_sess_->Run(Ort::RunOptions{nullptr}, ein_n, &e_in, 1, eout_n, 1);
-        if (enc_outs.empty()) return "";
-
+        if (enc_outs.empty() || abort_.load()) return "";
 
         if (whisper_dec_sess_->GetInputCount() != 2) return "";
         auto in0_type = whisper_dec_sess_->GetInputTypeInfo(0).GetTensorTypeAndShapeInfo().GetElementType();
@@ -602,10 +769,6 @@ private:
         auto tok_type = tok_first ? in0_type : in1_type;
         bool tok_is_i32 = (tok_type == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32);
 
-
-        // Fallback ids when the vocab file has no special tokens (base64 tokens.txt).
-        // large-v3 / turbo (128 mels) add <|yue|> after the 99 languages, which
-        // shifts every task token after it by one.
         const int64_t v3 = (n_mels == 128) ? 1 : 0;
         int64_t sot = lookup_whisper_tok("<|startoftranscript|>", 50258);
         int64_t lang_id = (lang == "vi") ? lookup_whisper_tok("<|vi|>", 50278) : lookup_whisper_tok("<|ne|>", 50313);
@@ -614,16 +777,15 @@ private:
         int64_t nots = lookup_whisper_tok("<|notimestamps|>", 50363 + v3);
         int64_t eot = lookup_whisper_tok("<|endoftext|>", 50257);
 
-
         std::vector<int64_t> toks = {sot, lang_id, trans, nots};
         auto din0 = whisper_dec_sess_->GetInputNameAllocated(0, alloc), din1 = whisper_dec_sess_->GetInputNameAllocated(1, alloc);
         auto dout0 = whisper_dec_sess_->GetOutputNameAllocated(0, alloc);
         const char* din_n[] = {din0.get(), din1.get()}, *dout_n[] = {dout0.get()};
 
-
         std::vector<int> out_ids;
         int ts_streak = 0;
         for (int s = 0; s < 224; ++s) {
+            if (abort_.load()) return "";
             int64_t tsh[2] = {1, static_cast<int64_t>(toks.size())};
             std::vector<int32_t> toks32;
             if (tok_is_i32) {
@@ -633,7 +795,6 @@ private:
             Ort::Value tok_val = tok_is_i32
                 ? Ort::Value::CreateTensor<int32_t>(mem, toks32.data(), toks32.size(), tsh, 2)
                 : Ort::Value::CreateTensor<int64_t>(mem, toks.data(), toks.size(), tsh, 2);
-
 
             std::vector<Ort::Value> di;
             if (tok_first) {
@@ -648,10 +809,22 @@ private:
             if (dout.empty()) break;
             auto lsh = dout[0].GetTensorTypeAndShapeInfo().GetShape();
             if (lsh.size() < 3 || lsh[1] <= 0 || lsh[2] <= 0) break;
+
+            // Check <|nospeech|> softmax probability at the SOT position (index 0) on step 0 (No.19).
+            if (s == 0 && nospeech >= 0 && nospeech < lsh[2]) {
+                const float* sot_lg = dout[0].GetTensorData<float>();
+                float mx = -1e30f;
+                for (int64_t v = 0; v < lsh[2]; ++v) if (sot_lg[v] > mx) mx = sot_lg[v];
+                double sum_e = 0.0;
+                for (int64_t v = 0; v < lsh[2]; ++v) sum_e += std::exp(static_cast<double>(sot_lg[v] - mx));
+                double p_ns = std::exp(static_cast<double>(sot_lg[nospeech] - mx)) / std::max(sum_e, 1e-12);
+                if (p_ns > 0.60) return "";
+            }
+
             const float* last_lg = dout[0].GetTensorData<float>() + (lsh[1] - 1) * lsh[2];
             int64_t nid = eot; float bv = -1e30f;
             for (int64_t v = 0; v < lsh[2]; ++v) if (last_lg[v] > bv) { bv = last_lg[v]; nid = v; }
-            if (nid == eot || (s == 0 && nid == nospeech)) break;
+            if (nid == eot) break;
             if (nid > nots) { if (++ts_streak >= 6) break; } else { ts_streak = 0; }
             toks.push_back(nid); out_ids.push_back(static_cast<int>(nid));
             if (out_ids.size() >= 8) {
@@ -665,9 +838,9 @@ private:
         return detokenize_whisper(out_ids);
     }
 
-
     int threads_ = 2, parakeet_blank_id_ = 0;
     bool whisper_is_gpt2_bpe_ = false, whisper_is_base64_ = false, whisper_unsupported_ = false;
+    std::atomic<bool> abort_{false};
     std::mutex mtx_; std::unique_ptr<Ort::Env> env_; Ort::SessionOptions opts_;
     std::string parakeet_enc_path_, parakeet_dec_path_, whisper_enc_path_, whisper_dec_path_;
     std::unique_ptr<Ort::Session> parakeet_enc_sess_, parakeet_dec_sess_, whisper_enc_sess_, whisper_dec_sess_;

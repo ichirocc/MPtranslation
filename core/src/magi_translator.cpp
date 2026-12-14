@@ -4,13 +4,13 @@
 #include "magi_asr_ort.hpp"
 #include "llama.h"
 
-
 #include <algorithm>
 #include <atomic>
 #include <cctype>
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
+#include <optional>
 #include <queue>
 #include <string>
 #include <string_view>
@@ -22,9 +22,7 @@
 #include <windows.h>
 #endif
 
-
 namespace {
-
 
 int detect_physical_cores() {
 #ifdef _WIN32
@@ -46,49 +44,53 @@ int detect_physical_cores() {
     return 4;
 }
 
+using Clock = std::chrono::steady_clock;
+constexpr auto kHistoryTtl = std::chrono::seconds(180); // 3-minute history TTL
 
-struct AsrTask { int64_t id; uint64_t gen; std::vector<float> pcm; std::string src_lang, dst_lang; };
+struct AsrTask { int64_t id; uint64_t gen; uint64_t hist_gen; std::vector<float> pcm; std::string src_lang, dst_lang; };
+struct PartialTask { int64_t id; uint64_t gen; uint64_t hist_gen; std::vector<float> pcm; std::string src_lang; };
 struct TransTask { int64_t id; uint64_t hist_gen; std::string text, src_lang, dst_lang; };
-struct HistTurn { std::string input, output; };
-
+struct HistTurn { std::string input, output; Clock::time_point ts; };
+struct ContextEntry { std::string text; Clock::time_point ts; };
 
 class MagiRuntime {
 public:
+    ~MagiRuntime() { shutdown(); } // No.45: ensure worker threads are joined on DLL unload
+
     bool init(const magi_config_t& cfg) {
         if (cfg.struct_size != static_cast<int32_t>(sizeof(magi_config_t))) return false;
         std::lock_guard<std::mutex> init_lk(init_mtx_);
         if (initialized_.load()) shutdown_unlocked();
         lora_error_.store(false);
+        asr_.clear_abort();
         int total_cores = cfg.max_threads > 0 ? std::clamp(cfg.max_threads, 1, 8) : detect_physical_cores();
         int asr_threads = std::max(1, total_cores / 2);
         int llm_threads = std::max(1, total_cores - asr_threads);
-        max_utt_ms_ = cfg.max_utterance_ms > 0 ? cfg.max_utterance_ms : 12000;
+        max_utt_ms_ = std::clamp(cfg.max_utterance_ms > 0 ? cfg.max_utterance_ms : 12000, 3000, 28000);
         vad_sil_ms_ = cfg.vad_silence_ms > 0 ? cfg.vad_silence_ms : 1000;
-
 
         llama_backend_init();
         llama_model_params mp = llama_model_default_params();
-        mp.load_mode = LLAMA_LOAD_MODE_MMAP; mp.n_gpu_layers = 0;
+        mp.load_mode = LLAMA_LOAD_MODE_MMAP;
+        mp.n_gpu_layers = 0;
         model_ = llama_model_load_from_file(cfg.plamo_model_path, mp);
         if (!model_) { llama_backend_free(); return false; }
-
 
         llama_context_params cp = llama_context_default_params();
         cp.n_ctx = 1536; cp.n_batch = 1536; cp.n_threads = llm_threads; cp.n_threads_batch = llm_threads;
         ctx_ = llama_init_from_model(model_, cp);
         if (!ctx_) { llama_model_free(model_); model_ = nullptr; llama_backend_free(); return false; }
 
-
         sampler_ = llama_sampler_chain_init(llama_sampler_chain_default_params());
+        // No.36: light repetition penalty before greedy decoding to prevent runaway loops.
+        llama_sampler_chain_add(sampler_, llama_sampler_init_penalties(llama_vocab_n_tokens(llama_model_get_vocab(model_)), 64, 1.1f, 0.0f, 0.0f));
         llama_sampler_chain_add(sampler_, llama_sampler_init_greedy());
-
 
         if (cfg.lora_path && cfg.lora_path[0] != '\0') {
             if (!load_lora(cfg.lora_path)) {
                 lora_error_.store(true);
             }
         }
-
 
         init_phrasebook();
         if (!asr_.init(cfg.parakeet_enc_path ? cfg.parakeet_enc_path : "",
@@ -105,7 +107,6 @@ public:
             return false;
         }
 
-
         workers_running_.store(true);
         asr_worker_ = std::thread(&MagiRuntime::asr_loop, this);
         trans_worker_ = std::thread(&MagiRuntime::trans_loop, this);
@@ -113,11 +114,11 @@ public:
         return true;
     }
 
-
     bool has_whisper() const { return asr_.has_whisper(); }
     bool has_lora_error() const { return lora_error_.load(); }
     bool has_whisper_unsupported() const { return asr_.whisper_unsupported(); }
 
+    void set_ja_refine_enabled(bool enabled) { ja_refine_enabled_.store(enabled); }
 
     bool load_lora(const char* path) {
         std::lock_guard<std::mutex> lk(llm_mtx_);
@@ -136,7 +137,6 @@ public:
         llama_adapter_lora* next_lora = llama_adapter_lora_init(model_, path);
         if (!next_lora) return false;
 
-
         float scale = 1.0f;
         if (llama_set_adapters_lora(ctx_, &next_lora, 1, &scale) != 0) {
             llama_adapter_lora_free(next_lora);
@@ -151,12 +151,15 @@ public:
         return true;
     }
 
-
     void set_callbacks(magi_asr_callback_t a, magi_trans_callback_t t, magi_status_callback_t s, void* ud) {
         std::lock_guard<std::mutex> lk(cb_mtx_);
         on_asr_ = a; on_trans_ = t; on_status_ = s; user_data_ = ud;
     }
 
+    void set_partial_callback(magi_asr_partial_callback_t p) {
+        std::lock_guard<std::mutex> lk(cb_mtx_);
+        on_partial_ = p;
+    }
 
     bool start_listening(const char* src, const char* dst) {
         if (!initialized_.load()) return false;
@@ -164,6 +167,10 @@ public:
         std::string d = dst ? dst : "ne";
         if (s != "ja" && !asr_.has_whisper()) return false;
 
+        // No.25: pressing the same active mic button again should not discard in-progress speech.
+        if (is_listening_.load() && active_src_ == s && active_dst_ == d) {
+            return true;
+        }
 
         // Switching mic/pair while listening discards the cut-off session
         // (including the utterance stop() flushes now). A session ended by the
@@ -173,29 +180,59 @@ public:
         capture_.stop();
         if (was_listening) discard_listen_gen(prev_gen);
         uint64_t gen = listen_gen_.fetch_add(1) + 1;
+        active_src_ = s;
+        active_dst_ = d;
         is_listening_.store(true);
         update_status();
         bool ok = capture_.start(
             max_utt_ms_, vad_sil_ms_,
-            [this, gen, s, d](std::vector<float>&& pcm) {
-                enqueue_asr({next_utt_id_.fetch_add(1), gen, std::move(pcm), s, d});
+            [this]() -> int64_t {
+                std::lock_guard<std::mutex> lk(state_mtx_);
+                return next_utt_id_++;
+            },
+            [this, gen, s, d](int64_t utt_id, std::vector<float>&& pcm) {
+                uint64_t hg = 0;
+                {
+                    std::lock_guard<std::mutex> lk(state_mtx_);
+                    if (utt_id <= 0) utt_id = next_utt_id_++;
+                    hg = history_gen_;
+                }
+                if (pcm.empty()) {
+                    // Short/rejected utterance: tell UI to dismiss any partial bubble.
+                    notify_partial(utt_id, "", s, 1, 0.0);
+                    return;
+                }
+                enqueue_asr({utt_id, gen, hg, std::move(pcm), s, d});
+            },
+            [this, gen, s](int64_t utt_id, std::vector<float>&& pcm) {
+                if (s != "ja") return; // Partial streaming preview is Japanese Parakeet only
+                uint64_t hg = 0;
+                {
+                    std::lock_guard<std::mutex> lk(state_mtx_);
+                    hg = history_gen_;
+                }
+                set_pending_partial({utt_id, gen, hg, std::move(pcm), s});
             },
             [this](const char* err) {
                 is_listening_.store(false);
+                active_src_.clear(); active_dst_.clear();
                 notify_status(err);
             }
         );
-        if (!ok) { is_listening_.store(false); update_status(); }
+        if (!ok) {
+            is_listening_.store(false);
+            active_src_.clear(); active_dst_.clear();
+            update_status();
+        }
         return ok;
     }
 
-
     void stop_listening() {
         is_listening_.store(false);
+        active_src_.clear(); active_dst_.clear();
         capture_.stop();
         update_status();
     }
-
 
     int64_t translate_text_async(const char* txt, const char* src, const char* dst) {
         if (!initialized_.load() || !txt || txt[0] == '\0') return -1;
@@ -203,40 +240,60 @@ public:
         bool has_non_ws = false;
         for (unsigned char c : clean) { if (c > ' ') { has_non_ws = true; break; } }
         if (!has_non_ws) return -1;
-        int64_t id = next_utt_id_.fetch_add(1);
-        enqueue_trans({id, history_gen_.load(), std::move(clean), src ? src : "ja", dst ? dst : "ne"});
+
+        int64_t id = 0;
+        uint64_t hg = 0;
+        bool has_dropped = false;
+        TransTask dropped;
+        {
+            // No.9 & No.10: allocate id, capture history_gen_, and enqueue atomically under state_mtx_.
+            std::lock_guard<std::mutex> lk(state_mtx_);
+            id = next_utt_id_++;
+            hg = history_gen_;
+            if (trans_queue_.size() >= 16) {
+                dropped = std::move(trans_queue_.front());
+                trans_queue_.pop();
+                has_dropped = true;
+            }
+            trans_queue_.push({id, hg, std::move(clean), src ? src : "ja", dst ? dst : "ne"});
+        }
+        if (has_dropped) {
+            notify_status("queue_drop");
+            notify_trans(dropped.id, dropped.text, "", "queue_drop", 0.0);
+        }
+        trans_cv_.notify_one();
         return id;
     }
 
-
     int64_t clear_history() {
-        history_gen_.fetch_add(1);
+        int64_t max_cleared_id = 0;
         {
-            std::lock_guard<std::mutex> lk(asr_q_mtx_);
-            std::queue<AsrTask> empty;
-            std::swap(asr_queue_, empty);
-        }
-        {
-            std::lock_guard<std::mutex> lk(trans_q_mtx_);
-            std::queue<TransTask> empty;
-            std::swap(trans_queue_, empty);
+            // No.9 & No.10: serialize history_gen_ bump, queue clears, and id watermark under state_mtx_.
+            std::lock_guard<std::mutex> lk(state_mtx_);
+            ++history_gen_;
+            max_cleared_id = next_utt_id_ - 1;
+            std::queue<AsrTask> empty_a;
+            std::swap(asr_queue_, empty_a);
+            pending_partial_.reset();
+            std::queue<TransTask> empty_t;
+            std::swap(trans_queue_, empty_t);
+            ja_context_hist_.clear();
         }
         std::lock_guard<std::mutex> lk(llm_mtx_);
         history_by_pair_.clear();
         if (ctx_) llama_memory_clear(llama_get_memory(ctx_), true);
-        return next_utt_id_.load() - 1;
+        return max_cleared_id;
     }
-
 
     void shutdown() {
         std::lock_guard<std::mutex> init_lk(init_mtx_);
         shutdown_unlocked();
     }
 
-
 private:
     void shutdown_unlocked() {
         if (!initialized_.exchange(false)) return;
+        asr_.request_abort(); // No.40: abort in-flight Whisper/Parakeet decoding immediately
         listen_gen_.fetch_add(1);
         {
             // Nothing recorded before shutdown is processed afterwards.
@@ -244,8 +301,12 @@ private:
             min_valid_gen_ = listen_gen_.load() + 1;
             discarded_gens_.clear();
         }
-        history_gen_.fetch_add(1);
+        {
+            std::lock_guard<std::mutex> lk(state_mtx_);
+            ++history_gen_;
+        }
         is_listening_.store(false);
+        active_src_.clear(); active_dst_.clear();
         capture_.stop();
         workers_running_.store(false);
         asr_cv_.notify_all();
@@ -253,14 +314,14 @@ private:
         if (asr_worker_.joinable()) asr_worker_.join();
         if (trans_worker_.joinable()) trans_worker_.join();
         {
-            std::lock_guard<std::mutex> lk(asr_q_mtx_);
-            std::queue<AsrTask> empty; std::swap(asr_queue_, empty);
-        }
-        {
-            std::lock_guard<std::mutex> lk(trans_q_mtx_);
-            std::queue<TransTask> empty; std::swap(trans_queue_, empty);
+            std::lock_guard<std::mutex> lk(state_mtx_);
+            std::queue<AsrTask> empty_a; std::swap(asr_queue_, empty_a);
+            pending_partial_.reset();
+            std::queue<TransTask> empty_t; std::swap(trans_queue_, empty_t);
+            ja_context_hist_.clear();
         }
         set_callbacks(nullptr, nullptr, nullptr, nullptr);
+        set_partial_callback(nullptr);
         std::lock_guard<std::mutex> lk(llm_mtx_);
         if (sampler_) { llama_sampler_free(sampler_); sampler_ = nullptr; }
         if (lora_ && ctx_) { llama_set_adapters_lora(ctx_, nullptr, 0, nullptr); llama_adapter_lora_free(lora_); lora_ = nullptr; }
@@ -287,33 +348,62 @@ private:
 
 
     void update_status() {
+        bool has_asr_q = false, has_trans_q = false;
+        {
+            std::lock_guard<std::mutex> lk(state_mtx_);
+            has_asr_q = !asr_queue_.empty();
+            has_trans_q = !trans_queue_.empty();
+        }
         std::lock_guard<std::mutex> lk(cb_mtx_);
         if (!on_status_) return;
+        // No.39: do not report "idle" while queued tasks are still pending.
         const char* st = "idle";
-        if (trans_busy_.load()) st = "translating";
-        else if (asr_busy_.load()) st = "recognizing";
+        if (trans_busy_.load() || has_trans_q) st = "translating";
+        else if (asr_busy_.load() || has_asr_q) st = "recognizing";
         else if (is_listening_.load()) st = "listening";
         on_status_(st, user_data_);
     }
 
-
     void enqueue_asr(AsrTask&& task) {
         bool dropped = false;
+        int64_t dropped_id = 0;
+        std::string dropped_lang;
         {
-            std::lock_guard<std::mutex> lk(asr_q_mtx_);
-            if (asr_queue_.size() >= 8) { asr_queue_.pop(); dropped = true; }
+            std::lock_guard<std::mutex> lk(state_mtx_);
+            if (asr_queue_.size() >= 8) {
+                dropped_id = asr_queue_.front().id;
+                dropped_lang = asr_queue_.front().src_lang;
+                asr_queue_.pop();
+                dropped = true;
+            }
             asr_queue_.push(std::move(task));
+            // Discard any stale partial for the same or earlier utterance.
+            if (pending_partial_ && pending_partial_->id <= asr_queue_.back().id) {
+                pending_partial_.reset();
+            }
         }
-        if (dropped) notify_status("queue_drop");
+        if (dropped) {
+            notify_partial(dropped_id, "", dropped_lang, 1, 0.0);
+            notify_status("queue_drop");
+        }
         asr_cv_.notify_one();
     }
 
+    void set_pending_partial(PartialTask&& task) {
+        {
+            std::lock_guard<std::mutex> lk(state_mtx_);
+            // Always overwrite with the latest single snapshot; never queue partials.
+            pending_partial_ = std::move(task);
+        }
+        asr_cv_.notify_one();
+    }
 
     void enqueue_trans(TransTask&& task) {
         bool has_dropped = false;
         TransTask dropped;
         {
-            std::lock_guard<std::mutex> lk(trans_q_mtx_);
+            std::lock_guard<std::mutex> lk(state_mtx_);
+            if (task.hist_gen != history_gen_) return;
             if (trans_queue_.size() >= 16) {
                 dropped = std::move(trans_queue_.front());
                 trans_queue_.pop();
@@ -322,58 +412,121 @@ private:
             trans_queue_.push(std::move(task));
         }
         if (has_dropped) {
-            notify_trans(dropped.id, dropped.text, "", dropped.src_lang + "->" + dropped.dst_lang, 0.0);
+            notify_status("queue_drop");
+            notify_trans(dropped.id, dropped.text, "", "queue_drop", 0.0);
         }
         trans_cv_.notify_one();
     }
 
+    std::vector<std::string> get_recent_ja_context() {
+        auto now = Clock::now();
+        std::vector<std::string> res;
+        std::lock_guard<std::mutex> lk(state_mtx_);
+        while (!ja_context_hist_.empty() && (now - ja_context_hist_.front().ts) > kHistoryTtl) {
+            ja_context_hist_.erase(ja_context_hist_.begin());
+        }
+        for (const auto& e : ja_context_hist_) res.push_back(e.text);
+        return res;
+    }
+
+    void push_recent_ja_context(const std::string& text, uint64_t expected_hist_gen) {
+        if (text.empty()) return;
+        auto now = Clock::now();
+        std::lock_guard<std::mutex> lk(state_mtx_);
+        if (expected_hist_gen != history_gen_) return;
+        while (!ja_context_hist_.empty() && (now - ja_context_hist_.front().ts) > kHistoryTtl) {
+            ja_context_hist_.erase(ja_context_hist_.begin());
+        }
+        ja_context_hist_.push_back({text, now});
+        if (ja_context_hist_.size() > 6) ja_context_hist_.erase(ja_context_hist_.begin());
+    }
+
+    uint64_t current_hist_gen() {
+        std::lock_guard<std::mutex> lk(state_mtx_);
+        return history_gen_;
+    }
 
     void asr_loop() {
         while (workers_running_.load()) {
-            AsrTask task;
+            std::optional<AsrTask> final_task;
+            std::optional<PartialTask> partial_task;
             {
-                std::unique_lock<std::mutex> lk(asr_q_mtx_);
-                asr_cv_.wait(lk, [&] { return !workers_running_.load() || !asr_queue_.empty(); });
+                std::unique_lock<std::mutex> lk(state_mtx_);
+                asr_cv_.wait(lk, [&] {
+                    return !workers_running_.load() || !asr_queue_.empty() || pending_partial_.has_value();
+                });
                 if (!workers_running_.load()) break;
-                task = std::move(asr_queue_.front());
-                asr_queue_.pop();
+                if (!asr_queue_.empty()) {
+                    final_task = std::move(asr_queue_.front());
+                    asr_queue_.pop();
+                } else if (pending_partial_.has_value()) {
+                    // Core i3 CPU protection: run partial preview only when translation worker is idle.
+                    if (!trans_busy_.load() && trans_queue_.empty()) {
+                        partial_task = std::move(*pending_partial_);
+                    }
+                    pending_partial_.reset();
+                }
             }
-            if (!listen_gen_valid(task.gen)) continue;
-            uint64_t hg = history_gen_.load();
-            asr_busy_.store(true);
-            update_status();
-            auto t0 = std::chrono::steady_clock::now();
-            std::string text = asr_.transcribe(task.pcm, task.src_lang);
-            double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-            asr_busy_.store(false);
-            if (text.empty() || !listen_gen_valid(task.gen) || hg != history_gen_.load()) { update_status(); continue; }
 
+            if (final_task.has_value()) {
+                auto& task = *final_task;
+                if (!listen_gen_valid(task.gen) || task.hist_gen != current_hist_gen()) {
+                    notify_partial(task.id, "", task.src_lang, 1, 0.0);
+                    continue;
+                }
+                asr_busy_.store(true);
+                update_status();
+                bool refine = (task.src_lang == "ja") && ja_refine_enabled_.load();
+                std::vector<std::string> ctx_hints = refine ? get_recent_ja_context() : std::vector<std::string>{};
+                bool refined_applied = false;
+                auto t0 = Clock::now();
+                std::string text = asr_.transcribe(task.pcm, task.src_lang, refine, ctx_hints, &refined_applied);
+                double ms = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
+                asr_busy_.store(false);
 
-            notify_asr(task.id, text, task.src_lang, ms);
-            enqueue_trans({task.id, hg, std::move(text), std::move(task.src_lang), std::move(task.dst_lang)});
+                if (text.empty() || !listen_gen_valid(task.gen) || task.hist_gen != current_hist_gen()) {
+                    notify_partial(task.id, "", task.src_lang, 1, 0.0);
+                    update_status();
+                    continue;
+                }
+
+                if (task.src_lang == "ja") push_recent_ja_context(text, task.hist_gen);
+                if (refined_applied) notify_status("ja_refined");
+                notify_partial(task.id, text, task.src_lang, 1, ms);
+                notify_asr(task.id, text, task.src_lang, ms);
+                enqueue_trans({task.id, task.hist_gen, std::move(text), std::move(task.src_lang), std::move(task.dst_lang)});
+            } else if (partial_task.has_value()) {
+                auto& p = *partial_task;
+                if (p.gen != listen_gen_.load() || p.hist_gen != current_hist_gen()) continue;
+                auto t0 = Clock::now();
+                std::string text = asr_.transcribe(p.pcm, p.src_lang, false);
+                double ms = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
+                if (!text.empty() && p.gen == listen_gen_.load() && p.hist_gen == current_hist_gen()) {
+                    notify_partial(p.id, text, p.src_lang, 0, ms);
+                }
+            }
         }
     }
-
 
     void trans_loop() {
         while (workers_running_.load()) {
             TransTask task;
             {
-                std::unique_lock<std::mutex> lk(trans_q_mtx_);
+                std::unique_lock<std::mutex> lk(state_mtx_);
                 trans_cv_.wait(lk, [&] { return !workers_running_.load() || !trans_queue_.empty(); });
                 if (!workers_running_.load()) break;
                 task = std::move(trans_queue_.front());
                 trans_queue_.pop();
             }
-            if (task.hist_gen != history_gen_.load()) continue;
+            if (task.hist_gen != current_hist_gen()) continue;
             trans_busy_.store(true);
             update_status();
             int err_code = 0;
-            auto t1 = std::chrono::steady_clock::now();
+            auto t1 = Clock::now();
             std::string tr = run_translation(task.text, task.src_lang, task.dst_lang, task.hist_gen, err_code);
-            double tms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t1).count();
+            double tms = std::chrono::duration<double, std::milli>(Clock::now() - t1).count();
             trans_busy_.store(false);
-            if (task.hist_gen == history_gen_.load()) {
+            if (task.hist_gen == current_hist_gen()) {
                 notify_trans(task.id, task.text, tr, task.src_lang + "->" + task.dst_lang, tms);
             }
             update_status();
@@ -382,74 +535,112 @@ private:
         }
     }
 
-
     void init_phrasebook() {
-        phrasebook_["ja->ne"]["こんにちは"] = "नमस्ते।";
-        phrasebook_["ja->ne"]["おはようございます"] = "शुभ बिहानी।";
-        phrasebook_["ja->ne"]["ありがとうございます"] = "धन्यवाद।";
-        phrasebook_["ja->ne"]["ありがとう"] = "धन्यवाद।";
-        phrasebook_["ja->ne"]["はい"] = "हजुर।";
-        phrasebook_["ja->ne"]["いいえ"] = "होइन।";
-        phrasebook_["ja->ne"]["うん"] = "अँ।";
-        phrasebook_["ja->ne"]["大丈夫ですか"] = "ठिक हुनुहुन्छ?";
-        phrasebook_["ja->ne"]["痛いですか"] = "दुखेको छ?";
-        phrasebook_["ja->ne"]["お水"] = "पानी।";
-        phrasebook_["ja->ne"]["トイレ"] = "शौचालय।";
-        phrasebook_["ne->ja"]["नमस्ते"] = "こんにちは。";
-        phrasebook_["ne->ja"]["धन्यवाद"] = "ありがとうございます。";
-        phrasebook_["ne->ja"]["हजुर"] = "はい。";
-        phrasebook_["ne->ja"]["होइन"] = "いいえ。";
-        phrasebook_["ne->ja"]["ठिक छ"] = "大丈夫です。";
-        phrasebook_["ne->ja"]["दुखेको छ"] = "痛いです。";
-        phrasebook_["ne->ja"]["पानी"] = "お水。";
+        phrasebook_["ja->ne"]["\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF"] = "\xE0\xA4\xA8\xE0\xA4\xAE\xE0\xA4\xB8\xE0\xA5\x8D\xE0\xA4\xA4\xE0\xA5\x87\xE0\xA5\xA4";
+        phrasebook_["ja->ne"]["\xE3\x81\x8A\xE3\x81\xAF\xE3\x82\x88\xE3\x81\x86\xE3\x81\x94\xE3\x81\x96\xE3\x81\x84\xE3\x81\xBE\xE3\x81\x99"] = "\xE0\xA4\xB6\xE0\xA5\x81\xE0\xA4\xAD \xE0\xA4\xAC\xE0\xA4\xBF\xE0\xA4\xB9\xE0\xA4\xBE\xE0\xA4\xA8\xE0\xA5\x80\xE0\xA5\xA4";
+        phrasebook_["ja->ne"]["\xE3\x81\x82\xE3\x82\x8A\xE3\x81\x8C\xE3\x81\xA8\xE3\x81\x86\xE3\x81\x94\xE3\x81\x96\xE3\x81\x84\xE3\x81\xBE\xE3\x81\x99"] = "\xE0\xA4\xA7\xE0\xA4\xA8\xE0\xA5\x8D\xE0\xA4\xAF\xE0\xA4\xB5\xE0\xA4\xBE\xE0\xA4\xA6\xE0\xA5\xA4";
+        phrasebook_["ja->ne"]["\xE3\x81\x82\xE3\x82\x8A\xE3\x81\x8C\xE3\x81\xA8\xE3\x81\x86"] = "\xE0\xA4\xA7\xE0\xA4\xA8\xE0\xA5\x8D\xE0\xA4\xAF\xE0\xA4\xB5\xE0\xA4\xBE\xE0\xA4\xA6\xE0\xA5\xA4";
+        phrasebook_["ja->ne"]["\xE3\x81\xAF\xE3\x81\x84"] = "\xE0\xA4\xB9\xE0\xA4\x9C\xE0\xA5\x81\xE0\xA4\xB0\xE0\xA5\xA4";
+        phrasebook_["ja->ne"]["\xE3\x81\x84\xE3\x81\x84\xE3\x81\x88"] = "\xE0\xA4\xB9\xE0\xA5\x8B\xE0\xA4\x87\xE0\xA4\xA8\xE0\xA5\xA4";
+        phrasebook_["ja->ne"]["\xE3\x81\x86\xE3\x82\x93"] = "\xE0\xA4\x85\xE0\xA4\x81\xE0\xA5\xA4";
+        phrasebook_["ja->ne"]["\xE5\xA4\xA7\xE4\xB8\x88\xE5\xA4\xAB\xE3\x81\xA7\xE3\x81\x99\xE3\x81\x8B"] = "\xE0\xA4\xA0\xE0\xA4\xBF\xE0\xA4\x95 \xE0\xA4\xB9\xE0\xA5\x81\xE0\xA4\xA8\xE0\xA5\x81\xE0\xA4\xB9\xE0\xA5\x81\xE0\xA4\xA8\xE0\xA5\x8D\xE0\xA4\x9B?";
+        phrasebook_["ja->ne"]["\xE7\x97\x9B\xE3\x81\x84\xE3\x81\xA7\xE3\x81\x99\xE3\x81\x8B"] = "\xE0\xA4\xA6\xE0\xA5\x81\xE0\xA4\x96\xE0\xA5\x87\xE0\xA4\x95\xE0\xA5\x8B \xE0\xA4\x9B?";
+        phrasebook_["ja->ne"]["\xE3\x81\x8A\xE6\xB0\xB4"] = "\xE0\xA4\xAA\xE0\xA4\xBE\xE0\xA4\xA8\xE0\xA5\x80\xE0\xA5\xA4";
+        phrasebook_["ja->ne"]["\xE3\x83\x88\xE3\x82\xA4\xE3\x83\xAC"] = "\xE0\xA4\xB6\xE0\xA5\x8C\xE0\xA4\x9A\xE0\xA4\xBE\xE0\xA4\xB2\xE0\xA4\xAF\xE0\xA5\xA4";
+        phrasebook_["ne->ja"]["\xE0\xA4\xA8\xE0\xA4\xAE\xE0\xA4\xB8\xE0\xA5\x8D\xE0\xA4\xA4\xE0\xA5\x87"] = "\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF\xE3\x80\x82";
+        phrasebook_["ne->ja"]["\xE0\xA4\xA7\xE0\xA4\xA8\xE0\xA5\x8D\xE0\xA4\xAF\xE0\xA4\xB5\xE0\xA4\xBE\xE0\xA4\xA6"] = "\xE3\x81\x82\xE3\x82\x8A\xE3\x81\x8C\xE3\x81\xA8\xE3\x81\x86\xE3\x81\x94\xE3\x81\x96\xE3\x81\x84\xE3\x81\xBE\xE3\x81\x99\xE3\x80\x82";
+        phrasebook_["ne->ja"]["\xE0\xA4\xB9\xE0\xA4\x9C\xE0\xA5\x81\xE0\xA4\xB0"] = "\xE3\x81\xAF\xE3\x81\x84\xE3\x80\x82";
+        phrasebook_["ne->ja"]["\xE0\xA4\xB9\xE0\xA5\x8B\xE0\xA4\x87\xE0\xA4\xA8"] = "\xE3\x81\x84\xE3\x81\x84\xE3\x81\x88\xE3\x80\x82";
+        phrasebook_["ne->ja"]["\xE0\xA4\xA0\xE0\xA4\xBF\xE0\xA4\x95 \xE0\xA4\x9B"] = "\xE5\xA4\xA7\xE4\xB8\x88\xE5\xA4\xAB\xE3\x81\xA7\xE3\x81\x99\xE3\x80\x82";
+        phrasebook_["ne->ja"]["\xE0\xA4\xA6\xE0\xA5\x81\xE0\xA4\x96\xE0\xA5\x87\xE0\xA4\x95\xE0\xA5\x8B \xE0\xA4\x9B"] = "\xE7\x97\x9B\xE3\x81\x84\xE3\x81\xA7\xE3\x81\x99\xE3\x80\x82";
+        phrasebook_["ne->ja"]["\xE0\xA4\xAA\xE0\xA4\xBE\xE0\xA4\xA8\xE0\xA5\x80"] = "\xE3\x81\x8A\xE6\xB0\xB4\xE3\x80\x82";
 
-
-        phrasebook_["ja->vi"]["こんにちは"] = "Xin chào.";
-        phrasebook_["ja->vi"]["おはようございます"] = "Chào buổi sáng.";
-        phrasebook_["ja->vi"]["ありがとうございます"] = "Cảm ơn bạn.";
-        phrasebook_["ja->vi"]["ありがとう"] = "Cảm ơn.";
-        phrasebook_["ja->vi"]["はい"] = "Vâng.";
-        phrasebook_["ja->vi"]["うん"] = "Vâng.";
-        phrasebook_["ja->vi"]["いいえ"] = "Không.";
-        phrasebook_["ja->vi"]["大丈夫ですか"] = "Bạn có ổn không?";
-        phrasebook_["ja->vi"]["痛いですか"] = "Bạn có đau không?";
-        phrasebook_["ja->vi"]["お水"] = "Nước.";
-        phrasebook_["ja->vi"]["トイレ"] = "Nhà vệ sinh.";
-        phrasebook_["vi->ja"]["xin chào"] = "こんにちは。";
-        phrasebook_["vi->ja"]["cảm ơn"] = "ありがとうございます。";
-        phrasebook_["vi->ja"]["cảm ơn bạn"] = "ありがとうございます。";
-        phrasebook_["vi->ja"]["vâng"] = "はい。";
-        phrasebook_["vi->ja"]["không"] = "いいえ。";
-        phrasebook_["vi->ja"]["nước"] = "お水。";
+        phrasebook_["ja->vi"]["\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF"] = "Xin ch\xC3\xA0o.";
+        phrasebook_["ja->vi"]["\xE3\x81\x8A\xE3\x81\xAF\xE3\x82\x88\xE3\x81\x86\xE3\x81\x94\xE3\x81\x96\xE3\x81\x84\xE3\x81\xBE\xE3\x81\x99"] = "Ch\xC3\xA0o bu\xE1\xBB\x95i s\xC3\xA1ng.";
+        phrasebook_["ja->vi"]["\xE3\x81\x82\xE3\x82\x8A\xE3\x81\x8C\xE3\x81\xA8\xE3\x81\x86\xE3\x81\x94\xE3\x81\x96\xE3\x81\x84\xE3\x81\xBE\xE3\x81\x99"] = "C\xE1\xBA\xA3m \xC6\xA1n b\xE1\xBA\xA1n.";
+        phrasebook_["ja->vi"]["\xE3\x81\x82\xE3\x82\x8A\xE3\x81\x8C\xE3\x81\xA8\xE3\x81\x86"] = "C\xE1\xBA\xA3m \xC6\xA1n.";
+        phrasebook_["ja->vi"]["\xE3\x81\xAF\xE3\x81\x84"] = "V\xC3\xA2ng.";
+        phrasebook_["ja->vi"]["\xE3\x81\x86\xE3\x82\x93"] = "V\xC3\xA2ng.";
+        phrasebook_["ja->vi"]["\xE3\x81\x84\xE3\x81\x84\xE3\x81\x88"] = "Kh\xC3\xB4ng.";
+        phrasebook_["ja->vi"]["\xE5\xA4\xA7\xE4\xB8\x88\xE5\xA4\xAB\xE3\x81\xA7\xE3\x81\x99\xE3\x81\x8B"] = "B\xE1\xBA\xA1n c\xC3\xB3 \xE1\xBB\x95n kh\xC3\xB4ng?";
+        phrasebook_["ja->vi"]["\xE7\x97\x9B\xE3\x81\x84\xE3\x81\xA7\xE3\x81\x99\xE3\x81\x8B"] = "B\xE1\xBA\xA1n c\xC3\xB3 \xC4\x91au kh\xC3\xB4ng?";
+        phrasebook_["ja->vi"]["\xE3\x81\x8A\xE6\xB0\xB4"] = "N\xC6\xB0\xE1\xBB\x9Bc.";
+        phrasebook_["ja->vi"]["\xE3\x83\x88\xE3\x82\xA4\xE3\x83\xAC"] = "Nh\xC3\xA0 v\xE1\xBB\x87 sinh.";
+        phrasebook_["vi->ja"]["xin ch\xC3\xA0o"] = "\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF\xE3\x80\x82";
+        phrasebook_["vi->ja"]["c\xE1\xBA\xA3m \xC6\xA1n"] = "\xE3\x81\x82\xE3\x82\x8A\xE3\x81\x8C\xE3\x81\xA8\xE3\x81\x86\xE3\x81\x94\xE3\x81\x96\xE3\x81\x84\xE3\x81\xBE\xE3\x81\x99\xE3\x80\x82";
+        phrasebook_["vi->ja"]["c\xE1\xBA\xA3m \xC6\xA1n b\xE1\xBA\xA1n"] = "\xE3\x81\x82\xE3\x82\x8A\xE3\x81\x8C\xE3\x81\xA8\xE3\x81\x86\xE3\x81\x94\xE3\x81\x96\xE3\x81\x84\xE3\x81\xBE\xE3\x81\x99\xE3\x80\x82";
+        phrasebook_["vi->ja"]["v\xC3\xA2ng"] = "\xE3\x81\xAF\xE3\x81\x84\xE3\x80\x82";
+        phrasebook_["vi->ja"]["kh\xC3\xB4ng"] = "\xE3\x81\x84\xE3\x81\x84\xE3\x81\x88\xE3\x80\x82";
+        phrasebook_["vi->ja"]["n\xC6\xB0\xE1\xBB\x9Bc"] = "\xE3\x81\x8A\xE6\xB0\xB4\xE3\x80\x82";
     }
-
 
     static bool ends_with(const std::string& s, const char* suf, size_t n) {
         return s.size() >= n && s.compare(s.size() - n, n, suf) == 0;
     }
 
+    static bool starts_with(const std::string& s, const char* pre, size_t n) {
+        return s.size() >= n && s.compare(0, n, pre) == 0;
+    }
 
-    static std::string normalize_key(std::string s, bool lowercase_ascii) {
-        size_t start = 0;
-        while (start < s.size() && (s[start] == ' ' || s[start] == '\t' || s[start] == '\n' || s[start] == '\r')) ++start;
-        if (start > 0) s.erase(0, start);
+    // No.28: lowercase Vietnamese accented uppercase characters in UTF-8 as well as ASCII.
+    static void lowercase_vietnamese_utf8(std::string& s) {
+        for (char& c : s) {
+            unsigned char uc = static_cast<unsigned char>(c);
+            if (uc < 0x80) c = static_cast<char>(std::tolower(uc));
+        }
+        static const std::pair<const char*, const char*> kViUpperToLower[] = {
+            {"\xC3\x80","\xC3\xA0"}, {"\xC3\x81","\xC3\xA1"}, {"\xC3\x82","\xC3\xA2"}, {"\xC3\x83","\xC3\xA3"},
+            {"\xC3\x88","\xC3\xA8"}, {"\xC3\x89","\xC3\xA9"}, {"\xC3\x8A","\xC3\xAA"},
+            {"\xC3\x8C","\xC3\xAC"}, {"\xC3\x8D","\xC3\xAD"},
+            {"\xC3\x92","\xC3\xB2"}, {"\xC3\x93","\xC3\xB3"}, {"\xC3\x94","\xC3\xB4"}, {"\xC3\x95","\xC3\xB5"},
+            {"\xC3\x99","\xC3\xB9"}, {"\xC3\x9A","\xC3\xBA"}, {"\xC3\x9D","\xC3\xBD"},
+            {"\xC4\x82","\xC4\x83"}, {"\xC4\x90","\xC4\x91"}, {"\xC4\xA8","\xC4\xA9"},
+            {"\xC5\xA8","\xC5\xA9"}, {"\xC6\xA0","\xC6\xA1"}, {"\xC6\xAF","\xC6\xB0"},
+            {"\xE1\xBA\xA0","\xE1\xBA\xA1"}, {"\xE1\xBA\xA2","\xE1\xBA\xA3"}, {"\xE1\xBA\xA4","\xE1\xBA\xA5"},
+            {"\xE1\xBA\xA6","\xE1\xBA\xA7"}, {"\xE1\xBA\xA8","\xE1\xBA\xA9"}, {"\xE1\xBA\xAA","\xE1\xBA\xAB"},
+            {"\xE1\xBA\xAC","\xE1\xBA\xAD"}, {"\xE1\xBA\xAE","\xE1\xBA\xAF"}, {"\xE1\xBA\xB0","\xE1\xBA\xB1"},
+            {"\xE1\xBA\xB2","\xE1\xBA\xB3"}, {"\xE1\xBA\xB4","\xE1\xBA\xB5"}, {"\xE1\xBA\xB6","\xE1\xBA\xB7"},
+            {"\xE1\xBA\xB8","\xE1\xBA\xB9"}, {"\xE1\xBA\xBA","\xE1\xBA\xBB"}, {"\xE1\xBA\xBC","\xE1\xBA\xBD"},
+            {"\xE1\xBA\xBE","\xE1\xBA\xBF"}, {"\xE1\xBB\x80","\xE1\xBB\x81"}, {"\xE1\xBB\x82","\xE1\xBB\x83"},
+            {"\xE1\xBB\x84","\xE1\xBB\x85"}, {"\xE1\xBB\x86","\xE1\xBB\x87"}, {"\xE1\xBB\x88","\xE1\xBB\x89"},
+            {"\xE1\xBB\x8A","\xE1\xBB\x8B"}, {"\xE1\xBB\x8C","\xE1\xBB\x8D"}, {"\xE1\xBB\x8E","\xE1\xBB\x8F"},
+            {"\xE1\xBB\x90","\xE1\xBB\x91"}, {"\xE1\xBB\x92","\xE1\xBB\x93"}, {"\xE1\xBB\x94","\xE1\xBB\x95"},
+            {"\xE1\xBB\x96","\xE1\xBB\x97"}, {"\xE1\xBB\x98","\xE1\xBB\x99"}, {"\xE1\xBB\x9A","\xE1\xBB\x9B"},
+            {"\xE1\xBB\x9C","\xE1\xBB\x9D"}, {"\xE1\xBB\x9E","\xE1\xBB\x9F"}, {"\xE1\xBB\xA0","\xE1\xBB\xA1"},
+            {"\xE1\xBB\xA2","\xE1\xBB\xA3"}, {"\xE1\xBB\xA4","\xE1\xBB\xA5"}, {"\xE1\xBB\xA6","\xE1\xBB\xA7"},
+            {"\xE1\xBB\xA8","\xE1\xBB\xA9"}, {"\xE1\xBB\xAA","\xE1\xBB\xAB"}, {"\xE1\xBB\xAC","\xE1\xBB\xAD"},
+            {"\xE1\xBB\xAE","\xE1\xBB\xAF"}, {"\xE1\xBB\xB0","\xE1\xBB\xB1"}, {"\xE1\xBB\xB2","\xE1\xBB\xB3"},
+            {"\xE1\xBB\xB4","\xE1\xBB\xB5"}, {"\xE1\xBB\xB6","\xE1\xBB\xB7"}, {"\xE1\xBB\xB8","\xE1\xBB\xB9"}
+        };
+        for (const auto& kv : kViUpperToLower) replace_all(s, kv.first, kv.second);
+    }
 
-
+    // No.28 & No.29: trim full-width spaces and Japanese commas/punctuation too.
+    static std::string normalize_key(std::string s, bool lowercase_vi) {
         for (;;) {
-            if (!s.empty() && (s.back() == ' ' || s.back() == '.' || s.back() == '?' || s.back() == '!' || s.back() == '\n' || s.back() == '\r')) {
+            if (!s.empty() && (s.front() == ' ' || s.front() == '\t' || s.front() == '\n' || s.front() == '\r')) {
+                s.erase(0, 1);
+            } else if (starts_with(s, "\xE3\x80\x80", 3)) { // full-width space
+                s.erase(0, 3);
+            } else {
+                break;
+            }
+        }
+        for (;;) {
+            if (!s.empty() && (s.back() == ' ' || s.back() == ',' || s.back() == '.' || s.back() == '?' || s.back() == '!' || s.back() == '\n' || s.back() == '\r')) {
                 s.pop_back();
-            } else if (ends_with(s, "。", 3) || ends_with(s, "？", 3) || ends_with(s, "！", 3) || ends_with(s, "।", 3)) {
+            } else if (ends_with(s, "\xE3\x80\x80", 3) || // full-width space
+                       ends_with(s, "\xE3\x80\x81", 3) || // 、
+                       ends_with(s, "\xE3\x80\x82", 3) || // 。
+                       ends_with(s, "\xEF\xBC\x9F", 3) || // ？
+                       ends_with(s, "\xEF\xBC\x81", 3) || // ！
+                       ends_with(s, "\xE0\xA5\xA4", 3)) { // ।
                 s.erase(s.size() - 3);
             } else {
                 break;
             }
         }
-        if (lowercase_ascii) {
-            for (char& c : s) {
-                unsigned char uc = static_cast<unsigned char>(c);
-                if (uc < 0x80) c = static_cast<char>(std::tolower(uc));
-            }
-        }
+        if (lowercase_vi) lowercase_vietnamese_utf8(s);
         return s;
     }
 
@@ -469,29 +660,32 @@ private:
         return (c == "ja" || c == "ne" || c == "vi") ? c : "ja";
     }
 
-
     static void replace_all(std::string& s, const std::string& f, const std::string& t) {
         size_t p = 0;
         while ((p = s.find(f, p)) != std::string::npos) { s.replace(p, f.length(), t); p += t.length(); }
     }
 
-
     static std::string sanitize_care_output(std::string out, const std::string& dst) {
         if (dst == "ne") {
-            replace_all(out, "आँखा मिला", "आँखामा हेरेर");
-            replace_all(out, "पाउने मान्छे", "हेरचाह पाउने व्यक्ति");
+            replace_all(out, "\xE0\xA4\x86\xE0\xA4\x81\xE0\xA4\x96\xE0\xA4\xBE \xE0\xA4\xAE\xE0\xA4\xBF\xE0\xA4\xB2\xE0\xA4\xBE", "\xE0\xA4\x86\xE0\xA4\x81\xE0\xA4\x96\xE0\xA4\xBE\xE0\xA4\xAE\xE0\xA4\xBE \xE0\xA4\xB9\xE0\xA5\x87\xE0\xA4\xB0\xE0\xA5\x87\xE0\xA4\xB0");
+            replace_all(out, "\xE0\xA4\xAA\xE0\xA4\xBE\xE0\xA4\x89\xE0\xA4\xA8\xE0\xA5\x87 \xE0\xA4\xAE\xE0\xA4\xBE\xE0\xA4\xA8\xE0\xA5\x8D\xE0\xA4\x9B\xE0\xA5\x87", "\xE0\xA4\xB9\xE0\xA5\x87\xE0\xA4\xB0\xE0\xA4\x9A\xE0\xA4\xBE\xE0\xA4\xB9 \xE0\xA4\xAA\xE0\xA4\xBE\xE0\xA4\x89\xE0\xA4\xA8\xE0\xA5\x87 \xE0\xA4\xB5\xE0\xA5\x8D\xE0\xA4\xAF\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\xA4\xE0\xA4\xBF");
         } else if (dst == "vi") {
-            replace_all(out, "người nhận chăm sóc", "người được chăm sóc");
+            replace_all(out, "ng\xC6\xB0\xE1\xBB\x9Di nh\xE1\xBA\xADn ch\xC4\x83m s\xC3\xB3c", "ng\xC6\xB0\xE1\xBB\x9Di \xC4\x91\xC6\xB0\xE1\xBB\xA3c ch\xC4\x83m s\xC3\xB3c");
         }
         return out;
     }
 
+    static void prune_expired_history(std::vector<HistTurn>& hist, Clock::time_point now) {
+        while (!hist.empty() && (now - hist.front().ts) > kHistoryTtl) {
+            hist.erase(hist.begin());
+        }
+    }
 
     std::string run_translation(const std::string& raw_text, const std::string& src, const std::string& dst, uint64_t task_hist_gen, int& err_code) {
         err_code = 0;
         std::string text = sanitize_prompt_input(raw_text);
         std::string pair = src + "->" + dst;
-
+        auto now = Clock::now();
 
         auto ip = phrasebook_.find(pair);
         if (ip != phrasebook_.end()) {
@@ -500,27 +694,25 @@ private:
             if (it != ip->second.end()) {
                 std::string res = sanitize_care_output(it->second, dst);
                 std::lock_guard<std::mutex> lk(llm_mtx_);
-                if (task_hist_gen == history_gen_.load()) {
+                if (task_hist_gen == current_hist_gen()) {
                     auto& hist = history_by_pair_[pair];
-                    hist.push_back({text, res});
+                    prune_expired_history(hist, now);
+                    hist.push_back({text, res, now});
                     if (hist.size() > 3) hist.erase(hist.begin());
                 }
                 return res;
             }
         }
 
-
         std::lock_guard<std::mutex> lk(llm_mtx_);
-        if (task_hist_gen != history_gen_.load() || !ctx_ || !model_ || !sampler_) return "";
+        if (task_hist_gen != current_hist_gen() || !ctx_ || !model_ || !sampler_) return "";
         llama_memory_clear(llama_get_memory(ctx_), true);
         llama_sampler_reset(sampler_);
 
-
         auto& hist = history_by_pair_[pair];
+        prune_expired_history(hist, now);
+
         const llama_vocab* vocab = llama_model_get_vocab(model_);
-        // Only the PLaMo control markup may be parsed as special tokens. User
-        // text and history are tokenized with parse_special=false so that text
-        // such as "<|plamo:...|>" cannot inject control tokens into the prompt.
         bool tok_err = false;
         auto append_tokens = [&](std::vector<llama_token>& out, const std::string& str, bool add_bos, bool special) {
             if (str.empty()) return;
@@ -537,8 +729,9 @@ private:
         // with earlier pairs as history and an empty final output. llama.cpp adds
         // <|plamo:bos|>. Languages are ISO codes (ja, ne, vi). Only our markup is
         // parsed for special tokens; SOURCE/TRANSLATION are raw text.
+        // No.6: history is skipped with a local start index, never erased here.
         const std::string src_code = lang_code(src), dst_code = lang_code(dst);
-        auto build_tokens = [&]() {
+        auto build_tokens = [&](size_t start_idx) {
             std::vector<llama_token> t;
             tok_err = false;
             auto markup = [&](const std::string& m, bool bos) { append_tokens(t, m, bos, true); };
@@ -546,21 +739,21 @@ private:
             const std::string in_tag = "<|plamo:tag|>input<|plamo:key|>lang<|plamo:val|>" + src_code + "<|plamo:msg|>";
             const std::string out_tag = "<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>" + dst_code + "<|plamo:msg|>";
             markup("<|plamo:tag|>dataset<|plamo:msg|>translation", true);
-            for (const auto& h : hist) {
-                markup(in_tag, false);  raw(h.input);
-                markup(out_tag, false); raw(h.output);
+            for (size_t i = start_idx; i < hist.size(); ++i) {
+                markup(in_tag, false);  raw(hist[i].input);
+                markup(out_tag, false); raw(hist[i].output);
             }
             markup(in_tag, false); raw(text);
             markup(out_tag, false);
             return t;
         };
 
-
-        std::vector<llama_token> tokens = build_tokens();
+        size_t hist_start = 0;
+        std::vector<llama_token> tokens = build_tokens(hist_start);
         int nt = static_cast<int>(tokens.size());
-        while (nt > 1200 && !hist.empty()) {
-            hist.erase(hist.begin());
-            tokens = build_tokens();
+        while (nt > 1200 && hist_start < hist.size()) {
+            ++hist_start;
+            tokens = build_tokens(hist_start);
             nt = static_cast<int>(tokens.size());
         }
         if (tok_err || nt <= 0 || nt >= 1280) {
@@ -572,20 +765,17 @@ private:
             return "";
         }
 
-
         std::string out;
         int max_gen = std::min(384, 1536 - nt);
         bool decode_ok = true;
         for (int i = 0; i < max_gen; ++i) {
-            if (task_hist_gen != history_gen_.load()) { decode_ok = false; out.clear(); break; }
+            if (!workers_running_.load() || task_hist_gen != current_hist_gen()) { decode_ok = false; out.clear(); break; }
             llama_token tok = llama_sampler_sample(sampler_, ctx_, -1);
             if (llama_vocab_is_eog(vocab, tok)) break;
-
 
             char sp_buf[256];
             int sp_n = llama_token_to_piece(vocab, tok, sp_buf, sizeof(sp_buf), 0, true);
             if (sp_n > 0 && std::string_view(sp_buf, sp_n).find("<|plamo:") != std::string_view::npos) break;
-
 
             char piece[256];
             int n = llama_token_to_piece(vocab, tok, piece, sizeof(piece), 0, false);
@@ -596,45 +786,58 @@ private:
                 int n2 = llama_token_to_piece(vocab, tok, &big[0], -n, 0, false);
                 if (n2 > 0) out.append(big.data(), n2);
             }
-            if (llama_decode(ctx_, llama_batch_get_one(&tok, 1)) != 0) { decode_ok = false; err_code = 2; break; }
+            if (llama_decode(ctx_, llama_batch_get_one(&tok, 1)) != 0) {
+                // No.7: discard truncated partial translation on decode error.
+                decode_ok = false;
+                err_code = 2;
+                out.clear();
+                break;
+            }
         }
+        if (!decode_ok) return "";
         MagiAsrEngine::trim_incomplete_utf8(out);
         while (!out.empty() && (out.back() == '\n' || out.back() == '\r' || out.back() == ' ')) out.pop_back();
         out = sanitize_care_output(std::move(out), dst);
-        if (decode_ok && !out.empty() && task_hist_gen == history_gen_.load()) {
-            hist.push_back({text, out});
+        if (!out.empty() && task_hist_gen == current_hist_gen()) {
+            hist.push_back({text, out, Clock::now()});
             if (hist.size() > 3) hist.erase(hist.begin());
         }
         return out;
     }
 
-
     void notify_asr(int64_t id, const std::string& t, const std::string& l, double ms) { std::lock_guard<std::mutex> lk(cb_mtx_); if (on_asr_) on_asr_(id, t.c_str(), l.c_str(), ms, user_data_); }
+    void notify_partial(int64_t id, const std::string& t, const std::string& l, int32_t is_final, double ms) { std::lock_guard<std::mutex> lk(cb_mtx_); if (on_partial_) on_partial_(id, t.c_str(), l.c_str(), is_final, ms, user_data_); }
     void notify_trans(int64_t id, const std::string& s, const std::string& tr, const std::string& p, double ms) { std::lock_guard<std::mutex> lk(cb_mtx_); if (on_trans_) on_trans_(id, s.c_str(), tr.c_str(), p.c_str(), ms, user_data_); }
     void notify_status(const std::string& st) { std::lock_guard<std::mutex> lk(cb_mtx_); if (on_status_) on_status_(st.c_str(), user_data_); }
 
-
     llama_model* model_ = nullptr; llama_context* ctx_ = nullptr; llama_adapter_lora* lora_ = nullptr; llama_sampler* sampler_ = nullptr;
     MagiWasapiCapture capture_; MagiAsrEngine asr_;
-    std::mutex init_mtx_, llm_mtx_, asr_q_mtx_, trans_q_mtx_, cb_mtx_;
+    std::mutex init_mtx_, llm_mtx_, state_mtx_, cb_mtx_;
     std::condition_variable asr_cv_, trans_cv_;
     std::queue<AsrTask> asr_queue_;
+    std::optional<PartialTask> pending_partial_;
     std::queue<TransTask> trans_queue_;
+    std::vector<ContextEntry> ja_context_hist_;
     std::thread asr_worker_, trans_worker_;
-    std::atomic<bool> initialized_{false}, workers_running_{false}, is_listening_{false}, asr_busy_{false}, trans_busy_{false}, lora_error_{false};
-    std::atomic<int64_t> next_utt_id_{1};
-    std::atomic<uint64_t> listen_gen_{0}, history_gen_{0};
+    std::atomic<bool> initialized_{false}, workers_running_{false}, is_listening_{false}, asr_busy_{false}, trans_busy_{false}, lora_error_{false}, ja_refine_enabled_{false};
+    std::atomic<uint64_t> listen_gen_{0};
+    int64_t next_utt_id_ = 1;                       // guarded by state_mtx_
+    uint64_t history_gen_ = 0;                      // guarded by state_mtx_
+    std::string active_src_, active_dst_;
     std::mutex gen_mtx_;
     uint64_t min_valid_gen_ = 1;                    // guarded by gen_mtx_
     std::unordered_set<uint64_t> discarded_gens_;   // guarded by gen_mtx_
     int max_utt_ms_ = 12000, vad_sil_ms_ = 1000;
     std::unordered_map<std::string, std::vector<HistTurn>> history_by_pair_;
     std::unordered_map<std::string, std::unordered_map<std::string, std::string>> phrasebook_;
-    magi_asr_callback_t on_asr_ = nullptr; magi_trans_callback_t on_trans_ = nullptr; magi_status_callback_t on_status_ = nullptr; void* user_data_ = nullptr;
+    magi_asr_callback_t on_asr_ = nullptr;
+    magi_asr_partial_callback_t on_partial_ = nullptr;
+    magi_trans_callback_t on_trans_ = nullptr;
+    magi_status_callback_t on_status_ = nullptr;
+    void* user_data_ = nullptr;
 };
 MagiRuntime g_rt;
 }
-
 
 extern "C" {
 MAGI_API int32_t MAGI_CALL magi_init(const magi_config_t* config) { return config && g_rt.init(*config) ? 0 : -1; }
@@ -642,6 +845,8 @@ MAGI_API int32_t MAGI_CALL magi_has_whisper(void) { return g_rt.has_whisper() ? 
 MAGI_API int32_t MAGI_CALL magi_has_lora_error(void) { return g_rt.has_lora_error() ? 1 : 0; }
 MAGI_API int32_t MAGI_CALL magi_has_whisper_unsupported(void) { return g_rt.has_whisper_unsupported() ? 1 : 0; }
 MAGI_API void MAGI_CALL magi_set_callbacks(magi_asr_callback_t a, magi_trans_callback_t t, magi_status_callback_t s, void* ud) { g_rt.set_callbacks(a, t, s, ud); }
+MAGI_API void MAGI_CALL magi_set_partial_callback(magi_asr_partial_callback_t p) { g_rt.set_partial_callback(p); }
+MAGI_API void MAGI_CALL magi_set_ja_refine_enabled(int32_t enabled) { g_rt.set_ja_refine_enabled(enabled != 0); }
 MAGI_API int32_t MAGI_CALL magi_start_listening(const char* src, const char* dst) { return g_rt.start_listening(src, dst) ? 0 : -1; }
 MAGI_API void MAGI_CALL magi_stop_listening(void) { g_rt.stop_listening(); }
 MAGI_API int64_t MAGI_CALL magi_translate_text(const char* txt, const char* src, const char* dst) { return g_rt.translate_text_async(txt, src, dst); }

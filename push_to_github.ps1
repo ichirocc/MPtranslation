@@ -17,7 +17,7 @@ if ($hasOrigin) {
 git add -A
 git diff --cached --quiet
 if ($LASTEXITCODE -ne 0) {
-    git commit -m "Merge MagiTranslator Windows v11 (x64 AVX2)"
+    git commit -m "Merge MagiTranslator Windows v12 (x64 AVX2)"
 } else {
     Write-Host "No new changes to commit."
 }
