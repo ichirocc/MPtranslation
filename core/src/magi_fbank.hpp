@@ -30,12 +30,15 @@ constexpr int kHopLen = 160;
 
 
 // Radix-2 FFT for n = 512 (Parakeet).
+constexpr size_t kFft512 = 512;
+
+
 inline void fft_radix2_512(std::vector<std::complex<double>>& a) {
-    constexpr size_t n = 512;
+    constexpr size_t n = kFft512;
     static const std::vector<std::complex<double>> tw = [] {
-        std::vector<std::complex<double>> w(n / 2);
-        for (size_t k = 0; k < n / 2; ++k) {
-            double ang = -2.0 * kPi * static_cast<double>(k) / static_cast<double>(n);
+        std::vector<std::complex<double>> w(kFft512 / 2);
+        for (size_t k = 0; k < kFft512 / 2; ++k) {
+            double ang = -2.0 * kPi * static_cast<double>(k) / static_cast<double>(kFft512);
             w[k] = std::complex<double>(std::cos(ang), std::sin(ang));
         }
         return w;
