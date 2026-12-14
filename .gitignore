@@ -1,0 +1,31 @@
+# Build outputs
+build/
+dist/
+ui/bin/
+ui/obj/
+*.tmp
+ort.zip
+
+
+# Third-party dependencies (fetched by build_all_in_one.ps1)
+third_party/
+
+
+# Large model weights (keep local, do not commit to GitHub)
+models/*.gguf
+models/*.onnx
+models/*.onnx_data
+models/*.onnx.data
+models/*.bin
+models/*.data
+models/*.model
+models/tokens.txt
+models/whisper_tokens.txt
+
+
+# IDE & OS
+.vs/
+*.user
+*.suo
+Thumbs.db
+.DS_Store

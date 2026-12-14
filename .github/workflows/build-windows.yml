@@ -1,0 +1,44 @@
+name: Build MagiTranslator Windows All-in-One (x64 AVX2)
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+
+jobs:
+  build-win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            third_party/onnxruntime
+            dist/prereq
+          key: win-deps-ort1.20.1-v1
+      - name: Install Inno Setup 6
+        shell: pwsh
+        run: |
+          for ($i = 0; $i -lt 3; $i++) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 5
+          }
+          if ($LASTEXITCODE -ne 0) { throw "choco install innosetup failed" }
+      - name: Build & Package All-in-One
+        shell: pwsh
+        run: |
+          ./build_all_in_one.ps1 -AllowIncompleteModels
+          if (Test-Path "third_party/llama.cpp/.git") {
+            "llama.cpp commit: $(git -C third_party/llama.cpp rev-parse HEAD)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MagiTranslator-Win-x64-AllInOne
+          if-no-files-found: error
+          path: |
+            dist/MagiTranslator-Win-x64-AllInOne-Portable.zip
+            dist/MagiTranslator-AllInOne-Setup-x64*

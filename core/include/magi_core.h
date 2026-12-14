@@ -1,0 +1,61 @@
+#pragma once
+
+
+#ifdef _WIN32
+  #ifdef MAGI_CORE_EXPORTS
+    #define MAGI_API __declspec(dllexport)
+  #else
+    #define MAGI_API __declspec(dllimport)
+  #endif
+  #define MAGI_CALL __cdecl
+#else
+  #define MAGI_API
+  #define MAGI_CALL
+#endif
+
+
+#include <stdint.h>
+
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+
+typedef void (MAGI_CALL *magi_asr_callback_t)(int64_t utt_id, const char* text_utf8, const char* lang_utf8, double elapsed_ms, void* user_data);
+typedef void (MAGI_CALL *magi_trans_callback_t)(int64_t utt_id, const char* source_utf8, const char* translated_utf8, const char* pair_utf8, double elapsed_ms, void* user_data);
+typedef void (MAGI_CALL *magi_status_callback_t)(const char* status_utf8, void* user_data);
+
+
+typedef struct {
+    int32_t struct_size;
+    const char* plamo_model_path;
+    const char* lora_path;
+    const char* parakeet_enc_path;
+    const char* parakeet_dec_path;
+    const char* parakeet_vocab_path;
+    const char* whisper_enc_path;
+    const char* whisper_dec_path;
+    const char* whisper_vocab_path;
+    int32_t max_threads;
+    int32_t max_utterance_ms;
+    int32_t vad_silence_ms;
+} magi_config_t;
+
+
+MAGI_API int32_t MAGI_CALL magi_init(const magi_config_t* config);
+MAGI_API int32_t MAGI_CALL magi_has_whisper(void);
+MAGI_API int32_t MAGI_CALL magi_has_lora_error(void);
+MAGI_API int32_t MAGI_CALL magi_has_whisper_unsupported(void);
+MAGI_API void    MAGI_CALL magi_set_callbacks(magi_asr_callback_t on_asr, magi_trans_callback_t on_trans, magi_status_callback_t on_status, void* user_data);
+MAGI_API int32_t MAGI_CALL magi_start_listening(const char* source_lang, const char* target_lang);
+MAGI_API void    MAGI_CALL magi_stop_listening(void);
+MAGI_API int64_t MAGI_CALL magi_translate_text(const char* text_utf8, const char* source_lang, const char* target_lang);
+MAGI_API int32_t MAGI_CALL magi_load_lora(const char* lora_path_utf8);
+MAGI_API int64_t MAGI_CALL magi_clear_history(void);
+MAGI_API void    MAGI_CALL magi_shutdown(void);
+
+
+#ifdef __cplusplus
+}
+#endif
