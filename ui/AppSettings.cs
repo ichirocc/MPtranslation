@@ -12,6 +12,9 @@ public class AppSettings
     private static readonly object _saveLock = new();
     public string ModelDir { get; set; } = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "models");
     public string? LoraPath { get; set; }
+    // Set when the user unloads LoRA, so the default personal_lora.gguf is
+    // not loaded again on the next start.
+    public bool LoraDisabled { get; set; }
     public string TargetLang { get; set; } = "ne";
     public double FontScale { get; set; } = 1.25;
     [JsonIgnore] public bool ModelDirFallbackUsed { get; set; }

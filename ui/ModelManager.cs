@@ -11,7 +11,7 @@ public record ModelCheckResult(bool IsReady, bool HasWhisper, bool MissingOverri
 
 public static class ModelManager
 {
-    public static ModelCheckResult Validate(string modelDir, string? overrideLoraPath)
+    public static ModelCheckResult Validate(string modelDir, string? overrideLoraPath, bool loraDisabled = false)
     {
         var missing = new List<string>();
         string plamo = Path.Combine(modelDir, "plamo-3-translate-0.8b-Q4_K_M.gguf");
@@ -24,10 +24,11 @@ public static class ModelManager
         string defLora = Path.Combine(modelDir, "personal_lora.gguf");
 
 
-        bool missingOverrideLora = !string.IsNullOrEmpty(overrideLoraPath) && !File.Exists(overrideLoraPath);
-        string? lora = (!string.IsNullOrEmpty(overrideLoraPath) && File.Exists(overrideLoraPath))
-            ? overrideLoraPath
-            : (File.Exists(defLora) ? defLora : null);
+        bool missingOverrideLora = !loraDisabled && !string.IsNullOrEmpty(overrideLoraPath) && !File.Exists(overrideLoraPath);
+        string? lora = loraDisabled ? null
+            : (!string.IsNullOrEmpty(overrideLoraPath) && File.Exists(overrideLoraPath))
+                ? overrideLoraPath
+                : (File.Exists(defLora) ? defLora : null);
 
 
         if (!File.Exists(plamo) || new FileInfo(plamo).Length < 100 * 1024 * 1024) missing.Add("plamo-3-translate-0.8b-Q4_K_M.gguf");

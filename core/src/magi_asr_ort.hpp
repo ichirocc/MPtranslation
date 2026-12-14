@@ -20,7 +20,13 @@ public:
     bool init(const std::string& parakeet_enc, const std::string& parakeet_dec,
               const std::string& parakeet_vocab, const std::string& whisper_enc,
               const std::string& whisper_dec, const std::string& whisper_vocab, int threads) {
+        std::lock_guard<std::mutex> lk(mtx_);
+        // Re-init (e.g. a different model folder): sessions from the previous
+        // folder must not survive, or has_whisper() keeps reporting old models.
+        unload_whisper();
+        unload_parakeet();
         threads_ = std::clamp(threads, 1, 4);
+        opts_ = Ort::SessionOptions{};
         env_ = std::make_unique<Ort::Env>(ORT_LOGGING_LEVEL_WARNING, "MagiASR");
         opts_.SetIntraOpNumThreads(threads_);
         opts_.SetInterOpNumThreads(1);
@@ -57,7 +63,7 @@ public:
         init_gpt2_byte_decoder();
 
 
-        if (!load_parakeet()) return false;
+        if (parakeet_vocab_.empty() || !load_parakeet()) return false;
         if (!whisper_enc_path_.empty() && !whisper_dec_path_.empty() && !whisper_vocab_.empty()) {
             load_whisper();
         }
@@ -90,7 +96,7 @@ public:
         std::lock_guard<std::mutex> lk(mtx_);
         if (magi_audio::is_silent_pcm(pcm16k)) return "";
         if (lang == "ja") {
-            if (!parakeet_enc_sess_ && !load_parakeet()) return "";
+            if ((!parakeet_enc_sess_ || !parakeet_dec_sess_) && !load_parakeet()) return "";
             try {
                 return run_parakeet(pcm16k);
             } catch (const Ort::Exception&) {
@@ -209,12 +215,10 @@ private:
 
 
     bool load_parakeet() {
-        if (parakeet_enc_path_.empty()) return false;
+        if (parakeet_enc_path_.empty() || parakeet_dec_path_.empty()) return false;
         try {
             parakeet_enc_sess_ = std::make_unique<Ort::Session>(*env_, utf8_to_wide(parakeet_enc_path_).c_str(), opts_);
-            if (!parakeet_dec_path_.empty()) {
-                parakeet_dec_sess_ = std::make_unique<Ort::Session>(*env_, utf8_to_wide(parakeet_dec_path_).c_str(), opts_);
-            }
+            parakeet_dec_sess_ = std::make_unique<Ort::Session>(*env_, utf8_to_wide(parakeet_dec_path_).c_str(), opts_);
             return true;
         } catch (...) { unload_parakeet(); return false; }
     }
@@ -349,26 +353,32 @@ private:
 
     std::string run_parakeet(const std::vector<float>& pcm) {
         if (!parakeet_enc_sess_ || !parakeet_dec_sess_ || parakeet_vocab_.empty()) return "";
+        Ort::AllocatorWithDefaultOptions alloc;
+        auto in0 = parakeet_enc_sess_->GetInputNameAllocated(0, alloc);
+        auto in1 = parakeet_enc_sess_->GetInputNameAllocated(1, alloc);
+        auto out0 = parakeet_enc_sess_->GetOutputNameAllocated(0, alloc);
+        bool len_first = contains_ci(in0.get(), "len");
+
+
+        // The feature size (80 or 128 mels) is the encoder's choice, not ours.
+        auto feat_sh = parakeet_enc_sess_->GetInputTypeInfo(len_first ? 1 : 0).GetTensorTypeAndShapeInfo().GetShape();
+        int n_mels = (feat_sh.size() == 3 && feat_sh[1] > 0) ? static_cast<int>(feat_sh[1]) : 80;
+        if (n_mels != 80 && n_mels != 128) return "";
+
+
         int frames = 0;
-        auto mel = magi_audio::compute_log_mel(pcm, frames, 80, true, 0, false);
+        auto mel = magi_audio::compute_log_mel(pcm, frames, n_mels, true, 0, false);
         if (frames <= 0) return "";
 
 
         Ort::MemoryInfo mem = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
         std::vector<float> mel_t(mel.size());
         for (int t = 0; t < frames; ++t)
-            for (int m = 0; m < 80; ++m)
-                mel_t[static_cast<size_t>(m) * frames + t] = mel[static_cast<size_t>(t) * 80 + m];
+            for (int m = 0; m < n_mels; ++m)
+                mel_t[static_cast<size_t>(m) * frames + t] = mel[static_cast<size_t>(t) * n_mels + m];
 
 
-        int64_t mel_shape[3] = {1, 80, frames}, len_val = frames, len_shape[1] = {1};
-        Ort::AllocatorWithDefaultOptions alloc;
-        auto in0 = parakeet_enc_sess_->GetInputNameAllocated(0, alloc);
-        auto in1 = parakeet_enc_sess_->GetInputNameAllocated(1, alloc);
-        auto out0 = parakeet_enc_sess_->GetOutputNameAllocated(0, alloc);
-
-
-        bool len_first = contains_ci(in0.get(), "len");
+        int64_t mel_shape[3] = {1, n_mels, frames}, len_val = frames, len_shape[1] = {1};
         std::vector<Ort::Value> enc_inputs;
         if (len_first) {
             enc_inputs.push_back(Ort::Value::CreateTensor<int64_t>(mem, &len_val, 1, len_shape, 1));
@@ -593,11 +603,15 @@ private:
         bool tok_is_i32 = (tok_type == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32);
 
 
+        // Fallback ids when the vocab file has no special tokens (base64 tokens.txt).
+        // large-v3 / turbo (128 mels) add <|yue|> after the 99 languages, which
+        // shifts every task token after it by one.
+        const int64_t v3 = (n_mels == 128) ? 1 : 0;
         int64_t sot = lookup_whisper_tok("<|startoftranscript|>", 50258);
         int64_t lang_id = (lang == "vi") ? lookup_whisper_tok("<|vi|>", 50278) : lookup_whisper_tok("<|ne|>", 50313);
-        int64_t trans = lookup_whisper_tok("<|transcribe|>", 50359);
-        int64_t nospeech = lookup_whisper_tok("<|nospeech|>", 50362);
-        int64_t nots = lookup_whisper_tok("<|notimestamps|>", 50363);
+        int64_t trans = lookup_whisper_tok("<|transcribe|>", 50359 + v3);
+        int64_t nospeech = lookup_whisper_tok("<|nospeech|>", 50362 + v3);
+        int64_t nots = lookup_whisper_tok("<|notimestamps|>", 50363 + v3);
         int64_t eot = lookup_whisper_tok("<|endoftext|>", 50257);
 
 

@@ -192,7 +192,7 @@ public partial class MainWindow : Window
 
                 StatusText.Text = "\u30E2\u30C7\u30EB\u691C\u8A3C\u4E2D...";
                 try { Directory.CreateDirectory(modelDir); } catch { }
-                var check = ModelManager.Validate(modelDir, _settings.LoraPath);
+                var check = ModelManager.Validate(modelDir, _settings.LoraPath, _settings.LoraDisabled);
                 if (check.MissingOverrideLora)
                 {
                     AppSettings.Log($"Selected LoRA missing: {_settings.LoraPath}");
@@ -368,10 +368,18 @@ public partial class MainWindow : Window
     }
 
 
-    private void OnStatus(IntPtr stPtr, IntPtr _) => Dispatcher.InvokeAsync(() =>
+    private void OnStatus(IntPtr stPtr, IntPtr _)
+    {
+        // The pointer is only valid during this call (it may point into a
+        // temporary std::string), so copy it before going to the UI thread.
+        string st = Marshal.PtrToStringUTF8(stPtr) ?? "";
+        Dispatcher.InvokeAsync(() => HandleStatus(st));
+    }
+
+
+    private void HandleStatus(string st)
     {
         if (_isClosing) return;
-        string st = Marshal.PtrToStringUTF8(stPtr) ?? "";
         if (st == "idle" && _suppressNextIdleStatus)
         {
             _suppressNextIdleStatus = false;
@@ -392,7 +400,7 @@ public partial class MainWindow : Window
             _ => st
         };
         StatusText.Text = label;
-    });
+    }
 
 
     private void SetMicHighlight(string active)
@@ -643,7 +651,7 @@ public partial class MainWindow : Window
             if (!_isClosing) SetControlsEnabled(_engineReady);
             if (rc == 0)
             {
-                _settings.LoraPath = path; _settings.Save();
+                _settings.LoraPath = path; _settings.LoraDisabled = false; _settings.Save();
                 UpdateLoraButton(path);
                 StatusText.Text = "LoRA\u9069\u7528\u5B8C\u4E86";
             }
@@ -667,7 +675,7 @@ public partial class MainWindow : Window
         if (!_isClosing) SetControlsEnabled(_engineReady);
         if (rc == 0)
         {
-            _settings.LoraPath = null; _settings.Save();
+            _settings.LoraPath = null; _settings.LoraDisabled = true; _settings.Save();
             UpdateLoraButton(null);
             StatusText.Text = "LoRA\u89E3\u9664\uFF08\u30D9\u30FC\u30B9\u30E2\u30C7\u30EB\uFF09";
         }

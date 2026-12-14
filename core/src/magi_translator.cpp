@@ -488,37 +488,49 @@ private:
 
 
         auto& hist = history_by_pair_[pair];
-        auto build_prompt = [&](bool with_hist) {
-            std::string p = "<|plamo:op|>dataset\ntranslation\n";
-            if (with_hist) {
-                for (const auto& h : hist) {
-                    p += "<|plamo:op|>input lang=" + lang_label(src) + "\n" + h.input + "\n";
-                    p += "<|plamo:op|>output lang=" + lang_label(dst) + "\n" + h.output + "\n";
-                }
+        const llama_vocab* vocab = llama_model_get_vocab(model_);
+        // Only the PLaMo control markup may be parsed as special tokens. User
+        // text and history are tokenized with parse_special=false so that text
+        // such as "<|plamo:...|>" cannot inject control tokens into the prompt.
+        bool tok_err = false;
+        auto append_tokens = [&](std::vector<llama_token>& out, const std::string& str, bool add_bos, bool special) {
+            if (str.empty()) return;
+            int n = -llama_tokenize(vocab, str.c_str(), static_cast<int>(str.size()), nullptr, 0, add_bos, special);
+            if (n <= 0) { tok_err = true; return; }
+            size_t old = out.size();
+            out.resize(old + static_cast<size_t>(n));
+            if (llama_tokenize(vocab, str.c_str(), static_cast<int>(str.size()), out.data() + old, n, add_bos, special) < 0) tok_err = true;
+        };
+        // Same fragments llama.cpp would produce for the whole prompt: each
+        // "<|plamo:op|>" is one special token and the text after it is one raw
+        // fragment, so benign input tokenizes exactly as before.
+        auto build_tokens = [&]() {
+            std::vector<llama_token> t;
+            tok_err = false;
+            auto op = [&](const std::string& body, bool bos) {
+                append_tokens(t, "<|plamo:op|>", bos, true);
+                append_tokens(t, body, false, false);
+            };
+            op("dataset\ntranslation\n", true);
+            for (const auto& h : hist) {
+                op("input lang=" + lang_label(src) + "\n" + h.input + "\n", false);
+                op("output lang=" + lang_label(dst) + "\n" + h.output + "\n", false);
             }
-            p += "<|plamo:op|>input lang=" + lang_label(src) + "\n" + text + "\n";
-            p += "<|plamo:op|>output lang=" + lang_label(dst) + "\n";
-            return p;
+            op("input lang=" + lang_label(src) + "\n" + text + "\n", false);
+            op("output lang=" + lang_label(dst) + "\n", false);
+            return t;
         };
 
 
-        std::string prompt = build_prompt(true);
-        const llama_vocab* vocab = llama_model_get_vocab(model_);
-        int nt = -llama_tokenize(vocab, prompt.c_str(), static_cast<int>(prompt.size()), nullptr, 0, true, true);
+        std::vector<llama_token> tokens = build_tokens();
+        int nt = static_cast<int>(tokens.size());
         while (nt > 1200 && !hist.empty()) {
             hist.erase(hist.begin());
-            prompt = build_prompt(true);
-            nt = -llama_tokenize(vocab, prompt.c_str(), static_cast<int>(prompt.size()), nullptr, 0, true, true);
+            tokens = build_tokens();
+            nt = static_cast<int>(tokens.size());
         }
-        if (nt <= 0 || nt >= 1280) {
-            err_code = (nt >= 1280) ? 1 : 2;
-            return "";
-        }
-
-
-        std::vector<llama_token> tokens(static_cast<size_t>(nt));
-        if (llama_tokenize(vocab, prompt.c_str(), static_cast<int>(prompt.size()), tokens.data(), nt, true, true) < 0) {
-            err_code = 2;
+        if (tok_err || nt <= 0 || nt >= 1280) {
+            err_code = (!tok_err && nt >= 1280) ? 1 : 2;
             return "";
         }
         if (llama_decode(ctx_, llama_batch_get_one(tokens.data(), static_cast<int32_t>(tokens.size()))) != 0) {
