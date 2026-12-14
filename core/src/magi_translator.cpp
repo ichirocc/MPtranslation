@@ -425,10 +425,9 @@ private:
     }
 
 
+    // User text is tokenized without special-token parsing, so markup in it
+    // cannot change the prompt; newlines are flattened to keep one segment.
     static std::string sanitize_prompt_input(std::string s) {
-        replace_all(s, "<|plamo:op|>", " ");
-        replace_all(s, "<|plamo:bos|>", " ");
-        replace_all(s, "<|plamo:eos|>", " ");
         replace_all(s, "\r\n", " ");
         replace_all(s, "\n", " ");
         replace_all(s, "\r", " ");
@@ -436,8 +435,9 @@ private:
     }
 
 
-    static std::string lang_label(const std::string& c) {
-        return c == "ja" ? "Japanese" : (c == "ne" ? "Nepali" : (c == "vi" ? "Vietnamese" : c));
+    // ISO code for PFML3; anything unexpected falls back to Japanese.
+    static std::string lang_code(const std::string& c) {
+        return (c == "ja" || c == "ne" || c == "vi") ? c : "ja";
     }
 
 
@@ -501,23 +501,28 @@ private:
             out.resize(old + static_cast<size_t>(n));
             if (llama_tokenize(vocab, str.c_str(), static_cast<int>(str.size()), out.data() + old, n, add_bos, special) < 0) tok_err = true;
         };
-        // Same fragments llama.cpp would produce for the whole prompt: each
-        // "<|plamo:op|>" is one special token and the text after it is one raw
-        // fragment, so benign input tokenizes exactly as before.
+        // PLaMo 3 Translate prompt (PFML3), as in the model card:
+        //   <|plamo:tag|>dataset<|plamo:msg|>translation
+        //   <|plamo:tag|>input<|plamo:key|>lang<|plamo:val|>ja<|plamo:msg|>SOURCE
+        //   <|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>ne<|plamo:msg|>TRANSLATION
+        // with earlier pairs as history and an empty final output. llama.cpp adds
+        // <|plamo:bos|>. Languages are ISO codes (ja, ne, vi). Only our markup is
+        // parsed for special tokens; SOURCE/TRANSLATION are raw text.
+        const std::string src_code = lang_code(src), dst_code = lang_code(dst);
         auto build_tokens = [&]() {
             std::vector<llama_token> t;
             tok_err = false;
-            auto op = [&](const std::string& body, bool bos) {
-                append_tokens(t, "<|plamo:op|>", bos, true);
-                append_tokens(t, body, false, false);
-            };
-            op("dataset\ntranslation\n", true);
+            auto markup = [&](const std::string& m, bool bos) { append_tokens(t, m, bos, true); };
+            auto raw = [&](const std::string& body) { append_tokens(t, body, false, false); };
+            const std::string in_tag = "<|plamo:tag|>input<|plamo:key|>lang<|plamo:val|>" + src_code + "<|plamo:msg|>";
+            const std::string out_tag = "<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>" + dst_code + "<|plamo:msg|>";
+            markup("<|plamo:tag|>dataset<|plamo:msg|>translation", true);
             for (const auto& h : hist) {
-                op("input lang=" + lang_label(src) + "\n" + h.input + "\n", false);
-                op("output lang=" + lang_label(dst) + "\n" + h.output + "\n", false);
+                markup(in_tag, false);  raw(h.input);
+                markup(out_tag, false); raw(h.output);
             }
-            op("input lang=" + lang_label(src) + "\n" + text + "\n", false);
-            op("output lang=" + lang_label(dst) + "\n", false);
+            markup(in_tag, false); raw(text);
+            markup(out_tag, false);
             return t;
         };
 
