@@ -33,9 +33,14 @@ function Save-ModelFile([string]$Path, $Entry) {
     $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
     for ($attempt = 1; $attempt -le 3; $attempt++) {
         try {
-            if ($curl) {
+            $have = if (Test-Path -LiteralPath $part) { (Get-Item -LiteralPath $part).Length } else { 0 }
+            if ($have -gt [long]$Entry.size) { Remove-Item -LiteralPath $part -Force; $have = 0 }
+            if ($have -eq [long]$Entry.size) {
+                # Already complete (a run stopped before the move): resuming would get HTTP 416.
+            } elseif ($curl) {
                 # curl.exe ships with Windows 10+; -C - resumes a partial download.
-                & $curl.Source -L --fail --silent --show-error --retry 5 --retry-delay 5 -C - -o $part $Entry.url
+                # --speed-limit/--speed-time: a connection stuck below 1 KB/s for 60 s fails and is retried.
+                & $curl.Source -L --fail --silent --show-error --retry 5 --retry-delay 5 --connect-timeout 30 --speed-limit 1024 --speed-time 60 -C - -o $part $Entry.url
                 if ($LASTEXITCODE -ne 0) { throw "curl exit $LASTEXITCODE" }
             } else {
                 if (Test-Path -LiteralPath $part) { Remove-Item -LiteralPath $part -Force }

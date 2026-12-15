@@ -34,6 +34,8 @@ public static class ModelDownloader
 
 
     private static readonly HttpClient Http = CreateClient();
+    // A download that receives nothing for this long is retried (stalled connection).
+    private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(60);
     private static List<ModelFile>? _files;
     private static (string Vocab, string Added, string Target)? _whisperTokens;
 
@@ -79,7 +81,15 @@ public static class ModelDownloader
     public static List<ModelFile> MissingFiles(string modelDir, params string[] groups)
     {
         LoadManifest();
-        return _files!.Where(f => groups.Contains(f.Group) && !File.Exists(Path.Combine(modelDir, f.Target))).ToList();
+        // A file of the wrong size (copied halfway, truncated) counts as missing.
+        return _files!.Where(f => groups.Contains(f.Group) && !IsComplete(Path.Combine(modelDir, f.Target), f)).ToList();
+    }
+
+
+    private static bool IsComplete(string path, ModelFile f)
+    {
+        try { return File.Exists(path) && new FileInfo(path).Length == f.Size; }
+        catch { return false; }
     }
 
 
@@ -127,10 +137,12 @@ public static class ModelDownloader
         {
             var f = files[i];
             string target = Path.Combine(modelDir, f.Target);
-            if (File.Exists(target)) continue;
+            if (IsComplete(target, f)) continue;
             await DownloadOneAsync(f, target, i, files.Count, progress, ct);
         }
-        WriteWhisperTokensIfPossible(modelDir);
+        // The models are in place; a failure here must not report the download as failed.
+        try { WriteWhisperTokensIfPossible(modelDir); }
+        catch (Exception ex) { AppSettings.Log($"whisper_tokens.txt not written: {ex.Message}"); }
     }
 
 
@@ -148,20 +160,33 @@ public static class ModelDownloader
                 {
                     using var req = new HttpRequestMessage(HttpMethod.Get, f.Url);
                     if (have > 0) req.Headers.Range = new RangeHeaderValue(have, null);
-                    using var resp = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+                    // stall is restarted before every network wait; when it fires
+                    // (and the user did not cancel) the attempt fails with TimeoutException.
+                    using var stall = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    stall.CancelAfter(StallTimeout);
+                    HttpResponseMessage respMsg;
+                    try { respMsg = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, stall.Token); }
+                    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                    { throw new TimeoutException($"{f.Target}: no response for {StallTimeout.TotalSeconds:F0} s"); }
+                    using var resp = respMsg;
                     if (have > 0 && resp.StatusCode != HttpStatusCode.PartialContent) have = 0;   // server ignored Range
                     resp.EnsureSuccessStatusCode();
 
 
-                    using var src = await resp.Content.ReadAsStreamAsync(ct);
+                    using var src = await resp.Content.ReadAsStreamAsync(stall.Token);
                     using var dst = new FileStream(part, have > 0 ? FileMode.Append : FileMode.Create, FileAccess.Write,
                                                    FileShare.None, 1 << 20, useAsync: true);
                     var buf = new byte[1 << 20];
                     long done = have;
                     var lastReport = DateTime.MinValue;
                     int n;
-                    while ((n = await src.ReadAsync(buf, ct)) > 0)
+                    while (true)
                     {
+                        stall.CancelAfter(StallTimeout);
+                        try { n = await src.ReadAsync(buf, stall.Token); }
+                        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                        { throw new TimeoutException($"{f.Target}: no data for {StallTimeout.TotalSeconds:F0} s"); }
+                        if (n <= 0) break;
                         await dst.WriteAsync(buf.AsMemory(0, n), ct);
                         done += n;
                         if ((DateTime.UtcNow - lastReport).TotalMilliseconds > 250)
@@ -186,7 +211,7 @@ public static class ModelDownloader
                 return;
             }
             catch (Exception ex) when (attempt < 3 && !ct.IsCancellationRequested &&
-                                       ex is HttpRequestException or IOException)
+                                       ex is HttpRequestException or IOException or TimeoutException)
             {
                 AppSettings.Log($"Model download retry {attempt} ({f.Target}): {ex.Message}");
                 await Task.Delay(TimeSpan.FromSeconds(5 * attempt), ct);

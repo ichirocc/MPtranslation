@@ -44,8 +44,12 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "..\dist\MagiTranslator\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\dist\prereq\vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: IsAdminInstallMode and NeedsVCRedist
 
+; No "users-modify" on {app}\models: a folder every user can write, whose
+; models and LoRA are loaded automatically, would let one user plant files
+; that run in another (possibly administrator) user's app. When the folder is
+; not writable, the app downloads to %LOCALAPPDATA%\MagiTranslator\models.
 [Dirs]
-Name: "{app}\models"; Permissions: users-modify
+Name: "{app}\models"
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
@@ -56,6 +60,9 @@ Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /passive /norestart";
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallDelete]
+; Models downloaded after installation (several GB) are removed as well.
+Type: filesandordirs; Name: "{app}\models"
+Type: filesandordirs; Name: "{localappdata}\MagiTranslator\models"
 Type: files; Name: "{localappdata}\MagiTranslator\magi.log"
 Type: files; Name: "{localappdata}\MagiTranslator\magi.log.1"
 Type: files; Name: "{localappdata}\MagiTranslator\settings.json"

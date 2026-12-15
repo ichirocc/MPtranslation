@@ -90,7 +90,7 @@ public partial class MainWindow : Window
     private bool _engineReady = false;
     private bool _isInitializing = false;
     private bool _isLoraBusy = false;
-    private bool _isClosing = false;
+    private volatile bool _isClosing = false;
     private bool _suppressPairChanged = false;
     private bool _suppressRefineChanged = false;
     private long _minValidUttId = 0;
@@ -110,7 +110,13 @@ public partial class MainWindow : Window
         SetControlsEnabled(false);
         Loaded += MainWindow_Loaded;
         Closing += (_, _) => { _isClosing = true; _downloadCts?.Cancel(); SetControlsEnabled(false); Hide(); };
-        Closed += (_, _) => { _isClosing = true; NativeMethods.magi_shutdown(); };
+        Closed += (_, _) =>
+        {
+            _isClosing = true;
+            // magi_core.dll may be missing or unloadable (the start-up error was already shown).
+            try { NativeMethods.magi_shutdown(); }
+            catch (Exception ex) { AppSettings.Log($"magi_shutdown failed: {ex.Message}"); }
+        };
     }
 
     private void SetControlsEnabled(bool enabled)
@@ -221,6 +227,10 @@ public partial class MainWindow : Window
 
                 StatusText.Text = "\u30E2\u30C7\u30EB\u691C\u8A3C\u4E2D...";
                 try { Directory.CreateDirectory(modelDir); } catch { }
+                // whisper_tokens.txt is derived from the downloaded tokenizer files; rebuild
+                // it if an earlier run stopped before writing it.
+                try { ModelDownloader.WriteWhisperTokensIfPossible(modelDir); }
+                catch (Exception ex) { AppSettings.Log($"whisper_tokens.txt not written: {ex.Message}"); }
                 var check = ModelManager.Validate(modelDir, _settings.LoraPath, _settings.LoraDisabled);
                 if (check.MissingOverrideLora)
                 {
@@ -277,7 +287,11 @@ public partial class MainWindow : Window
                     NativeMethods.magi_set_partial_callback(_partialCb);
                     NativeMethods.magi_set_refined_callback(_refinedCb);
                     NativeMethods.magi_set_ja_refine_enabled(refineEnabled ? 1 : 0);
-                    return NativeMethods.magi_init(ref cfg);
+                    int r = NativeMethods.magi_init(ref cfg);
+                    // The window closed while the models were loading: Closed may already
+                    // have run magi_shutdown, so stop the engine that just started.
+                    if (_isClosing && r == 0) NativeMethods.magi_shutdown();
+                    return r;
                 });
                 if (_isClosing) return;
                 _engineReady = (rc == 0);
@@ -338,11 +352,17 @@ public partial class MainWindow : Window
         if (!string.Equals(Path.GetFullPath(dir), Path.GetFullPath(modelDir), StringComparison.OrdinalIgnoreCase))
         {
             // Copy what the read-only folder already has, so only missing files are downloaded.
-            foreach (var f in Directory.Exists(modelDir) ? Directory.GetFiles(modelDir) : Array.Empty<string>())
+            StatusText.Text = "\u65E2\u5B58\u306E\u30E2\u30C7\u30EB\u3092\u30B3\u30D4\u30FC\u4E2D...";
+            string src = modelDir;
+            // Model files are gigabytes: copy off the UI thread.
+            await Task.Run(() =>
             {
-                string dst = Path.Combine(dir, Path.GetFileName(f));
-                if (!File.Exists(dst)) { try { File.Copy(f, dst); } catch { } }
-            }
+                foreach (var f in Directory.Exists(src) ? Directory.GetFiles(src) : Array.Empty<string>())
+                {
+                    string dst = Path.Combine(dir, Path.GetFileName(f));
+                    if (!File.Exists(dst)) { try { File.Copy(f, dst); } catch { } }
+                }
+            });
             AppSettings.Log($"Model folder not writable ({modelDir}); using {dir}");
         }
         var files = ModelDownloader.MissingFiles(dir, groups);
@@ -458,7 +478,8 @@ public partial class MainWindow : Window
     {
         string original = Marshal.PtrToStringUTF8(oPtr) ?? "";
         string refined = Marshal.PtrToStringUTF8(rPtr) ?? "";
-        AppSettings.Log($"ASR refined #{uttId}: '{original}' -> '{refined}'");
+        // Conversation text is not written to the log file (care records are personal data).
+        AppSettings.Log($"ASR refined #{uttId}: {original.Length} -> {refined.Length} chars");
         // Runs before OnAsr for the same utterance (same dispatcher order).
         Dispatcher.InvokeAsync(() =>
         {
@@ -524,6 +545,8 @@ public partial class MainWindow : Window
                     droppedBubble.IsFinal = true;
                     droppedBubble.Translated = "(\u30B9\u30AD\u30C3\u30D7)";
                 }
+                // Typed text that was dropped goes back into the input box.
+                if (!string.IsNullOrEmpty(rawText)) RestoreInput(rawText);
                 StatusText.Text = "\u51E6\u7406\u6DF7\u96D1\u306E\u305F\u3081\u4E00\u90E8\u30B9\u30AD\u30C3\u30D7";
                 return;
             }
@@ -531,7 +554,14 @@ public partial class MainWindow : Window
             if (_pendingBubbles.TryGetValue(uttId, out var existing))
             {
                 existing.IsFinal = true;
-                if (string.IsNullOrWhiteSpace(tr))
+                if (string.IsNullOrWhiteSpace(tr) && !string.IsNullOrEmpty(rawText))
+                {
+                    // Typed text that failed: remove its bubble and give the text back.
+                    _bubbles.Remove(existing);
+                    RestoreInput(rawText);
+                    StatusText.Text = "\u7FFB\u8A33\u30A8\u30E9\u30FC\uFF08\u9577\u6587\u307E\u305F\u306F\u63A8\u8AD6\u5931\u6557\uFF09";
+                }
+                else if (string.IsNullOrWhiteSpace(tr))
                 {
                     existing.Translated = "(\u30B9\u30AD\u30C3\u30D7)";
                     StatusText.Text = "\u7FFB\u8A33\u30B9\u30AD\u30C3\u30D7";
@@ -574,6 +604,15 @@ public partial class MainWindow : Window
         });
     }
 
+    private void RestoreInput(string text)
+    {
+        if (string.IsNullOrWhiteSpace(InputBox.Text) && !string.IsNullOrWhiteSpace(text))
+        {
+            InputBox.Text = text;
+            InputBox.CaretIndex = InputBox.Text.Length;
+        }
+    }
+
     private void OnStatus(IntPtr stPtr, IntPtr _)
     {
         // Copy string synchronously before dispatching (No.1).
@@ -598,6 +637,10 @@ public partial class MainWindow : Window
                 "decode_error" => "\u63A8\u8AD6\u30A8\u30E9\u30FC\u304C\u767A\u751F\u3057\u307E\u3057\u305F",
                 "ja_refine_auto_off" => "\u6587\u8108\u6821\u6B63\u3092\u4E00\u6642\u505C\u6B62\uFF08\u51E6\u7406\u304C\u9045\u3044\u305F\u3081\uFF09",
                 "mic_disconnected" => "\u30DE\u30A4\u30AF\u304C\u5207\u65AD\u3055\u308C\u307E\u3057\u305F",
+                "output_truncated" => "\u26A0 \u8A33\u6587\u304C\u9577\u3059\u304E\u3066\u9014\u4E2D\u3067\u5207\u308C\u307E\u3057\u305F",
+                "translation_empty" => "\u7FFB\u8A33\u7D50\u679C\u304C\u7A7A\u3067\u3057\u305F\uFF08\u8A00\u3044\u63DB\u3048\u3066\u304F\u3060\u3055\u3044\uFF09",
+                "check_numbers" => "\u26A0 \u8A33\u6587\u306E\u6570\u5B57\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044",
+                "check_language" => "\u26A0 \u8A33\u6587\u304C\u76EE\u7684\u306E\u8A00\u8A9E\u3067\u306F\u3042\u308A\u307E\u305B\u3093",
                 "idle" => string.IsNullOrEmpty(_lastLatency) ? "\u5F85\u6A5F\u4E2D" : $"\u5F85\u6A5F\u4E2D ({_lastLatency})",
                 _ => st
             };
@@ -688,7 +731,7 @@ public partial class MainWindow : Window
         if (!_engineReady) return;
         if (NativeMethods.magi_has_whisper() != 1)
         {
-            SetMicHighlight("none");
+            // The staff microphone may still be on: leave its highlight as it is.
             StatusText.Text = "\u76F8\u624B\u97F3\u58F0\u306B\u306FWhisper\u30E2\u30C7\u30EB\u304C\u5FC5\u8981\u3067\u3059";
             var toGet = ModelDownloader.MissingFiles(_settings.ModelDir, ModelDownloader.GroupWhisper);
             if (toGet.Count == 0) return;   // files present but not loadable: keep the message
@@ -726,6 +769,22 @@ public partial class MainWindow : Window
         if (uttId > 0)
         {
             _pendingRawTexts[uttId] = t;
+            // Show the sent text at once; the translation fills in when ready.
+            bool isJa = src == "ja";
+            var bubble = new ChatBubble
+            {
+                Original = t,
+                Translated = "\u7FFB\u8A33\u4E2D...",
+                IsFinal = true,
+                Align = isJa ? HorizontalAlignment.Left : HorizontalAlignment.Right,
+                BubbleMargin = isJa ? new Thickness(0, 6, 44, 6) : new Thickness(44, 6, 0, 6),
+                BubbleBrush = new SolidColorBrush(isJa ? Color.FromRgb(0xD6, 0xEF, 0xFF) : Color.FromRgb(0xFF, 0xF0, 0xC2)),
+                MainFontSize = 18 * _fontScale,
+                SubFontSize = 13 * _fontScale
+            };
+            _pendingBubbles[uttId] = bubble;
+            AddBubble(bubble);
+            ScrollToBottom();
             _inputHistory.Add(t);
             if (_inputHistory.Count > 100) _inputHistory.RemoveAt(0);
             _historyIdx = _inputHistory.Count;

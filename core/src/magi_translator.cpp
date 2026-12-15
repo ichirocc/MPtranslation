@@ -2,6 +2,7 @@
 #include "magi_core.h"
 #include "magi_vad_wasapi.hpp"
 #include "magi_asr_ort.hpp"
+#include "magi_text_util.hpp"
 #include "llama.h"
 
 #include <algorithm>
@@ -9,6 +10,7 @@
 #include <cctype>
 #include <chrono>
 #include <condition_variable>
+#include <exception>
 #include <mutex>
 #include <optional>
 #include <queue>
@@ -62,19 +64,21 @@ constexpr double kRefineAutoOffMs = 1000.0; // mean extra time over the last 5 r
 
 class MagiRuntime {
 public:
-    ~MagiRuntime() { shutdown(); } // No.45: ensure worker threads are joined on DLL unload
+    // The runtime is never destroyed (see rt() below): at process exit the
+    // worker and audio threads are already gone, possibly holding a mutex, so
+    // joining or locking there could hang. magi_shutdown() is the way to stop.
 
     bool init(const magi_config_t& cfg) {
         if (cfg.struct_size != static_cast<int32_t>(sizeof(magi_config_t))) return false;
         std::lock_guard<std::mutex> init_lk(init_mtx_);
-        if (initialized_.load()) shutdown_unlocked();
+        if (initialized_.load()) shutdown_unlocked(/*keep_callbacks=*/true);
         lora_error_.store(false);
         asr_.clear_abort();
         int total_cores = cfg.max_threads > 0 ? std::clamp(cfg.max_threads, 1, 8) : detect_physical_cores();
         int asr_threads = std::max(1, total_cores / 2);
         int llm_threads = std::max(1, total_cores - asr_threads);
         max_utt_ms_ = std::clamp(cfg.max_utterance_ms > 0 ? cfg.max_utterance_ms : 12000, 3000, 28000);
-        vad_sil_ms_ = cfg.vad_silence_ms > 0 ? cfg.vad_silence_ms : 1000;
+        vad_sil_ms_ = std::clamp(cfg.vad_silence_ms > 0 ? cfg.vad_silence_ms : 1000, 300, 3000);
 
         llama_backend_init();
         llama_model_params mp = llama_model_default_params();
@@ -182,7 +186,9 @@ public:
         float scale = 1.0f;
         if (llama_set_adapters_lora(ctx_, &next_lora, 1, &scale) != 0) {
             llama_adapter_lora_free(next_lora);
+            // Restore a defined adapter state: the previous LoRA, or none.
             if (lora_) llama_set_adapters_lora(ctx_, &lora_, 1, &scale);
+            else llama_set_adapters_lora(ctx_, nullptr, 0, nullptr);
             return false;
         }
         if (lora_) llama_adapter_lora_free(lora_);
@@ -208,6 +214,7 @@ public:
         if (!initialized_.load()) return false;
         std::string s = src ? src : "ja";
         std::string d = dst ? dst : "ne";
+        if (!magi_text::valid_pair(s, d)) return false;
         if (s != "ja" && !asr_.has_whisper()) return false;
 
         // No.25: pressing the same active mic button again should not discard in-progress speech.
@@ -215,14 +222,22 @@ public:
             return true;
         }
 
-        // Switching mic/pair while listening discards the cut-off session
-        // (including the utterance stop() flushes now). A session ended by the
-        // Stop button is not discarded: its last utterance is still translated.
+        // Changing the language pair while listening discards the cut-off
+        // session (including the utterance stop() flushes now). Switching the
+        // microphone within the same pair (staff -> partner and back) and a
+        // session ended by Stop are kept: their last utterance is translated.
         note_ctx_pair(s == "ja" ? d : s);
         bool was_listening = is_listening_.load();
+        std::string prev_s, prev_d;
+        get_active_pair(prev_s, prev_d);
+        bool same_langs = (prev_s == d && prev_d == s);
         uint64_t prev_gen = listen_gen_.load();
         capture_.stop();
-        if (was_listening) discard_listen_gen(prev_gen);
+        if (was_listening && !same_langs) {
+            discard_listen_gen(prev_gen);
+            // Stop recognising a discarded utterance now instead of finishing it.
+            asr_.cancel_current_if([&] { return asr_cur_gen_.load() == prev_gen; });
+        }
         uint64_t gen = listen_gen_.fetch_add(1) + 1;
         set_active_pair(s, d);
         is_listening_.store(true);
@@ -235,12 +250,15 @@ public:
             },
             [this, gen, s, d](int64_t utt_id, std::vector<float>&& pcm) {
                 uint64_t hg = 0;
+                bool cleared = false;
                 {
                     std::lock_guard<std::mutex> lk(state_mtx_);
                     if (utt_id <= 0) utt_id = next_utt_id_++;
                     hg = history_gen_;
+                    // Started before "clear history": the UI already dropped it.
+                    cleared = utt_id <= cleared_max_id_;
                 }
-                if (pcm.empty()) {
+                if (pcm.empty() || cleared) {
                     // Short/rejected utterance: tell UI to dismiss any partial bubble.
                     notify_partial(utt_id, "", s, 1, 0.0);
                     return;
@@ -252,6 +270,7 @@ public:
                 uint64_t hg = 0;
                 {
                     std::lock_guard<std::mutex> lk(state_mtx_);
+                    if (utt_id <= cleared_max_id_) return;
                     hg = history_gen_;
                 }
                 set_pending_partial({utt_id, gen, hg, std::move(pcm), s});
@@ -284,6 +303,9 @@ public:
         for (unsigned char c : clean) { if (c > ' ') { has_non_ws = true; break; } }
         if (!has_non_ws) return -1;
 
+        std::string s_lang = src ? src : "ja", d_lang = dst ? dst : "ne";
+        if (!magi_text::valid_pair(s_lang, d_lang)) return -1;
+
         int64_t id = 0;
         uint64_t hg = 0;
         bool has_dropped = false;
@@ -298,7 +320,6 @@ public:
                 trans_queue_.pop();
                 has_dropped = true;
             }
-            std::string s_lang = src ? src : "ja", d_lang = dst ? dst : "ne";
             note_ctx_pair_locked(s_lang == "ja" ? d_lang : s_lang);
             // Typed Japanese is reliable context; typed text of the other side
             // did not go through ASR, so its translation may be context too.
@@ -320,6 +341,7 @@ public:
             std::lock_guard<std::mutex> lk(state_mtx_);
             ++history_gen_;
             max_cleared_id = next_utt_id_ - 1;
+            cleared_max_id_ = max_cleared_id;
             std::queue<AsrTask> empty_a;
             std::swap(asr_queue_, empty_a);
             pending_partial_.reset();
@@ -329,9 +351,15 @@ public:
             refine_ms_hist_.clear();
             refine_auto_off_ = false;
         }
-        std::lock_guard<std::mutex> lk(llm_mtx_);
-        history_by_pair_.clear();
-        if (ctx_) llama_memory_clear(llama_get_memory(ctx_), true);
+        // A recognition still running for the cleared conversation is stopped.
+        uint64_t hg = current_hist_gen();
+        asr_.cancel_current_if([&] { return asr_running_.load() && asr_cur_hist_.load() != hg; });
+        {
+            std::lock_guard<std::mutex> lk(llm_mtx_);
+            history_by_pair_.clear();
+            if (ctx_) llama_memory_clear(llama_get_memory(ctx_), true);
+        }
+        update_status();
         return max_cleared_id;
     }
 
@@ -341,7 +369,7 @@ public:
     }
 
 private:
-    void shutdown_unlocked() {
+    void shutdown_unlocked(bool keep_callbacks = false) {
         if (!initialized_.exchange(false)) return;
         asr_.request_abort(); // No.40: abort in-flight Whisper/Parakeet decoding immediately
         listen_gen_.fetch_add(1);
@@ -370,10 +398,13 @@ private:
             std::queue<TransTask> empty_t; std::swap(trans_queue_, empty_t);
             ja_context_hist_.clear();
         }
-        set_callbacks(nullptr, nullptr, nullptr, nullptr);
-        set_partial_callback(nullptr);
-        set_refined_callback(nullptr);
+        if (!keep_callbacks) {
+            set_callbacks(nullptr, nullptr, nullptr, nullptr);
+            set_partial_callback(nullptr);
+            set_refined_callback(nullptr);
+        }
         std::lock_guard<std::mutex> lk(llm_mtx_);
+        history_by_pair_.clear();   // a new engine never sees the old conversation
         if (sampler_) { llama_sampler_free(sampler_); sampler_ = nullptr; }
         if (lora_ && ctx_) { llama_set_adapters_lora(ctx_, nullptr, 0, nullptr); llama_adapter_lora_free(lora_); lora_ = nullptr; }
         if (ctx_) { llama_free(ctx_); ctx_ = nullptr; }
@@ -515,6 +546,10 @@ private:
         std::lock_guard<std::mutex> lk(active_mtx_);
         active_src_ = s; active_dst_ = d;
     }
+    void get_active_pair(std::string& s, std::string& d) {
+        std::lock_guard<std::mutex> lk(active_mtx_);
+        s = active_src_; d = active_dst_;
+    }
     bool same_active_pair(const std::string& s, const std::string& d) {
         std::lock_guard<std::mutex> lk(active_mtx_);
         return active_src_ == s && active_dst_ == d;
@@ -563,6 +598,7 @@ private:
                 if (!asr_queue_.empty()) {
                     final_task = std::move(asr_queue_.front());
                     asr_queue_.pop();
+                    asr_busy_.store(true);   // set with the pop so status never reads "idle" in between
                 } else if (pending_partial_.has_value()) {
                     // Core i3 CPU protection: run partial preview only when translation worker is idle.
                     if (!trans_busy_.load() && trans_queue_.empty()) {
@@ -575,16 +611,21 @@ private:
             if (final_task.has_value()) {
                 auto& task = *final_task;
                 if (!listen_gen_valid(task.gen) || task.hist_gen != current_hist_gen()) {
+                    asr_busy_.store(false);
                     notify_partial(task.id, "", task.src_lang, 1, 0.0);
+                    update_status();
                     continue;
                 }
-                asr_busy_.store(true);
                 update_status();
+                asr_cur_gen_.store(task.gen);
+                asr_cur_hist_.store(task.hist_gen);
+                asr_running_.store(true);
                 bool refine = (task.src_lang == "ja") && refine_active();
                 std::vector<magi_refine::ContextItem> ctx = refine ? get_recent_ja_context() : std::vector<magi_refine::ContextItem>{};
                 auto t0 = Clock::now();
                 AsrResult res = asr_.transcribe_ex(task.pcm, task.src_lang, refine, ctx);
                 double ms = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
+                asr_running_.store(false);
                 asr_busy_.store(false);
                 std::string text = res.text;
 
@@ -613,11 +654,16 @@ private:
                 notify_partial(task.id, text, task.src_lang, 1, ms);
                 notify_asr(task.id, text, task.src_lang, ms);
                 enqueue_trans({task.id, task.hist_gen, std::move(text), std::move(task.src_lang), std::move(task.dst_lang), ctx_ok});
+                update_status();
             } else if (partial_task.has_value()) {
                 auto& p = *partial_task;
                 if (p.gen != listen_gen_.load() || p.hist_gen != current_hist_gen()) continue;
                 auto t0 = Clock::now();
+                asr_cur_gen_.store(p.gen);
+                asr_cur_hist_.store(p.hist_gen);
+                asr_running_.store(true);
                 std::string text = asr_.transcribe(p.pcm, p.src_lang);
+                asr_running_.store(false);
                 double ms = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
                 if (!text.empty() && p.gen == listen_gen_.load() && p.hist_gen == current_hist_gen()) {
                     notify_partial(p.id, text, p.src_lang, 0, ms);
@@ -635,23 +681,39 @@ private:
                 if (!workers_running_.load()) break;
                 task = std::move(trans_queue_.front());
                 trans_queue_.pop();
+                // Set with the pop: the ASR worker checks it (under this lock)
+                // before starting a partial preview.
+                trans_busy_.store(true);
             }
-            if (task.hist_gen != current_hist_gen()) continue;
-            trans_busy_.store(true);
+            if (task.hist_gen != current_hist_gen()) {
+                trans_busy_.store(false);
+                update_status();
+                continue;
+            }
             update_status();
             int err_code = 0;
             auto t1 = Clock::now();
             std::string tr = run_translation(task.text, task.src_lang, task.dst_lang, task.hist_gen, err_code);
             double tms = std::chrono::duration<double, std::milli>(Clock::now() - t1).count();
             trans_busy_.store(false);
+            bool shown = false;
             if (task.hist_gen == current_hist_gen()) {
                 notify_trans(task.id, task.text, tr, task.src_lang + "->" + task.dst_lang, tms);
-                if (task.ctx_ok && task.dst_lang == "ja" && !tr.empty())
+                shown = true;
+                // A cut-off translation is not reliable context.
+                if (task.ctx_ok && task.dst_lang == "ja" && !tr.empty() && err_code == 0)
                     push_recent_ja_context(tr, kCtxTrans, task.hist_gen);
             }
             update_status();
             if (err_code == 1) notify_status("input_too_long");
             else if (err_code == 2) notify_status("decode_error");
+            else if (err_code == 3) notify_status("output_truncated");
+            else if (err_code == 4) notify_status("translation_empty");
+            // Warnings for the reader; the translation is still shown.
+            if (shown && !tr.empty()) {
+                if (!magi_text::script_matches(tr, task.dst_lang)) notify_status("check_language");
+                else if (!magi_text::numbers_consistent(task.text, tr)) notify_status("check_numbers");
+            }
         }
     }
 
@@ -786,13 +848,7 @@ private:
     }
 
     static std::string sanitize_care_output(std::string out, const std::string& dst) {
-        if (dst == "ne") {
-            replace_all(out, "आँखा मिला", "आँखामा हेरेर");
-            replace_all(out, "पाउने मान्छे", "हेरचाह पाउने व्यक्ति");
-        } else if (dst == "vi") {
-            replace_all(out, "người nhận chăm sóc", "người được chăm sóc");
-        }
-        return out;
+        return magi_text::sanitize_care_output(std::move(out), dst);
     }
 
     static void prune_expired_history(std::vector<HistTurn>& hist, Clock::time_point now) {
@@ -811,7 +867,9 @@ private:
         if (ip != phrasebook_.end()) {
             std::string nkey = normalize_key(text, src == "vi");
             auto it = ip->second.find(nkey);
-            if (it != ip->second.end()) {
+            // "ठिक छ?" (is it OK?) must not get the answer "大丈夫です。".
+            bool question = magi_text::ends_with_question(text);
+            if (it != ip->second.end() && (!question || magi_text::phrase_key_is_question(it->first, src))) {
                 std::string res = sanitize_care_output(it->second, dst);
                 std::lock_guard<std::mutex> lk(llm_mtx_);
                 if (task_hist_gen == current_hist_gen()) {
@@ -888,14 +946,15 @@ private:
         std::string out;
         int max_gen = std::min(384, 1536 - nt);
         bool decode_ok = true;
+        bool ended = false;   // EOG or end marker seen (otherwise the output was cut at max_gen)
         for (int i = 0; i < max_gen; ++i) {
             if (!workers_running_.load() || task_hist_gen != current_hist_gen()) { decode_ok = false; out.clear(); break; }
             llama_token tok = llama_sampler_sample(sampler_, ctx_, -1);
-            if (llama_vocab_is_eog(vocab, tok)) break;
+            if (llama_vocab_is_eog(vocab, tok)) { ended = true; break; }
 
             char sp_buf[256];
             int sp_n = llama_token_to_piece(vocab, tok, sp_buf, sizeof(sp_buf), 0, true);
-            if (sp_n > 0 && std::string_view(sp_buf, sp_n).find("<|plamo:") != std::string_view::npos) break;
+            if (sp_n > 0 && std::string_view(sp_buf, sp_n).find("<|plamo:") != std::string_view::npos) { ended = true; break; }
 
             char piece[256];
             int n = llama_token_to_piece(vocab, tok, piece, sizeof(piece), 0, false);
@@ -916,9 +975,19 @@ private:
         }
         if (!decode_ok) return "";
         MagiAsrEngine::trim_incomplete_utf8(out);
-        while (!out.empty() && (out.back() == '\n' || out.back() == '\r' || out.back() == ' ')) out.pop_back();
+        auto is_ws = [](char c) { return c == '\n' || c == '\r' || c == ' ' || c == '\t'; };
+        while (!out.empty() && is_ws(out.back())) out.pop_back();
+        size_t lead = 0;
+        while (lead < out.size() && is_ws(out[lead])) ++lead;
+        out.erase(0, lead);
         out = sanitize_care_output(std::move(out), dst);
-        if (!out.empty() && task_hist_gen == current_hist_gen()) {
+        if (out.empty()) { err_code = 4; return ""; }
+        if (!ended) {
+            // Cut at the length limit: shown with a warning, kept out of history.
+            err_code = 3;
+            return out;
+        }
+        if (task_hist_gen == current_hist_gen()) {
             hist.push_back({text, out, Clock::now()});
             if (hist.size() > 3) hist.erase(hist.begin());
         }
@@ -942,7 +1011,11 @@ private:
     std::thread asr_worker_, trans_worker_;
     std::atomic<bool> initialized_{false}, workers_running_{false}, is_listening_{false}, asr_busy_{false}, trans_busy_{false}, lora_error_{false}, ja_refine_enabled_{false};
     std::atomic<uint64_t> listen_gen_{0};
+    // The utterance the ASR worker is recognising (for cancelling discarded work).
+    std::atomic<uint64_t> asr_cur_gen_{0}, asr_cur_hist_{0};
+    std::atomic<bool> asr_running_{false};
     int64_t next_utt_id_ = 1;                       // guarded by state_mtx_
+    int64_t cleared_max_id_ = 0;                    // guarded by state_mtx_: ids up to this were cleared
     uint64_t history_gen_ = 0;                      // guarded by state_mtx_
     std::mutex active_mtx_;
     std::string active_src_, active_dst_;   // guarded by active_mtx_ (also written by the capture thread)
@@ -962,24 +1035,40 @@ private:
     magi_status_callback_t on_status_ = nullptr;
     void* user_data_ = nullptr;
 };
-MagiRuntime g_rt;
+// Created on first use and never destroyed: no static destructor runs at
+// process exit, when worker threads may already have been terminated.
+MagiRuntime& rt() {
+    static MagiRuntime* p = new MagiRuntime();
+    return *p;
+}
+
+// No C++ exception may cross the C API (std::bad_alloc, std::system_error
+// from a thread, ONNX Runtime errors): it would terminate the host process.
+template <class F, class R>
+R guarded(F&& f, R on_error) {
+    try { return f(); } catch (...) { return on_error; }
+}
+template <class F>
+void guarded_void(F&& f) {
+    try { f(); } catch (...) {}
+}
 }
 
 extern "C" {
-MAGI_API int32_t MAGI_CALL magi_init(const magi_config_t* config) { return config && g_rt.init(*config) ? 0 : -1; }
-MAGI_API int32_t MAGI_CALL magi_has_whisper(void) { return g_rt.has_whisper() ? 1 : 0; }
-MAGI_API int32_t MAGI_CALL magi_has_lora_error(void) { return g_rt.has_lora_error() ? 1 : 0; }
-MAGI_API int32_t MAGI_CALL magi_has_whisper_unsupported(void) { return g_rt.has_whisper_unsupported() ? 1 : 0; }
-MAGI_API void MAGI_CALL magi_set_callbacks(magi_asr_callback_t a, magi_trans_callback_t t, magi_status_callback_t s, void* ud) { g_rt.set_callbacks(a, t, s, ud); }
-MAGI_API void MAGI_CALL magi_set_partial_callback(magi_asr_partial_callback_t p) { g_rt.set_partial_callback(p); }
-MAGI_API void MAGI_CALL magi_set_ja_refine_enabled(int32_t enabled) { g_rt.set_ja_refine_enabled(enabled != 0); }
-MAGI_API void MAGI_CALL magi_set_refined_callback(magi_asr_refined_callback_t on_refined) { g_rt.set_refined_callback(on_refined); }
-MAGI_API void MAGI_CALL magi_add_ja_context(const char* text_utf8, int32_t source) { g_rt.add_ja_context(text_utf8, source); }
-MAGI_API int32_t MAGI_CALL magi_load_care_lexicon(const char* path_utf8) { return g_rt.load_care_lexicon(path_utf8); }
-MAGI_API int32_t MAGI_CALL magi_start_listening(const char* src, const char* dst) { return g_rt.start_listening(src, dst) ? 0 : -1; }
-MAGI_API void MAGI_CALL magi_stop_listening(void) { g_rt.stop_listening(); }
-MAGI_API int64_t MAGI_CALL magi_translate_text(const char* txt, const char* src, const char* dst) { return g_rt.translate_text_async(txt, src, dst); }
-MAGI_API int32_t MAGI_CALL magi_load_lora(const char* path) { return g_rt.load_lora(path) ? 0 : -1; }
-MAGI_API int64_t MAGI_CALL magi_clear_history(void) { return g_rt.clear_history(); }
-MAGI_API void MAGI_CALL magi_shutdown(void) { g_rt.shutdown(); }
+MAGI_API int32_t MAGI_CALL magi_init(const magi_config_t* config) { return guarded([&] { return config && rt().init(*config) ? 0 : -1; }, -1); }
+MAGI_API int32_t MAGI_CALL magi_has_whisper(void) { return guarded([&] { return rt().has_whisper() ? 1 : 0; }, 0); }
+MAGI_API int32_t MAGI_CALL magi_has_lora_error(void) { return guarded([&] { return rt().has_lora_error() ? 1 : 0; }, 0); }
+MAGI_API int32_t MAGI_CALL magi_has_whisper_unsupported(void) { return guarded([&] { return rt().has_whisper_unsupported() ? 1 : 0; }, 0); }
+MAGI_API void MAGI_CALL magi_set_callbacks(magi_asr_callback_t a, magi_trans_callback_t t, magi_status_callback_t s, void* ud) { guarded_void([&] { rt().set_callbacks(a, t, s, ud); }); }
+MAGI_API void MAGI_CALL magi_set_partial_callback(magi_asr_partial_callback_t p) { guarded_void([&] { rt().set_partial_callback(p); }); }
+MAGI_API void MAGI_CALL magi_set_ja_refine_enabled(int32_t enabled) { guarded_void([&] { rt().set_ja_refine_enabled(enabled != 0); }); }
+MAGI_API void MAGI_CALL magi_set_refined_callback(magi_asr_refined_callback_t on_refined) { guarded_void([&] { rt().set_refined_callback(on_refined); }); }
+MAGI_API void MAGI_CALL magi_add_ja_context(const char* text_utf8, int32_t source) { guarded_void([&] { rt().add_ja_context(text_utf8, source); }); }
+MAGI_API int32_t MAGI_CALL magi_load_care_lexicon(const char* path_utf8) { return guarded([&] { return rt().load_care_lexicon(path_utf8); }, -1); }
+MAGI_API int32_t MAGI_CALL magi_start_listening(const char* src, const char* dst) { return guarded([&] { return rt().start_listening(src, dst) ? 0 : -1; }, -1); }
+MAGI_API void MAGI_CALL magi_stop_listening(void) { guarded_void([&] { rt().stop_listening(); }); }
+MAGI_API int64_t MAGI_CALL magi_translate_text(const char* txt, const char* src, const char* dst) { return guarded([&] { return rt().translate_text_async(txt, src, dst); }, static_cast<int64_t>(-1)); }
+MAGI_API int32_t MAGI_CALL magi_load_lora(const char* path) { return guarded([&] { return rt().load_lora(path) ? 0 : -1; }, -1); }
+MAGI_API int64_t MAGI_CALL magi_clear_history(void) { return guarded([&] { return rt().clear_history(); }, static_cast<int64_t>(0)); }
+MAGI_API void MAGI_CALL magi_shutdown(void) { guarded_void([&] { rt().shutdown(); }); }
 }

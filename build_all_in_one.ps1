@@ -78,6 +78,11 @@ if (!(Test-Path "third_party/miniaudio/miniaudio.h") -or $curMaRef -ne $Miniaudi
     Write-Host "[1/6] Downloading miniaudio.h ($MiniaudioRef)..."
     New-Item -ItemType Directory -Path "third_party/miniaudio" -Force | Out-Null
     Download-Checked -Uri "https://raw.githubusercontent.com/mackron/miniaudio/$MiniaudioRef/miniaudio.h" -OutFile "third_party/miniaudio/miniaudio.h" -MinBytes 100KB
+    if ($MiniaudioRef -eq "0.11.21") {
+        $maSha = "6b2029714f8634c4d7c70cc042f45074e0565766113fc064f20cd27c986be9c9"
+        $gotSha = (Get-FileHash -Algorithm SHA256 "third_party/miniaudio/miniaudio.h").Hash.ToLowerInvariant()
+        if ($gotSha -ne $maSha) { Remove-Item "third_party/miniaudio/miniaudio.h" -Force; throw "miniaudio.h sha256 mismatch ($gotSha)" }
+    }
     Set-Content -Path $miniaudioMarker -Value $MiniaudioRef -NoNewline
 }
 # 1.32+ is needed for the int8 Parakeet encoder (ConvInteger with int8 weights).
@@ -87,6 +92,10 @@ $ortOk = (Test-Path "third_party/onnxruntime/lib/onnxruntime.dll") -and (Test-Pa
 if (!$ortOk) {
     Write-Host "[1/6] Downloading ONNX Runtime $ortVer..."
     Download-Checked -Uri "https://github.com/microsoft/onnxruntime/releases/download/v$ortVer/onnxruntime-win-x64-$ortVer.zip" -OutFile "ort.zip" -MinBytes 1MB
+    # Pinned hash: a changed or corrupted archive stops the build.
+    $ortSha = "aaa1d04fcf86bd31e84b90bc0cbde80e632bd0720dcc5d8ba05c4fe45c09d127"
+    $gotSha = (Get-FileHash -Algorithm SHA256 "ort.zip").Hash.ToLowerInvariant()
+    if ($gotSha -ne $ortSha) { Remove-Item "ort.zip" -Force; throw "ONNX Runtime archive sha256 mismatch ($gotSha)" }
     Expand-Archive -Path "ort.zip" -DestinationPath "third_party" -Force
     if (Test-Path "third_party/onnxruntime") { Remove-Item "third_party/onnxruntime" -Recurse -Force }
     Rename-Item "third_party/onnxruntime-win-x64-$ortVer" "onnxruntime"

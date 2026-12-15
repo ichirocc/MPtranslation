@@ -65,7 +65,12 @@ public class AppSettings
                 return s;
             }
         }
-        catch (Exception ex) { Log($"Settings Load error: {ex.Message}"); }
+        catch (Exception ex)
+        {
+            Log($"Settings Load error: {ex.Message}");
+            // Keep the unreadable file for inspection; the next Save writes defaults.
+            try { File.Copy(SettingsPath, SettingsPath + ".bad", overwrite: true); } catch { }
+        }
         return new AppSettings { ModelDir = bundled };
     }
 

@@ -80,6 +80,12 @@ private:
     static constexpr size_t kRingMask     = kRingCapacity - 1;
     // Unified minimum utterance length for normal and stop/disconnect cuts (No.26).
     static constexpr size_t kMinUtteranceSamples = 4800;
+    // Voiced time (frames above the gate) an utterance needs; a click or a
+    // cough of one 100 ms frame is not sent to recognition.
+    static constexpr int kMinVoicedMs = 200;
+    // Trailing silence kept at the end of an utterance; the rest of the
+    // end-of-speech wait (vad_silence_ms) is cut before recognition.
+    static constexpr int kKeepTailSilenceMs = 300;
 
     void cleanup_resources() {
         std::vector<float>().swap(ring_buf_);
@@ -142,11 +148,24 @@ private:
         int64_t cur_utt_id = 0;
         int silence_ms = 0;
         int speech_ms = 0;
+        int voiced_ms = 0;
         int last_partial_ms = 0;
         int consecutive_max_cuts = 0;
         int calib_frames = 0;
         float calib_min_rms = 1.0f;
         float bg_rms = 0.003f;
+
+        // Ends the current utterance: trims the end-of-speech silence and drops
+        // it when it holds too little voice.
+        auto finish = [&](int trailing_silence_ms) {
+            if (trailing_silence_ms > kKeepTailSilenceMs) {
+                size_t cut = static_cast<size_t>(trailing_silence_ms - kKeepTailSilenceMs) * kSampleRate / 1000;
+                utterance.resize(utterance.size() > cut ? utterance.size() - cut : 0);
+            }
+            if (voiced_ms < kMinVoicedMs) utterance.clear();
+            emit(cur_utt_id, utterance);
+            in_speech = false; cur_utt_id = 0; speech_ms = 0; silence_ms = 0; voiced_ms = 0; last_partial_ms = 0;
+        };
 
         while (running_.load()) {
             for (int w = 0; w < 5 && running_.load(); ++w)
@@ -160,9 +179,7 @@ private:
                         size_t take = std::min(max_samples - utterance.size(), pending.size());
                         utterance.insert(utterance.end(), pending.begin(), pending.begin() + static_cast<ptrdiff_t>(take));
                     }
-                    emit(cur_utt_id, utterance);
-                    in_speech = false;
-                    cur_utt_id = 0;
+                    finish(silence_ms);
                 }
                 started_.store(false);
                 running_.store(false);
@@ -209,6 +226,7 @@ private:
                         in_speech = true;
                         silence_ms = 0;
                         speech_ms = 0;
+                        voiced_ms = 0;
                         last_partial_ms = 0;
                         cur_utt_id = alloc_id_ ? alloc_id_() : 0;
                         for (const auto& pr : preroll) {
@@ -219,6 +237,7 @@ private:
                     }
                     utterance.insert(utterance.end(), pending.begin() + off, pending.begin() + off + kStepSamples);
                     speech_ms += 100;
+                    voiced_ms += 100;
                     silence_ms = 0;
                 } else {
                     if (!in_speech) {
@@ -232,8 +251,7 @@ private:
                         bool soft_cut = (speech_ms >= max_utterance_ms_ - 2000 && silence_ms >= 300);
                         if (silence_ms >= vad_silence_ms_ || soft_cut) {
                             consecutive_max_cuts = 0;
-                            emit(cur_utt_id, utterance);
-                            in_speech = false; cur_utt_id = 0; speech_ms = 0; silence_ms = 0; last_partial_ms = 0;
+                            finish(silence_ms);
                         }
                     } else {
                         preroll.emplace_back(pending.begin() + off, pending.begin() + off + kStepSamples);
@@ -256,8 +274,7 @@ private:
                         bg_rms = std::min(0.03f, std::max(bg_rms, rms * 0.8f));
                     }
                     preroll.clear();
-                    emit(cur_utt_id, utterance);
-                    in_speech = false; cur_utt_id = 0; speech_ms = 0; silence_ms = 0; last_partial_ms = 0;
+                    finish(silence_ms);
                 }
             }
             if (off > 0) pending.erase(pending.begin(), pending.begin() + static_cast<ptrdiff_t>(off));
@@ -270,7 +287,7 @@ private:
                 size_t take = std::min(room, pending.size());
                 utterance.insert(utterance.end(), pending.begin(), pending.begin() + static_cast<ptrdiff_t>(take));
             }
-            emit(cur_utt_id, utterance);
+            finish(silence_ms);
         }
     }
 

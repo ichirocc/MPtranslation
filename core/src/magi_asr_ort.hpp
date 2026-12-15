@@ -39,6 +39,8 @@ public:
         abort_.store(false);
         unload_whisper();
         unload_parakeet();
+        // Words of the previous model folder's care_lexicon_ja.txt do not carry over.
+        lexicon_ = magi_refine::default_lexicon();
         threads_ = std::clamp(threads, 1, 4);
         opts_ = Ort::SessionOptions{};
         env_ = std::make_unique<Ort::Env>(ORT_LOGGING_LEVEL_WARNING, "MagiASR");
@@ -88,6 +90,15 @@ public:
         if (active_ro_) active_ro_->SetTerminate();
     }
     void clear_abort()   { abort_.store(false); }
+
+    // Terminates the ONNX Runtime run in progress if pred() is true. pred is
+    // evaluated under the same lock that registers a run, so a run that starts
+    // afterwards is never hit. The transcription then returns empty.
+    template <class Pred>
+    void cancel_current_if(Pred pred) {
+        std::lock_guard<std::mutex> lk(ro_mtx_);
+        if (active_ro_ && pred()) active_ro_->SetTerminate();
+    }
 
     bool has_whisper() const { return whisper_enc_sess_ && whisper_dec_sess_ && !whisper_vocab_.empty(); }
     bool whisper_unsupported() const { return whisper_unsupported_; }
@@ -317,7 +328,7 @@ private:
             if (!line.empty() && line.back() == '\r') line.pop_back();
             if (line.empty()) continue;
             auto sp = line.rfind(' ');
-            if (sp != std::string::npos && is_digits(line.substr(sp + 1))) {
+            if (sp != std::string::npos && line.size() - sp - 1 <= 6 && is_digits(line.substr(sp + 1))) {
                 size_t id = static_cast<size_t>(std::stoul(line.substr(sp + 1)));
                 if (id < 200000) {
                     if (id >= dst.size()) dst.resize(id + 1);
@@ -779,7 +790,7 @@ private:
         const char* din_n[] = {din0.get(), din1.get()}, *dout_n[] = {dout0.get()};
 
         std::vector<int> out_ids;
-        int ts_streak = 0;
+        double p_nospeech = 0.0;
         for (int s = 0; s < 224; ++s) {
             if (abort_.load()) return "";
             int64_t tsh[2] = {1, static_cast<int64_t>(toks.size())};
@@ -813,36 +824,59 @@ private:
                 for (int64_t v = 0; v < lsh[2]; ++v) if (sot_lg[v] > mx) mx = sot_lg[v];
                 double sum_e = 0.0;
                 for (int64_t v = 0; v < lsh[2]; ++v) sum_e += std::exp(static_cast<double>(sot_lg[v] - mx));
-                double p_ns = std::exp(static_cast<double>(sot_lg[nospeech] - mx)) / std::max(sum_e, 1e-12);
-                if (p_ns > 0.60) return "";
+                // Whisper skips a segment only when it is also decoded with low
+                // confidence (no_speech_prob > 0.6 and avg_logprob < -1), so
+                // a short real reply such as "हजुर" is not dropped.
+                p_nospeech = std::exp(static_cast<double>(sot_lg[nospeech] - mx)) / std::max(sum_e, 1e-12);
             }
 
+            // Only text tokens and <|endoftext|> may follow: language, task and
+            // timestamp tokens are suppressed (as Whisper does without timestamps).
             const float* last_lg = dout[0].GetTensorData<float>() + (lsh[1] - 1) * lsh[2];
+            int64_t allowed = std::min<int64_t>(lsh[2], eot + 1);
             int64_t nid = eot; float bv = -1e30f;
-            for (int64_t v = 0; v < lsh[2]; ++v) if (last_lg[v] > bv) { bv = last_lg[v]; nid = v; }
+            for (int64_t v = 0; v < allowed; ++v) if (last_lg[v] > bv) { bv = last_lg[v]; nid = v; }
             if (nid == eot) break;
-            if (nid < eot) {
+            {
                 // Confidence of text tokens (spec 4.4): log-softmax of the chosen token.
-                float mx = bv; double se = 0.0;
+                float mx = -1e30f;
+                for (int64_t v = 0; v < lsh[2]; ++v) mx = std::max(mx, last_lg[v]);
+                double se = 0.0;
                 for (int64_t v = 0; v < lsh[2]; ++v) se += std::exp(static_cast<double>(last_lg[v] - mx));
-                lp_sum += -std::log(std::max(se, 1e-30));
+                lp_sum += static_cast<double>(bv - mx) - std::log(std::max(se, 1e-30));
                 ++lp_n;
             }
-            if (nid > nots) { if (++ts_streak >= 6) break; } else { ts_streak = 0; }
             toks.push_back(nid); out_ids.push_back(static_cast<int>(nid));
-            if (out_ids.size() >= 8) {
-                size_t n = out_ids.size();
-                if (std::equal(out_ids.end() - 4, out_ids.end(), out_ids.end() - 8)) {
-                    out_ids.resize(n - 4);
-                    break;
-                }
+            if (size_t keep = repetition_cut(out_ids); keep < out_ids.size()) {
+                out_ids.resize(keep);
+                break;
             }
         }
-        if (avg_logprob && lp_n > 0) *avg_logprob = static_cast<float>(lp_sum / lp_n);
+        float avg = lp_n > 0 ? static_cast<float>(lp_sum / lp_n) : 0.0f;
+        if (p_nospeech > 0.60 && (lp_n == 0 || avg < -1.0f)) return "";
+        if (avg_logprob && lp_n > 0) *avg_logprob = avg;
         if (n_tokens) *n_tokens = lp_n;
         return detokenize_whisper(out_ids);
     }
 
+public:
+    // Length to keep when the tail of ids repeats a block of 1-8 tokens
+    // (a decoding loop), else ids.size(). The repeating tail must be at least
+    // 10 tokens and 3 periods long; one period of it is kept.
+    static size_t repetition_cut(const std::vector<int>& ids) {
+        const size_t n = ids.size();
+        for (size_t p = 1; p <= 8; ++p) {
+            size_t need = std::max<size_t>(3 * p, 10);
+            if (n < need) continue;
+            size_t len = 0;   // length of the p-periodic tail
+            while (len + p < n && ids[n - 1 - len] == ids[n - 1 - len - p]) ++len;
+            len += p;
+            if (len >= need) return n - len + p;
+        }
+        return n;
+    }
+
+private:
     int threads_ = 2, parakeet_blank_id_ = 0;
     bool whisper_is_gpt2_bpe_ = false, whisper_is_base64_ = false, whisper_unsupported_ = false;
     std::vector<std::string> lexicon_ = magi_refine::default_lexicon();   // guarded by mtx_

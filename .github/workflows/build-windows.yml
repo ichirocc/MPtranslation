@@ -26,6 +26,10 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I core/src tests/test_ja_refine.cpp -o test_ja_refine
           ./test_ja_refine
+      - name: Translation text helper unit tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I core/src tests/test_text_util.cpp -o test_text_util
+          ./test_text_util
 
   build-win:
     runs-on: windows-latest

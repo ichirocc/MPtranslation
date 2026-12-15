@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 
 
@@ -61,6 +62,21 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        // Unexpected errors are logged (magi.log) instead of closing the app silently.
+        DispatcherUnhandledException += (_, args) =>
+        {
+            AppSettings.Log($"Unhandled UI exception: {args.Exception}");
+            MessageBox.Show("\u4E88\u671F\u3057\u306A\u3044\u30A8\u30E9\u30FC\u304C\u767A\u751F\u3057\u307E\u3057\u305F\u3002\u7D9A\u884C\u3057\u307E\u3059\u3002\n" + args.Exception.Message,
+                            "MagiTranslator", MessageBoxButton.OK, MessageBoxImage.Warning);
+            args.Handled = true;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            AppSettings.Log($"Unhandled exception (terminating={args.IsTerminating}): {args.ExceptionObject}");
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            AppSettings.Log($"Unobserved task exception: {args.Exception}");
+            args.SetObserved();
+        };
         base.OnStartup(e);
     }
 
