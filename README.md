@@ -29,6 +29,15 @@
 
 施設ごとの語（利用者名・薬品名など）は、モデルフォルダ（`tokens.txt` と同じ場所）に `care_lexicon_ja.txt` を置くと追加できます。UTF-8 で1行1語、`#` で始まる行はコメントです（最大2,000語）。
 
+## 介護・医療用語集（日本語↔ネパール語）
+
+日本語↔ネパール語の翻訳では、文中に出てきた介護・医療用語（約280語）を PLaMo 3 Translate に用語集（PFML3 の glossary）として渡します。一覧は `core/data/glossary_ja_ne.tsv` と `core/data/glossary_ne_ja.tsv` で、MagiTranslator（Android 版）と同じものです。ネパール語を母語とする介護職員の確認はまだ受けていません。
+
+- 一覧を編集したら `python3 tools/gen_glossary_inc.py` を実行し、生成された `core/src/magi_glossary_data.inc` も一緒にコミットしてください（CI が一致を確認します）。
+- 施設ごとの語は、モデルフォルダ（`tokens.txt` と同じ場所）に `glossary_ja_ne.tsv`（日本語<TAB>ネパール語）や `glossary_ne_ja.tsv`（ネパール語<TAB>日本語）を置くと追加・上書きできます。UTF-8 で1行1語、`#` で始まる行はコメントです。ネパール語の動詞は語幹の末尾に `~` を付けると活用形すべてに当たります（例：`सर्कि~	むせる`）。
+- 用語集を入れた翻訳が途中で切れたり空になったりした場合は、用語集なしでもう一度翻訳します。
+- ベトナム語には用語集はありません。
+
 ## Windows 11 セットアップの作成（GitHub Actions）
 
 Actions の「Build MagiTranslator Windows All-in-One」を手動実行（Run workflow）すると、モデル同梱のセットアップ一式ができます。

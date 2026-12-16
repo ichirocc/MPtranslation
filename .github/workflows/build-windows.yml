@@ -30,6 +30,11 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I core/src tests/test_text_util.cpp -o test_text_util
           ./test_text_util
+      - name: Care glossary unit tests
+        run: |
+          python3 tools/gen_glossary_inc.py --check
+          g++ -std=c++17 -Wall -Wextra -Werror -I core/src tests/test_glossary.cpp -o test_glossary
+          ./test_glossary
 
   build-win:
     runs-on: windows-latest

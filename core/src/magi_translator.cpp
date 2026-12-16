@@ -3,6 +3,7 @@
 #include "magi_vad_wasapi.hpp"
 #include "magi_asr_ort.hpp"
 #include "magi_text_util.hpp"
+#include "magi_glossary.hpp"
 #include "llama.h"
 
 #include <algorithm>
@@ -118,11 +119,19 @@ public:
             return false;
         }
         // Optional facility lexicon next to the models (spec 5.5).
+        std::string glossary_dir;
         if (cfg.parakeet_vocab_path && cfg.parakeet_vocab_path[0]) {
             std::string dir = cfg.parakeet_vocab_path;
             size_t cut = dir.find_last_of("/\\");
             dir = (cut == std::string::npos) ? std::string() : dir.substr(0, cut + 1);
             asr_.load_care_lexicon(dir + "care_lexicon_ja.txt");
+            glossary_dir = dir;
+        }
+        {
+            // Care/medical glossary for ja <-> ne (built in, plus the facility's lists next to the models).
+            std::lock_guard<std::mutex> lk(llm_mtx_);
+            glossary_.load_builtin();
+            if (!glossary_dir.empty()) glossary_.load_user(glossary_dir);
         }
         {
             std::lock_guard<std::mutex> lk(state_mtx_);
@@ -909,6 +918,12 @@ private:
         // parsed for special tokens; SOURCE/TRANSLATION are raw text.
         // No.6: history is skipped with a local start index, never erased here.
         const std::string src_code = lang_code(src), dst_code = lang_code(dst);
+        // Glossary hints (ported from MagiTranslator): only for ja <-> ne, placed right
+        // before the current input as the PLaMo 3 Translate model card describes.
+        std::vector<MagiGlossary::Term> terms;
+        if (src_code == "ja" && dst_code == "ne") terms = glossary_.terms_ja_ne(text);
+        else if (src_code == "ne" && dst_code == "ja") terms = glossary_.terms_ne_ja(text);
+        bool use_glossary = !terms.empty();
         auto build_tokens = [&](size_t start_idx) {
             std::vector<llama_token> t;
             tok_err = false;
@@ -921,66 +936,86 @@ private:
                 markup(in_tag, false);  raw(hist[i].input);
                 markup(out_tag, false); raw(hist[i].output);
             }
+            if (use_glossary) {
+                markup("<|plamo:tag|>glossary", false);
+                for (const auto& g : terms) {
+                    markup("<|plamo:index|>", false); raw(g.source);
+                    markup("<|plamo:item|>", false);  raw(g.target);
+                }
+            }
             markup(in_tag, false); raw(text);
             markup(out_tag, false);
             return t;
         };
 
-        size_t hist_start = 0;
-        std::vector<llama_token> tokens = build_tokens(hist_start);
-        int nt = static_cast<int>(tokens.size());
-        while (nt > 1200 && hist_start < hist.size()) {
-            ++hist_start;
-            tokens = build_tokens(hist_start);
-            nt = static_cast<int>(tokens.size());
-        }
-        if (tok_err || nt <= 0 || nt >= 1280) {
-            err_code = (!tok_err && nt >= 1280) ? 1 : 2;
-            return "";
-        }
-        if (llama_decode(ctx_, llama_batch_get_one(tokens.data(), static_cast<int32_t>(tokens.size()))) != 0) {
-            err_code = 2;
-            return "";
-        }
-
         std::string out;
-        int max_gen = std::min(384, 1536 - nt);
-        bool decode_ok = true;
         bool ended = false;   // EOG or end marker seen (otherwise the output was cut at max_gen)
-        for (int i = 0; i < max_gen; ++i) {
-            if (!workers_running_.load() || task_hist_gen != current_hist_gen()) { decode_ok = false; out.clear(); break; }
-            llama_token tok = llama_sampler_sample(sampler_, ctx_, -1);
-            if (llama_vocab_is_eog(vocab, tok)) { ended = true; break; }
-
-            char sp_buf[256];
-            int sp_n = llama_token_to_piece(vocab, tok, sp_buf, sizeof(sp_buf), 0, true);
-            if (sp_n > 0 && std::string_view(sp_buf, sp_n).find("<|plamo:") != std::string_view::npos) { ended = true; break; }
-
-            char piece[256];
-            int n = llama_token_to_piece(vocab, tok, piece, sizeof(piece), 0, false);
-            if (n > 0) {
-                out.append(piece, n);
-            } else if (n < 0) {
-                std::string big(static_cast<size_t>(-n), '\0');
-                int n2 = llama_token_to_piece(vocab, tok, &big[0], -n, 0, false);
-                if (n2 > 0) out.append(big.data(), n2);
+        for (int attempt = 0; attempt < 2; ++attempt) {
+            if (attempt > 0) {
+                // A glossary hint can start the model on a loop or an empty answer:
+                // once more without it (as MagiTranslator does).
+                use_glossary = false;
+                err_code = 0;
+                llama_memory_clear(llama_get_memory(ctx_), true);
+                llama_sampler_reset(sampler_);
             }
-            if (llama_decode(ctx_, llama_batch_get_one(&tok, 1)) != 0) {
-                // No.7: discard truncated partial translation on decode error.
-                decode_ok = false;
+            size_t hist_start = 0;
+            std::vector<llama_token> tokens = build_tokens(hist_start);
+            int nt = static_cast<int>(tokens.size());
+            while (nt > 1200 && hist_start < hist.size()) {
+                ++hist_start;
+                tokens = build_tokens(hist_start);
+                nt = static_cast<int>(tokens.size());
+            }
+            if (tok_err || nt <= 0 || nt >= 1280) {
+                err_code = (!tok_err && nt >= 1280) ? 1 : 2;
+                return "";
+            }
+            if (llama_decode(ctx_, llama_batch_get_one(tokens.data(), static_cast<int32_t>(tokens.size()))) != 0) {
                 err_code = 2;
-                out.clear();
-                break;
+                return "";
             }
+
+            out.clear();
+            ended = false;
+            int max_gen = std::min(384, 1536 - nt);
+            bool decode_ok = true;
+            for (int i = 0; i < max_gen; ++i) {
+                if (!workers_running_.load() || task_hist_gen != current_hist_gen()) { decode_ok = false; out.clear(); break; }
+                llama_token tok = llama_sampler_sample(sampler_, ctx_, -1);
+                if (llama_vocab_is_eog(vocab, tok)) { ended = true; break; }
+
+                char sp_buf[256];
+                int sp_n = llama_token_to_piece(vocab, tok, sp_buf, sizeof(sp_buf), 0, true);
+                if (sp_n > 0 && std::string_view(sp_buf, sp_n).find("<|plamo:") != std::string_view::npos) { ended = true; break; }
+
+                char piece[256];
+                int n = llama_token_to_piece(vocab, tok, piece, sizeof(piece), 0, false);
+                if (n > 0) {
+                    out.append(piece, n);
+                } else if (n < 0) {
+                    std::string big(static_cast<size_t>(-n), '\0');
+                    int n2 = llama_token_to_piece(vocab, tok, &big[0], -n, 0, false);
+                    if (n2 > 0) out.append(big.data(), n2);
+                }
+                if (llama_decode(ctx_, llama_batch_get_one(&tok, 1)) != 0) {
+                    // No.7: discard truncated partial translation on decode error.
+                    decode_ok = false;
+                    err_code = 2;
+                    out.clear();
+                    break;
+                }
+            }
+            if (!decode_ok) return "";
+            MagiAsrEngine::trim_incomplete_utf8(out);
+            auto is_ws = [](char c) { return c == '\n' || c == '\r' || c == ' ' || c == '\t'; };
+            while (!out.empty() && is_ws(out.back())) out.pop_back();
+            size_t lead = 0;
+            while (lead < out.size() && is_ws(out[lead])) ++lead;
+            out.erase(0, lead);
+            out = sanitize_care_output(std::move(out), dst);
+            if ((ended && !out.empty()) || !use_glossary) break;
         }
-        if (!decode_ok) return "";
-        MagiAsrEngine::trim_incomplete_utf8(out);
-        auto is_ws = [](char c) { return c == '\n' || c == '\r' || c == ' ' || c == '\t'; };
-        while (!out.empty() && is_ws(out.back())) out.pop_back();
-        size_t lead = 0;
-        while (lead < out.size() && is_ws(out[lead])) ++lead;
-        out.erase(0, lead);
-        out = sanitize_care_output(std::move(out), dst);
         if (out.empty()) { err_code = 4; return ""; }
         if (!ended) {
             // Cut at the length limit: shown with a warning, kept out of history.
@@ -1008,6 +1043,7 @@ private:
     std::optional<PartialTask> pending_partial_;
     std::queue<TransTask> trans_queue_;
     std::vector<ContextEntry> ja_context_hist_;
+    MagiGlossary glossary_;   // guarded by llm_mtx_
     std::thread asr_worker_, trans_worker_;
     std::atomic<bool> initialized_{false}, workers_running_{false}, is_listening_{false}, asr_busy_{false}, trans_busy_{false}, lora_error_{false}, ja_refine_enabled_{false};
     std::atomic<uint64_t> listen_gen_{0};
