@@ -45,6 +45,14 @@ int main() {
     CHECK(script_matches("Uống nước nhé.", "vi"));
     CHECK(!script_matches("お水", "vi"));
 
+    // Invalid UTF-8 anywhere in a model output is dropped.
+    CHECK(strip_invalid_utf8("\x8d\x84\xc3\xbc\xe3\x82\x92") == "\xc3\xbc\xe3\x82\x92");
+    CHECK(strip_invalid_utf8("\xe3\x81\x82\xe3\x81") == "\xe3\x81\x82");
+    CHECK(strip_invalid_utf8("a\xc0\xaf" "b") == "ab");
+    CHECK(strip_invalid_utf8("\xed\xa0\x80x") == "x");
+    CHECK(strip_invalid_utf8("\xf0\x9f\x98\x80") == "\xf0\x9f\x98\x80");
+    CHECK(strip_invalid_utf8("\xe0\xa4\xa8\xe0\xa4\xae") == "\xe0\xa4\xa8\xe0\xa4\xae");
+
     if (fails == 0) std::printf("all text util tests passed\n");
     return fails == 0 ? 0 : 1;
 }

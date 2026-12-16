@@ -152,6 +152,7 @@ public:
     bool has_lora_error() const { return lora_error_.load(); }
     bool has_whisper_unsupported() const { return asr_.whisper_unsupported(); }
 
+    void set_validate_callback(magi_validate_callback_t v) { on_validate_.store(v); }
     void set_ja_refine_enabled(bool enabled) {
         ja_refine_enabled_.store(enabled);
         if (enabled) reset_refine_timing();
@@ -702,7 +703,8 @@ private:
             update_status();
             int err_code = 0;
             auto t1 = Clock::now();
-            std::string tr = run_translation(task.text, task.src_lang, task.dst_lang, task.hist_gen, err_code);
+            std::string issues;
+            std::string tr = run_translation(task.text, task.src_lang, task.dst_lang, task.hist_gen, err_code, &issues);
             double tms = std::chrono::duration<double, std::milli>(Clock::now() - t1).count();
             trans_busy_.store(false);
             bool shown = false;
@@ -721,6 +723,7 @@ private:
             // Warnings for the reader; the translation is still shown.
             if (shown && !tr.empty()) {
                 if (!magi_text::script_matches(tr, task.dst_lang)) notify_status("check_language");
+                else if (!issues.empty()) notify_status("check_meaning:" + issues);
                 else if (!magi_text::numbers_consistent(task.text, tr)) notify_status("check_numbers");
             }
         }
@@ -866,7 +869,8 @@ private:
         }
     }
 
-    std::string run_translation(const std::string& raw_text, const std::string& src, const std::string& dst, uint64_t task_hist_gen, int& err_code) {
+    std::string run_translation(const std::string& raw_text, const std::string& src, const std::string& dst, uint64_t task_hist_gen, int& err_code,
+                                std::string* issues_out = nullptr) {
         err_code = 0;
         std::string text = sanitize_prompt_input(raw_text);
         std::string pair = src + "->" + dst;
@@ -948,18 +952,19 @@ private:
             return t;
         };
 
-        std::string out;
-        bool ended = false;   // EOG or end marker seen (otherwise the output was cut at max_gen)
-        for (int attempt = 0; attempt < 2; ++attempt) {
-            if (attempt > 0) {
-                // A glossary hint can start the model on a loop or an empty answer:
-                // once more without it (as MagiTranslator does).
-                use_glossary = false;
-                err_code = 0;
-                llama_memory_clear(llama_get_memory(ctx_), true);
-                llama_sampler_reset(sampler_);
-            }
-            size_t hist_start = 0;
+        // One translation: with or without the conversation history, with or without the glossary.
+        struct Cand {
+            std::string out;
+            bool ended = false;      // EOG or end marker seen (otherwise cut at max_gen)
+            bool used_hist = false;  // history turns were in the prompt
+            int score = -1;          // validator: 0 = no hard issue, larger = worse, -1 = not checked
+            std::string issues;
+        };
+        auto generate = [&](bool with_hist, bool with_glossary, Cand& c) -> bool {
+            use_glossary = with_glossary && !terms.empty();
+            llama_memory_clear(llama_get_memory(ctx_), true);
+            llama_sampler_reset(sampler_);
+            size_t hist_start = with_hist ? 0 : hist.size();
             std::vector<llama_token> tokens = build_tokens(hist_start);
             int nt = static_cast<int>(tokens.size());
             while (nt > 1200 && hist_start < hist.size()) {
@@ -967,27 +972,27 @@ private:
                 tokens = build_tokens(hist_start);
                 nt = static_cast<int>(tokens.size());
             }
+            c.used_hist = hist_start < hist.size();
             if (tok_err || nt <= 0 || nt >= 1280) {
                 err_code = (!tok_err && nt >= 1280) ? 1 : 2;
-                return "";
+                return false;
             }
             if (llama_decode(ctx_, llama_batch_get_one(tokens.data(), static_cast<int32_t>(tokens.size()))) != 0) {
                 err_code = 2;
-                return "";
+                return false;
             }
-
+            std::string& out = c.out;
             out.clear();
-            ended = false;
+            c.ended = false;
             int max_gen = std::min(384, 1536 - nt);
-            bool decode_ok = true;
             for (int i = 0; i < max_gen; ++i) {
-                if (!workers_running_.load() || task_hist_gen != current_hist_gen()) { decode_ok = false; out.clear(); break; }
+                if (!workers_running_.load() || task_hist_gen != current_hist_gen()) return false;
                 llama_token tok = llama_sampler_sample(sampler_, ctx_, -1);
-                if (llama_vocab_is_eog(vocab, tok)) { ended = true; break; }
+                if (llama_vocab_is_eog(vocab, tok)) { c.ended = true; break; }
 
                 char sp_buf[256];
                 int sp_n = llama_token_to_piece(vocab, tok, sp_buf, sizeof(sp_buf), 0, true);
-                if (sp_n > 0 && std::string_view(sp_buf, sp_n).find("<|plamo:") != std::string_view::npos) { ended = true; break; }
+                if (sp_n > 0 && std::string_view(sp_buf, sp_n).find("<|plamo:") != std::string_view::npos) { c.ended = true; break; }
 
                 char piece[256];
                 int n = llama_token_to_piece(vocab, tok, piece, sizeof(piece), 0, false);
@@ -1000,24 +1005,61 @@ private:
                 }
                 if (llama_decode(ctx_, llama_batch_get_one(&tok, 1)) != 0) {
                     // No.7: discard truncated partial translation on decode error.
-                    decode_ok = false;
                     err_code = 2;
-                    out.clear();
-                    break;
+                    return false;
                 }
             }
-            if (!decode_ok) return "";
-            MagiAsrEngine::trim_incomplete_utf8(out);
-            auto is_ws = [](char c) { return c == '\n' || c == '\r' || c == ' ' || c == '\t'; };
+            out = magi_text::strip_invalid_utf8(out);
+            auto is_ws = [](char ch) { return ch == '\n' || ch == '\r' || ch == ' ' || ch == '\t'; };
             while (!out.empty() && is_ws(out.back())) out.pop_back();
             size_t lead = 0;
             while (lead < out.size() && is_ws(out[lead])) ++lead;
             out.erase(0, lead);
             out = sanitize_care_output(std::move(out), dst);
-            if ((ended && !out.empty()) || !use_glossary) break;
+            return true;
+        };
+        auto usable = [](const Cand& c) { return c.ended && !c.out.empty(); };
+        auto check = [&](Cand& c) {
+            c.score = -1;
+            c.issues.clear();
+            if (!usable(c)) return;
+            magi_validate_callback_t cb = on_validate_.load();
+            if (!cb) return;
+            char buf[256] = {0};
+            int32_t sc = cb(text.c_str(), src_code.c_str(), c.out.c_str(), dst_code.c_str(), buf, static_cast<int32_t>(sizeof(buf)), user_data_);
+            buf[sizeof(buf) - 1] = '\0';
+            c.score = sc < 0 ? -1 : sc;
+            c.issues = buf;
+        };
+
+        Cand best;
+        if (!generate(true, true, best)) return "";
+        if (!terms.empty() && !usable(best)) {
+            // A glossary hint can start the model on a loop or an empty answer:
+            // once more without it (as MagiTranslator does).
+            Cand bare;
+            if (!generate(true, false, bare)) return "";
+            best = std::move(bare);
         }
+        check(best);
+        if (best.score > 0 && best.used_hist) {
+            // Ported from MagiTranslator: a translation with a hard problem (a lost negation,
+            // number, question word ...) is made once more without the conversation history,
+            // which can pull the model off the current sentence; the better one is kept.
+            Cand plain;
+            if (!generate(false, true, plain)) {
+                if (err_code != 0 && workers_running_.load() && task_hist_gen == current_hist_gen()) err_code = 0;
+                else return "";
+            } else {
+                check(plain);
+                if (usable(plain) && plain.score >= 0 && plain.score < best.score) best = std::move(plain);
+            }
+        }
+        if (issues_out && best.score > 0) *issues_out = best.issues;
+
+        std::string out = std::move(best.out);
         if (out.empty()) { err_code = 4; return ""; }
-        if (!ended) {
+        if (!best.ended) {
             // Cut at the length limit: shown with a warning, kept out of history.
             err_code = 3;
             return out;
@@ -1068,6 +1110,7 @@ private:
     std::vector<double> refine_ms_hist_;   // guarded by state_mtx_
     bool refine_auto_off_ = false;         // guarded by state_mtx_
     magi_trans_callback_t on_trans_ = nullptr;
+    std::atomic<magi_validate_callback_t> on_validate_{nullptr};
     magi_status_callback_t on_status_ = nullptr;
     void* user_data_ = nullptr;
 };
@@ -1098,6 +1141,7 @@ MAGI_API int32_t MAGI_CALL magi_has_whisper_unsupported(void) { return guarded([
 MAGI_API void MAGI_CALL magi_set_callbacks(magi_asr_callback_t a, magi_trans_callback_t t, magi_status_callback_t s, void* ud) { guarded_void([&] { rt().set_callbacks(a, t, s, ud); }); }
 MAGI_API void MAGI_CALL magi_set_partial_callback(magi_asr_partial_callback_t p) { guarded_void([&] { rt().set_partial_callback(p); }); }
 MAGI_API void MAGI_CALL magi_set_ja_refine_enabled(int32_t enabled) { guarded_void([&] { rt().set_ja_refine_enabled(enabled != 0); }); }
+MAGI_API void MAGI_CALL magi_set_validate_callback(magi_validate_callback_t v) { guarded_void([&] { rt().set_validate_callback(v); }); }
 MAGI_API void MAGI_CALL magi_set_refined_callback(magi_asr_refined_callback_t on_refined) { guarded_void([&] { rt().set_refined_callback(on_refined); }); }
 MAGI_API void MAGI_CALL magi_add_ja_context(const char* text_utf8, int32_t source) { guarded_void([&] { rt().add_ja_context(text_utf8, source); }); }
 MAGI_API int32_t MAGI_CALL magi_load_care_lexicon(const char* path_utf8) { return guarded([&] { return rt().load_care_lexicon(path_utf8); }, -1); }

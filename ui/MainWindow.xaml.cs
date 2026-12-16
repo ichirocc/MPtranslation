@@ -286,6 +286,7 @@ public partial class MainWindow : Window
                     NativeMethods.magi_set_callbacks(_asrCb, _transCb, _statusCb, IntPtr.Zero);
                     NativeMethods.magi_set_partial_callback(_partialCb);
                     NativeMethods.magi_set_refined_callback(_refinedCb);
+                    NativeMethods.magi_set_validate_callback(TranslationCheck.Callback);
                     NativeMethods.magi_set_ja_refine_enabled(refineEnabled ? 1 : 0);
                     int r = NativeMethods.magi_init(ref cfg);
                     // The window closed while the models were loading: Closed may already
@@ -626,6 +627,12 @@ public partial class MainWindow : Window
                 return;
             }
             if (st == "decode_error") AppSettings.Log("LLM decode/tokenize error");
+            if (st.StartsWith("check_meaning:", StringComparison.Ordinal))
+            {
+                AppSettings.Log("translation check: " + st);   // issue kinds only, no text
+                StatusText.Text = TranslationCheck.Label(st);
+                return;
+            }
             if (st == "mic_disconnected") SetMicHighlight("none");
             string label = st switch
             {

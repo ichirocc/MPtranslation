@@ -20,6 +20,34 @@ inline void replace_all(std::string& s, const std::string& f, const std::string&
     while ((p = s.find(f, p)) != std::string::npos) { s.replace(p, f.length(), t); p += t.length(); }
 }
 
+// Keeps only well-formed UTF-8: stray continuation bytes, truncated or
+// overlong sequences, surrogates and code points above U+10FFFF are dropped,
+// wherever they occur (a sampled token can split a character at any point).
+inline std::string strip_invalid_utf8(const std::string& s) {
+    std::string out;
+    out.reserve(s.size());
+    for (size_t i = 0; i < s.size();) {
+        unsigned char c = static_cast<unsigned char>(s[i]);
+        size_t n; uint32_t cp, min;
+        if (c < 0x80) { out.push_back(static_cast<char>(c)); ++i; continue; }
+        if ((c & 0xE0) == 0xC0) { n = 2; cp = c & 0x1F; min = 0x80; }
+        else if ((c & 0xF0) == 0xE0) { n = 3; cp = c & 0x0F; min = 0x800; }
+        else if ((c & 0xF8) == 0xF0) { n = 4; cp = c & 0x07; min = 0x10000; }
+        else { ++i; continue; }
+        if (i + n > s.size()) { ++i; continue; }
+        bool ok = true;
+        for (size_t k = 1; k < n; ++k) {
+            unsigned char cc = static_cast<unsigned char>(s[i + k]);
+            if ((cc & 0xC0) != 0x80) { ok = false; break; }
+            cp = (cp << 6) | (cc & 0x3F);
+        }
+        if (!ok || cp < min || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) { ++i; continue; }
+        out.append(s, i, n);
+        i += n;
+    }
+    return out;
+}
+
 // Decodes UTF-8 into code points; invalid bytes are skipped.
 inline std::vector<uint32_t> code_points(const std::string& s) {
     std::vector<uint32_t> out;

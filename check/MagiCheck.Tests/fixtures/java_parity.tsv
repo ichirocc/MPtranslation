@@ -1,0 +1,156 @@
+ja-ne	3時に行きません。	म ३ बजे जान्छु।	HARD NEGATION_LOST;
+ja-ne	5人です。	तीन जना हुनुहुन्छ। 駅	HARD NUMBER_LOST(5);soft NUMBER_ADDED(3);HARD UNTRANSLATED_SOURCE_SCRIPT;
+ja-ne	3月5日に来ます。	५ मार्च ३ मा आउँछु।	soft NUMBER_ORDER_CHANGED;soft COUNTER_MISMATCH(5);
+ja-ne	3人来ます。	३ पटक आउँछ।	soft COUNTER_MISMATCH(3);
+ja-ne	3人来ます。	३ जना आउँछन्।	
+ja-ne	明日は行きません。	म भोलि जाँदिनँ।	
+ja-ne	明日は行きません。	म भोलि जान्छु।	HARD NEGATION_LOST;
+ja-ne	今日は本当にありがとうございました。	आजको लागि धेरै धन्यवाद छ।	
+ja-ne	人前で話すのって苦手なんだよね。	मान्छेको अगाडि कुरा गर्न राम्रोसँग आउँदैन नि।	soft NEGATION_ADDED;
+ja-ne	昨日、病院に行きました。	हिजो अस्पताल जान्छु।	HARD PAST_LOST;
+ja-ne	お薬の飲み忘れがないかダブルチェックを行いました。	औषधि खान बिर्सनुभएको छ कि जाँच गरेँ।	
+ja-ne	え、そうなんですか。	ए, हो र?	
+ja-ne	どのくらいかかりますか。	कतिजति समय लाग्छ?	
+ja-ne	なぜ遅れたんですか。	ढिलो भयो।	soft QUESTION_LOST;HARD WH_LOST(なぜ);
+ja-ne	来てくれて、ありがとうございます。	आइदिएकोमा धन्यवाद छ।	
+ja-ne	手伝ってくれますか。	सहयोग गर्छ।	soft QUESTION_LOST;HARD REQUEST_LOST;
+ne-ja	एक छिन पर्खनुहोस्।	ちょっと待ってください。	
+ne-ja	एक जना आउनुभयो।	二人来ました。	HARD NUMBER_LOST(1);soft NUMBER_ADDED(2);
+ja-ne	まず、右を見て。	पहिला दायाँतिर हेर्नुहोस्।	
+ja-ne	工具が破損していないかどうか、確認します。	औजार बिग्रेको छ कि छैन जाँच गर्छु।	
+ja-ne	夜、ぐっすり眠れないんですよ。	राती राम्रोसँग सुत्न सकेको छैनँ।	
+ja-ne	お弁当持ってきてないので。	टिफिन नल्याएकोले।	
+ne-ja	जबरजस्ती नगरी आराम गरौं।	無理せず休みましょう。	
+ja-ne	薬を飲まないでください。	औषधि खानुहोस्।	HARD NEGATION_LOST;
+ja-ne	黄色い箱ですね。	पहिलो पहिलो पहिलो पहिलो	HARD REPETITION(पहिलो);
+ja-ne	えへへ。	हे हे हे।	
+ja-ne	3人来ます。	३ जना आउँछन्।	
+ja-ne	3人来ます。	३ पटक आउँछ।	soft COUNTER_MISMATCH(3);
+ja-ne	3人です。	तीन जना हुनुहुन्छ।	
+ne-ja	३ जना आउनुभयो।	三人が来ました。	
+ja-ne	ラム・バハドゥルさんが来ます。	राम बहादुर जी आउनुहुन्छ।	
+ja-ne	何を買いますか。	म तरकारी किन्छु।	soft QUESTION_LOST;
+ja-ne	どれですか。	कुनै पनि हुन्छ।	soft QUESTION_LOST;
+ja-ne	いくらですか。	यो कतिको हो	
+ja-ne	なぜですか。	किन	
+ja-ne	行きますか。	म कहिलेकाहीं जान्छु।	soft QUESTION_LOST;
+ne-ja	सीता नेपालबाट आएकी हुन्।	ネパールネパールの首都ネパールシティ。	HARD REPETITION;
+ja-ne	先生はもう帰られました。	तपाईँको शिक्षक घरमा हुनुहुन्छ।	HARD PAST_LOST;
+ja-ne	先生はもう帰られました。	शिक्षक घर गएका छन् ।	
+ja-ne	先生はもう帰られました。	शिक्षक घर जानुभयो।	
+ja-ne	昨日は行きませんでした。	म हिजो गइनँ।	
+ja-ne	もう少し待ってください。	कृपया पर्खन सकियो।	HARD ADVERB_REVERSED;
+ja-ne	ペンを貸してください。	कलम सापटी लिनुहोस्।	HARD DIRECTION_REVERSED;
+ja-ne	ペンを貸してください。	कलम सापटी दिनुहोस्।	
+ja-ne	薬を飲みましょう。	औषधि पिऔं।	soft MEDICINE_VERB;
+ja-ne	今度は一人でやってみましょう。	अब आफूखुसी गर्नुहोस्।	HARD NUMBER_LOST(1);HARD GUIDANCE_REVERSED;
+ja-ne	仕事に慣れてきましたね。	काममा लापरवाही भयो।	HARD GUIDANCE_REVERSED;
+ja-ne	先輩に注意されました。	सिनियर रिसाउनुभयो।	HARD GUIDANCE_REVERSED;
+ja-ne	食事を見守ってください。	खाना हेर्नुहोस्।	soft WATCH_OVER_LOST;
+ja-ne	食事を見守ってください。	खाना खाँदा छेउमा बसेर निगरानी गर्नुहोस्।	
+ja-ne	背中がかゆいです。	ढाड दुख्छ।	HARD CARE_WORD_SWAPPED;
+ja-ne	お薬を飲ませてください。	औषधि खानुहोस्।	HARD CARE_WORD_SWAPPED;
+ja-ne	お薬を飲ませてください。	औषधि खुवाउनुहोस्।	
+ja-ne	15分休憩してください。	१५ मिनेट बिदा लिनुहोस्।	HARD CARE_WORD_SWAPPED;
+ne-ja	सुजुकीज्यूले चिया पिउनुभयो।	私がお茶を飲みました。	HARD PERSON_REVERSED;
+ne-ja	सुजुकीज्यूले चिया पिउनुभयो।	鈴木様がお茶を飲まれました。	
+ne-ja	गर्न सक्छु कि सक्दिनँ भनेर नर्भस छु।	私はできません。	HARD ALTERNATIVE_LOST;
+ja-ne	熱中症に気をつけてください。	ज्वरोमा ध्यान दिनुहोस्।	HARD SEASONAL_REVERSED;
+ja-ne	布団が温まったら電気毛布のスイッチを切ってください。	ओछ्यान तातो भएपछि इलेक्ट्रिक कम्बल चलाउनुहोस्।	HARD SEASONAL_REVERSED;
+ja-ne	布団が温まったら電気毛布のスイッチを切ってください。	ओछ्यान तातो भएपछि स्विच बन्द गर्नुहोस्।	
+ja-ne	早めに共有してもらえれば対策を考えられます。	छिट्टै भन्नुभयो भने उपाय सोच्न सकिन्छ।	
+ja-ne	確認しますね。	कृपया जाँच गर्नुहोस्।	HARD PERSON_REVERSED;
+ja-ne	私が対応します。	तपाईं सम्हाल्नुहोस्।	HARD PERSON_REVERSED;
+ja-ne	確認しますね。	म जाँच गर्छु है।	
+ja-ne	「確認」を押します。	पक्का बटन थिच्नुहोस्।	
+ja-ne	おむつを替えますね。少し失礼します。	डाइपर फेरिदिन्छु है। माफ गर्नुहोला।	
+ja-ne	あなた。	तपाईं।	
+ja-ne	明日の夕方、何時に会社へ行きますか？	तपाईँ भोलि साँझ कम्पनीमा कहिले जानुहुन्छ?	HARD WH_LOST(何時);
+ja-ne	明日の夕方、何時に会社へ行きますか？	तपाईँ भोलि साँझ कति बजे कम्पनी जानुहुन्छ ?	
+ja-ne	何か食べますか？	केही खानुहुन्छ?	
+ja-ne	駅はどこですか？	स्टेसन कहाँ छ?	
+ja-ne	明日行かなければなりません。	म भोलि जान्छु।	HARD OBLIGATION_LOST;
+ja-ne	明日行かなければなりません。	मलाई भोलि जानुपर्छ।	
+ja-ne	少々お待ちください。	म पर्खन्छु।	HARD REQUEST_LOST;
+ja-ne	少々お待ちください。	कृपया पर्खनुहोस्।	
+ja-ne	ここで写真を撮らないでください。	यहाँ फोटो नखिच्नुहोस्।	
+ja-ne	明日は雨でしょう。	भोलि पानी पर्छ।	soft CONJECTURE_LOST;
+ja-ne	昨日は行きませんでした。	म हिजो गइनँ।	
+ne-ja	उनी आएनन्।	彼は来ませんでした。	
+ja-ne	先生はもう帰られました。	तपाईँको शिक्षक घरमा हुनुहुन्छ।	HARD PAST_LOST;
+ne-ja	यसको मूल्य १,००० रुपैयाँ हो।	価格は100万ルピー。	HARD NUMBER_LOST(1000);soft NUMBER_ADDED(100);
+ne-ja	यसको मूल्य १,००० रुपैयाँ हो।	価格は1000円。	HARD CURRENCY_MISMATCH(ルピー);HARD CURRENCY_MISMATCH(円);
+ja-ne	もう少し待ってください。	सकियो।	HARD REQUEST_LOST;HARD ADVERB_REVERSED;
+ja-ne	もう一度言ってください。	फेरि भन्नुहोस्।	
+ja-ne	ペンを貸してください。	कलम सापटी लिनुहोस्।	HARD DIRECTION_REVERSED;
+ja-ne	傘を借ります。	छाता सापटी दिन्छु।	HARD DIRECTION_REVERSED;
+ja-ne	薬を飲んでください。	औषधि पिउनुहोस्।	soft MEDICINE_VERB;
+ja-ne	一人でやってください。	आफूखुसी गर्नुहोस्।	HARD NUMBER_LOST(1);HARD GUIDANCE_REVERSED;
+ja-ne	仕事に慣れました。	काममा लापरवाही भयो।	HARD GUIDANCE_REVERSED;
+ja-ne	先輩に注意されました。	सिनियर रिसाउनुभयो।	HARD GUIDANCE_REVERSED;
+ja-ne	見守ってください。	हेर्नुहोस्।	soft WATCH_OVER_LOST;
+ja-ne	見守ってください。	नजिकै बसेर हेर्नुहोस्।	
+ja-ne	背中がかゆいです。	ढाड दुख्छ।	HARD CARE_WORD_SWAPPED;
+ja-ne	薬を飲ませてください。	औषधि खानुहोस्।	HARD CARE_WORD_SWAPPED;
+ja-ne	休憩に行きます。	बिदामा जान्छु।	HARD CARE_WORD_SWAPPED;
+ja-ne	熱中症に気をつけてください。	ज्वरोबाट सावधान रहनुहोस्।	HARD SEASONAL_REVERSED;
+ja-ne	暖房のスイッチを切ってください。	हिटर चलाउनुहोस्।	HARD SEASONAL_REVERSED;
+ja-ne	体が冷えるので毛布を使います。	शरीर चिसो पार्नुहोस्।	HARD SEASONAL_REVERSED;
+ja-ne	熱を下げる薬です。	ज्वरो हटाउने औषधि हो।	soft WORD_SENSE(下げる(熱・血圧));
+ja-ne	お皿を下げてください。	प्लेट कम गर्नुहोस्।	soft WORD_SENSE(下げる(食器));
+ja-ne	声をかけてください。	फोन गर्नुहोस्।	soft WORD_SENSE(かける(声));
+ja-ne	布団をかけてください。	फोन गर्नुहोस्।	soft WORD_SENSE(かける(布団));
+ja-ne	熱が上がりました。	ज्वरो माथि गयो।	soft WORD_SENSE(上がる(熱));
+ja-ne	便が出ました。	बाहिर निस्कियो।	soft WORD_SENSE(出る(便));
+ja-ne	昨日行きました。	भोलि गएँ।	HARD ANTONYM_SWAPPED(昨日/明日);
+ja-ne	右に曲がってください。	बायाँ मोड्नुहोस्।	HARD ANTONYM_SWAPPED(右/左);
+ja-ne	朝ご飯です。	बेलुकाको खाना हो।	HARD ANTONYM_SWAPPED(朝/夜);
+ja-ne	お茶が熱いです。	चिया चिसो छ।	HARD ANTONYM_SWAPPED(熱/冷);
+ja-ne	3人来ました。	३ पटक आयो।	soft COUNTER_MISMATCH(3);
+ja-ne	5日休みます。	५ घण्टा आराम गर्छु।	soft COUNTER_MISMATCH(5);
+ja-ne	十時に寝ます。	१० बजे सुत्छु।	
+ja-ne	私が片付けますね。	सफा गर्नुहोस्।	
+ja-ne	私が行ってきます。	जानुहोस्।	HARD PERSON_REVERSED;
+ja-ne	明日までに書かなければなりません。	भोलिसम्म लेख्छु।	HARD OBLIGATION_LOST;
+ja-ne	明日までに書かなければなりません。	भोलिसम्म लेख्नुपर्छ।	
+ja-ne	ここに座ってもいいですか？	यहाँ बस्छु?	soft PERMISSION_LOST;
+ja-ne	雨が降るでしょう。	पानी पर्छ।	soft CONJECTURE_LOST;
+ja-ne	3月5日に来ます。	५ मार्च ३ मा आउँछु।	soft NUMBER_ORDER_CHANGED;soft COUNTER_MISMATCH(5);
+ja-ne	いつ来ますか？	आउनुहुन्छ?	HARD WH_LOST(いつ);
+ja-ne	誰が来ましたか？	आयो?	HARD WH_LOST(誰);
+ja-ne	なぜ泣いていますか？	रोइरहनुभएको छ?	HARD WH_LOST(なぜ);
+ja-ne	どれがいいですか？	राम्रो छ?	HARD WH_LOST(どれ);
+ja-ne	何時に起きますか？	उठ्नुहुन्छ?	HARD WH_LOST(何時);
+ja-ne	何人来ますか？	आउँछन्?	HARD WH_LOST(何人);
+ja-ne	いくらですか？	हो?	HARD WH_LOST(いくら);
+ja-ne	100ドルです。	१०० रुपैयाँ हो।	HARD CURRENCY_MISMATCH(रुपैयाँ);HARD CURRENCY_MISMATCH(डलर);
+ja-ne	20ルピーです。	२० येन हो।	HARD CURRENCY_MISMATCH(रुपैयाँ);HARD CURRENCY_MISMATCH(येन);
+ne-ja	म सक्छु कि सक्दिनँ, थाहा छैन।	私はできません。	HARD ALTERNATIVE_LOST;
+ne-ja	म सक्छु कि सक्दिनँ, थाहा छैन।	できるかどうか分かりません。	
+ne-ja	हिजो आएँ।	明日来ました。	HARD ANTONYM_SWAPPED(昨日/明日);
+ne-ja	दायाँ जानुहोस्।	左に行ってください。	HARD ANTONYM_SWAPPED(右/左);
+ne-ja	सुजुकीज्यूले चिया पिउनुभयो।	私がお茶を飲みました。	HARD PERSON_REVERSED;
+ne-ja	उहाँ कहाँ हुनुहुन्छ?	あの方はいますか？	HARD QUESTION_WORD_LOST(कहाँ);
+ne-ja	तपाईं किन रुनुभयो?	泣きましたか？	HARD QUESTION_WORD_LOST(किन);
+ne-ja	कहिले आउनुहुन्छ?	来ますか？	HARD QUESTION_WORD_LOST(कहिले);
+ne-ja	कसले भन्यो?	言いましたか？	HARD QUESTION_WORD_LOST(कसले);
+ne-ja	कुन राम्रो छ?	いいですか？	HARD QUESTION_WORD_LOST(कुन);
+ne-ja	कसरी जाने?	行きますか？	HARD QUESTION_WORD_LOST(कसरी);
+ne-ja	१० डलर छ।	10円です。	HARD CURRENCY_MISMATCH(円);HARD CURRENCY_MISMATCH(ドル);
+ne-ja	होइन, जान्न।	いいえ、行きます。	HARD NEGATION_LOST;
+ne-ja	होइन, जान्छु।	いいえ、行きます。	
+ne-ja	खाना खाएन।	ご飯を食べました。	HARD NEGATION_LOST;
+ne-ja	खाना नखानुहोस्।	ご飯を食べてはだめです。	
+ne-ja	नेपाली खाना मीठो छ।	ネパール料理はおいしいです。	HARD PLACE_ADDED(ネパール);
+ne-ja	काठमाडौंमा बस्छु।	カトマンズに住んでいます。	
+ne-ja	काठमाडौँमा बस्छु।	ポカラに住んでいます。	HARD PLACE_MISSING(カトマンズ);HARD PLACE_ADDED(ポカラ);
+ne-ja	पोखरा राम्रो छ।	ネバダ州シアトルはいいです。	HARD PLACE_MISSING(ポカラ);HARD PLACE_ADDED(ネバダ);HARD PLACE_ADDED(シアトル);
+ne-ja	भारत ठूलो छ।	インドインドは大きいです。	HARD REPETITION;
+ja-ne	ネパールに行きます。	नेपाल जान्छु।	
+ja-ne	大丈夫です。	ठीक छ।	
+ja-ne	行かないで。	नजाऊ।	
+ja-ne	食べないでください。	खानुहोस्।	HARD NEGATION_LOST;
+ja-ne	少ない量です。	थोरै मात्रा हो।	
+ja-ne	一時的に止めます。	अस्थायी रूपमा रोक्छु।	
+ja-ne	二千三百十五円です。	२३१५ येन हो।	
+ja-ne	一億二千万人	१२ करोड जना	

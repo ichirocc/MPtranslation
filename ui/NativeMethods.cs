@@ -34,6 +34,8 @@ internal static class NativeMethods
     public delegate void TransCallback(long uttId, IntPtr sourceUtf8, IntPtr translatedUtf8, IntPtr pairUtf8, double elapsedMs, IntPtr userData);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void StatusCallback(IntPtr statusUtf8, IntPtr userData);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate int ValidateCallback(IntPtr sourceUtf8, IntPtr sourceLang, IntPtr translatedUtf8, IntPtr targetLang, IntPtr issuesBuf, int issuesBufSize, IntPtr userData);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int magi_init(ref MagiConfig config);
@@ -58,6 +60,9 @@ internal static class NativeMethods
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void magi_set_refined_callback(AsrRefinedCallback? onRefined);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void magi_set_validate_callback(ValidateCallback? onValidate);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int magi_start_listening(

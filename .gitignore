@@ -32,3 +32,6 @@ models/*.tmp
 *.suo
 Thumbs.db
 .DS_Store
+# .NET build outputs of the check library
+check/*/bin/
+check/*/obj/

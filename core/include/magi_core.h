@@ -24,6 +24,12 @@ typedef void (MAGI_CALL *magi_asr_partial_callback_t)(int64_t utt_id, const char
 typedef void (MAGI_CALL *magi_asr_refined_callback_t)(int64_t utt_id, const char* refined_utf8, const char* original_utf8, void* user_data);
 typedef void (MAGI_CALL *magi_trans_callback_t)(int64_t utt_id, const char* source_utf8, const char* translated_utf8, const char* pair_utf8, double elapsed_ms, void* user_data);
 typedef void (MAGI_CALL *magi_status_callback_t)(const char* status_utf8, void* user_data);
+/* Checks a ja <-> ne translation (ported from MagiTranslator's TranslationValidator). Returns 0 when it found
+   no hard issue, a positive score when it did (larger = worse), or -1 when it does not check the pair.
+   issues_buf receives a short ASCII list of the hard issue kinds ("NEGATION_LOST,NUMBER_LOST").
+   Called on the translation worker thread; it must not call back into this library and must not throw. */
+typedef int32_t (MAGI_CALL *magi_validate_callback_t)(const char* source_utf8, const char* source_lang, const char* translated_utf8,
+                                                       const char* target_lang, char* issues_buf, int32_t issues_buf_size, void* user_data);
 
 typedef struct {
     int32_t struct_size;
@@ -47,6 +53,10 @@ MAGI_API int32_t MAGI_CALL magi_has_whisper_unsupported(void);
 MAGI_API void    MAGI_CALL magi_set_callbacks(magi_asr_callback_t on_asr, magi_trans_callback_t on_trans, magi_status_callback_t on_status, void* user_data);
 MAGI_API void    MAGI_CALL magi_set_partial_callback(magi_asr_partial_callback_t on_partial);
 MAGI_API void    MAGI_CALL magi_set_ja_refine_enabled(int32_t enabled);
+/* With a validator, a translation that has a hard issue is made once more without the conversation history and
+   the better of the two is kept; one that still has a hard issue is reported as status "check_meaning:KINDS".
+   NULL turns the check off. Kept across magi_init / magi_shutdown. */
+MAGI_API void    MAGI_CALL magi_set_validate_callback(magi_validate_callback_t on_validate);
 MAGI_API void    MAGI_CALL magi_set_refined_callback(magi_asr_refined_callback_t on_refined);
 /* source: 0 = Japanese ASR, 1 = typed Japanese, 2 = Japanese translation of the other side. */
 MAGI_API void    MAGI_CALL magi_add_ja_context(const char* text_utf8, int32_t source);

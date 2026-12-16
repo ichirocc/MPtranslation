@@ -35,6 +35,11 @@ jobs:
           python3 tools/gen_glossary_inc.py --check
           g++ -std=c++17 -Wall -Wextra -Werror -I core/src tests/test_glossary.cpp -o test_glossary
           ./test_glossary
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Translation check unit tests (ported from MagiTranslator, Java parity)
+        run: dotnet run -c Release --project check/MagiCheck.Tests/MagiCheck.Tests.csproj
 
   build-win:
     runs-on: windows-latest
