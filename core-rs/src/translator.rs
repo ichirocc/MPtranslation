@@ -374,10 +374,11 @@ impl Translator {
         };
         let src_code = lang_code(src);
         let dst_code = lang_code(dst);
-        // Glossary hints: only for ja <-> ne, right before the current input.
+        // Glossary hints (ja <-> ne, ja -> vi), right before the current input.
         let terms: Vec<Term> = match (src_code, dst_code) {
             ("ja", "ne") => self.glossary.terms_ja_ne(&text),
             ("ne", "ja") => self.glossary.terms_ne_ja(&text),
+            ("ja", "vi") => self.glossary.terms_ja_vi(&text),
             _ => Vec::new(),
         };
 

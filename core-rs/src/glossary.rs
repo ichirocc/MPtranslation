@@ -1,4 +1,5 @@
-//! Care and medical glossary for ja <-> ne, ported from MagiTranslator (jane/Glossary.java).
+//! Care and medical glossary for ja <-> ne and ja -> vi, ported from MagiTranslator
+//! (jane/Glossary.java; lists from its assets/jane/terms_*.tsv).
 //! Terms found in the source are given to PLaMo 3 Translate as a PFML3 glossary block placed
 //! right before the current input:
 //!   <|plamo:tag|>glossary<|plamo:index|>SOURCE_TERM<|plamo:item|>TARGET_TERM ...
@@ -10,12 +11,15 @@
 //!  * At most MAX_TERMS terms, returned in source order.
 //!
 //! Built-in lists are embedded from core/data; a facility can add or override terms with
-//! glossary_ja_ne.tsv / glossary_ne_ja.tsv next to the models (same format).
+//! glossary_ja_ne.tsv / glossary_ne_ja.tsv / glossary_ja_vi.tsv next to the models (same format).
+//! glossary_ne_ja_extra.tsv (Nepali words PLaMo mistranslated) only adds words no other list has.
 
 use std::path::Path;
 
 const BUILTIN_JA_NE: &str = include_str!("../../core/data/glossary_ja_ne.tsv");
 const BUILTIN_NE_JA: &str = include_str!("../../core/data/glossary_ne_ja.tsv");
+const BUILTIN_JA_VI: &str = include_str!("../../core/data/glossary_ja_vi.tsv");
+const EXTRA_NE_JA: &str = include_str!("../../core/data/glossary_ne_ja_extra.tsv");
 
 pub const MAX_TERMS: usize = 24;
 
@@ -37,6 +41,9 @@ struct Entry {
 pub struct Glossary {
     ja_ne: Vec<Entry>,
     ne_ja: Vec<Entry>,
+    ja_vi: Vec<Entry>,
+    /// lower priority: used only for words the other ne -> ja lists do not have
+    ne_ja_extra: Vec<Entry>,
 }
 
 fn is_ne_letter(c: char) -> bool {
@@ -102,8 +109,12 @@ impl Glossary {
     pub fn load_builtin(&mut self) {
         self.ja_ne.clear();
         self.ne_ja.clear();
+        self.ja_vi.clear();
+        self.ne_ja_extra.clear();
         parse(BUILTIN_JA_NE, &mut self.ja_ne);
         parse(BUILTIN_NE_JA, &mut self.ne_ja);
+        parse(BUILTIN_JA_VI, &mut self.ja_vi);
+        parse(EXTRA_NE_JA, &mut self.ne_ja_extra);
         self.sort_all();
     }
 
@@ -114,6 +125,7 @@ impl Glossary {
         for (name, into) in [
             ("glossary_ja_ne.tsv", &mut self.ja_ne),
             ("glossary_ne_ja.tsv", &mut self.ne_ja),
+            ("glossary_ja_vi.tsv", &mut self.ja_vi),
         ] {
             if let Ok(bytes) = std::fs::read(dir.join(name)) {
                 n += parse(&String::from_utf8_lossy(&bytes), into);
@@ -124,7 +136,7 @@ impl Glossary {
     }
 
     pub fn len(&self) -> usize {
-        self.ja_ne.len() + self.ne_ja.len()
+        self.ja_ne.len() + self.ne_ja.len() + self.ja_vi.len()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -132,89 +144,134 @@ impl Glossary {
     }
 
     pub fn terms_ja_ne(&self, ja: &str) -> Vec<Term> {
-        let mut out = Vec::new();
-        let mut at = Vec::new();
-        if ja.is_empty() || self.ja_ne.is_empty() {
-            return out;
-        }
-        let mut work: Vec<char> = ja.chars().collect();
-        for e in &self.ja_ne {
-            let k = &e.key;
-            let mut found = false;
-            let mut pos = 0;
-            while let Some(p) = find_from(&work, k, pos) {
-                let end = p + k.len();
-                if end < work.len() && is_compound_suffix(work[end]) {
-                    pos = p + 1;
-                    continue;
-                }
-                if !found {
-                    at.push((p, out.len()));
-                    out.push(Term {
-                        source: e.source.clone(),
-                        target: e.target.clone(),
-                    });
-                    found = true;
-                }
-                work[p..end].iter_mut().for_each(|c| *c = '\0');
-                pos = end;
-            }
-        }
-        limit(out, at)
+        with_tablet_counter(terms_ja(&self.ja_ne, ja), ja, "गोली")
+    }
+
+    pub fn terms_ja_vi(&self, ja: &str) -> Vec<Term> {
+        with_tablet_counter(terms_ja(&self.ja_vi, ja), ja, "viên")
     }
 
     pub fn terms_ne_ja(&self, ne: &str) -> Vec<Term> {
         let mut out = Vec::new();
         let mut at = Vec::new();
-        if ne.is_empty() || self.ne_ja.is_empty() {
+        if ne.is_empty() || (self.ne_ja.is_empty() && self.ne_ja_extra.is_empty()) {
             return out;
         }
         let orig: Vec<char> = ne.chars().collect();
         let mut work: Vec<char> = orig.iter().map(|&c| fold(c)).collect();
-        for e in &self.ne_ja {
-            let k = &e.key;
-            let mut found = false;
-            let mut pos = 0;
-            while let Some(p) = find_from(&work, k, pos) {
-                if p > 0 && is_ne_letter(work[p - 1]) {
-                    pos = p + 1;
-                    continue;
-                }
-                let mut end = p + k.len();
-                if e.stem {
-                    while end < work.len() && is_ne_letter(work[end]) {
-                        end += 1;
-                    }
-                } else if end < work.len() && is_ne_letter(work[end]) && !case_marker_at(&work, end)
-                {
-                    pos = p + 1;
-                    continue;
-                }
-                if !found {
-                    // a stem gives the word as written (सर्कियो), like the Java original
-                    let source = if e.stem {
-                        orig[p..end].iter().collect()
-                    } else {
-                        e.source.clone()
-                    };
-                    at.push((p, out.len()));
-                    out.push(Term {
-                        source,
-                        target: e.target.clone(),
-                    });
-                    found = true;
-                }
-                work[p..end].iter_mut().for_each(|c| *c = '\0');
-                pos = end;
-            }
+        // The main lists first: a span they matched is not looked at again by the extra list.
+        for list in [&self.ne_ja, &self.ne_ja_extra] {
+            match_ne(list, &orig, &mut work, &mut out, &mut at);
         }
         limit(out, at)
     }
 
     fn sort_all(&mut self) {
         // Stable sort: longest keys first, file order among equals.
-        self.ja_ne.sort_by_key(|t| std::cmp::Reverse(t.key.len()));
-        self.ne_ja.sort_by_key(|t| std::cmp::Reverse(t.key.len()));
+        for l in [
+            &mut self.ja_ne,
+            &mut self.ne_ja,
+            &mut self.ja_vi,
+            &mut self.ne_ja_extra,
+        ] {
+            l.sort_by_key(|t| std::cmp::Reverse(t.key.len()));
+        }
+    }
+}
+
+/// 錠 as a counter ("2錠") names the tablets, but a one-character key would also hit
+/// 施錠 ("locking"), so it is only added when a numeral comes right before it.
+fn with_tablet_counter(mut terms: Vec<Term>, ja: &str, target: &str) -> Vec<Term> {
+    if terms.iter().any(|t| t.source.contains('錠')) || terms.len() >= MAX_TERMS {
+        return terms;
+    }
+    let cs: Vec<char> = ja.chars().collect();
+    let numeral = |c: char| {
+        c.is_ascii_digit() || ('０'..='９').contains(&c) || "一二三四五六七八九十半何数".contains(c)
+    };
+    if cs.windows(2).any(|w| numeral(w[0]) && w[1] == '錠') {
+        terms.push(Term {
+            source: "錠".to_string(),
+            target: target.to_string(),
+        });
+    }
+    terms
+}
+
+fn terms_ja(list: &[Entry], ja: &str) -> Vec<Term> {
+    let mut out = Vec::new();
+    let mut at = Vec::new();
+    if ja.is_empty() || list.is_empty() {
+        return out;
+    }
+    let mut work: Vec<char> = ja.chars().collect();
+    for e in list {
+        let k = &e.key;
+        let mut found = false;
+        let mut pos = 0;
+        while let Some(p) = find_from(&work, k, pos) {
+            let end = p + k.len();
+            if end < work.len() && is_compound_suffix(work[end]) {
+                pos = p + 1;
+                continue;
+            }
+            if !found {
+                at.push((p, out.len()));
+                out.push(Term {
+                    source: e.source.clone(),
+                    target: e.target.clone(),
+                });
+                found = true;
+            }
+            work[p..end].iter_mut().for_each(|c| *c = '\0');
+            pos = end;
+        }
+    }
+    limit(out, at)
+}
+
+fn match_ne(
+    list: &[Entry],
+    orig: &[char],
+    work: &mut [char],
+    out: &mut Vec<Term>,
+    at: &mut Vec<(usize, usize)>,
+) {
+    for e in list {
+        let k = &e.key;
+        let mut found = false;
+        let mut pos = 0;
+        while let Some(p) = find_from(work, k, pos) {
+            if p > 0 && is_ne_letter(work[p - 1]) {
+                pos = p + 1;
+                continue;
+            }
+            let mut end = p + k.len();
+            if e.stem {
+                while end < work.len() && is_ne_letter(work[end]) {
+                    end += 1;
+                }
+            } else if end < work.len() && is_ne_letter(work[end]) && !case_marker_at(work, end) {
+                pos = p + 1;
+                continue;
+            }
+            if !found {
+                // a stem gives the word as written (सर्कियो), like the Java original
+                let source = if e.stem {
+                    orig[p..end].iter().collect()
+                } else {
+                    e.source.clone()
+                };
+                at.push((p, out.len()));
+                out.push(Term {
+                    source,
+                    target: e.target.clone(),
+                });
+                found = true;
+            }
+            work[p..end].iter_mut().for_each(|c| *c = '\0');
+            pos = end;
+        }
     }
 }
 
@@ -266,6 +323,24 @@ mod tests {
     }
 
     #[test]
+    fn tablet_counter_needs_a_numeral() {
+        let mut g = Glossary::default();
+        g.load_builtin();
+        let has = |ja: &str| {
+            g.terms_ja_ne(ja)
+                .iter()
+                .any(|t| t.source == "錠" && t.target == "गोली")
+        };
+        assert!(has("2錠飲んでください"));
+        assert!(has("半錠ずつです"));
+        assert!(!has("ドアを施錠します"));
+        assert!(g
+            .terms_ja_vi("１錠飲みます")
+            .iter()
+            .any(|t| t.target == "viên"));
+    }
+
+    #[test]
     fn glossary() {
         let mut g = Glossary::default();
         g.load_builtin();
@@ -312,6 +387,28 @@ mod tests {
             "नर्स कल"
         ));
         assert!(g.terms_ja_ne("悪いです").is_empty());
+
+        // ja -> vi (MagiTranslator's list) and the extra ne -> ja words.
+        let g = {
+            let mut g = Glossary::default();
+            g.load_builtin();
+            g
+        };
+        assert!(has(
+            &g.terms_ja_vi("車椅子に移乗します"),
+            "車椅子",
+            "xe lăn"
+        ));
+        assert!(g.terms_ja_vi("今日はいい天気です。").is_empty());
+        assert!(has(&g.terms_ne_ja("ओछ्यानमा उडुस छ।"), "उडुस", "トコジラミ"));
+        // A main-list word is not given twice by the extra list.
+        let t = g.terms_ne_ja("उहाँलाई बेडसोर छ।");
+        assert_eq!(t.iter().filter(|x| x.source == "बेडसोर").count(), 1);
+        // No one-character Japanese entries (they hit inside other words, e.g. 錠 in 施錠).
+        assert!(g
+            .terms_ja_ne("ドアを施錠します")
+            .iter()
+            .all(|x| x.source != "錠"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

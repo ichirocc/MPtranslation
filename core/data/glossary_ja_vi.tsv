@@ -1,0 +1,380 @@
+#!jane ja-vi-terms
+# Built-in terms (ja -> vi) given to PLaMo as glossary hints for ja->vi (magi.304).
+# magi.343: + care / Kamiina terms (v9 list from the user). Left out: one character and kana of 2 (substring
+# misfires, as magi.340 found for ja->ne). Hints only (not required in the output).
+報連相	báo cáo, liên lạc, thảo luận
+ごしたい	mệt
+上伊那生協病院	Bệnh viện Hợp tác xã Kamiina
+移乗	hỗ trợ di chuyển
+移乗介助	hỗ trợ chuyển vị trí
+車椅子	xe lăn
+リクライニング車椅子	xe lăn ngả lưng
+ブレーキ	phanh xe
+フットレスト	chỗ để chân
+アームレスト	tay vịn xe lăn
+ベッド柵	thanh chắn giường
+ギャッジアップ	nâng đầu giường
+ナースコール	chuông gọi y tá
+歩行器	khung tập đi
+シルバーカー	xe đẩy hỗ trợ đi bộ
+四点杖	gậy 4 chân
+スライディングボード	ván trượt hỗ trợ chuyển
+体位変換	xoay trở tư thế
+端座位	tư thế ngồi mép giường
+立位	tư thế đứng
+見守り	trông chừng quan sát
+誘導	hướng dẫn di chuyển
+居室	phòng ở của cụ
+食堂	phòng ăn
+浴室	phòng tắm
+脱衣所	phòng thay đồ
+機械浴	tắm bằng máy hỗ trợ
+清拭	lau người bằng khăn ấm
+入浴介助	hỗ trợ tắm rửa
+排泄介助	hỗ trợ vệ sinh
+オムツ交換	thay tã
+尿取りパッド	miếng lót thấm tiểu
+ポータブルトイレ	bô vệ sinh di động
+陰部洗浄	vệ sinh vùng kín
+排便チェック表	bảng theo dõi đại tiện
+更衣介助	hỗ trợ thay quần áo
+ユマニチュード	phương pháp Humanitude
+認知症ケア	chăm sóc người sa sút trí tuệ
+食事介助	hỗ trợ ăn uống
+常食	suất ăn thường
+刻み食	suất ăn cắt nhỏ
+ソフト食	suất ăn mềm
+ミキサー食	suất ăn xay nhuyễn
+とろみ	độ sệt
+とろみ剤	bột làm đặc
+誤嚥	sặc vào đường thở
+誤嚥性肺炎	viêm phổi hít
+嚥下	nuốt
+嚥下体操	bài tập cơ nuốt
+口腔ケア	chăm sóc răng miệng
+入れ歯	răng giả
+義歯洗浄剤	viên rửa răng giả
+スポンジブラシ	tăm bông xốp vệ sinh miệng
+水分摂取量	lượng nước đã uống
+脱水症状	triệu chứng mất nước
+経口補水液	dung dịch bù nước điện giải
+減塩食	suất ăn giảm muối
+糖尿病食	suất ăn tiểu đường
+配膳	phát cơm
+下膳	thu dọn khay ăn
+食事エプロン	yếm ăn
+賞味期限	hạn sử dụng
+アレルギー	dị ứng
+バイタル測定	đo chỉ số sinh tồn
+体温	thân nhiệt
+微熱	sốt nhẹ
+高熱	sốt cao
+平熱	thân nhiệt bình thường
+血圧	huyết áp
+高血圧	cao huyết áp
+低血圧	huyết áp thấp
+脈拍	mạch đập
+不整脈	rối loạn nhịp tim
+酸素飽和度	nồng độ oxy trong máu (SpO2)
+パルスオキシメーター	máy đo nồng độ oxy
+服薬介助	hỗ trợ uống thuốc
+食前薬	thuốc uống trước ăn
+食後薬	thuốc uống sau ăn
+頓服薬	thuốc uống khi có triệu chứng
+インスリン注射	tiêm insulin
+軟膏	thuốc mỡ bôi da
+点眼薬	thuốc nhỏ mắt
+湿布	miếng dán giảm đau
+床ずれ	loét tì đè
+褥瘡	loét tì đè
+発赤	ửng đỏ da
+浮腫	phù nề
+表皮剥離	trầy xước bong da
+内出血	bầm tím dưới da
+吸引	hút đờm
+在宅酸素	oxy tại nhà
+手指消毒	sát khuẩn tay
+感染対策	phòng chống lây nhiễm
+ノロウイルス	virus Noro
+インフルエンザ	cúm mùa
+急変	chuyển biến xấu đột ngột
+救急搬送	chuyển viện cấp cứu
+お薬手帳	sổ theo dõi thuốc
+長野県	tỉnh Nagano
+信州	vùng Shinshu
+上伊那郡	huyện Kamiina
+南箕輪村	làng Minamiminowa
+伊那市	thành phố Ina
+箕輪町	thị trấn Minowa
+辰野町	thị trấn Tatsuno
+宮田村	làng Miyada
+駒ヶ根市	thành phố Komagane
+飯島町	thị trấn Iijima
+中川村	làng Nakagawa
+伊那谷	thung lũng Ina
+伊那中央病院	Bệnh viện Trung tâm Ina
+昭和伊南総合病院	Bệnh viện Đa khoa Showa Inan
+中央アルプス	dãy Trung Alps
+南アルプス	dãy Nam Alps
+天竜川	sông Tenryu
+大芝高原	cao nguyên Oshiba
+かんてんぱぱ	Kantenpapa
+高遠城址公園	công viên thành Takato
+権兵衛トンネル	đường hầm Gonbei
+JR飯田線	tuyến tàu JR Iida
+中央自動車道	đường cao tốc Chuo
+伊那インター	nút giao Ina
+駒ヶ根インター	nút giao Komagane
+おやき	bánh Oyaki
+野沢菜	cải Nozawana
+信州そば	mì soba Shinshu
+五平餅	bánh Goheimochi
+ローメン	mì Romen Ina
+ソースカツ丼	cơm thịt chiên sốt
+路面凍結	mặt đường đóng băng
+スタッドレスタイヤ	lốp xe mùa đông
+ヒートショック	sốc nhiệt
+加湿器	máy tạo độ ẩm
+5分前行動	có mặt trước 5 phút
+敬語	kính ngữ
+燃えるゴミ	rác cháy được
+燃えないゴミ	rác không cháy được
+資源ゴミ	rác tái chế
+個人情報	thông tin cá nhân
+プライバシー	quyền riêng tư
+在留カード	thẻ lưu trú
+社会保険	bảo hiểm xã hội
+有給休暇	nghỉ phép năm có lương
+早番	ca sớm
+日勤	ca ngày
+遅番	ca muộn
+夜勤	ca đêm
+夜勤明け	ngày tan ca đêm
+敬老の日	Ngày Kính lão
+お正月	Tết Dương lịch Nhật Bản
+お盆	lễ Obon
+防災訓練	diễn tập phòng chống thiên tai
+非常口	lối thoát hiểm
+消火器	bình cứu hỏa
+速達	chuyển phát nhanh
+デイサービス	dịch vụ chăm sóc ban ngày
+特別養護老人ホーム	viện dưỡng lão đặc biệt
+申し送り	bàn giao ca
+引き継ぎ	bàn giao công việc
+介護記録	hồ sơ chăm sóc
+ヒヤリハット	báo cáo sự cố suýt xảy ra
+事故報告書	báo cáo tai nạn sự cố
+安全確認	kiểm tra an toàn
+指差し確認	chỉ tay xác nhận an toàn
+ボディメカニクス	kỹ thuật cơ học cơ thể
+腰痛予防	phòng tránh đau lưng
+巡視	đi tuần kiểm tra phòng
+声かけ	bắt chuyện trấn an
+目線を合わせる	ngang tầm mắt
+尊厳を守る	bảo vệ phẩm giá
+自立支援	hỗ trợ tính tự lập
+二人介助	hỗ trợ 2 người
+優先順位	thứ tự ưu tiên
+チームワーク	tinh thần đồng đội
+メモを取る	ghi chép lại
+復唱確認	nhắc lại để xác nhận
+環境整備	sắp xếp môi trường an toàn
+リスク管理	quản lý rủi ro
+緊急時対応	xử lý tình huống khẩn cấp
+受診付き添い	đi cùng khám bệnh
+家族対応	tiếp đón trao đổi với gia đình
+ケアプラン	kế hoạch chăm sóc
+ケアを受ける人	người được chăm sóc
+福祉用具	dụng cụ hỗ trợ
+介護福祉士	Nhân viên chăm sóc (Kaigo Fukushishi)
+特定技能	Kỹ năng đặc định
+技能実習	Thực tập sinh kỹ năng
+訪問介護	chăm sóc tại nhà
+ショートステイ	lưu trú ngắn ngày
+アセスメント	đánh giá
+介護老人保健施設	cơ sở dưỡng lão phục hồi chức năng
+要介護	cần chăm sóc
+要支援	cần hỗ trợ
+看取り	chăm sóc cuối đời
+整容	vệ sinh cá nhân
+失禁	tiểu đại tiện không tự chủ
+中核症状	triệu chứng cốt lõi
+熱中症	sốc nhiệt
+処方箋	đơn thuốc
+救急外来	khoa cấp cứu
+心不全	suy tim
+胃炎	viêm dạ dày
+評価保清	vệ sinh kết hợp đánh giá
+オートフィードバック	phản hồi tự động
+胃ろう	mở thông dạ dày (PEG)
+摘便	móc phân
+臥床	nằm trên giường
+解熱剤	thuốc hạ sốt
+抗生物質	thuốc kháng sinh
+昇降テーブル	bàn nâng hạ
+床頭台	tủ đầu giường
+リハビリパンツ	quần bỉm tập đi
+帰宅願望	mong muốn về nhà
+せん妄	mê sảng
+帯状疱疹	zona thần kinh
+白内障	đục thủy tinh thể
+骨粗鬆症	loãng xương
+しゃっこい	lạnh buốt (phương ngữ Nagano)
+かたす	dọn dẹp (phương ngữ Nagano)
+ほかる	vứt đi (phương ngữ Nagano)
+辰野病院	Bệnh viện Tatsuno
+諏訪赤十字病院	Bệnh viện Chữ thập đỏ Suwa
+信州大学医学部附属病院	Bệnh viện Đại học Shinshu
+イオン箕輪店	AEON Minowa
+ベルシャイン	siêu thị Bellshine
+みのわテラス	Minowa Terrace
+道の駅大芝高原	trạm dừng chân Oshiba Kogen
+飯田線	tuyến tàu Iida
+高遠さくら祭り	lễ hội hoa anh đào Takato
+もみじ湖	hồ Momiji
+ソースかつ丼	cơm thịt chiên xốt Katsudon
+八十二銀行	Ngân hàng Hachijuni
+あのスタッフ	nhân viên đó
+そのスタッフ	nhân viên đó
+このスタッフ	nhân viên này
+担当スタッフ	nhân viên phụ trách
+新人スタッフ	nhân viên mới
+夜勤スタッフ	nhân viên ca đêm
+日勤スタッフ	nhân viên ca ngày
+他のスタッフ	nhân viên khác
+別のスタッフ	nhân viên khác
+スタッフさん	nhân viên
+スタッフ	nhân viên
+職員	nhân viên
+介護職員	nhân viên chăm sóc
+パートさん	nhân viên bán thời gian
+リーダー	trưởng nhóm
+高齢だもんね	cao tuổi rồi mà
+もうご高齢だから	vì cụ đã cao tuổi rồi
+横になる	nằm nghỉ
+ばらせば	tháo ra thì
+ばらしてみると	thử tháo ra xem
+梅味	vị mơ Nhật
+梅干し	mơ muối (umeboshi)
+梅ジュース	nước ép mơ Nhật
+おじいちゃん	ông
+おやつ	đồ ăn nhẹ
+高齢	cao tuổi
+ご高齢	cao tuổi
+誰か代わりに	ai đó thay
+代わりに	thay cho
+明日の朝	sáng mai
+なまこ	hải sâm
+ちょっと甘い	hơi ngọt
+ちょっとは甘かった	hơi ngọt một chút
+食べてもらう	mời ăn / cho ăn
+半分だけ食べてもらう	cho ăn một nửa thôi
+こっち来て	lại đây nào
+魚向こうだった	cá ở đằng kia
+ツルヤ	siêu thị Tsuruya
+カインズ	cửa hàng Cainz
+綿半	cửa hàng Watahan
+箕輪のイオン	AEON Minowa
+あじ〜な	chợ nông sản Ajina
+花の里いいじま	trạm dừng chân Hananosato Iijima
+ニシザワ	siêu thị Nishizawa
+ワークマン	cửa hàng Workman
+すずらんハウス	Suzuran House
+クスリのアオキ	nhà thuốc Kusuri no Aoki
+マツキヨ	nhà thuốc Matsumoto Kiyoshi
+トビチ商店街	phố mua sắm Tobichi
+ナイスロード	đường Nice Road
+レイクウォーク	trung tâm Lake Walk Suwa
+南箕輪	Minamiminowa
+駒ヶ根	Komagane
+辰野	Tatsuno
+高遠	Takato
+箕輪	Minowa
+伊那市駅	ga Inashi
+伊那北駅	ga Inakita
+伊北IC	nút giao Ihoku IC
+菅の台	Suganodai
+千畳敷カール	thung lũng Senjojiki
+ほたる童謡公園	công viên đom đóm Tatsuno
+みはらしファーム	nông trại Miharashi
+みはらしの湯	suối nước nóng Miharashi no Yu
+陣馬形山	núi Jinbagata
+光前寺	chùa Kozenji
+鳩吹公園	công viên Hatobuki
+千人塚公園	công viên Senninzuka
+望岳荘	nhà nghỉ Bogakuso
+大芝の湯	suối nước nóng Oshiba no Yu
+早太郎温泉	suối nước nóng Hayataro
+こぶしの湯	suối nước nóng Kobushi no Yu
+さくらの湯	suối nước nóng Sakura no Yu
+福祉センター	Trung tâm Phúc lợi
+国道153号	Quốc lộ 153
+伊那バイパス	đường tránh Ina Bypass
+広域農道	đường nông thôn rộng
+杖突峠	đèo Tsuetsuki
+杖突街道	đường Tsuetsuki
+春日街道	đường Kasuga
+恵那山トンネル	hầm Enasan
+松本空港	sân bay Matsumoto
+おたぐり	lòng ngựa hầm (Otaguri)
+高遠そば	mì soba Takato
+紫輝彩ラーメン	mì ramen Shikisai
+サンふじ	táo Sun Fuji
+赤そば	hoa kiều mạch đỏ (Akasoba)
+マルスウイスキー	rượu whisky Mars
+蜂の子	nhộng ong (Hachinoko)
+豚汁	súp miso thịt heo (Tonjiru)
+コシアブラ	rau rừng Koshiabura
+タラの芽	mầm cây Tara
+水抜き	xả nước chống đóng băng
+解氷スプレー	bình xịt tan băng
+回覧板	bảng thông báo khu phố
+愛護作業	dọn vệ sinh khu phố
+防災無線	loa phát thanh phòng chống thiên tai
+放射冷却	lạnh bức xạ sáng sớm
+ブラックアイスバーン	băng đen trơn trượt
+除雪車	xe dọn tuyết
+湯たんぽ	túi chườm nước nóng
+結露	hơi nước đọng trên cửa kính
+しみる	lạnh buốt
+一服	nghỉ giải lao một chút
+一服する	nghỉ giải lao một chút
+コンセント	ổ cắm điện
+電源タップ	ổ cắm kéo dài
+延長コード	dây nối dài
+マフラー	khăn quàng cổ
+ストール	khăn choàng vai
+ブランケット	chăn
+おかゆ	cháo
+化膿	mưng mủ
+むせる	bị sặc
+のどに詰まる	bị nghẹn cổ họng
+髪の毛をとかす	chải tóc
+座り方が浅い	ngồi nông ở mép ghế
+送迎	đưa đón
+看護師	điều dưỡng
+理学療法士	chuyên viên vật lý trị liệu
+ケアマネジャー	người quản lý chăm sóc
+ペットボトル	chai nhựa
+ビニール袋	túi nilon
+マンション	căn hộ
+カイロ	miếng dán giữ nhiệt
+氷のう	túi chườm đá
+吐き気	buồn nôn
+めまい	chóng mặt
+# magi.346: care verbs the LoRA eval missed (とかす alone left out: 溶かす)
+髪をとかす	chải tóc
+髪をとかし	chải tóc
+髪の毛をとかし	chải tóc
+羽織る	khoác (áo)
+羽織っ	khoác (áo)
+羽織ら	khoác áo cho
+驚かせ	làm giật mình
+驚かす	làm giật mình
+# magi.347: cooking words mistranslated on the device (12-16 log, §72)
+こしょう	hạt tiêu
+胡椒	hạt tiêu
+コショウ	hạt tiêu
+縮む	co lại
+縮ん	co lại
+縮み	co lại
