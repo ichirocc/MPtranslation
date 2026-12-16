@@ -1,0 +1,6 @@
+[toolchain]
+# Pinned so that new compiler / clippy releases do not change the build.
+channel = "1.97.0"
+components = ["clippy", "rustfmt"]
+targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+profile = "minimal"
