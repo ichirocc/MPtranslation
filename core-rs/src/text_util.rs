@@ -201,7 +201,9 @@ const WHISPER_HALLUCINATIONS: &[&str] = &[
     "đăng ký kênh",
     "theo dõi và hẹn gặp lại",
     "cảm ơn các bạn đã theo dõi",
-    "hẹn gặp lại các bạn trong",
+    "cám ơn các bạn đã theo dõi",
+    "đã đón xem",
+    "hẹn gặp lại các bạn",
     "ghiền mì gõ",
     "la la school",
     "thanks for watching",
@@ -211,9 +213,38 @@ const WHISPER_HALLUCINATIONS: &[&str] = &[
     "सब्सक्राइब",
 ];
 
+/// Whole texts Whisper writes on noise (MagiTranslator device logs: 「Cảm ơn các bạn.」 12 times
+/// on TV sound, 「Ấn Độ.」 20+ times on wind at night). Kept when they are part of a longer text.
+const WHISPER_HALLUCINATION_TEXTS: &[&str] = &[
+    "cảm ơn các bạn",
+    "cám ơn các bạn",
+    "cảm ơn các bạn rất nhiều",
+    "cám ơn các bạn rất nhiều",
+    "ấn độ",
+    "ấn đại",
+    "ấn động",
+    "ấn độ phạm",
+    "ấn độ pháp",
+    "ấn đại pháp",
+    "ấn độ phật",
+];
+
 pub fn is_whisper_hallucination(text: &str) -> bool {
     let t = text.to_lowercase();
-    WHISPER_HALLUCINATIONS.iter().any(|p| t.contains(p))
+    if WHISPER_HALLUCINATIONS.iter().any(|p| t.contains(p)) {
+        return true;
+    }
+    // Thanks to an audience for watching a video or channel.
+    if (t.contains("cảm ơn") || t.contains("cám ơn"))
+        && t.contains(" đã ")
+        && (t.contains("video") || t.contains("kênh"))
+    {
+        return true;
+    }
+    let whole = t
+        .trim_matches(|c: char| c.is_whitespace() || ".,!?。、！？".contains(c))
+        .replace(", ", " ");
+    WHISPER_HALLUCINATION_TEXTS.contains(&whole.as_str())
 }
 
 #[cfg(test)]
@@ -231,6 +262,15 @@ mod tests {
         assert!(is_whisper_hallucination("Thanks for watching!"));
         assert!(!is_whisper_hallucination("Tôi muốn đi vệ sinh."));
         assert!(!is_whisper_hallucination("Cảm ơn bạn."));
+        assert!(is_whisper_hallucination("Cảm ơn các bạn."));
+        assert!(is_whisper_hallucination(
+            "Cảm ơn các bạn đã đón tìm về video này."
+        ));
+        assert!(is_whisper_hallucination("Ấn Độ."));
+        assert!(is_whisper_hallucination("Ấn Độ, Phạm"));
+        assert!(is_whisper_hallucination("Hẹn gặp lại các bạn!"));
+        assert!(!is_whisper_hallucination("Cảm ơn các bạn đã giúp tôi."));
+        assert!(!is_whisper_hallucination("Tôi muốn đi Ấn Độ."));
         assert!(!is_whisper_hallucination("मलाई टाउको दुख्छ।"));
     }
 
