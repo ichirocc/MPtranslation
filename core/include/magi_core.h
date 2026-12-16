@@ -46,6 +46,9 @@ typedef struct {
     int32_t vad_silence_ms;
 } magi_config_t;
 
+/* Threading: every function may be called from any thread. Callbacks run on the core's own threads
+   (capture, recognition, translation). From inside a callback, magi_init, magi_shutdown and magi_load_lora
+   do nothing and fail (they would wait for the calling thread itself); every other function may be called. */
 MAGI_API int32_t MAGI_CALL magi_init(const magi_config_t* config);
 MAGI_API int32_t MAGI_CALL magi_has_whisper(void);
 MAGI_API int32_t MAGI_CALL magi_has_lora_error(void);

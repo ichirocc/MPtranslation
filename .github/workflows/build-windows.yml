@@ -22,19 +22,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Japanese ASR refine unit tests
+      - name: Fetch llama.cpp (pinned, same as the Windows build)
+        run: git clone --depth 1 --branch b13263 https://github.com/ggml-org/llama.cpp third_party/llama.cpp
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            core-rs/target
+          key: rust-linux-${{ hashFiles('core-rs/Cargo.lock') }}-llama-b13263
+          restore-keys: rust-linux-
+      - name: Rust core unit tests (refine, text helpers, glossary, fbank, VAD, ring, ASR helpers)
+        working-directory: core-rs
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror -I core/src tests/test_ja_refine.cpp -o test_ja_refine
-          ./test_ja_refine
-      - name: Translation text helper unit tests
-        run: |
-          g++ -std=c++17 -Wall -Wextra -Werror -I core/src tests/test_text_util.cpp -o test_text_util
-          ./test_text_util
-      - name: Care glossary unit tests
-        run: |
-          python3 tools/gen_glossary_inc.py --check
-          g++ -std=c++17 -Wall -Wextra -Werror -I core/src tests/test_glossary.cpp -o test_glossary
-          ./test_glossary
+          cargo fmt --check
+          cargo clippy --release --locked --all-targets -- -D warnings
+          cargo test --release --locked
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
@@ -60,6 +63,14 @@ jobs:
         with:
           path: models
           key: models-${{ hashFiles('model_manifest.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            core-rs/target
+          key: rust-win-${{ hashFiles('core-rs/Cargo.lock') }}-llama-b13263
+          restore-keys: rust-win-
       - name: Install Inno Setup 6
         shell: pwsh
         run: |

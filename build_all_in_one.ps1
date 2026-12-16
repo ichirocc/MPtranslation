@@ -1,8 +1,6 @@
 ﻿param(
     [string]$ModelsDir = "models",
     [string]$LlamaRef = "b13263",
-    [string]$MiniaudioRef = "0.11.21",
-    [string]$Generator = "",
     # Version shown by the installer and in INSTALL.txt.
     [string]$AppVersion = "3.1.0",
     [switch]$AllowIncompleteModels,
@@ -71,20 +69,6 @@ if (!$llamaOk) {
     }
 }
 
-# No.47: pin miniaudio.h to a release tag instead of floating master.
-$miniaudioMarker = "third_party/miniaudio/.ref"
-$curMaRef = if (Test-Path $miniaudioMarker) { (Get-Content $miniaudioMarker -Raw).Trim() } else { "" }
-if (!(Test-Path "third_party/miniaudio/miniaudio.h") -or $curMaRef -ne $MiniaudioRef) {
-    Write-Host "[1/6] Downloading miniaudio.h ($MiniaudioRef)..."
-    New-Item -ItemType Directory -Path "third_party/miniaudio" -Force | Out-Null
-    Download-Checked -Uri "https://raw.githubusercontent.com/mackron/miniaudio/$MiniaudioRef/miniaudio.h" -OutFile "third_party/miniaudio/miniaudio.h" -MinBytes 100KB
-    if ($MiniaudioRef -eq "0.11.21") {
-        $maSha = "6b2029714f8634c4d7c70cc042f45074e0565766113fc064f20cd27c986be9c9"
-        $gotSha = (Get-FileHash -Algorithm SHA256 "third_party/miniaudio/miniaudio.h").Hash.ToLowerInvariant()
-        if ($gotSha -ne $maSha) { Remove-Item "third_party/miniaudio/miniaudio.h" -Force; throw "miniaudio.h sha256 mismatch ($gotSha)" }
-    }
-    Set-Content -Path $miniaudioMarker -Value $MiniaudioRef -NoNewline
-}
 # 1.32+ is needed for the int8 Parakeet encoder (ConvInteger with int8 weights).
 $ortVer = "1.32.0"
 $ortVerFile = "third_party/onnxruntime/VERSION_NUMBER"
@@ -128,34 +112,28 @@ if ($missing.Count -gt 0 -and !$AllowIncompleteModels) {
     throw "Required models missing or invalid in '$ModelsDir': $($missing -join ', '). Use -AllowIncompleteModels for code-only build."
 }
 
-Write-Host "[2/6] Building magi_core.dll (x64 AVX2)..."
-if ($CleanBuild -and (Test-Path "build")) { Remove-Item "build" -Recurse -Force }
-if (Test-Path "build/CMakeCache.txt") {
-    $cacheTime = (Get-Item "build/CMakeCache.txt").LastWriteTime
-    $invalidate = (Get-Item "CMakeLists.txt").LastWriteTime -gt $cacheTime
-    # No.48: also clear build cache when switching CMake generator.
-    if ($Generator) {
-        $genLine = Select-String -Path "build/CMakeCache.txt" -Pattern "^CMAKE_GENERATOR:INTERNAL=(.+)$" | Select-Object -First 1
-        if ($genLine -and $genLine.Matches.Groups[1].Value.Trim() -ne $Generator) {
-            $invalidate = $true
-        }
-    }
-    if ($invalidate) { Remove-Item "build" -Recurse -Force }
+Write-Host "[2/6] Building magi_core.dll (Rust, x64 AVX2)..."
+# The core is the Rust crate in core-rs (cdylib with the C API of
+# core/include/magi_core.h). Its build script builds llama.cpp with CMake.
+if (!(Get-Command cargo -ErrorAction SilentlyContinue)) {
+    throw "cargo not found. Install Rust (https://rustup.rs, toolchain stable-x86_64-pc-windows-msvc) and Visual Studio C++ build tools."
 }
-if ($Generator) {
-    Invoke-Checked { cmake -B build -G $Generator -A x64 } "CMake configure failed"
-} else {
-    Invoke-Checked { cmake -B build -A x64 } "CMake configure failed"
-}
-Invoke-Checked { cmake --build build --config Release --target magi_core } "CMake build failed"
+if ($CleanBuild) { Invoke-Checked { cargo clean --manifest-path core-rs/Cargo.toml } "cargo clean failed" }
+$env:LLAMA_CPP_DIR = (Resolve-Path "third_party/llama.cpp").Path
+Remove-Item Env:LLAMA_LIB_DIR -ErrorAction SilentlyContinue
+Remove-Item Env:MAGI_CHECK_ONLY -ErrorAction SilentlyContinue
+Invoke-Checked { cargo build --release --locked --lib --manifest-path core-rs/Cargo.toml } "cargo build failed"
+$coreDll = "core-rs/target/release/magi_core.dll"
+if (!(Test-Path $coreDll)) { throw "magi_core.dll was not produced ($coreDll)" }
 
 Write-Host "[3/6] Publishing MagiTranslator.Win..."
 if (Test-Path "dist/MagiTranslator") { Remove-Item "dist/MagiTranslator" -Recurse -Force }
 Invoke-Checked { dotnet publish ui/MagiTranslator.Win.csproj -c Release -r win-x64 --self-contained -o dist/MagiTranslator } "dotnet publish failed"
-Copy-Item "build/Release/magi_core.dll" "dist/MagiTranslator/" -Force
-Copy-Item "build/Release/onnxruntime.dll" "dist/MagiTranslator/" -Force
+Copy-Item $coreDll "dist/MagiTranslator/" -Force
+# magi_core.dll loads onnxruntime.dll from its own folder at run time.
+Copy-Item "third_party/onnxruntime/lib/onnxruntime.dll" "dist/MagiTranslator/" -Force
 
-# App-local Visual C++ runtime (CRT + OpenMP used by ggml), so a per-user
+# App-local Visual C++ runtime (CRT; OpenMP too if present), so a per-user
 # install without admin rights still starts when vc_redist is not installed.
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 $crtCopied = 0

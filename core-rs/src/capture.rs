@@ -1,0 +1,216 @@
+//! Microphone capture: the device callback (real-time thread) writes into a
+//! lock-free ring; one capture thread resamples to 16 kHz mono and runs the VAD.
+//!
+//! Threads:
+//!   audio callback --(SPSC ring)--> capture thread --(callbacks)--> runtime
+//! The capture thread owns the audio stream, so the stream never moves between
+//! threads. `stop` joins the thread; the utterance in progress is flushed.
+
+use crate::ring::{self, Consumer, Producer};
+use crate::vad::{Resampler, Vad, VadSink};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
+use std::sync::Arc;
+use std::thread::JoinHandle;
+use std::time::Duration;
+
+/// About 16 s at 48 kHz.
+const RING_CAPACITY: usize = 1 << 20;
+
+pub struct Callbacks {
+    pub alloc_id: Box<dyn FnMut() -> i64 + Send>,
+    pub on_chunk: Box<dyn FnMut(i64, Vec<f32>) + Send>,
+    pub on_partial: Box<dyn FnMut(i64, Vec<f32>) + Send>,
+    pub on_error: Box<dyn FnMut(&str) + Send>,
+}
+
+struct Sink<'a>(&'a mut Callbacks);
+
+impl VadSink for Sink<'_> {
+    fn alloc_id(&mut self) -> i64 {
+        (self.0.alloc_id)()
+    }
+    fn chunk(&mut self, id: i64, pcm: Vec<f32>) {
+        (self.0.on_chunk)(id, pcm)
+    }
+    fn partial(&mut self, id: i64, pcm: Vec<f32>) {
+        (self.0.on_partial)(id, pcm)
+    }
+}
+
+#[derive(Default)]
+pub struct Capture {
+    stop: Option<Arc<AtomicBool>>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Capture {
+    /// Opens the default microphone and starts segmenting. False when no device could be opened.
+    pub fn start(
+        &mut self,
+        max_utt_ms: i32,
+        vad_silence_ms: i32,
+        partials: bool,
+        mut cbs: Callbacks,
+    ) -> bool {
+        self.stop();
+        let stop = Arc::new(AtomicBool::new(false));
+        let (ready_tx, ready_rx) = mpsc::sync_channel::<bool>(1);
+        let stop_t = stop.clone();
+        let handle = std::thread::Builder::new()
+            .name("magi-capture".into())
+            .spawn(move || {
+                let (producer, consumer) = ring::ring(RING_CAPACITY);
+                let lost = Arc::new(AtomicBool::new(false));
+                let opened = device::open(producer, lost.clone());
+                let Ok((stream, rate)) = opened else {
+                    let _ = ready_tx.send(false);
+                    return;
+                };
+                crate::runtime::mark_worker();
+                let _ = ready_tx.send(true);
+                // `stream` stays alive (and keeps capturing) until this closure returns.
+                let _stream = stream;
+                run(
+                    consumer,
+                    rate,
+                    &stop_t,
+                    &lost,
+                    Vad::new(max_utt_ms, vad_silence_ms, partials),
+                    &mut cbs,
+                );
+            });
+        let Ok(handle) = handle else { return false };
+        let ok = ready_rx.recv().unwrap_or(false);
+        if ok {
+            self.stop = Some(stop);
+            self.thread = Some(handle);
+        } else {
+            let _ = handle.join();
+        }
+        ok
+    }
+
+    pub fn stop(&mut self) {
+        if let Some(s) = self.stop.take() {
+            s.store(true, Ordering::SeqCst);
+        }
+        if let Some(t) = self.thread.take() {
+            // Called from a host callback on the capture thread itself: it sees
+            // the stop flag and ends on its own; joining would wait forever.
+            if t.thread().id() != std::thread::current().id() {
+                let _ = t.join();
+            }
+        }
+    }
+}
+
+impl Drop for Capture {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+fn run(
+    mut cons: Consumer,
+    rate: u32,
+    stop: &AtomicBool,
+    lost: &AtomicBool,
+    mut vad: Vad,
+    cbs: &mut Callbacks,
+) {
+    let mut rs = Resampler::new(rate);
+    let mut raw = Vec::new();
+    let mut pcm = Vec::new();
+    loop {
+        for _ in 0..5 {
+            if stop.load(Ordering::SeqCst) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        raw.clear();
+        pcm.clear();
+        cons.pop_into(&mut raw);
+        rs.process(&raw, &mut pcm);
+        if stop.load(Ordering::SeqCst) || lost.load(Ordering::SeqCst) {
+            // Stop or disconnect: the utterance in progress is translated, not dropped (No.21).
+            vad.append_pending(&pcm);
+            vad.flush(&mut Sink(cbs));
+            if !stop.load(Ordering::SeqCst) {
+                (cbs.on_error)("mic_disconnected");
+            }
+            return;
+        }
+        vad.feed(&pcm, &mut Sink(cbs));
+    }
+}
+
+#[cfg(windows)]
+mod device {
+    use super::*;
+    use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+    use cpal::{ErrorKind, Sample, SampleFormat, SizedSample};
+
+    pub fn open(producer: Producer, lost: Arc<AtomicBool>) -> Result<(cpal::Stream, u32), ()> {
+        let host = cpal::default_host();
+        let dev = host.default_input_device().ok_or(())?;
+        let sup = dev.default_input_config().map_err(|_| ())?;
+        let cfg = sup.config();
+        let rate = cfg.sample_rate;
+        let ch = cfg.channels as usize;
+        let stream = match sup.sample_format() {
+            SampleFormat::F32 => build::<f32>(&dev, cfg, ch, producer, lost),
+            SampleFormat::I16 => build::<i16>(&dev, cfg, ch, producer, lost),
+            SampleFormat::I32 => build::<i32>(&dev, cfg, ch, producer, lost),
+            SampleFormat::U16 => build::<u16>(&dev, cfg, ch, producer, lost),
+            SampleFormat::U8 => build::<u8>(&dev, cfg, ch, producer, lost),
+            SampleFormat::I8 => build::<i8>(&dev, cfg, ch, producer, lost),
+            _ => Err(()),
+        }?;
+        stream.play().map_err(|_| ())?;
+        Ok((stream, rate))
+    }
+
+    fn build<T>(
+        dev: &cpal::Device,
+        cfg: cpal::StreamConfig,
+        ch: usize,
+        mut producer: Producer,
+        lost: Arc<AtomicBool>,
+    ) -> Result<cpal::Stream, ()>
+    where
+        T: SizedSample + Sample + Send + 'static,
+        f32: cpal::FromSample<T>,
+    {
+        let ch = ch.max(1);
+        let mut mono: Vec<f32> = Vec::with_capacity(4096);
+        let on_data = move |data: &[T], _: &cpal::InputCallbackInfo| {
+            // Down-mix to mono; the buffer only grows the first few calls.
+            mono.clear();
+            for frame in data.chunks(ch) {
+                let s: f32 = frame.iter().map(|&v| v.to_sample::<f32>()).sum();
+                mono.push(s / frame.len() as f32);
+            }
+            producer.push(&mono);
+        };
+        let on_err = move |e: cpal::Error| {
+            // A rerouted default device keeps running; anything that ends the stream is a loss.
+            if !matches!(e.kind(), ErrorKind::DeviceChanged | ErrorKind::Xrun) {
+                lost.store(true, Ordering::SeqCst);
+            }
+        };
+        dev.build_input_stream::<T, _, _>(cfg, on_data, on_err, None)
+            .map_err(|_| ())
+    }
+}
+
+#[cfg(not(windows))]
+mod device {
+    use super::*;
+    /// Microphone capture is only built for Windows.
+    pub struct NoStream;
+    pub fn open(_producer: Producer, _lost: Arc<AtomicBool>) -> Result<(NoStream, u32), ()> {
+        Err(())
+    }
+}

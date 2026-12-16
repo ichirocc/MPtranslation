@@ -35,3 +35,6 @@ Thumbs.db
 # .NET build outputs of the check library
 check/*/bin/
 check/*/obj/
+
+# Rust core build output
+core-rs/target/

@@ -1,0 +1,401 @@
+//! Utterance segmentation (energy VAD) for 16 kHz mono audio.
+//!
+//! Pure state machine: `Vad::feed` takes samples and reports utterances and
+//! partial snapshots to a `VadSink`. The capture thread owns one `Vad`, so the
+//! logic is tested without an audio device.
+
+use std::collections::VecDeque;
+
+pub const SAMPLE_RATE: usize = 16000;
+const STEP: usize = 1600; // 100 ms
+/// Unified minimum utterance length for normal and stop/disconnect cuts (No.26).
+pub const MIN_UTTERANCE_SAMPLES: usize = 4800;
+/// Voiced time (frames above the gate) an utterance needs; a click or a cough
+/// of one 100 ms frame is not sent to recognition.
+const MIN_VOICED_MS: usize = 200;
+/// Trailing silence kept at the end of an utterance; the rest of the
+/// end-of-speech wait (vad_silence_ms) is cut before recognition.
+const KEEP_TAIL_SILENCE_MS: usize = 300;
+
+pub trait VadSink {
+    /// Id for a new utterance (0 = none).
+    fn alloc_id(&mut self) -> i64;
+    /// A finished utterance; empty `pcm` means "too short, dismiss its partial bubble".
+    fn chunk(&mut self, id: i64, pcm: Vec<f32>);
+    /// Snapshot of a long utterance in progress (partial preview).
+    fn partial(&mut self, id: i64, pcm: Vec<f32>);
+}
+
+pub struct Vad {
+    max_utt_ms: usize,
+    silence_cut_ms: usize,
+    max_samples: usize,
+    utterance: Vec<f32>,
+    preroll: VecDeque<Vec<f32>>,
+    pending: Vec<f32>,
+    in_speech: bool,
+    cur_id: i64,
+    silence_ms: usize,
+    speech_ms: usize,
+    voiced_ms: usize,
+    last_partial_ms: usize,
+    consecutive_max_cuts: u32,
+    calib_frames: u32,
+    calib_min_rms: f32,
+    bg_rms: f32,
+    partials: bool,
+}
+
+impl Vad {
+    pub fn new(max_utterance_ms: i32, vad_silence_ms: i32, partials: bool) -> Vad {
+        // Clamp to 28 s so chunks always fit inside Whisper's 30 s window (No.27).
+        let max_utt_ms = (if max_utterance_ms > 0 {
+            max_utterance_ms
+        } else {
+            12000
+        })
+        .clamp(3000, 28000) as usize;
+        let silence_cut_ms = if vad_silence_ms > 0 {
+            vad_silence_ms as usize
+        } else {
+            1000
+        };
+        let max_samples = SAMPLE_RATE * max_utt_ms / 1000;
+        Vad {
+            max_utt_ms,
+            silence_cut_ms,
+            max_samples,
+            utterance: Vec::with_capacity(max_samples + SAMPLE_RATE),
+            preroll: VecDeque::new(),
+            pending: Vec::new(),
+            in_speech: false,
+            cur_id: 0,
+            silence_ms: 0,
+            speech_ms: 0,
+            voiced_ms: 0,
+            last_partial_ms: 0,
+            consecutive_max_cuts: 0,
+            calib_frames: 0,
+            calib_min_rms: 1.0,
+            bg_rms: 0.003,
+            partials,
+        }
+    }
+
+    /// Ends the current utterance: trims the end-of-speech silence and drops
+    /// it when it holds too little voice.
+    fn finish(&mut self, sink: &mut dyn VadSink) {
+        if self.silence_ms > KEEP_TAIL_SILENCE_MS {
+            let cut = (self.silence_ms - KEEP_TAIL_SILENCE_MS) * SAMPLE_RATE / 1000;
+            let keep = self.utterance.len().saturating_sub(cut);
+            self.utterance.truncate(keep);
+        }
+        if self.voiced_ms < MIN_VOICED_MS {
+            self.utterance.clear();
+        }
+        let id = self.cur_id;
+        if self.utterance.len() >= MIN_UTTERANCE_SAMPLES {
+            sink.chunk(id, std::mem::take(&mut self.utterance));
+        } else {
+            self.utterance.clear();
+            // Empty chunk so any temporary partial bubble for the id can be dismissed.
+            if id > 0 {
+                sink.chunk(id, Vec::new());
+            }
+        }
+        self.in_speech = false;
+        self.cur_id = 0;
+        self.speech_ms = 0;
+        self.silence_ms = 0;
+        self.voiced_ms = 0;
+        self.last_partial_ms = 0;
+    }
+
+    fn push_preroll(&mut self, frame: &[f32]) {
+        self.preroll.push_back(frame.to_vec());
+        if self.preroll.len() > 3 {
+            self.preroll.pop_front();
+        }
+    }
+
+    /// Processes whole 100 ms frames; the rest waits for more samples.
+    pub fn feed(&mut self, samples: &[f32], sink: &mut dyn VadSink) {
+        self.pending.extend_from_slice(samples);
+        let mut off = 0;
+        while off + STEP <= self.pending.len() {
+            let frame: Vec<f32> = self.pending[off..off + STEP].to_vec();
+            off += STEP;
+            self.frame(&frame, sink);
+        }
+        if off > 0 {
+            self.pending.drain(..off);
+        }
+    }
+
+    fn frame(&mut self, frame: &[f32], sink: &mut dyn VadSink) {
+        let mean = frame.iter().map(|&v| v as f64).sum::<f64>() / STEP as f64;
+        let sq: f64 = frame.iter().map(|&v| (v as f64 - mean).powi(2)).sum();
+        let rms = (sq / STEP as f64).sqrt() as f32;
+
+        // Allow immediate speech onset even for soft voices during calibration (No.22),
+        // and keep 300 ms of preroll so the start of speech is not clipped.
+        if self.calib_frames < 3 && !self.in_speech {
+            if rms > 0.015 {
+                self.calib_frames = 3;
+            } else {
+                self.calib_min_rms = self.calib_min_rms.min(rms);
+                self.calib_frames += 1;
+                if self.calib_frames == 3 {
+                    self.bg_rms = (self.calib_min_rms * 0.9).clamp(0.003, 0.020);
+                }
+                self.push_preroll(frame);
+                return;
+            }
+        }
+
+        let gate = 0.006f32.max(self.bg_rms * 2.2);
+        if rms > gate {
+            if !self.in_speech {
+                self.in_speech = true;
+                self.silence_ms = 0;
+                self.speech_ms = 0;
+                self.voiced_ms = 0;
+                self.last_partial_ms = 0;
+                self.cur_id = sink.alloc_id();
+                for pr in self.preroll.drain(..) {
+                    self.utterance.extend_from_slice(&pr);
+                    self.speech_ms += 100;
+                }
+            }
+            self.utterance.extend_from_slice(frame);
+            self.speech_ms += 100;
+            self.voiced_ms += 100;
+            self.silence_ms = 0;
+        } else if self.in_speech {
+            self.utterance.extend_from_slice(frame);
+            self.speech_ms += 100;
+            self.silence_ms += 100;
+            let soft_cut = self.speech_ms + 2000 >= self.max_utt_ms && self.silence_ms >= 300;
+            if self.silence_ms >= self.silence_cut_ms || soft_cut {
+                self.consecutive_max_cuts = 0;
+                self.finish(sink);
+            }
+        } else {
+            let alpha = if rms < self.bg_rms { 0.15 } else { 0.05 };
+            self.bg_rms = self.bg_rms * (1.0 - alpha) + rms * alpha;
+            self.push_preroll(frame);
+        }
+
+        // Low-overhead partial snapshot during long speech (>=1.5 s, every ~2.0 s).
+        if self.in_speech
+            && self.partials
+            && self.cur_id > 0
+            && self.speech_ms >= 1500
+            && (self.last_partial_ms == 0 || self.speech_ms - self.last_partial_ms >= 2000)
+            && self.speech_ms + 500 < self.max_utt_ms
+        {
+            self.last_partial_ms = self.speech_ms;
+            sink.partial(self.cur_id, self.utterance.clone());
+        }
+
+        if self.in_speech && self.speech_ms >= self.max_utt_ms {
+            self.consecutive_max_cuts += 1;
+            if self.consecutive_max_cuts >= 2 {
+                self.bg_rms = 0.03f32.min(self.bg_rms.max(rms * 0.8));
+            }
+            self.preroll.clear();
+            self.finish(sink);
+        }
+    }
+
+    /// Samples that arrived after the last `feed` (stop/disconnect); they are
+    /// added to the utterance by `flush` without further segmentation.
+    pub fn append_pending(&mut self, samples: &[f32]) {
+        self.pending.extend_from_slice(samples);
+    }
+
+    /// Stop or device loss: the utterance in progress is finished with the
+    /// samples still pending (up to the length limit).
+    pub fn flush(&mut self, sink: &mut dyn VadSink) {
+        if self.in_speech {
+            let room = self.max_samples.saturating_sub(self.utterance.len());
+            let take = room.min(self.pending.len());
+            self.utterance.extend_from_slice(&self.pending[..take]);
+            self.finish(sink);
+        }
+        self.pending.clear();
+    }
+}
+
+/// Streaming resampler from the device rate to 16 kHz mono: a windowed-sinc
+/// low-pass at the device rate, then linear interpolation.
+pub struct Resampler {
+    step: f64,
+    taps: Vec<f32>,
+    hist: Vec<f32>,
+    filtered: Vec<f32>,
+    pos: f64,
+}
+
+impl Resampler {
+    pub fn new(in_rate: u32) -> Resampler {
+        let in_rate = in_rate.max(1) as f64;
+        let step = in_rate / SAMPLE_RATE as f64;
+        let taps = if step > 1.0 {
+            let n = 63usize;
+            let fc = 7600.0 / in_rate; // cut-off below the 8 kHz Nyquist of the output
+            let mid = (n - 1) as f64 / 2.0;
+            let mut t: Vec<f64> = (0..n)
+                .map(|i| {
+                    let x = i as f64 - mid;
+                    let sinc = if x == 0.0 {
+                        2.0 * fc
+                    } else {
+                        (2.0 * std::f64::consts::PI * fc * x).sin() / (std::f64::consts::PI * x)
+                    };
+                    let w = 0.42
+                        - 0.5 * (2.0 * std::f64::consts::PI * i as f64 / (n - 1) as f64).cos()
+                        + 0.08 * (4.0 * std::f64::consts::PI * i as f64 / (n - 1) as f64).cos();
+                    sinc * w
+                })
+                .collect();
+            let sum: f64 = t.iter().sum();
+            t.iter_mut().for_each(|v| *v /= sum);
+            t.into_iter().map(|v| v as f32).collect()
+        } else {
+            vec![1.0]
+        };
+        let hist = vec![0.0; taps.len() - 1];
+        Resampler {
+            step,
+            taps,
+            hist,
+            filtered: Vec::new(),
+            pos: 0.0,
+        }
+    }
+
+    pub fn process(&mut self, input: &[f32], out: &mut Vec<f32>) {
+        if (self.step - 1.0).abs() < 1e-9 {
+            out.extend_from_slice(input);
+            return;
+        }
+        let nt = self.taps.len();
+        self.hist.extend_from_slice(input);
+        for i in 0..self.hist.len().saturating_sub(nt - 1) {
+            let acc: f32 = self.hist[i..i + nt]
+                .iter()
+                .zip(self.taps.iter())
+                .map(|(a, b)| a * b)
+                .sum();
+            self.filtered.push(acc);
+        }
+        let keep_from = self.hist.len().saturating_sub(nt - 1);
+        self.hist.drain(..keep_from);
+        while self.pos + 1.0 < self.filtered.len() as f64 {
+            let i = self.pos as usize;
+            let f = (self.pos - i as f64) as f32;
+            out.push(self.filtered[i] * (1.0 - f) + self.filtered[i + 1] * f);
+            self.pos += self.step;
+        }
+        let used = (self.pos as usize).min(self.filtered.len());
+        self.filtered.drain(..used);
+        self.pos -= used as f64;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Default)]
+    struct Rec {
+        next: i64,
+        chunks: Vec<(i64, usize)>,
+        partials: usize,
+    }
+    impl VadSink for Rec {
+        fn alloc_id(&mut self) -> i64 {
+            self.next += 1;
+            self.next
+        }
+        fn chunk(&mut self, id: i64, pcm: Vec<f32>) {
+            self.chunks.push((id, pcm.len()));
+        }
+        fn partial(&mut self, _id: i64, _pcm: Vec<f32>) {
+            self.partials += 1;
+        }
+    }
+
+    fn noise(ms: usize, amp: f32) -> Vec<f32> {
+        (0..SAMPLE_RATE * ms / 1000)
+            .map(|i| (((i * 2654435761) % 1000) as f32 / 500.0 - 1.0) * amp)
+            .collect()
+    }
+    fn voice(ms: usize) -> Vec<f32> {
+        (0..SAMPLE_RATE * ms / 1000)
+            .map(|i| (i as f32 * 0.07).sin() * 0.2)
+            .collect()
+    }
+
+    #[test]
+    fn one_utterance_with_trimmed_tail() {
+        let mut v = Vad::new(12000, 1000, true);
+        let mut r = Rec::default();
+        v.feed(&noise(500, 0.001), &mut r);
+        v.feed(&voice(2000), &mut r);
+        v.feed(&noise(1500, 0.001), &mut r);
+        assert_eq!(r.chunks.len(), 1);
+        let (id, n) = r.chunks[0];
+        assert_eq!(id, 1);
+        // 300 ms preroll + 2000 ms voice + 300 ms kept tail
+        assert_eq!(n, SAMPLE_RATE * 2600 / 1000);
+        assert_eq!(r.partials, 1);
+    }
+
+    #[test]
+    fn click_is_dropped_and_stop_flushes() {
+        let mut v = Vad::new(12000, 1000, false);
+        let mut r = Rec::default();
+        v.feed(&noise(500, 0.001), &mut r);
+        v.feed(&voice(100), &mut r);
+        v.feed(&noise(1200, 0.001), &mut r);
+        assert_eq!(r.chunks, vec![(1, 0)]); // one 100 ms frame: dismissed
+        v.feed(&voice(1000), &mut r);
+        v.flush(&mut r);
+        assert_eq!(r.chunks.len(), 2);
+        assert_eq!(r.chunks[1].0, 2);
+        assert!(r.chunks[1].1 >= MIN_UTTERANCE_SAMPLES);
+    }
+
+    #[test]
+    fn long_speech_is_cut() {
+        let mut v = Vad::new(3000, 1000, false);
+        let mut r = Rec::default();
+        v.feed(&noise(300, 0.001), &mut r);
+        v.feed(&voice(7000), &mut r);
+        assert!(r.chunks.len() >= 2);
+        assert!(r.chunks.iter().all(|c| c.1 <= SAMPLE_RATE * 3));
+    }
+
+    #[test]
+    fn resampler_rates() {
+        for rate in [16000u32, 44100, 48000] {
+            let mut rs = Resampler::new(rate);
+            let mut out = Vec::new();
+            let tone: Vec<f32> = (0..rate as usize)
+                .map(|i| (i as f32 * 2.0 * std::f32::consts::PI * 440.0 / rate as f32).sin())
+                .collect();
+            for c in tone.chunks(480) {
+                rs.process(c, &mut out);
+            }
+            assert!(
+                (out.len() as i64 - 16000).abs() < 80,
+                "{rate}: {}",
+                out.len()
+            );
+            let rms = (out[2000..14000].iter().map(|v| v * v).sum::<f32>() / 12000.0).sqrt();
+            assert!((rms - 0.707).abs() < 0.03, "{rate}: rms {rms}");
+        }
+    }
+}

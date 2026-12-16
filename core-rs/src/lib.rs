@@ -1,0 +1,224 @@
+//! MagiTranslator core (Rust): offline speech recognition and translation
+//! behind the C ABI declared in core/include/magi_core.h.
+//!
+//! Every exported function catches panics: none may unwind into the host
+//! process. The runtime is created on first use and never destroyed, so no
+//! destructor runs at process exit while worker threads may still exist;
+//! `magi_shutdown` is the way to stop.
+
+pub mod asr;
+pub mod capture;
+pub mod fbank;
+pub mod glossary;
+pub mod platform;
+pub mod refine;
+pub mod ring;
+pub mod runtime;
+pub mod text_util;
+pub mod translator;
+pub mod vad;
+
+use runtime::{AsrCb, Config, PartialCb, RefinedCb, Runtime, StatusCb, TransCb, ValidateCb};
+use std::ffi::{c_char, c_void, CStr};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::OnceLock;
+
+#[repr(C)]
+pub struct MagiConfig {
+    pub struct_size: i32,
+    pub plamo_model_path: *const c_char,
+    pub lora_path: *const c_char,
+    pub parakeet_enc_path: *const c_char,
+    pub parakeet_dec_path: *const c_char,
+    pub parakeet_vocab_path: *const c_char,
+    pub whisper_enc_path: *const c_char,
+    pub whisper_dec_path: *const c_char,
+    pub whisper_vocab_path: *const c_char,
+    pub max_threads: i32,
+    pub max_utterance_ms: i32,
+    pub vad_silence_ms: i32,
+}
+
+fn rt() -> &'static Runtime {
+    static RT: OnceLock<Runtime> = OnceLock::new();
+    RT.get_or_init(Runtime::new)
+}
+
+fn guarded<R>(on_error: R, f: impl FnOnce() -> R) -> R {
+    catch_unwind(AssertUnwindSafe(f)).unwrap_or(on_error)
+}
+
+/// UTF-8 text from C; malformed bytes are dropped, NULL is empty.
+unsafe fn text(p: *const c_char) -> String {
+    if p.is_null() {
+        return String::new();
+    }
+    text_util::strip_invalid_utf8(CStr::from_ptr(p).to_bytes())
+}
+
+/// Like `text`, with a default for NULL.
+unsafe fn text_or(p: *const c_char, default: &str) -> String {
+    if p.is_null() {
+        default.to_string()
+    } else {
+        text(p)
+    }
+}
+
+/// # Safety
+/// `config` must be NULL or point to a valid magi_config_t with NUL-terminated strings.
+#[no_mangle]
+pub unsafe extern "C" fn magi_init(config: *const MagiConfig) -> i32 {
+    guarded(-1, || {
+        if config.is_null() {
+            return -1;
+        }
+        let c = &*config;
+        if c.struct_size != std::mem::size_of::<MagiConfig>() as i32 {
+            return -1;
+        }
+        let cfg = Config {
+            plamo_model_path: text(c.plamo_model_path),
+            lora_path: text(c.lora_path),
+            parakeet_enc_path: text(c.parakeet_enc_path),
+            parakeet_dec_path: text(c.parakeet_dec_path),
+            parakeet_vocab_path: text(c.parakeet_vocab_path),
+            whisper_enc_path: text(c.whisper_enc_path),
+            whisper_dec_path: text(c.whisper_dec_path),
+            whisper_vocab_path: text(c.whisper_vocab_path),
+            max_threads: c.max_threads,
+            max_utterance_ms: c.max_utterance_ms,
+            vad_silence_ms: c.vad_silence_ms,
+        };
+        if rt().init(cfg) {
+            0
+        } else {
+            -1
+        }
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn magi_has_whisper() -> i32 {
+    guarded(0, || rt().has_whisper() as i32)
+}
+
+#[no_mangle]
+pub extern "C" fn magi_has_lora_error() -> i32 {
+    guarded(0, || rt().has_lora_error() as i32)
+}
+
+#[no_mangle]
+pub extern "C" fn magi_has_whisper_unsupported() -> i32 {
+    guarded(0, || rt().has_whisper_unsupported() as i32)
+}
+
+#[no_mangle]
+pub extern "C" fn magi_set_callbacks(
+    on_asr: AsrCb,
+    on_trans: TransCb,
+    on_status: StatusCb,
+    user_data: *mut c_void,
+) {
+    guarded((), || {
+        rt().set_callbacks(on_asr, on_trans, on_status, user_data)
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn magi_set_partial_callback(on_partial: PartialCb) {
+    guarded((), || rt().set_partial_callback(on_partial))
+}
+
+#[no_mangle]
+pub extern "C" fn magi_set_ja_refine_enabled(enabled: i32) {
+    guarded((), || rt().set_ja_refine_enabled(enabled != 0))
+}
+
+#[no_mangle]
+pub extern "C" fn magi_set_validate_callback(on_validate: ValidateCb) {
+    guarded((), || rt().set_validate_callback(on_validate))
+}
+
+#[no_mangle]
+pub extern "C" fn magi_set_refined_callback(on_refined: RefinedCb) {
+    guarded((), || rt().set_refined_callback(on_refined))
+}
+
+/// # Safety
+/// `text_utf8` must be NULL or a NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn magi_add_ja_context(text_utf8: *const c_char, source: i32) {
+    guarded((), || rt().add_ja_context(&text(text_utf8), source))
+}
+
+/// # Safety
+/// `path_utf8` must be NULL or a NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn magi_load_care_lexicon(path_utf8: *const c_char) -> i32 {
+    guarded(-1, || rt().load_care_lexicon(&text(path_utf8)))
+}
+
+/// # Safety
+/// Both arguments must be NULL or NUL-terminated strings.
+#[no_mangle]
+pub unsafe extern "C" fn magi_start_listening(
+    source_lang: *const c_char,
+    target_lang: *const c_char,
+) -> i32 {
+    guarded(-1, || {
+        if rt().start_listening(&text_or(source_lang, "ja"), &text_or(target_lang, "ne")) {
+            0
+        } else {
+            -1
+        }
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn magi_stop_listening() {
+    guarded((), || rt().stop_listening())
+}
+
+/// # Safety
+/// Every argument must be NULL or a NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn magi_translate_text(
+    text_utf8: *const c_char,
+    source_lang: *const c_char,
+    target_lang: *const c_char,
+) -> i64 {
+    guarded(-1, || {
+        if text_utf8.is_null() {
+            return -1;
+        }
+        rt().translate_text(
+            &text(text_utf8),
+            &text_or(source_lang, "ja"),
+            &text_or(target_lang, "ne"),
+        )
+    })
+}
+
+/// # Safety
+/// `lora_path_utf8` must be NULL or a NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn magi_load_lora(lora_path_utf8: *const c_char) -> i32 {
+    guarded(-1, || {
+        if rt().load_lora(&text(lora_path_utf8)) {
+            0
+        } else {
+            -1
+        }
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn magi_clear_history() -> i64 {
+    guarded(0, || rt().clear_history())
+}
+
+#[no_mangle]
+pub extern "C" fn magi_shutdown() {
+    guarded((), || rt().shutdown())
+}

@@ -20,7 +20,7 @@
 
 - **ビルド時:** `build_all_in_one.ps1` が `download_models.ps1` を呼んでモデルを取得し、インストーラ／ポータブル ZIP に同梱します。取得済みのファイルは再取得せず、途中で止まった場合は続きから再開します。
 - **アプリの初回起動時:** モデルが無ければ自動ダウンロードを提案します。Whisper が無い状態で「相手」マイクを押した場合も同様です。モデルフォルダに書き込めない場合は `%LOCALAPPDATA%\MagiTranslator\models` に保存します。
-- **外部ライブラリ:** llama.cpp（`b13263` に固定）、ONNX Runtime 1.32.0、miniaudio、VC++ ランタイムは、ビルド時に自動で取得します。
+- **外部ライブラリ:** llama.cpp（`b13263` に固定）、ONNX Runtime 1.32.0、VC++ ランタイムは、ビルド時に自動で取得します。Rust のライブラリ（`ort`・`cpal` など）は `core-rs/Cargo.lock` で版を固定しています。
 
 
 ## 文脈校正（日本語の聞き取り）
@@ -33,7 +33,7 @@
 
 日本語↔ネパール語の翻訳では、文中に出てきた介護・医療用語（約280語）を PLaMo 3 Translate に用語集（PFML3 の glossary）として渡します。一覧は `core/data/glossary_ja_ne.tsv` と `core/data/glossary_ne_ja.tsv` で、MagiTranslator（Android 版）と同じものです。ネパール語を母語とする介護職員の確認はまだ受けていません。
 
-- 一覧を編集したら `python3 tools/gen_glossary_inc.py` を実行し、生成された `core/src/magi_glossary_data.inc` も一緒にコミットしてください（CI が一致を確認します）。
+- 一覧はビルド時にコアへ埋め込まれます（`core-rs/src/glossary.rs` の `include_str!`）。編集したら再ビルドするだけで反映されます。
 - 施設ごとの語は、モデルフォルダ（`tokens.txt` と同じ場所）に `glossary_ja_ne.tsv`（日本語<TAB>ネパール語）や `glossary_ne_ja.tsv`（ネパール語<TAB>日本語）を置くと追加・上書きできます。UTF-8 で1行1語、`#` で始まる行はコメントです。ネパール語の動詞は語幹の末尾に `~` を付けると活用形すべてに当たります（例：`सर्कि~	むせる`）。
 - 用語集を入れた翻訳が途中で切れたり空になったりした場合は、用語集なしでもう一度翻訳します。
 - ベトナム語には用語集はありません。
@@ -47,6 +47,30 @@ Actions の「Build MagiTranslator Windows All-in-One」を手動実行（Run wo
 - `release_tag` に `v3.1.0` などを入れると、セットアップ一式を GitHub Release としても公開します
 - ビルドのたびに、ランナー上でサイレントインストール → DLL 読み込み → 翻訳1文 → アンインストールを自動確認します
 
+## 翻訳コア（Rust）
+
+翻訳・音声認識・マイク入力のコア `magi_core.dll` は Rust で書かれています（`core-rs/`）。C の関数の形は `core/include/magi_core.h` のとおりで、画面（WPF / C#）からはこれまでと同じように呼び出します。
+
+| スレッド | 役割 |
+|---|---|
+| UI スレッド | C API を呼ぶ（いつ呼んでもよい） |
+| 録音スレッド | マイク（WASAPI / `cpal`）→ 16 kHz 変換 → 発話区間の検出。音声コールバックとの受け渡しはロックなしのリングバッファ |
+| 音声認識スレッド | Parakeet（日本語）・Whisper（ネパール語・ベトナム語）。確定した発話を優先し、途中表示は翻訳が空いているときだけ |
+| 翻訳スレッド | PLaMo 3 Translate（llama.cpp） |
+
+- 起動時は PLaMo と音声認識モデルを並列で読み込み、音声の特徴量（メル）も複数スレッドで計算します。
+- 履歴の消去や停止は世代番号で管理し、古い会話の結果は表示しません。履歴の消去は翻訳スレッドが次の翻訳の前に行うので、翻訳チェックのコールバックの中から `magi_clear_history` を呼んでも止まりません。コールバックの中から `magi_init`・`magi_shutdown`・`magi_load_lora` を呼んだ場合は何もせずに失敗を返します。
+- C API のどの関数でも、Rust 側のパニックは外に出しません。
+- `onnxruntime.dll` は `magi_core.dll` と同じフォルダから実行時に読み込みます（環境変数 `ORT_DYLIB_PATH` で変更可）。
+
+開発用：
+
+```sh
+cd core-rs
+LLAMA_CPP_DIR=../third_party/llama.cpp cargo test --release   # 単体テスト
+MAGI_CHECK_ONLY=1 cargo check --target x86_64-pc-windows-msvc  # Linux から Windows 向けの型チェック
+```
+
 ## ビルド手順
 ```powershell
 # 外部ライブラリとモデルを自動取得してビルド（モデルはインストーラに同梱）
@@ -59,4 +83,4 @@ Actions の「Build MagiTranslator Windows All-in-One」を手動実行（Run wo
 .\download_models.ps1 -ModelsDir models
 ```
 
-ビルドには Visual Studio（C++ ワークロード）、CMake、.NET 8 SDK、Git、Inno Setup 6 が必要です。GitHub Actions では、push 時はモデルなしでビルドし、手動実行（`workflow_dispatch`）では既定でモデルを同梱します。
+ビルドには Rust（stable、`x86_64-pc-windows-msvc`）、Visual Studio（C++ ワークロード）、CMake、.NET 8 SDK、Git、Inno Setup 6 が必要です。GitHub Actions では、push 時はモデルなしでビルドし、手動実行（`workflow_dispatch`）では既定でモデルを同梱します。
