@@ -30,6 +30,8 @@ pub struct AsrResult {
     /// Whisper: mean log probability of the text tokens
     pub avg_logprob: f32,
     pub n_tokens: usize,
+    /// Whisper: probability of <|nospeech|> at the first step
+    pub no_speech_prob: f32,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -265,6 +267,10 @@ impl Default for AsrEngine {
 
 struct Abort;
 
+/// Mean log probability below which Whisper's text is dropped (OpenAI's
+/// logprob_threshold). Real ne/vi speech in tests stays above -0.5.
+const WHISPER_MIN_LOGPROB: f32 = -1.0;
+
 impl AsrEngine {
     #[allow(clippy::too_many_arguments)]
     pub fn init(
@@ -430,6 +436,10 @@ impl AsrEngine {
     ) -> AsrResult {
         let mut r = AsrResult::default();
         if self.abort.load(Ordering::SeqCst) {
+            return r;
+        }
+        // Whisper writes video-outro phrases for noise (voice.rs); no voice, no recognition.
+        if lang != "ja" && !crate::voice::has_voice(pcm) {
             return r;
         }
         let mut m = lock(&self.models);
@@ -1164,15 +1174,24 @@ impl AsrEngine {
         } else {
             0.0
         };
+        res.no_speech_prob = p_nospeech as f32;
         // Whisper skips a segment only when it is also decoded with low confidence.
         if p_nospeech > 0.60 && (lp_n == 0 || avg < -1.0) {
+            return Ok(());
+        }
+        // Very unsure text is noise turned into words (or the wrong language).
+        if lp_n > 0 && avg < WHISPER_MIN_LOGPROB {
+            return Ok(());
+        }
+        let text = Self::detokenize_whisper(m, &out_ids);
+        if crate::text_util::is_whisper_hallucination(&text) {
             return Ok(());
         }
         if lp_n > 0 {
             res.avg_logprob = avg;
         }
         res.n_tokens = lp_n;
-        res.text = Self::detokenize_whisper(m, &out_ids);
+        res.text = text;
         Ok(())
     }
 

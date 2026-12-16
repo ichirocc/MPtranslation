@@ -193,9 +193,46 @@ pub fn normalize_key(s: &str, lowercase_vi: bool) -> String {
     }
 }
 
+/// Phrases Whisper writes for noise or silence: video outros it learned from
+/// subtitles ("subscribe to the channel", "thanks for watching"). Nobody says
+/// them to a caregiver, so text containing one is dropped.
+const WHISPER_HALLUCINATIONS: &[&str] = &[
+    "subscribe",
+    "đăng ký kênh",
+    "theo dõi và hẹn gặp lại",
+    "cảm ơn các bạn đã theo dõi",
+    "hẹn gặp lại các bạn trong",
+    "ghiền mì gõ",
+    "la la school",
+    "thanks for watching",
+    "thank you for watching",
+    "ご視聴ありがとうございました",
+    "チャンネル登録",
+    "सब्सक्राइब",
+];
+
+pub fn is_whisper_hallucination(text: &str) -> bool {
+    let t = text.to_lowercase();
+    WHISPER_HALLUCINATIONS.iter().any(|p| t.contains(p))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn whisper_hallucinations() {
+        assert!(is_whisper_hallucination(
+            "Hãy subscribe cho kênh Ghiền Mì Gõ Để không bỏ lỡ những video hấp dẫn"
+        ));
+        assert!(is_whisper_hallucination(
+            "Cảm ơn các bạn đã theo dõi và hẹn gặp lại."
+        ));
+        assert!(is_whisper_hallucination("Thanks for watching!"));
+        assert!(!is_whisper_hallucination("Tôi muốn đi vệ sinh."));
+        assert!(!is_whisper_hallucination("Cảm ơn bạn."));
+        assert!(!is_whisper_hallucination("मलाई टाउको दुख्छ।"));
+    }
 
     #[test]
     fn pairs() {

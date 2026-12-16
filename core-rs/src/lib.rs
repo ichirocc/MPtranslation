@@ -17,6 +17,7 @@ pub mod runtime;
 pub mod text_util;
 pub mod translator;
 pub mod vad;
+pub mod voice;
 
 use runtime::{AsrCb, Config, PartialCb, RefinedCb, Runtime, StatusCb, TransCb, ValidateCb};
 use std::ffi::{c_char, c_void, CStr};

@@ -16,6 +16,8 @@ use std::time::Duration;
 
 /// About 16 s at 48 kHz.
 const RING_CAPACITY: usize = 1 << 20;
+/// Longest wait for the audio driver to open the microphone.
+const OPEN_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub struct Callbacks {
     pub alloc_id: Box<dyn FnMut() -> i64 + Send>,
@@ -67,7 +69,7 @@ impl Capture {
                     let _ = ready_tx.send(false);
                     return;
                 };
-                crate::runtime::mark_worker();
+                crate::runtime::mark_worker(crate::runtime::Worker::Capture);
                 let _ = ready_tx.send(true);
                 // `stream` stays alive (and keeps capturing) until this closure returns.
                 let _stream = stream;
@@ -81,14 +83,24 @@ impl Capture {
                 );
             });
         let Ok(handle) = handle else { return false };
-        let ok = ready_rx.recv().unwrap_or(false);
-        if ok {
-            self.stop = Some(stop);
-            self.thread = Some(handle);
-        } else {
-            let _ = handle.join();
+        match ready_rx.recv_timeout(OPEN_TIMEOUT) {
+            Ok(true) => {
+                self.stop = Some(stop);
+                self.thread = Some(handle);
+                true
+            }
+            Ok(false) | Err(mpsc::RecvTimeoutError::Disconnected) => {
+                let _ = handle.join();
+                false
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                // The audio driver does not answer. Not joined (it might never
+                // return); if the device opens later the thread sees the stop
+                // flag and ends by itself.
+                stop.store(true, Ordering::SeqCst);
+                false
+            }
         }
-        ok
     }
 
     pub fn stop(&mut self) {

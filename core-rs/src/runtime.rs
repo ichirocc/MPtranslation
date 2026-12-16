@@ -9,11 +9,14 @@
 //!
 //! The UI thread calls the C API at any time.
 //!
+//! No host callback is ever called while one of these locks is held, except
+//! the validator, which runs under the LLM lock (see clear_history).
+//!
 //! Locks (never held while waiting for another one, except where noted):
 //!   init_lock   serialises init / shutdown
 //!   state       queues, ids, history generation, Japanese context
 //!   llm         the Translator (llama.cpp); taken after `state` is released
-//!   cb          the UI callbacks; held while calling one, like the C++ core
+//!   cb          the UI callbacks; copied out, never held while calling the host
 //!   gens        listening generations that were discarded
 //!   active      the language pair being listened to
 //! Stale work is recognised by generations: `listen_gen` (one per microphone
@@ -201,18 +204,30 @@ fn cs(s: &str) -> CString {
     CString::new(s.replace('\0', "")).unwrap_or_default()
 }
 
-thread_local! {
-    static ON_WORKER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+/// Which of the core's own threads the current thread is (host callbacks run on them).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Worker {
+    None,
+    /// ASR or translation worker
+    Engine,
+    /// microphone capture thread
+    Capture,
 }
 
-/// Marks the current thread as one of the core's own threads (ASR, translation,
-/// capture). Host callbacks run on these threads.
-pub(crate) fn mark_worker() {
-    ON_WORKER.with(|w| w.set(true));
+thread_local! {
+    static WORKER: std::cell::Cell<Worker> = const { std::cell::Cell::new(Worker::None) };
+}
+
+pub(crate) fn mark_worker(kind: Worker) {
+    WORKER.with(|w| w.set(kind));
+}
+
+fn worker() -> Worker {
+    WORKER.with(|w| w.get())
 }
 
 fn on_worker() -> bool {
-    ON_WORKER.with(|w| w.get())
+    worker() != Worker::None
 }
 
 pub struct Runtime {
@@ -363,21 +378,20 @@ impl Runtime {
             st.refine_auto_off = false;
         }
         self.workers_running.store(true, Ordering::SeqCst);
-        let mut w = lock(&self.workers);
-        w.push(
-            std::thread::Builder::new()
-                .name("magi-asr".into())
-                .spawn(move || self.asr_loop())
-                .expect("asr thread"),
-        );
-        w.push(
-            std::thread::Builder::new()
-                .name("magi-trans".into())
-                .spawn(move || self.trans_loop())
-                .expect("trans thread"),
-        );
+        let asr = std::thread::Builder::new()
+            .name("magi-asr".into())
+            .spawn(move || self.asr_loop());
+        let trans = std::thread::Builder::new()
+            .name("magi-trans".into())
+            .spawn(move || self.trans_loop());
+        let started = asr.is_ok() && trans.is_ok();
+        lock(&self.workers).extend(asr.into_iter().chain(trans));
+        // Marked initialized either way, so the shutdown below stops what did start.
         self.initialized.store(true, Ordering::SeqCst);
-        true
+        if !started {
+            self.shutdown_unlocked(true);
+        }
+        started
     }
 
     pub fn shutdown(&self) {
@@ -508,12 +522,15 @@ impl Runtime {
     }
 
     pub fn start_listening(&'static self, s: &str, d: &str) -> bool {
-        if !self.initialized.load(Ordering::SeqCst) {
+        // On the capture thread it would have to stop (join) itself first.
+        if !self.initialized.load(Ordering::SeqCst) || worker() == Worker::Capture {
             return false;
         }
         if !text_util::valid_pair(s, d) || (s != "ja" && !self.asr.has_whisper()) {
             return false;
         }
+        // Two threads starting at once: the second waits here and sees the first's result.
+        let mut cap = lock(&self.capture);
         // No.25: pressing the same active mic button again keeps the speech in progress.
         if self.is_listening.load(Ordering::SeqCst)
             && *lock(&self.active) == (s.to_string(), d.to_string())
@@ -528,7 +545,6 @@ impl Runtime {
         let (ps, pd) = lock(&self.active).clone();
         let same_langs = ps == d && pd == s;
         let prev_gen = self.listen_gen.load(Ordering::SeqCst);
-        let mut cap = lock(&self.capture);
         cap.stop();
         if was_listening && !same_langs {
             self.discard_listen_gen(prev_gen);
@@ -539,7 +555,6 @@ impl Runtime {
         let gen = self.listen_gen.fetch_add(1, Ordering::SeqCst) + 1;
         self.set_active_pair(s, d);
         self.is_listening.store(true, Ordering::SeqCst);
-        self.update_status();
 
         let (s1, d1, s2) = (s.to_string(), d.to_string(), s.to_string());
         let cbs = capture::Callbacks {
@@ -606,19 +621,30 @@ impl Runtime {
             s == "ja",
             cbs,
         );
+        // The host is told only after the capture lock is released: a status
+        // callback may call magi_stop_listening, which takes that lock.
         drop(cap);
         if !ok {
             self.is_listening.store(false, Ordering::SeqCst);
             self.set_active_pair("", "");
-            self.update_status();
         }
+        self.update_status();
         ok
     }
 
     pub fn stop_listening(&self) {
         self.is_listening.store(false, Ordering::SeqCst);
         self.set_active_pair("", "");
-        lock(&self.capture).stop();
+        if worker() == Worker::Capture {
+            // From a callback on the capture thread (e.g. "mic_disconnected"): another
+            // thread may hold the capture lock while it waits for this thread to end,
+            // so only ask it to stop; it ends when the callback returns.
+            if let Ok(mut c) = self.capture.try_lock() {
+                c.stop();
+            }
+        } else {
+            lock(&self.capture).stop();
+        }
         self.update_status();
     }
 
@@ -801,7 +827,7 @@ impl Runtime {
     // ---- workers ---------------------------------------------------------
 
     fn asr_loop(&self) {
-        mark_worker();
+        mark_worker(Worker::Engine);
         while self.workers_running.load(Ordering::SeqCst) {
             let (final_task, partial_task) = {
                 let mut st = lock(&self.state);
@@ -923,7 +949,7 @@ impl Runtime {
     }
 
     fn trans_loop(&self) {
-        mark_worker();
+        mark_worker(Worker::Engine);
         while self.workers_running.load(Ordering::SeqCst) {
             let task = {
                 let mut st = lock(&self.state);
@@ -1078,36 +1104,42 @@ impl Runtime {
         self.notify_status(s);
     }
 
+    /// A copy of the callbacks: the host is called without our lock held, so
+    /// it may call any function of the API (set_callbacks too) from a callback.
+    fn callbacks(&self) -> Callbacks {
+        *lock(&self.cb)
+    }
+
     fn notify_status(&self, s: &str) {
-        let c = lock(&self.cb);
+        let c = self.callbacks();
         if let Some(f) = c.status {
             let a = cs(s);
             unsafe { f(a.as_ptr(), c.user_data) };
         }
     }
     fn notify_asr(&self, id: i64, t: &str, l: &str, ms: f64) {
-        let c = lock(&self.cb);
+        let c = self.callbacks();
         if let Some(f) = c.asr {
             let (a, b) = (cs(t), cs(l));
             unsafe { f(id, a.as_ptr(), b.as_ptr(), ms, c.user_data) };
         }
     }
     fn notify_refined(&self, id: i64, refined: &str, original: &str) {
-        let c = lock(&self.cb);
+        let c = self.callbacks();
         if let Some(f) = c.refined {
             let (a, b) = (cs(refined), cs(original));
             unsafe { f(id, a.as_ptr(), b.as_ptr(), c.user_data) };
         }
     }
     fn notify_partial(&self, id: i64, t: &str, l: &str, is_final: i32, ms: f64) {
-        let c = lock(&self.cb);
+        let c = self.callbacks();
         if let Some(f) = c.partial {
             let (a, b) = (cs(t), cs(l));
             unsafe { f(id, a.as_ptr(), b.as_ptr(), is_final, ms, c.user_data) };
         }
     }
     fn notify_trans(&self, id: i64, s: &str, tr: &str, pair: &str, ms: f64) {
-        let c = lock(&self.cb);
+        let c = self.callbacks();
         if let Some(f) = c.trans {
             let (a, b, p) = (cs(s), cs(tr), cs(pair));
             unsafe { f(id, a.as_ptr(), b.as_ptr(), p.as_ptr(), ms, c.user_data) };

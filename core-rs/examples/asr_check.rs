@@ -48,8 +48,17 @@ fn main() {
             .collect();
         let r = e.transcribe_ex(&read_wav(wav), &a[2], refine, &ctx);
         println!(
-            "{wav}\t{}\t{}\t{}\t{}\t{:.4}",
-            r.text, r.original, r.refined as i32, r.n_tokens, r.avg_logprob
+            "{wav}\t{}\t{}\t{}\t{}\t{:.4}{}",
+            r.text,
+            r.original,
+            r.refined as i32,
+            r.n_tokens,
+            r.avg_logprob,
+            if std::env::var_os("ASR_CHECK_NOSPEECH").is_some() {
+                format!("\t{:.3}", r.no_speech_prob)
+            } else {
+                String::new()
+            }
         );
     }
 }

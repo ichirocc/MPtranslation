@@ -47,8 +47,12 @@ typedef struct {
 } magi_config_t;
 
 /* Threading: every function may be called from any thread. Callbacks run on the core's own threads
-   (capture, recognition, translation). From inside a callback, magi_init, magi_shutdown and magi_load_lora
-   do nothing and fail (they would wait for the calling thread itself); every other function may be called. */
+   (capture, recognition, translation), except a queue overflow reported by magi_translate_text, which is
+   reported on the calling thread. No lock of the core is held while a callback runs (the validator runs
+   while the translator is busy), so a callback may call any function, with these exceptions on the core's
+   own threads: magi_init, magi_shutdown and magi_load_lora do nothing and fail, magi_start_listening fails
+   on the capture thread, and magi_stop_listening there only asks the capture to stop.
+   After magi_set_callbacks returns, a callback that was already running may still finish. */
 MAGI_API int32_t MAGI_CALL magi_init(const magi_config_t* config);
 MAGI_API int32_t MAGI_CALL magi_has_whisper(void);
 MAGI_API int32_t MAGI_CALL magi_has_lora_error(void);

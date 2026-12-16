@@ -189,6 +189,9 @@ impl Translator {
                 return None;
             }
             llama.sampler = ffi::magi_llama_new_sampler(model);
+            if llama.sampler.is_null() {
+                return None;
+            }
             let mut t = Translator {
                 llama,
                 history: HashMap::new(),

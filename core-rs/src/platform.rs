@@ -68,7 +68,8 @@ pub fn physical_cores() -> usize {
         if len == 0 {
             return 4;
         }
-        let mut buf = vec![0u8; len as usize];
+        // u64 elements: the records are read in place and need 8-byte alignment.
+        let mut buf = vec![0u64; (len as usize).div_ceil(8)];
         if GetLogicalProcessorInformationEx(
             RelationProcessorCore,
             buf.as_mut_ptr() as *mut SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX,
@@ -79,7 +80,8 @@ pub fn physical_cores() -> usize {
         }
         let (mut off, mut count) = (0usize, 0usize);
         while off < len as usize {
-            let info = &*(buf.as_ptr().add(off) as *const SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX);
+            let info = &*((buf.as_ptr() as *const u8).add(off)
+                as *const SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX);
             if info.Relationship == RelationProcessorCore {
                 count += 1;
             }
