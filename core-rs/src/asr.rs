@@ -469,6 +469,7 @@ impl AsrEngine {
             }
         }
         *lock(&self.active) = None;
+        r.text = crate::text_util::collapse_repeat(&r.text);
         r
     }
 

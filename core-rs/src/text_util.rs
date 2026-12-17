@@ -289,6 +289,47 @@ pub fn normalize_key(s: &str, lowercase_vi: bool) -> String {
     }
 }
 
+/// One sentence recognised twice or more (「お薬を飲みましょう。お薬を飲みましょう。」) is
+/// given once (MagiTranslator's RepeatCollapse, used there for every recognizer). The
+/// repeated unit is at least 6 characters, so 「はいはい」 or 「ゆっくりゆっくり」 stay as said.
+pub fn collapse_repeat(text: &str) -> String {
+    const SEP: &str = "。．.、,！？!? \t\n\u{3000}";
+    const END: &str = "。．.！？!?";
+    let c: Vec<char> = text.chars().collect();
+    let n = c.len();
+    if n < 12 {
+        return text.to_string();
+    }
+    for l in 6..=n / 2 {
+        let unit = &c[..l];
+        let mut pos = l;
+        let mut reps = 0;
+        loop {
+            let mut p = pos;
+            while p < n && SEP.contains(c[p]) {
+                p += 1;
+            }
+            if p + l <= n && c[p..p + l] == *unit {
+                pos = p + l;
+                reps += 1;
+            } else {
+                break;
+            }
+        }
+        let tail_ok = pos == n || (pos + 1 == n && END.contains(c[pos]));
+        if reps > 0 && tail_ok {
+            let u: String = unit.iter().collect::<String>().trim().to_string();
+            let last = c[n - 1];
+            return if END.contains(last) && !u.ends_with(last) {
+                format!("{u}{last}")
+            } else {
+                u
+            };
+        }
+    }
+    text.to_string()
+}
+
 /// Phrases Whisper writes for noise or silence: video outros it learned from
 /// subtitles ("subscribe to the channel", "thanks for watching"). Nobody says
 /// them to a caregiver, so text containing one is dropped.
@@ -346,6 +387,26 @@ pub fn is_whisper_hallucination(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn repeat_collapse() {
+        assert_eq!(
+            collapse_repeat("お薬を飲みましょう。お薬を飲みましょう。"),
+            "お薬を飲みましょう。"
+        );
+        assert_eq!(
+            collapse_repeat("体位変換をします 体位変換をします 体位変換をします"),
+            "体位変換をします"
+        );
+        assert_eq!(
+            collapse_repeat("Tôi đau bụng. Tôi đau bụng."),
+            "Tôi đau bụng."
+        );
+        assert_eq!(collapse_repeat("ゆっくりゆっくり"), "ゆっくりゆっくり");
+        assert_eq!(collapse_repeat("こんにちは"), "こんにちは");
+        let s = "お薬を飲みましょう。お水も飲みましょう。";
+        assert_eq!(collapse_repeat(s), s);
+    }
 
     #[test]
     fn whisper_hallucinations() {
