@@ -168,9 +168,19 @@ fn set_clipboard(owner: HWND, text: &str) -> bool {
                 let ok = (|| -> windows::core::Result<()> {
                     let h = GlobalAlloc(GMEM_MOVEABLE, data.len() * 2)?;
                     let p = GlobalLock(h) as *mut u16;
+                    if p.is_null() {
+                        let _ = GlobalFree(Some(h));
+                        return Err(windows::core::Error::from_thread());
+                    }
                     std::ptr::copy_nonoverlapping(data.as_ptr(), p, data.len());
                     let _ = GlobalUnlock(h);
-                    SetClipboardData(13 /* CF_UNICODETEXT */, Some(HANDLE(h.0)))?;
+                    // The clipboard owns the memory only when this succeeds.
+                    if let Err(e) =
+                        SetClipboardData(13 /* CF_UNICODETEXT */, Some(HANDLE(h.0)))
+                    {
+                        let _ = GlobalFree(Some(h));
+                        return Err(e);
+                    }
                     Ok(())
                 })()
                 .is_ok();
@@ -196,8 +206,11 @@ fn get_clipboard(owner: HWND) -> Option<String> {
         if let Ok(h) = GetClipboardData(13) {
             let p = GlobalLock(HGLOBAL(h.0)) as *const u16;
             if !p.is_null() {
+                // Up to the terminating NUL, never past the block (another program
+                // may have put text there without one).
+                let cap = GlobalSize(HGLOBAL(h.0)) / 2;
                 let mut n = 0;
-                while *p.add(n) != 0 {
+                while n < cap && *p.add(n) != 0 {
                     n += 1;
                 }
                 out = Some(String::from_utf16_lossy(std::slice::from_raw_parts(p, n)));

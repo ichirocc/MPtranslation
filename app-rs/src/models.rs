@@ -347,6 +347,15 @@ pub fn download(
     if let Some(e) = first_err.into_inner().unwrap_or_else(|e| e.into_inner()) {
         return Err(e);
     }
+    // A worker that ended without a result (a panic) must not read as success.
+    let got = finished.load(Ordering::SeqCst);
+    if got < todo.len() {
+        return Err(DlError::Failed(format!(
+            "{} of {} files were not downloaded",
+            todo.len() - got,
+            todo.len()
+        )));
+    }
     if let Err(e) = write_whisper_tokens_if_possible(dir) {
         crate::settings::log(&format!("whisper_tokens.txt not written: {e}"));
     }

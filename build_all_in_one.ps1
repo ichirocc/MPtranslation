@@ -76,9 +76,9 @@ if (!(Test-Path "dist/prereq/vc_redist.x64.exe") -or (Get-Item "dist/prereq/vc_r
 
 
 
-Write-Host "[2/6] Building MagiTranslator.exe (Rust, x64 AVX2)..."
-# The app (app-rs) links the core crate (core-rs) in; core-rs's build script
-# PLaMo 3 runs in Rust (core-rs/src/plamo). One exe, no .NET runtime.
+Write-Host "[2/6] Building MagiTranslator.exe (Rust, x64)..."
+# The app (app-rs) links the core crate (core-rs) in; PLaMo 3 runs in Rust
+# (core-rs/src/plamo) and picks AVX2 code at run time. One exe, no .NET runtime.
 if (!(Get-Command cargo -ErrorAction SilentlyContinue)) {
     throw "cargo not found. Install Rust (https://rustup.rs, toolchain stable-x86_64-pc-windows-msvc) and Visual Studio C++ build tools."
 }
@@ -197,7 +197,8 @@ MagiTranslator $AppVersion  Windows 11 (64bit) セットアップ
 
 [動作環境]
 - Windows 11 64bit（x64）
-- AVX2 対応 CPU（Intel 第4世代 Core 以降 / AMD Ryzen 以降）
+- 推奨: AVX2 対応 CPU（Intel 第4世代 Core 以降 / AMD Ryzen 以降）
+  非対応の CPU でも動きますが、翻訳と音声認識が遅くなります。
 - メモリ 8GB 以上、空きディスク 6GB 以上
 
 [インストール手順]

@@ -99,14 +99,13 @@ const
 function InitializeSetup: Boolean;
 begin
   Result := True;
-  // The app is built for AVX2; without it the app would crash on start.
+  // The app picks AVX2 code at run time and has portable code for other
+  // CPUs (some Celeron / Pentium models that run Windows 11): it runs there,
+  // only more slowly, so this is a notice, not a refusal.
   if not IsProcessorFeaturePresent(PF_AVX2_INSTRUCTIONS_AVAILABLE) then
-  begin
-    SuppressibleMsgBox('このPCのCPUは AVX2 に対応していないため、MagiTranslator は動作しません。' + #13#10 +
-      '（Intel 第4世代 Core 以降、または AMD Ryzen 以降が必要です）',
-      mbCriticalError, MB_OK, IDOK);
-    Result := False;
-  end;
+    SuppressibleMsgBox('このPCのCPUは AVX2 に対応していないため、翻訳と音声認識が遅くなります。' + #13#10 +
+      '（推奨: Intel 第4世代 Core 以降、または AMD Ryzen 以降）',
+      mbInformation, MB_OK, IDOK);
 end;
 
 function NeedsVCRedist: Boolean;

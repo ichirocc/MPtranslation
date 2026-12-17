@@ -1,7 +1,7 @@
-# MagiTranslator Windows (x64 AVX2)
+# MagiTranslator Windows (x64)
 
 
-介護現場向けのオフライン音声・テキスト翻訳アプリ（Windows 11 x64 / Intel Core i3 第9世代以降 AVX2 / RAM 8GB）。
+介護現場向けのオフライン音声・テキスト翻訳アプリ（Windows 11 x64 / Intel Core i3 第9世代以降を推奨、AVX2 のない CPU でも動作（低速） / RAM 8GB）。
 
 
 ## 対応言語

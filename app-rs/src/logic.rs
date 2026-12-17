@@ -114,7 +114,11 @@ pub fn check_label(status: &str) -> String {
             "PAST_LOST" => "時制",
             "REQUEST_LOST" | "OBLIGATION_LOST" => "依頼・義務",
             "PERSON_REVERSED" => "誰がするか",
-            "ANTONYM_SWAPPED" => "反対の語",
+            "ANTONYM_SWAPPED" | "ADVERB_REVERSED" | "DIRECTION_REVERSED" | "GUIDANCE_REVERSED"
+            | "SEASONAL_REVERSED" => "反対の語",
+            "CARE_WORD_SWAPPED" => "介護の語",
+            "ALTERNATIVE_LOST" => "「または」",
+            "TERM_MISSING" => "用語",
             "EMPTY" | "REPETITION" | "UNTRANSLATED_SOURCE_SCRIPT" => "訳文の形",
             _ => "意味",
         };
@@ -178,6 +182,10 @@ mod tests {
         assert_eq!(
             check_label("check_meaning:NEGATION_LOST,NUMBER_LOST,WH_LOST,QUESTION_WORD_LOST"),
             "⚠ 訳文の「否定・数字・疑問詞」を確認してください"
+        );
+        assert_eq!(
+            check_label("check_meaning:DIRECTION_REVERSED,ANTONYM_SWAPPED,CARE_WORD_SWAPPED"),
+            "⚠ 訳文の「反対の語・介護の語」を確認してください"
         );
         assert_eq!(
             check_label("check_meaning:"),
