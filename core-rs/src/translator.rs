@@ -374,6 +374,13 @@ impl Translator {
         };
         let src_code = lang_code(src);
         let dst_code = lang_code(dst);
+        // 「2錠飲んでください」 lost its noun in Nepali (२ वटा लिनुहोस्, "take 2"):
+        // the model input names the tablets (錠剤を2錠飲んでください -> २ वटा चक्की ...).
+        let text = if (src_code, dst_code) == ("ja", "ne") {
+            crate::glossary::name_tablets(&text).unwrap_or(text)
+        } else {
+            text
+        };
         // Glossary hints (ja <-> ne, ja -> vi), right before the current input.
         let terms: Vec<Term> = match (src_code, dst_code) {
             ("ja", "ne") => self.glossary.terms_ja_ne(&text),

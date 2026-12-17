@@ -114,17 +114,113 @@ pub fn digit_runs(s: &str) -> Vec<String> {
     runs
 }
 
-/// Every number written with digits in the source must appear in the output
-/// (2錠 -> 2 चक्की). A translation that drops or changes one is flagged.
-pub fn numbers_consistent(src: &str, out: &str) -> bool {
-    let mut b = digit_runs(out);
-    for n in digit_runs(src) {
-        match b.iter_mut().find(|m| **m == n) {
-            Some(m) => m.clear(),
-            None => return false,
+/// Number words in a translation, as digits (from MagiTranslator's Numbers.java): Nepali
+/// 1-20, the tens and 25, with a counter suffix (तीनवटा, दसजना); Vietnamese 1-10.
+/// छ (6, also "is") and सत्र (17, also "session") are left out; एक before छिन/पटक/चोटि...
+/// (a moment, once) and एक-एक (one by one) is not a count.
+fn number_words(out: &str) -> Vec<String> {
+    const NE: &[(&str, &str)] = &[
+        ("एक", "1"),
+        ("एक्लै", "1"),
+        ("दुई", "2"),
+        ("तीन", "3"),
+        ("चार", "4"),
+        ("पाँच", "5"),
+        ("सात", "7"),
+        ("आठ", "8"),
+        ("नौ", "9"),
+        ("दश", "10"),
+        ("दस", "10"),
+        ("एघार", "11"),
+        ("बाह्र", "12"),
+        ("तेह्र", "13"),
+        ("चौध", "14"),
+        ("पन्ध्र", "15"),
+        ("सोह्र", "16"),
+        ("अठार", "18"),
+        ("उन्नाइस", "19"),
+        ("बीस", "20"),
+        ("पच्चीस", "25"),
+        ("तीस", "30"),
+        ("चालीस", "40"),
+        ("पचास", "50"),
+        ("साठी", "60"),
+        ("सत्तरी", "70"),
+        ("असी", "80"),
+        ("नब्बे", "90"),
+    ];
+    const VI: &[(&str, &str)] = &[
+        ("một", "1"),
+        ("hai", "2"),
+        ("ba", "3"),
+        ("bốn", "4"),
+        ("năm", "5"),
+        ("sáu", "6"),
+        ("bảy", "7"),
+        ("tám", "8"),
+        ("chín", "9"),
+        ("mười", "10"),
+    ];
+    const NOT_COUNT_AFTER_EK: &[&str] = &[
+        "छिन",
+        "पटक",
+        "चोटि",
+        "चोटी",
+        "गाँस",
+        "किसिम",
+        "प्रकार",
+        "दम",
+        "साथ",
+    ];
+    let lower = out.to_lowercase();
+    let toks: Vec<&str> = lower
+        .split(|c: char| c.is_whitespace() || ".,!?।、。！？\"'()".contains(c))
+        .filter(|t| !t.is_empty())
+        .collect();
+    let mut nums = Vec::new();
+    for (k, tok) in toks.iter().enumerate() {
+        // एक-एक / एक-एकवटा: one by one, not a count
+        if tok.contains('-') {
+            continue;
+        }
+        let mut w = *tok;
+        for suf in ["वटा", "ओटा", "जना"] {
+            if let Some(stem) = w.strip_suffix(suf) {
+                w = stem;
+                break;
+            }
+        }
+        if let Some(&(_, v)) = NE.iter().chain(VI).find(|(word, _)| *word == w) {
+            if w == "एक"
+                && toks
+                    .get(k + 1)
+                    .is_some_and(|n| NOT_COUNT_AFTER_EK.contains(n))
+            {
+                continue;
+            }
+            nums.push(v.to_string());
         }
     }
-    true
+    nums
+}
+
+/// Every number written with digits in the source must appear in the output
+/// (2錠 -> 2 चक्की, or as a number word: दुई चक्की). A translation that drops or changes
+/// one is flagged. A lost 1 with no other number left in its place is accepted, as
+/// MagiTranslator does: 1 is often said without the numeral (1日2回 -> दिनमा २ पटक, 1つ -> एउटा).
+pub fn numbers_consistent(src: &str, out: &str) -> bool {
+    let mut rest = digit_runs(out);
+    rest.extend(number_words(out));
+    let mut lost = Vec::new();
+    for n in digit_runs(src) {
+        match rest.iter().position(|m| *m == n) {
+            Some(i) => {
+                rest.remove(i);
+            }
+            None => lost.push(n),
+        }
+    }
+    lost.is_empty() || (lost.iter().all(|n| n == "1") && rest.is_empty())
 }
 
 /// The output is written in the script of the target language.
@@ -331,6 +427,16 @@ mod tests {
         assert!(!numbers_consistent("2錠飲んでください", "3 चक्की खानुहोस्।"));
         assert!(!numbers_consistent("10時に来ます", "म आउँछु।"));
         assert!(numbers_consistent("こんにちは", "नमस्ते।"));
+        assert!(numbers_consistent("2錠飲んでください", "दुई चक्की खानुहोस्।"));
+        assert!(numbers_consistent("3人います", "तीनजना हुनुहुन्छ।"));
+        assert!(numbers_consistent("2回です", "Hai lần ạ."));
+        assert!(numbers_consistent(
+            "1日2回、1錠ずつ飲んでください",
+            "दिनमा २ पटक, एक-एकवटा खाइदिनुहोस्"
+        ));
+        assert!(numbers_consistent("1つください", "एउटा दिनुहोस्।"));
+        assert!(!numbers_consistent("1錠飲んでください", "२ वटा खानुहोस्।"));
+        assert!(!numbers_consistent("3錠飲んでください", "एक छिन पर्खनुहोस्।"));
     }
 
     #[test]

@@ -198,6 +198,26 @@ fn with_tablet_counter(mut terms: Vec<Term>, ja: &str, target: &str) -> Vec<Term
     terms
 }
 
+fn tablet_counter(cs: &[char]) -> bool {
+    let numeral = |c: char| {
+        c.is_ascii_digit() || ('０'..='９').contains(&c) || "一二三四五六七八九十半".contains(c)
+    };
+    cs.windows(2).any(|w| numeral(w[0]) && w[1] == '錠')
+}
+
+/// The model input for ja -> ne when tablets are counted with no word for them
+/// (「2錠飲んでください」 came out as २ वटा लिनुहोस्, "take 2"): 「錠剤を」 is put in front.
+/// Only with 飲む (to take) and no medicine word already in the sentence; 何錠 is left
+/// alone (錠剤は今日は何錠… was answered with a made-up "3").
+pub fn name_tablets(ja: &str) -> Option<String> {
+    const MEDICINE: &[&str] = &["薬", "くすり", "クスリ", "錠剤", "カプセル", "サプリ"];
+    let cs: Vec<char> = ja.chars().collect();
+    if !tablet_counter(&cs) || !ja.contains('飲') || MEDICINE.iter().any(|m| ja.contains(m)) {
+        return None;
+    }
+    Some(format!("錠剤を{ja}"))
+}
+
 fn terms_ja(list: &[Entry], ja: &str) -> Vec<Term> {
     let mut out = Vec::new();
     let mut at = Vec::new();
