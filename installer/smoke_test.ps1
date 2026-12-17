@@ -56,6 +56,8 @@ public static class MagiSmoke
     delegate long TranslateFn(IntPtr text, IntPtr src, IntPtr dst);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     delegate void ShutdownFn();
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    delegate int FlagFn();
 
     static IntPtr mod;
     static T Fn<T>(string name)
@@ -71,15 +73,19 @@ public static class MagiSmoke
         mod = LoadLibraryExW(dll, IntPtr.Zero, 0x8);
         if (mod == IntPtr.Zero) throw new Exception("LoadLibrary failed, error " + Marshal.GetLastWin32Error());
         foreach (var n in new[] { "magi_init", "magi_set_callbacks", "magi_translate_text", "magi_start_listening",
-                                  "magi_stop_listening", "magi_clear_history", "magi_shutdown" })
+                                  "magi_stop_listening", "magi_clear_history", "magi_shutdown", "magi_has_whisper",
+                                  "magi_has_whisper_unsupported" })
             if (GetProcAddress(mod, n) == IntPtr.Zero) throw new Exception("Export not found: " + n);
     }
 
     static string result;
     static readonly ManualResetEventSlim done = new ManualResetEventSlim(false);
     static TransCb keep;
+    // Set by Translate: whether the partner's recognizer (Whisper, three files) loaded.
+    public static int HasWhisper;
+    public static int WhisperUnsupported;
 
-    public static string Translate(string dir, string text, string src, string dst)
+    public static string Translate(string dir, string text, string src, string dst, bool whisper)
     {
         Func<string, IntPtr> u = s => s == null ? IntPtr.Zero : Marshal.StringToCoTaskMemUTF8(s);
         var c = new Config
@@ -89,6 +95,10 @@ public static class MagiSmoke
             penc = u(dir + "\\encoder.int8.onnx"),
             pdec = u(dir + "\\decoder_joint.int8.onnx"),
             pvocab = u(dir + "\\tokens.txt"),
+            // Whisper_decoder_with_past.onnx is found next to the decoder by magi_core.
+            wenc = whisper ? u(dir + "\\Whisper_encoder.onnx") : IntPtr.Zero,
+            wdec = whisper ? u(dir + "\\Whisper_decoder.onnx") : IntPtr.Zero,
+            wvocab = whisper ? u(dir + "\\whisper_tokens.txt") : IntPtr.Zero,
             max_threads = 4, max_utterance_ms = 12000, vad_silence_ms = 1000
         };
         keep = (id, s, t, pair, ms, ud) => { result = Marshal.PtrToStringUTF8(t); done.Set(); };
@@ -97,6 +107,8 @@ public static class MagiSmoke
         if (rc != 0) throw new Exception("magi_init failed: " + rc);
         try
         {
+            HasWhisper = Fn<FlagFn>("magi_has_whisper")();
+            WhisperUnsupported = Fn<FlagFn>("magi_has_whisper_unsupported")();
             long id = Fn<TranslateFn>("magi_translate_text")(u(text), u(src), u(dst));
             if (id <= 0) throw new Exception("magi_translate_text failed: " + id);
             if (!done.Wait(TimeSpan.FromSeconds(180))) throw new Exception("translation timed out");
@@ -115,10 +127,18 @@ $models = Join-Path $InstallDir "models"
 $summary = @("### Install smoke test", "", "- Silent per-user install: OK", "- magi_core.dll load and exports: OK")
 if (Test-Path (Join-Path $models "plamo-3-translate-0.8b-Q4_K_M.gguf")) {
     $src = "お薬の時間です。お水と一緒に飲みましょう。"
-    $out = [MagiSmoke]::Translate($models, $src, "ja", "vi")
+    $whisper = @("Whisper_encoder.onnx", "Whisper_decoder.onnx", "Whisper_decoder_with_past.onnx", "whisper_tokens.txt") |
+        ForEach-Object { Test-Path (Join-Path $models $_) }
+    $whisper = -not ($whisper -contains $false)
+    $out = [MagiSmoke]::Translate($models, $src, "ja", "vi", $whisper)
     Write-Host "ja->vi: $src => $out"
     if ([string]::IsNullOrWhiteSpace($out)) { throw "Empty translation" }
     $summary += "- Bundled models, ja->vi: ``$src`` → ``$out``"
+    if ($whisper) {
+        if ([MagiSmoke]::HasWhisper -ne 1) { throw "Whisper files bundled but not loaded (unsupported=$([MagiSmoke]::WhisperUnsupported))" }
+        Write-Host "Whisper (encoder, decoder, decoder with past) loaded"
+        $summary += "- Bundled Whisper (key/value cache decoder): loaded"
+    }
 } else {
     Write-Host "Models not bundled: translation test skipped"
     $summary += "- Models not bundled: translation test skipped"

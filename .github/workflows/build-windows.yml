@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       bundle_models:
-        description: "Download the models in model_manifest.json and bundle them (about 2.4 GB)"
+        description: "Download the models in model_manifest.json and bundle them (about 2.8 GB)"
         type: boolean
         default: true
       release_tag:
