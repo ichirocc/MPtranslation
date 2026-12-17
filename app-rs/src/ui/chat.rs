@@ -321,7 +321,13 @@ impl Chat {
 
     pub fn paint(&mut self) -> Result<()> {
         let total = self.layout()?;
-        self.total = total;
+        if total != self.total {
+            // Bubbles were added, removed or grew: keep the scroll position valid.
+            self.total = total;
+            let (_, h) = self.size();
+            self.scroll = self.scroll.clamp(0.0, (total - h).max(0.0));
+            self.update_scrollbar();
+        }
         if self.rt.is_none() {
             let mut rc = RECT::default();
             unsafe {
