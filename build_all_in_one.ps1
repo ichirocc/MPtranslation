@@ -4,7 +4,7 @@
     # Version shown by the installer and in INSTALL.txt.
     [string]$AppVersion = "3.1.0",
     [switch]$AllowIncompleteModels,
-    # Do not download models (download_models.ps1); use whatever is in $ModelsDir.
+    # Do not download models (MagiTranslator.exe --download-models); use whatever is in $ModelsDir.
     [switch]$SkipModelDownload,
     [switch]$CleanBuild
 )
@@ -91,9 +91,30 @@ if (!(Test-Path "dist/prereq/vc_redist.x64.exe") -or (Get-Item "dist/prereq/vc_r
 }
 
 
+
+Write-Host "[2/6] Building MagiTranslator.exe (Rust, x64 AVX2)..."
+# The app (app-rs) links the core crate (core-rs) in; core-rs's build script
+# builds llama.cpp with CMake. One exe, no .NET runtime.
+if (!(Get-Command cargo -ErrorAction SilentlyContinue)) {
+    throw "cargo not found. Install Rust (https://rustup.rs, toolchain stable-x86_64-pc-windows-msvc) and Visual Studio C++ build tools."
+}
+if ($CleanBuild) { Invoke-Checked { cargo clean --manifest-path app-rs/Cargo.toml } "cargo clean failed" }
+$env:LLAMA_CPP_DIR = (Resolve-Path "third_party/llama.cpp").Path
+Remove-Item Env:LLAMA_LIB_DIR -ErrorAction SilentlyContinue
+Remove-Item Env:MAGI_CHECK_ONLY -ErrorAction SilentlyContinue
+Invoke-Checked { cargo build --release --locked --manifest-path app-rs/Cargo.toml } "cargo build failed"
+$appExe = "app-rs/target/release/MagiTranslator.exe"
+if (!(Test-Path $appExe)) { throw "MagiTranslator.exe was not produced ($appExe)" }
+
 if (!$SkipModelDownload) {
-    Write-Host "[1/6] Downloading models (model_manifest.json)..."
-    & (Join-Path $PSScriptRoot "download_models.ps1") -ModelsDir $ModelsDir
+    Write-Host "  Downloading models (model_manifest.json, in parallel)..."
+    # The app downloads them: missing or damaged files (SHA-256) are fetched,
+    # partial ones resumed. It is a GUI exe, so wait for it and show its output.
+    $dlOut = Join-Path ([System.IO.Path]::GetTempPath()) "magi_download.txt"
+    $dl = Start-Process -FilePath (Resolve-Path $appExe).Path -ArgumentList @("--download-models", "`"$((New-Item -ItemType Directory -Path $ModelsDir -Force).FullName)`"") `
+        -Wait -PassThru -NoNewWindow -RedirectStandardOutput $dlOut
+    if (Test-Path $dlOut) { Get-Content $dlOut -Encoding utf8 }
+    if ($dl.ExitCode -ne 0) { throw "Model download failed (exit=$($dl.ExitCode))" }
 }
 
 
@@ -111,20 +132,6 @@ foreach ($k in $reqSpecs.Keys) {
 if ($missing.Count -gt 0 -and !$AllowIncompleteModels) {
     throw "Required models missing or invalid in '$ModelsDir': $($missing -join ', '). Use -AllowIncompleteModels for code-only build."
 }
-
-Write-Host "[2/6] Building MagiTranslator.exe (Rust, x64 AVX2)..."
-# The app (app-rs) links the core crate (core-rs) in; core-rs's build script
-# builds llama.cpp with CMake. One exe, no .NET runtime.
-if (!(Get-Command cargo -ErrorAction SilentlyContinue)) {
-    throw "cargo not found. Install Rust (https://rustup.rs, toolchain stable-x86_64-pc-windows-msvc) and Visual Studio C++ build tools."
-}
-if ($CleanBuild) { Invoke-Checked { cargo clean --manifest-path app-rs/Cargo.toml } "cargo clean failed" }
-$env:LLAMA_CPP_DIR = (Resolve-Path "third_party/llama.cpp").Path
-Remove-Item Env:LLAMA_LIB_DIR -ErrorAction SilentlyContinue
-Remove-Item Env:MAGI_CHECK_ONLY -ErrorAction SilentlyContinue
-Invoke-Checked { cargo build --release --locked --manifest-path app-rs/Cargo.toml } "cargo build failed"
-$appExe = "app-rs/target/release/MagiTranslator.exe"
-if (!(Test-Path $appExe)) { throw "MagiTranslator.exe was not produced ($appExe)" }
 
 Write-Host "[3/6] Collecting MagiTranslator..."
 if (Test-Path "dist/MagiTranslator") { Remove-Item "dist/MagiTranslator" -Recurse -Force }

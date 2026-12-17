@@ -843,22 +843,21 @@ impl App {
                 )));
                 return;
             }
-            let mut report = |p: models::Progress| {
+            let report = |p: models::Progress| {
                 let pct = if p.total > 0 {
                     100.0 * p.done as f64 / p.total as f64
                 } else {
                     0.0
                 };
                 engine::post(Event::DownloadProgress(format!(
-                    "モデルをダウンロード中 ({}/{}) {} {pct:.0}% ({} / {} MB)",
-                    p.index + 1,
+                    "モデルをダウンロード中 ({}/{} ファイル完了) {pct:.0}% ({} / {} MB)",
+                    p.finished,
                     p.count,
-                    p.file,
                     p.done / 1_048_576,
                     p.total / 1_048_576
                 )));
             };
-            let r = match models::download(&target, &files, &cancel, &mut report) {
+            let r = match models::download(&target, &files, &cancel, &report) {
                 Ok(()) => Ok(target),
                 Err(models::DlError::Cancelled) => Err(String::new()),
                 Err(models::DlError::Failed(m)) => {

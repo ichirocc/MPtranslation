@@ -18,7 +18,7 @@
 | `encoder.int8.onnx`, `decoder_joint.int8.onnx`, `tokens.txt`（日本語音声認識・必須） | [OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx](https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx)（[nvidia/parakeet-tdt_ctc-0.6b-ja](https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja) の ONNX 版） | 664 MB | CC-BY-4.0 |
 | `Whisper_encoder.onnx`, `Whisper_decoder.onnx`, `Whisper_decoder_with_past.onnx`, `whisper_tokens.txt`（相手側音声認識・任意） | [onnx-community/whisper-large-v3-turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo)（int8） | 1.5 GB | MIT |
 
-- **ビルド時:** `build_all_in_one.ps1` が `download_models.ps1` を呼んでモデルを取得し、インストーラ／ポータブル ZIP に同梱します。取得済みのファイルは再取得せず、途中で止まった場合は続きから再開します。
+- **ビルド時:** `build_all_in_one.ps1` がビルドした `MagiTranslator.exe --download-models` でモデルを取得し（3ファイルずつ並列）、インストーラ／ポータブル ZIP に同梱します。取得済みのファイルは SHA-256 で確かめて再取得せず、途中で止まった場合は続きから再開します。
 - **アプリの初回起動時:** モデルが無ければ自動ダウンロードを提案します。Whisper が無い状態で「相手」マイクを押した場合も同様です。モデルフォルダに書き込めない場合は `%LOCALAPPDATA%\MagiTranslator\models` に保存します。
 - **外部ライブラリ:** llama.cpp（`b13263` に固定）、ONNX Runtime 1.32.0、VC++ ランタイムは、ビルド時に自動で取得します。Rust のライブラリ（`ort`・`cpal` など）は `core-rs/Cargo.lock` で版を固定しています。
 
@@ -83,7 +83,7 @@ MAGI_CHECK_ONLY=1 cargo check --target x86_64-pc-windows-msvc  # Linux から Wi
 .\build_all_in_one.ps1 -SkipModelDownload -AllowIncompleteModels
 
 # モデルだけを取得
-.\download_models.ps1 -ModelsDir models
+.\MagiTranslator.exe --download-models models   # 群を絞る例: ... models translation asr-ja
 ```
 
 ビルドには Rust（stable、`x86_64-pc-windows-msvc`）、Visual Studio（C++ ワークロード）、CMake、Git、Inno Setup 6 が必要です。GitHub Actions では、push 時はモデルなしでビルドし、手動実行（`workflow_dispatch`）では既定でモデルを同梱します。

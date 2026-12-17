@@ -238,9 +238,10 @@ pub fn write_whisper_tokens_if_possible(dir: &Path) -> std::io::Result<()> {
     fs::rename(&tmp, &target)
 }
 
+/// Overall download progress (all files together).
 pub struct Progress {
-    pub file: String,
-    pub index: usize,
+    /// files finished (verified) so far
+    pub finished: usize,
     pub count: usize,
     pub done: u64,
     pub total: u64,
@@ -252,21 +253,99 @@ pub enum DlError {
     Failed(String),
 }
 
-/// Downloads `files` into `dir` (resuming *.part files), checks size and
-/// SHA-256, then writes whisper_tokens.txt. Runs on a worker thread.
+/// Files downloaded at the same time: the servers limit one connection's
+/// speed, so a few connections finish sooner; more would only compete.
+const PARALLEL: usize = 3;
+
+/// Downloads `files` into `dir` in parallel (resuming *.part files), checks
+/// size and SHA-256, then writes whisper_tokens.txt. Runs on a worker thread;
+/// `progress` is called from the download threads.
 pub fn download(
     dir: &Path,
     files: &[ModelFile],
     cancel: &AtomicBool,
-    progress: &mut dyn FnMut(Progress),
+    progress: &(dyn Fn(Progress) + Sync),
 ) -> Result<(), DlError> {
+    use std::sync::atomic::{AtomicU64, AtomicUsize};
+    use std::sync::Mutex;
     fs::create_dir_all(dir).map_err(|e| DlError::Failed(e.to_string()))?;
-    for (i, f) in files.iter().enumerate() {
-        let target = dir.join(&f.target);
-        if is_complete(&target, f) {
-            continue;
+    let todo: Vec<&ModelFile> = files
+        .iter()
+        .filter(|f| !is_complete(&dir.join(&f.target), f))
+        .collect();
+    let total: u64 = todo.iter().map(|f| f.size).sum();
+    let done: Vec<AtomicU64> = todo.iter().map(|_| AtomicU64::new(0)).collect();
+    let finished = AtomicUsize::new(0);
+    let next = AtomicUsize::new(0);
+    // Set on the first failure (or the user's cancel) so the other files stop.
+    let stop = AtomicBool::new(false);
+    let first_err: Mutex<Option<DlError>> = Mutex::new(None);
+    let last_report = Mutex::new(std::time::Instant::now() - std::time::Duration::from_secs(1));
+    let report = |force: bool| {
+        let mut l = last_report.lock().unwrap_or_else(|e| e.into_inner());
+        if force || l.elapsed().as_millis() > 250 {
+            *l = std::time::Instant::now();
+            progress(Progress {
+                finished: finished.load(Ordering::SeqCst),
+                count: todo.len(),
+                done: done.iter().map(|d| d.load(Ordering::Relaxed)).sum(),
+                total,
+            });
         }
-        download_one(f, &target, i, files.len(), cancel, progress)?;
+    };
+    let all_done = AtomicBool::new(false);
+    std::thread::scope(|s| {
+        // Copies the user's cancel into `stop` (the workers watch only `stop`).
+        let watcher = s.spawn(|| {
+            while !all_done.load(Ordering::SeqCst) {
+                if cancel.load(Ordering::SeqCst) {
+                    stop.store(true, Ordering::SeqCst);
+                }
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+        });
+        let workers: Vec<_> = (0..PARALLEL.min(todo.len()))
+            .map(|_| {
+                s.spawn(|| loop {
+                    let i = next.fetch_add(1, Ordering::SeqCst);
+                    if i >= todo.len() || stop.load(Ordering::SeqCst) {
+                        break;
+                    }
+                    let f = todo[i];
+                    let r = download_one(f, &dir.join(&f.target), &stop, &|d| {
+                        done[i].store(d, Ordering::Relaxed);
+                        report(false);
+                    });
+                    match r {
+                        Ok(()) => {
+                            done[i].store(f.size, Ordering::Relaxed);
+                            finished.fetch_add(1, Ordering::SeqCst);
+                            report(true);
+                        }
+                        Err(e) => {
+                            stop.store(true, Ordering::SeqCst);
+                            let mut g = first_err.lock().unwrap_or_else(|e| e.into_inner());
+                            // A real failure wins over the Cancelled of the others it stopped.
+                            if g.is_none() || matches!(*g, Some(DlError::Cancelled)) {
+                                *g = Some(e);
+                            }
+                            break;
+                        }
+                    }
+                })
+            })
+            .collect();
+        for w in workers {
+            let _ = w.join();
+        }
+        all_done.store(true, Ordering::SeqCst);
+        let _ = watcher.join();
+    });
+    if cancel.load(Ordering::SeqCst) {
+        return Err(DlError::Cancelled);
+    }
+    if let Some(e) = first_err.into_inner().unwrap_or_else(|e| e.into_inner()) {
+        return Err(e);
     }
     if let Err(e) = write_whisper_tokens_if_possible(dir) {
         crate::settings::log(&format!("whisper_tokens.txt not written: {e}"));
@@ -274,13 +353,33 @@ pub fn download(
     Ok(())
 }
 
+/// Removes files of `groups` that have the right size but the wrong SHA-256
+/// (so they are downloaded again); returns their names. Used by the build.
+pub fn remove_corrupt(dir: &Path, groups: &[&str]) -> Vec<String> {
+    let mut bad = Vec::new();
+    for f in MANIFEST
+        .files
+        .iter()
+        .filter(|f| groups.contains(&f.group.as_str()))
+    {
+        let p = dir.join(&f.target);
+        if is_complete(&p, f)
+            && sha256_of(&p)
+                .map(|h| h != f.sha256.to_lowercase())
+                .unwrap_or(true)
+        {
+            let _ = fs::remove_file(&p);
+            bad.push(f.target.clone());
+        }
+    }
+    bad
+}
+
 fn download_one(
     f: &ModelFile,
     target: &Path,
-    index: usize,
-    count: usize,
-    cancel: &AtomicBool,
-    progress: &mut dyn FnMut(Progress),
+    stop: &AtomicBool,
+    progress: &dyn Fn(u64),
 ) -> Result<(), DlError> {
     let part = target.with_file_name(format!("{}.part", f.target));
     let mut attempt = 1;
@@ -292,7 +391,7 @@ fn download_one(
                 have = 0;
             }
             if have < f.size {
-                let mut fetched = crate::net::get(&f.url, have, cancel).map_err(|e| match e {
+                let mut fetched = crate::net::get(&f.url, have, stop).map_err(|e| match e {
                     crate::net::NetError::Cancelled => DlError::Cancelled,
                     crate::net::NetError::Failed(m) => {
                         DlError::Failed(format!("{}: {m}", f.target))
@@ -310,9 +409,8 @@ fn download_one(
                     .map_err(|e| DlError::Failed(e.to_string()))?;
                 let mut done = have;
                 let mut buf = vec![0u8; 1 << 20];
-                let mut last = std::time::Instant::now() - std::time::Duration::from_secs(1);
                 loop {
-                    if cancel.load(Ordering::SeqCst) {
+                    if stop.load(Ordering::SeqCst) {
                         return Err(DlError::Cancelled);
                     }
                     let n = fetched
@@ -324,16 +422,7 @@ fn download_one(
                     out.write_all(&buf[..n])
                         .map_err(|e| DlError::Failed(e.to_string()))?;
                     done += n as u64;
-                    if last.elapsed().as_millis() > 250 {
-                        last = std::time::Instant::now();
-                        progress(Progress {
-                            file: f.target.clone(),
-                            index,
-                            count,
-                            done,
-                            total: f.size,
-                        });
-                    }
+                    progress(done);
                 }
             }
             let len = fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
@@ -343,13 +432,7 @@ fn download_one(
                     f.target, f.size
                 )));
             }
-            progress(Progress {
-                file: f.target.clone(),
-                index,
-                count,
-                done: len,
-                total: f.size,
-            });
+            progress(len);
             let hash = sha256_of(&part).map_err(|e| DlError::Failed(e.to_string()))?;
             if hash != f.sha256.to_lowercase() {
                 let _ = fs::remove_file(&part);
@@ -359,13 +442,13 @@ fn download_one(
             fs::rename(&part, target).map_err(|e| DlError::Failed(e.to_string()))
         })();
         match r {
-            Err(DlError::Failed(m)) if attempt < 3 && !cancel.load(Ordering::SeqCst) => {
+            Err(DlError::Failed(m)) if attempt < 3 && !stop.load(Ordering::SeqCst) => {
                 crate::settings::log(&format!(
                     "Model download retry {attempt} ({}): {m}",
                     f.target
                 ));
                 for _ in 0..(50 * attempt) {
-                    if cancel.load(Ordering::SeqCst) {
+                    if stop.load(Ordering::SeqCst) {
                         return Err(DlError::Cancelled);
                     }
                     std::thread::sleep(std::time::Duration::from_millis(100));
@@ -390,6 +473,31 @@ mod tests {
             assert!(MANIFEST.files.iter().any(|f| f.target == n), "{n}");
         }
         assert!(MANIFEST.files.iter().all(|f| f.sha256.len() == 64));
+    }
+
+    #[test]
+    fn parallel_download_stops_on_cancel_and_corrupt_files_are_removed() {
+        let d = std::env::temp_dir().join(format!("magi_dl_{}", std::process::id()));
+        fs::create_dir_all(&d).unwrap();
+        let files = missing_files(&d, &ALL_GROUPS);
+        let cancel = AtomicBool::new(true);
+        let calls = std::sync::atomic::AtomicUsize::new(0);
+        let t = std::time::Instant::now();
+        let r = download(&d, &files, &cancel, &|_| {
+            calls.fetch_add(1, Ordering::SeqCst);
+        });
+        assert!(matches!(r, Err(DlError::Cancelled)));
+        assert!(t.elapsed().as_secs() < 5);
+        // A file of the right size with the wrong content is removed.
+        let f = MANIFEST.files.iter().find(|f| f.target == P_VOCAB).unwrap();
+        let p = d.join(P_VOCAB);
+        fs::File::create(&p).unwrap().set_len(f.size).unwrap();
+        assert_eq!(
+            remove_corrupt(&d, &[GROUP_ASR_JA]),
+            vec![P_VOCAB.to_string()]
+        );
+        assert!(!p.exists());
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]
