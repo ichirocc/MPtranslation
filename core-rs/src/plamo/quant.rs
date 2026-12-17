@@ -128,13 +128,18 @@ pub struct Q8Row {
 }
 
 pub fn quantize_q8k(x: &[f32]) -> Q8Row {
+    let mut r = Q8Row::default();
+    quantize_q8k_into(x, &mut r);
+    r
+}
+
+/// As `quantize_q8k`, reusing the row's buffers.
+pub fn quantize_q8k_into(x: &[f32], r: &mut Q8Row) {
     let nb = x.len() / QK;
-    let mut r = Q8Row {
-        d: vec![0.0; nb],
-        qs: vec![0; nb * QK],
-        bsums: vec![0; nb * 16],
-        bsum32: vec![0; nb * 8],
-    };
+    r.d.resize(nb, 0.0);
+    r.qs.resize(nb * QK, 0);
+    r.bsums.resize(nb * 16, 0);
+    r.bsum32.resize(nb * 8, 0);
     for i in 0..nb {
         let xb = &x[i * QK..(i + 1) * QK];
         let (mut amax, mut max) = (0f32, 0f32);
@@ -145,6 +150,10 @@ pub fn quantize_q8k(x: &[f32]) -> Q8Row {
             }
         }
         if amax == 0.0 {
+            r.d[i] = 0.0;
+            r.qs[i * QK..(i + 1) * QK].fill(0);
+            r.bsums[i * 16..(i + 1) * 16].fill(0);
+            r.bsum32[i * 8..(i + 1) * 8].fill(0);
             continue;
         }
         let iscale = -127.0 / max;
@@ -161,7 +170,6 @@ pub fn quantize_q8k(x: &[f32]) -> Q8Row {
         }
         r.d[i] = 1.0 / iscale;
     }
-    r
 }
 
 #[inline]

@@ -80,6 +80,26 @@ struct Rope {
     corr: [f32; 2],
 }
 
+/// Buffers of a forward pass, kept between passes (a long prompt needs some
+/// megabytes; allocating them anew each time costs page faults).
+#[derive(Default)]
+pub struct Scratch {
+    x: Vec<f32>,
+    h: Vec<f32>,
+    qkv: Vec<f32>,
+    q: Vec<f32>,
+    kn: Vec<f32>,
+    att: Vec<f32>,
+    o: Vec<f32>,
+    up: Vec<f32>,
+    act: Vec<f32>,
+    d: Vec<f32>,
+    cs_full: Vec<f32>,
+    cs_swa: Vec<f32>,
+    last: Vec<f32>,
+    qs: Vec<Q8Row>,
+}
+
 /// Key/value cache, one per layer (f16, as llama.cpp's cache stores them).
 pub struct Cache {
     kv: Vec<KvLayer>,
@@ -299,27 +319,33 @@ impl Model {
     }
 
     /// out (t x m.n) = m * x (t x m.k), plus the LoRA delta when one is loaded.
-    fn matmul(&self, m: &Mat, x: &[f32], t: usize) -> Vec<f32> {
-        let mut qs: Vec<Q8Row> = vec![Q8Row::default(); t];
-        let parts = Parts::new(&mut qs);
+    /// `qs` holds the quantized activations (reused buffers).
+    fn matmul(&self, m: &Mat, x: &[f32], t: usize, qs: &mut Vec<Q8Row>, out: &mut Vec<f32>) {
+        if qs.len() < t {
+            qs.resize_with(t, Q8Row::default);
+        }
+        let qs = &mut qs[..t];
+        let parts = Parts::new(qs);
         self.team.for_chunks(t, &|i| {
             // SAFETY: chunk i writes row i only.
             let slot = unsafe { parts.range(i, 1) };
-            slot[0] = quant::quantize_q8k(&x[i * m.k..(i + 1) * m.k]);
+            quant::quantize_q8k_into(&x[i * m.k..(i + 1) * m.k], &mut slot[0]);
         });
-        let mut out = vec![0f32; t * m.n];
+        let qs = &*qs;
+        out.clear();
+        out.resize(t * m.n, 0.0);
         let w = &self.g_bytes()[m.off..m.off + m.nbytes];
         // Rows split into chunks; each chunk writes its own rows of every token's output.
         // A few chunks per thread: enough to balance, few enough to keep handing out cheap.
         let chunk = m.n.div_ceil(self.team.threads() * 4).max(16);
         let nchunks = m.n.div_ceil(chunk);
-        let dst = quant::Out::new(&mut out, m.n);
+        let dst = quant::Out::new(out, m.n);
         self.team.for_chunks(nchunks, &|c| {
             let r0 = c * chunk;
             let n = chunk.min(m.n - r0);
             // SAFETY: `out` is only written here until the team returns, and
             // chunks write disjoint rows r0..r0+n.
-            unsafe { quant::rows(w, m.dtype, m.k, r0, n, &qs, dst) };
+            unsafe { quant::rows(w, m.dtype, m.k, r0, n, qs, dst) };
         });
         if let Some(l) = self.lora.as_ref().and_then(|l| l.pairs.get(&m.name)) {
             for ti in 0..t {
@@ -344,7 +370,6 @@ impl Model {
                 }
             }
         }
-        out
     }
 
     fn g_bytes(&self) -> &[u8] {
@@ -373,10 +398,16 @@ impl Model {
         }
     }
 
-    /// Runs `tokens` at positions cache.len.. and returns the logits of the last one.
-    /// Each token's numbers depend only on the tokens before it, never on how
-    /// the tokens are split into calls (so a cached prefix can be kept).
-    pub fn forward(&self, tokens: &[i32], cache: &mut Cache) -> Result<Vec<f32>, String> {
+    /// Runs `tokens` at positions cache.len.. and puts the logits of the last one
+    /// in `logits`. Each token's numbers depend only on the tokens before it,
+    /// never on how the tokens are split into calls (so a cached prefix can be kept).
+    pub fn forward(
+        &self,
+        tokens: &[i32],
+        cache: &mut Cache,
+        sc: &mut Scratch,
+        logits: &mut Vec<f32>,
+    ) -> Result<(), String> {
         let t = tokens.len();
         if t == 0 || cache.len + t > cache.cap {
             return Err("context full".into());
@@ -387,13 +418,41 @@ impl Model {
         {
             return Err("token out of range".into());
         }
-        Ok(self.forward_checked(tokens, cache))
+        self.forward_checked(tokens, cache, sc, logits);
+        Ok(())
     }
 
-    fn forward_checked(&self, tokens: &[i32], cache: &mut Cache) -> Vec<f32> {
+    fn forward_checked(
+        &self,
+        tokens: &[i32],
+        cache: &mut Cache,
+        sc: &mut Scratch,
+        logits: &mut Vec<f32>,
+    ) {
         let t = tokens.len();
         let (e, hd, nh) = (self.n_embd, self.head_dim, self.n_head);
-        let mut x = vec![0f32; t * e];
+        let Scratch {
+            x,
+            h,
+            qkv,
+            q,
+            kn,
+            att,
+            o,
+            up,
+            act,
+            d,
+            cs_full,
+            cs_swa,
+            last,
+            qs,
+        } = sc;
+        // every element of these is written before it is read
+        let fit = |v: &mut Vec<f32>, n: usize| {
+            v.clear();
+            v.resize(n, 0.0);
+        };
+        fit(x, t * e);
         let ew = &self.g_bytes()[self.embd.off..self.embd.off + self.embd.nbytes];
         for (i, &tok) in tokens.iter().enumerate() {
             quant::dequant_row(
@@ -406,14 +465,15 @@ impl Model {
         }
         let p0 = cache.len;
         // rotations per position, for both kinds of layer
-        let tables = |r: &Rope| -> Vec<f32> {
-            let mut cs = vec![0f32; t * hd];
+        for (cs, r) in [
+            (&mut *cs_full, &self.rope_full),
+            (&mut *cs_swa, &self.rope_swa),
+        ] {
+            fit(cs, t * hd);
             for (i, c) in cs.chunks_mut(hd).enumerate() {
                 self.rope_table(r, p0 + i, c);
             }
-            cs
-        };
-        let (cs_full, cs_swa) = (tables(&self.rope_full), tables(&self.rope_swa));
+        }
         let rotate = |v: &mut [f32], cs: &[f32]| {
             let half = hd / 2;
             for i in 0..half {
@@ -424,17 +484,20 @@ impl Model {
             }
         };
         let scale = 1.0 / (hd as f32).sqrt();
-        let mut q = vec![0f32; t * nh * hd];
-        let mut kn = vec![0f32; t * hd];
-        let mut att = vec![0f32; t * nh * hd];
+        fit(q, t * nh * hd);
+        fit(kn, t * hd);
+        fit(att, t * nh * hd);
+        fit(act, t * self.n_ff);
         for (li, l) in self.layers.iter().enumerate() {
-            let mut h = x.clone();
+            h.clear();
+            h.extend_from_slice(x);
             for i in 0..t {
                 self.rms(&mut h[i * e..(i + 1) * e], &l.attn_norm);
             }
-            let qkv = self.matmul(&l.qkv, &h, t);
+            self.matmul(&l.qkv, h, t, qs, qkv);
+            let qkv = &*qkv;
             let w = l.qkv.n; // nh*hd + 2*hd
-            let cs_all = if l.swa { &cs_swa } else { &cs_full };
+            let cs_all: &[f32] = if l.swa { cs_swa } else { cs_full };
             // queries and the key of each token: norm, rotation, f16 rounding
             let prep = |i: usize, qi: &mut [f32], ki: &mut [f32]| {
                 let row = &qkv[i * w..(i + 1) * w];
@@ -452,7 +515,7 @@ impl Model {
                 self.rms(ki, &l.k_norm);
                 rotate(ki, cs);
             };
-            let (qp, kp) = (Parts::new(&mut q), Parts::new(&mut kn));
+            let (qp, kp) = (Parts::new(q), Parts::new(kn));
             self.team.for_chunks(t, &|i| {
                 // SAFETY: token i owns its queries and its key.
                 unsafe { prep(i, qp.range(i * nh * hd, nh * hd), kp.range(i * hd, hd)) }
@@ -469,7 +532,8 @@ impl Model {
             // attention, one task per (token, head)
             let kvl = &cache.kv[li];
             let n_swa = if l.swa { self.n_swa } else { 0 };
-            let ap = Parts::new(&mut att);
+            let q = &*q;
+            let ap = Parts::new(att);
             self.team.for_chunks(t * nh, &|idx| {
                 let (i, hh) = (idx / nh, idx % nh);
                 let pos = p0 + i;
@@ -483,21 +547,22 @@ impl Model {
                 let o = unsafe { ap.range(idx * hd, hd) };
                 SCORES.with(|sc| kvl.head(qh, start, pos, scale, &mut sc.borrow_mut(), o));
             });
-            let mut o = self.matmul(&l.wo, &att, t);
+            self.matmul(&l.wo, att, t, qs, o);
             for i in 0..t {
                 self.rms(&mut o[i * e..(i + 1) * e], &l.post_attn_norm);
             }
-            for (xv, ov) in x.iter_mut().zip(&o) {
+            for (xv, ov) in x.iter_mut().zip(o.iter()) {
                 *xv += ov;
             }
-            let mut h = x.clone();
+            h.clear();
+            h.extend_from_slice(x);
             for i in 0..t {
                 self.rms(&mut h[i * e..(i + 1) * e], &l.ffn_norm);
             }
-            let up = self.matmul(&l.up, &h, t);
+            self.matmul(&l.up, h, t, qs, up);
             let f = self.n_ff;
-            let mut act = vec![0f32; t * f];
-            let actp = Parts::new(&mut act);
+            let up = &*up;
+            let actp = Parts::new(act);
             self.team.for_chunks(t, &|i| {
                 // SAFETY: token i owns its activations.
                 let a = unsafe { actp.range(i * f, f) };
@@ -507,18 +572,19 @@ impl Model {
                     a[j] = g / (1.0 + (-g).exp()) * u[f + j];
                 }
             });
-            let mut d = self.matmul(&l.down, &act, t);
+            self.matmul(&l.down, act, t, qs, d);
             for i in 0..t {
                 self.rms(&mut d[i * e..(i + 1) * e], &l.post_ffn_norm);
             }
-            for (xv, dv) in x.iter_mut().zip(&d) {
+            for (xv, dv) in x.iter_mut().zip(d.iter()) {
                 *xv += dv;
             }
         }
         cache.len += t;
-        let mut last = x[(t - 1) * e..t * e].to_vec();
-        self.rms(&mut last, &self.output_norm);
-        self.matmul(&self.output, &last, 1)
+        last.clear();
+        last.extend_from_slice(&x[(t - 1) * e..t * e]);
+        self.rms(last, &self.output_norm);
+        self.matmul(&self.output, last, 1, qs, logits);
     }
 
     /// Loads a GGUF LoRA adapter made for this model.

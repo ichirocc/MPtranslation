@@ -37,6 +37,7 @@ pub struct Plamo {
     cur: usize,
     n_ctx: usize,
     tick: u64,
+    scratch: model::Scratch,
     logits: Vec<f32>,
     recent: std::collections::VecDeque<i32>,
 }
@@ -59,6 +60,7 @@ impl Plamo {
             cur: 0,
             n_ctx,
             tick: 0,
+            scratch: Default::default(),
             logits: Vec::new(),
             recent: Default::default(),
         })
@@ -134,7 +136,8 @@ impl Plamo {
         let s = &mut self.slots[self.cur];
         // keep the token list in step with the cache (a fresh cache after `clear`)
         s.toks.truncate(s.cache.len);
-        self.logits = self.model.forward(tokens, &mut s.cache)?;
+        self.model
+            .forward(tokens, &mut s.cache, &mut self.scratch, &mut self.logits)?;
         s.toks.extend_from_slice(tokens);
         Ok(())
     }
