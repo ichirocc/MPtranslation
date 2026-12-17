@@ -22,8 +22,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch llama.cpp (pinned, same as the Windows build)
-        run: git clone --depth 1 --branch b13263 https://github.com/ggml-org/llama.cpp third_party/llama.cpp
       - uses: actions/cache@v4
         with:
           path: |
@@ -31,7 +29,7 @@ jobs:
             ~/.cargo/git
             core-rs/target
             app-rs/target
-          key: rust-linux-${{ hashFiles('core-rs/Cargo.lock', 'app-rs/Cargo.lock') }}-llama-b13263
+          key: rust-linux-${{ hashFiles('core-rs/Cargo.lock', 'app-rs/Cargo.lock') }}-v2
           restore-keys: rust-linux-
       - name: Rust core unit tests (refine, text helpers, glossary, fbank, VAD, ring, ASR helpers, translation checks with Java parity)
         working-directory: core-rs
@@ -41,8 +39,6 @@ jobs:
           cargo test --release --locked
       - name: App unit tests (settings, model list and download checks, text direction)
         working-directory: app-rs
-        env:
-          LLAMA_CPP_DIR: ${{ github.workspace }}/third_party/llama.cpp
         run: |
           rustup target add x86_64-pc-windows-msvc
           cargo fmt --check
@@ -72,7 +68,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             app-rs/target
-          key: rust-win-${{ hashFiles('core-rs/Cargo.lock', 'app-rs/Cargo.lock') }}-llama-b13263-app
+          key: rust-win-${{ hashFiles('core-rs/Cargo.lock', 'app-rs/Cargo.lock') }}-v2
           restore-keys: rust-win-
       - name: Install Inno Setup 6
         shell: pwsh
@@ -92,9 +88,6 @@ jobs:
             ./build_all_in_one.ps1
           } else {
             ./build_all_in_one.ps1 -SkipModelDownload -AllowIncompleteModels
-          }
-          if (Test-Path "third_party/llama.cpp/.git") {
-            "llama.cpp commit: $(git -C third_party/llama.cpp rev-parse HEAD)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           }
       - name: Install smoke test (silent install, DLL load, translation, uninstall)
         shell: pwsh

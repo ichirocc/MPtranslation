@@ -1,6 +1,5 @@
 ﻿param(
     [string]$ModelsDir = "models",
-    [string]$LlamaRef = "b13263",
     # Version shown by the installer and in INSTALL.txt.
     [string]$AppVersion = "3.1.0",
     [switch]$AllowIncompleteModels,
@@ -54,21 +53,6 @@ if ($modelsFull) {
     }
 }
 
-$llamaOk = (Test-Path "third_party/llama.cpp/.git") -and (Test-Path "third_party/llama.cpp/CMakeLists.txt")
-if ($llamaOk -and $LlamaRef) {
-    $curTag = (& git -C third_party/llama.cpp describe --tags --exact-match 2>$null)
-    if ($curTag -ne $LlamaRef) { $llamaOk = $false }
-}
-if (!$llamaOk) {
-    if (Test-Path "third_party/llama.cpp") { Remove-Item "third_party/llama.cpp" -Recurse -Force }
-    Write-Host "[1/6] Cloning llama.cpp ($LlamaRef)..."
-    if ($LlamaRef) {
-        Invoke-Checked { git clone --depth 1 --branch $LlamaRef https://github.com/ggml-org/llama.cpp third_party/llama.cpp } "llama.cpp clone failed"
-    } else {
-        Invoke-Checked { git clone --depth 1 https://github.com/ggml-org/llama.cpp third_party/llama.cpp } "llama.cpp clone failed"
-    }
-}
-
 # 1.32+ is needed for the int8 Parakeet encoder (ConvInteger with int8 weights).
 $ortVer = "1.32.0"
 $ortVerFile = "third_party/onnxruntime/VERSION_NUMBER"
@@ -94,13 +78,11 @@ if (!(Test-Path "dist/prereq/vc_redist.x64.exe") -or (Get-Item "dist/prereq/vc_r
 
 Write-Host "[2/6] Building MagiTranslator.exe (Rust, x64 AVX2)..."
 # The app (app-rs) links the core crate (core-rs) in; core-rs's build script
-# builds llama.cpp with CMake. One exe, no .NET runtime.
+# PLaMo 3 runs in Rust (core-rs/src/plamo). One exe, no .NET runtime.
 if (!(Get-Command cargo -ErrorAction SilentlyContinue)) {
     throw "cargo not found. Install Rust (https://rustup.rs, toolchain stable-x86_64-pc-windows-msvc) and Visual Studio C++ build tools."
 }
 if ($CleanBuild) { Invoke-Checked { cargo clean --manifest-path app-rs/Cargo.toml } "cargo clean failed" }
-$env:LLAMA_CPP_DIR = (Resolve-Path "third_party/llama.cpp").Path
-Remove-Item Env:LLAMA_LIB_DIR -ErrorAction SilentlyContinue
 Remove-Item Env:MAGI_CHECK_ONLY -ErrorAction SilentlyContinue
 Invoke-Checked { cargo build --release --locked --manifest-path app-rs/Cargo.toml } "cargo build failed"
 $appExe = "app-rs/target/release/MagiTranslator.exe"

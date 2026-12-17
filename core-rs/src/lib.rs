@@ -11,6 +11,7 @@ pub mod capture;
 pub mod check;
 pub mod fbank;
 pub mod glossary;
+pub mod plamo;
 pub mod platform;
 pub mod refine;
 pub mod ring;

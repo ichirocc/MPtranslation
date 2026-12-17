@@ -20,7 +20,7 @@
 
 - **ビルド時:** `build_all_in_one.ps1` がビルドした `MagiTranslator.exe --download-models` でモデルを取得し（3ファイルずつ並列）、インストーラ／ポータブル ZIP に同梱します。取得済みのファイルは SHA-256 で確かめて再取得せず、途中で止まった場合は続きから再開します。
 - **アプリの初回起動時:** モデルが無ければ自動ダウンロードを提案します。Whisper が無い状態で「相手」マイクを押した場合も同様です。モデルフォルダに書き込めない場合は `%LOCALAPPDATA%\MagiTranslator\models` に保存します。
-- **外部ライブラリ:** llama.cpp（`b13263` に固定）、ONNX Runtime 1.32.0、VC++ ランタイムは、ビルド時に自動で取得します。Rust のライブラリ（`ort`・`cpal` など）は `core-rs/Cargo.lock` で版を固定しています。
+- **外部ライブラリ:** ONNX Runtime 1.32.0、VC++ ランタイムは、ビルド時に自動で取得します。Rust のライブラリ（`ort`・`cpal` など）は `core-rs/Cargo.lock` で版を固定しています。
 
 
 ## 文脈校正（日本語の聞き取り）
@@ -57,7 +57,7 @@ Actions の「Build MagiTranslator Windows All-in-One」を手動実行（Run wo
 | 準備・ダウンロード・LoRA スレッド | モデルの確認と読み込み、ダウンロード（再開・SHA-256 確認つき）、LoRA の切り替え。終わったらキューで知らせる |
 | 録音スレッド | マイク（WASAPI / `cpal`）→ 16 kHz 変換 → 発話区間の検出。音声コールバックとの受け渡しはロックなしのリングバッファ |
 | 音声認識スレッド | Parakeet（日本語）・Whisper（ネパール語・ベトナム語）。確定した発話を優先し、途中表示は翻訳が空いているときだけ |
-| 翻訳スレッド | PLaMo 3 Translate（llama.cpp） |
+| 翻訳スレッド | PLaMo 3 Translate（Rust 実装、`core-rs/src/plamo`） |
 
 - 起動時は PLaMo と音声認識モデルを並列で読み込み、音声の特徴量（メル）も複数スレッドで計算します。
 - 履歴の消去や停止は世代番号で管理し、古い会話の結果は表示しません。履歴の消去は翻訳スレッドが次の翻訳の前に行うので、翻訳チェックのコールバックの中から `magi_clear_history` を呼んでも止まりません。コールバックの中から `magi_init`・`magi_shutdown`・`magi_load_lora` を呼んだ場合は何もせずに失敗を返します。
@@ -70,7 +70,7 @@ Actions の「Build MagiTranslator Windows All-in-One」を手動実行（Run wo
 
 ```sh
 cd core-rs
-LLAMA_CPP_DIR=../third_party/llama.cpp cargo test --release   # 単体テスト
+cargo test --release   # 単体テスト
 MAGI_CHECK_ONLY=1 cargo check --target x86_64-pc-windows-msvc  # Linux から Windows 向けの型チェック
 ```
 

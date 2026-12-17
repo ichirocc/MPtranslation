@@ -1,59 +1,16 @@
-//! PLaMo 3 Translate through llama.cpp: phrasebook, per-direction history,
-//! care glossary, generation and the validator retry.
+//! PLaMo 3 Translate (the pure-Rust model in `plamo`): phrasebook,
+//! per-direction history, care glossary, generation and the validator retry.
 //!
 //! `Translator` is not shared between threads by itself: the runtime keeps it
-//! in one `Mutex` (the LLM lock), so llama.cpp is only ever used by one thread
-//! at a time.
+//! in one `Mutex` (the LLM lock). The model's matrix products run in parallel
+//! on its own thread pool.
 
 use crate::glossary::{Glossary, Term};
 use crate::text_util;
+use std::cell::RefCell;
 use std::collections::HashMap;
-use std::ffi::{c_char, c_int, c_void, CString};
 use std::path::Path;
 use std::time::{Duration, Instant};
-
-mod ffi {
-    use super::*;
-    extern "C" {
-        pub fn magi_llama_backend_init();
-        pub fn magi_llama_backend_free();
-        pub fn magi_llama_load_model(path: *const c_char) -> *mut c_void;
-        pub fn magi_llama_free_model(m: *mut c_void);
-        pub fn magi_llama_new_context(
-            m: *mut c_void,
-            n_ctx: c_int,
-            n_batch: c_int,
-            n_threads: c_int,
-        ) -> *mut c_void;
-        pub fn magi_llama_free_context(c: *mut c_void);
-        pub fn magi_llama_new_sampler(m: *const c_void) -> *mut c_void;
-        pub fn magi_llama_free_sampler(s: *mut c_void);
-        pub fn magi_llama_reset_sampler(s: *mut c_void);
-        pub fn magi_llama_sample(s: *mut c_void, c: *mut c_void) -> i32;
-        pub fn magi_llama_clear_memory(c: *mut c_void);
-        pub fn magi_llama_decode(c: *mut c_void, tokens: *mut i32, n: i32) -> c_int;
-        pub fn magi_llama_tokenize(
-            m: *const c_void,
-            text: *const c_char,
-            len: i32,
-            out: *mut i32,
-            n_max: i32,
-            add_bos: c_int,
-            special: c_int,
-        ) -> i32;
-        pub fn magi_llama_token_to_piece(
-            m: *const c_void,
-            tok: i32,
-            buf: *mut c_char,
-            len: i32,
-            special: c_int,
-        ) -> i32;
-        pub fn magi_llama_is_eog(m: *const c_void, tok: i32) -> c_int;
-        pub fn magi_llama_lora_init(m: *mut c_void, path: *const c_char) -> *mut c_void;
-        pub fn magi_llama_lora_free(a: *mut c_void);
-        pub fn magi_llama_set_lora(c: *mut c_void, a: *mut c_void, scale: f32) -> c_int;
-    }
-}
 
 pub const HISTORY_TTL: Duration = Duration::from_secs(180);
 const N_CTX: i32 = 1536;
@@ -123,40 +80,9 @@ pub struct TranslateOutcome {
     pub issues: String,
 }
 
-struct Llama {
-    model: *mut c_void,
-    ctx: *mut c_void,
-    sampler: *mut c_void,
-    lora: *mut c_void,
-}
-
-// The raw llama.cpp handles are only used while the owning Translator is
-// locked, so moving them between threads is sound.
-unsafe impl Send for Llama {}
-
-impl Drop for Llama {
-    fn drop(&mut self) {
-        unsafe {
-            if !self.sampler.is_null() {
-                ffi::magi_llama_free_sampler(self.sampler);
-            }
-            if !self.lora.is_null() && !self.ctx.is_null() {
-                ffi::magi_llama_set_lora(self.ctx, std::ptr::null_mut(), 0.0);
-                ffi::magi_llama_lora_free(self.lora);
-            }
-            if !self.ctx.is_null() {
-                ffi::magi_llama_free_context(self.ctx);
-            }
-            if !self.model.is_null() {
-                ffi::magi_llama_free_model(self.model);
-            }
-            ffi::magi_llama_backend_free();
-        }
-    }
-}
-
 pub struct Translator {
-    llama: Llama,
+    /// the model (RefCell: generation needs it mutably while history is borrowed)
+    llama: RefCell<crate::plamo::Plamo>,
     history: HashMap<String, Vec<HistTurn>>,
     phrasebook: HashMap<&'static str, HashMap<&'static str, &'static str>>,
     glossary: Glossary,
@@ -164,44 +90,20 @@ pub struct Translator {
     hist_gen: Option<u64>,
 }
 
-fn path_cstring(p: &str) -> Option<CString> {
-    CString::new(p).ok()
-}
-
 impl Translator {
-    /// Loads PLaMo (memory-mapped, CPU only). None when the model or the context cannot be created.
+    /// Loads PLaMo (memory-mapped, CPU only). None when the model cannot be used.
     pub fn load(model_path: &str, threads: usize) -> Option<Translator> {
-        let path = path_cstring(model_path)?;
-        unsafe {
-            ffi::magi_llama_backend_init();
-            let model = ffi::magi_llama_load_model(path.as_ptr());
-            let mut llama = Llama {
-                model,
-                ctx: std::ptr::null_mut(),
-                sampler: std::ptr::null_mut(),
-                lora: std::ptr::null_mut(),
-            };
-            if model.is_null() {
-                return None; // Drop frees the backend
-            }
-            llama.ctx = ffi::magi_llama_new_context(model, N_CTX, N_CTX, threads.max(1) as c_int);
-            if llama.ctx.is_null() {
-                return None;
-            }
-            llama.sampler = ffi::magi_llama_new_sampler(model);
-            if llama.sampler.is_null() {
-                return None;
-            }
-            let mut t = Translator {
-                llama,
-                history: HashMap::new(),
-                phrasebook: phrasebook(),
-                glossary: Glossary::default(),
-                hist_gen: None,
-            };
-            t.glossary.load_builtin();
-            Some(t)
-        }
+        let p = crate::plamo::Plamo::load(Path::new(model_path), N_CTX as usize, threads.max(1))
+            .ok()?;
+        let mut t = Translator {
+            llama: RefCell::new(p),
+            history: HashMap::new(),
+            phrasebook: phrasebook(),
+            glossary: Glossary::default(),
+            hist_gen: None,
+        };
+        t.glossary.load_builtin();
+        Some(t)
     }
 
     /// Facility glossary files next to the models.
@@ -209,36 +111,15 @@ impl Translator {
         self.glossary.load_user(dir);
     }
 
-    /// Replaces the LoRA adapter; an empty path removes it. History is cleared either way.
+    /// Replaces the LoRA adapter; an empty path removes it (the old one stays
+    /// when the new one cannot be loaded). History is cleared on success.
     pub fn load_lora(&mut self, path: &str) -> bool {
-        let l = &mut self.llama;
-        unsafe {
-            if path.is_empty() {
-                if !l.lora.is_null() {
-                    ffi::magi_llama_set_lora(l.ctx, std::ptr::null_mut(), 0.0);
-                    ffi::magi_llama_lora_free(l.lora);
-                    l.lora = std::ptr::null_mut();
-                }
-            } else {
-                let Some(p) = path_cstring(path) else {
-                    return false;
-                };
-                let next = ffi::magi_llama_lora_init(l.model, p.as_ptr());
-                if next.is_null() {
-                    return false;
-                }
-                if ffi::magi_llama_set_lora(l.ctx, next, 1.0) != 0 {
-                    ffi::magi_llama_lora_free(next);
-                    // Restore a defined adapter state: the previous LoRA, or none.
-                    ffi::magi_llama_set_lora(l.ctx, l.lora, 1.0);
-                    return false;
-                }
-                if !l.lora.is_null() {
-                    ffi::magi_llama_lora_free(l.lora);
-                }
-                l.lora = next;
-            }
-            ffi::magi_llama_clear_memory(l.ctx);
+        let r = self
+            .llama
+            .get_mut()
+            .set_lora((!path.is_empty()).then(|| Path::new(path)));
+        if r.is_err() {
+            return false;
         }
         self.history.clear();
         true
@@ -246,7 +127,7 @@ impl Translator {
 
     pub fn clear_history(&mut self) {
         self.history.clear();
-        unsafe { ffi::magi_llama_clear_memory(self.llama.ctx) };
+        self.llama.get_mut().clear();
     }
 
     /// Drops the history when the conversation generation changed since the
@@ -264,59 +145,12 @@ impl Translator {
         if s.is_empty() {
             return true;
         }
-        let m = self.llama.model;
-        let len = s.len() as i32;
-        unsafe {
-            let n = -ffi::magi_llama_tokenize(
-                m,
-                s.as_ptr() as *const c_char,
-                len,
-                std::ptr::null_mut(),
-                0,
-                add_bos as c_int,
-                special as c_int,
-            );
-            if n <= 0 {
-                return false;
-            }
-            let old = out.len();
-            out.resize(old + n as usize, 0);
-            ffi::magi_llama_tokenize(
-                m,
-                s.as_ptr() as *const c_char,
-                len,
-                out.as_mut_ptr().add(old),
-                n,
-                add_bos as c_int,
-                special as c_int,
-            ) >= 0
-        }
+        out.extend(self.llama.borrow().tok.tokenize(s, add_bos, special));
+        true
     }
 
     fn piece(&self, tok: i32, special: bool) -> Vec<u8> {
-        let mut buf = [0u8; 256];
-        unsafe {
-            let n = ffi::magi_llama_token_to_piece(
-                self.llama.model,
-                tok,
-                buf.as_mut_ptr() as *mut c_char,
-                buf.len() as i32,
-                special as c_int,
-            );
-            if n >= 0 {
-                return buf[..n as usize].to_vec();
-            }
-            let mut big = vec![0u8; (-n) as usize];
-            let n2 = ffi::magi_llama_token_to_piece(
-                self.llama.model,
-                tok,
-                big.as_mut_ptr() as *mut c_char,
-                -n,
-                special as c_int,
-            );
-            big.truncate(n2.max(0) as usize);
-            big
-        }
+        self.llama.borrow().tok.piece(tok, special)
     }
 
     /// Translates `raw_text`. `valid` is polled while generating (false = the
@@ -549,10 +383,10 @@ impl Translator {
         err: &mut TransErr,
         valid: &dyn Fn() -> bool,
     ) -> bool {
-        let l = &self.llama;
-        unsafe {
-            ffi::magi_llama_clear_memory(l.ctx);
-            ffi::magi_llama_reset_sampler(l.sampler);
+        {
+            let mut l = self.llama.borrow_mut();
+            l.clear();
+            l.reset_sampler();
         }
         let mut start = if with_hist { 0 } else { hist.len() };
         let mut tokens = self.build_tokens(text, hist, start, src, dst_code, terms);
@@ -564,7 +398,7 @@ impl Translator {
             tokens = self.build_tokens(text, hist, start, src, dst_code, terms);
         }
         c.used_hist = start < hist.len();
-        let Some(mut tokens) = tokens else {
+        let Some(tokens) = tokens else {
             *err = TransErr::DecodeError;
             return false;
         };
@@ -577,7 +411,7 @@ impl Translator {
             };
             return false;
         }
-        if unsafe { ffi::magi_llama_decode(l.ctx, tokens.as_mut_ptr(), nt as i32) } != 0 {
+        if self.llama.borrow_mut().decode(&tokens).is_err() {
             *err = TransErr::DecodeError;
             return false;
         }
@@ -588,8 +422,8 @@ impl Translator {
             if !valid() {
                 return false;
             }
-            let mut tok = unsafe { ffi::magi_llama_sample(l.sampler, l.ctx) };
-            if unsafe { ffi::magi_llama_is_eog(l.model, tok) } != 0 {
+            let tok = self.llama.borrow_mut().sample();
+            if self.llama.borrow().tok.is_eog(tok) {
                 c.ended = true;
                 break;
             }
@@ -599,7 +433,7 @@ impl Translator {
                 break;
             }
             out.extend_from_slice(&self.piece(tok, false));
-            if unsafe { ffi::magi_llama_decode(l.ctx, &mut tok, 1) } != 0 {
+            if self.llama.borrow_mut().decode(&[tok]).is_err() {
                 // No.7: discard truncated partial translation on decode error.
                 *err = TransErr::DecodeError;
                 return false;
