@@ -55,7 +55,7 @@ fn own_dir() -> Option<PathBuf> {
     None
 }
 
-/// Physical cores, at most 8; 4 when unknown.
+/// Physical performance cores, at most 8; 4 when unknown.
 #[cfg(windows)]
 pub fn physical_cores() -> usize {
     use windows_sys::Win32::System::SystemInformation::{
@@ -78,18 +78,23 @@ pub fn physical_cores() -> usize {
         {
             return 4;
         }
-        let (mut off, mut count) = (0usize, 0usize);
+        // On hybrid CPUs (performance + efficiency cores) count only the
+        // fastest class: llama.cpp and ONNX Runtime wait for their slowest
+        // thread, so a thread on an efficiency core slows every step.
+        let mut classes = Vec::new();
+        let mut off = 0usize;
         while off < len as usize {
             let info = &*((buf.as_ptr() as *const u8).add(off)
                 as *const SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX);
             if info.Relationship == RelationProcessorCore {
-                count += 1;
+                classes.push(info.Anonymous.Processor.EfficiencyClass);
             }
             if info.Size == 0 {
                 break;
             }
             off += info.Size as usize;
         }
+        let count = fastest_class_count(&classes);
         if count > 0 {
             count.min(8)
         } else {
@@ -98,7 +103,31 @@ pub fn physical_cores() -> usize {
     }
 }
 
+/// Cores in the highest efficiency class (all of them on non-hybrid CPUs),
+/// but at least 4 when there are 4 cores: two performance cores alone
+/// (e.g. 2P + 8E laptops) are slower than adding two efficiency cores.
+pub fn fastest_class_count(classes: &[u8]) -> usize {
+    let top = classes.iter().copied().max().unwrap_or(0);
+    let fast = classes.iter().filter(|&&c| c == top).count();
+    fast.max(classes.len().min(4))
+}
+
 #[cfg(not(windows))]
 pub fn physical_cores() -> usize {
     4
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn hybrid_counts_performance_cores() {
+        assert_eq!(super::fastest_class_count(&[0, 0, 0, 0]), 4); // i3, no E-cores
+        assert_eq!(super::fastest_class_count(&[1, 1, 0, 0, 0, 0, 0, 0]), 4); // 2P + 6E
+        assert_eq!(
+            super::fastest_class_count(&[1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]),
+            6
+        ); // 6P + 8E
+        assert_eq!(super::fastest_class_count(&[0, 0]), 2);
+        assert_eq!(super::fastest_class_count(&[]), 0);
+    }
 }
