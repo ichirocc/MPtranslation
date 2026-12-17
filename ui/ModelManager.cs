@@ -20,6 +20,8 @@ public static class ModelManager
         string pVoc  = Path.Combine(modelDir, "tokens.txt");
         string wEnc  = Path.Combine(modelDir, "Whisper_encoder.onnx");
         string wDec  = Path.Combine(modelDir, "Whisper_decoder.onnx");
+        // Read by magi_core next to Whisper_decoder.onnx (decoding with the key/value cache).
+        string wPast = Path.Combine(modelDir, "Whisper_decoder_with_past.onnx");
         string wVoc  = Path.Combine(modelDir, "whisper_tokens.txt");
         string defLora = Path.Combine(modelDir, "personal_lora.gguf");
 
@@ -39,6 +41,7 @@ public static class ModelManager
 
         bool hasWhisper = File.Exists(wEnc) && new FileInfo(wEnc).Length >= 1024 * 1024 &&
                           File.Exists(wDec) && new FileInfo(wDec).Length >= 1024 * 1024 &&
+                          File.Exists(wPast) && new FileInfo(wPast).Length >= 1024 * 1024 &&
                           File.Exists(wVoc) && new FileInfo(wVoc).Length >= 1024;
 
 

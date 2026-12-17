@@ -58,6 +58,15 @@
     {
       "group": "whisper",
       "required": false,
+      "target": "Whisper_decoder_with_past.onnx",
+      "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/onnx/decoder_with_past_model_quantized.onnx",
+      "size": 426540585,
+      "sha256": "6058a3d09f5ef15d413de7b8e64c5582e690c539c3fd909212af83e88dc03d87",
+      "license": "MIT (openai/whisper-large-v3-turbo)"
+    },
+    {
+      "group": "whisper",
+      "required": false,
       "target": "whisper_vocab.json",
       "url": "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/vocab.json",
       "size": 1036558,

@@ -235,7 +235,11 @@ struct Models {
     parakeet_vocab: Vec<String>,
     parakeet_blank: usize,
     whisper_enc: Option<Session>,
+    /// First step: prompt + audio -> logits and both key/value caches.
     whisper_dec: Option<Session>,
+    /// Later steps: one token + caches -> logits and the grown self-attention cache.
+    whisper_past: Option<Session>,
+    whisper_layers: usize,
     whisper_vocab: Vec<String>,
     whisper_ids: HashMap<String, i64>,
     whisper_gpt2: bool,
@@ -266,6 +270,145 @@ impl Default for AsrEngine {
 }
 
 struct Abort;
+
+/// Whisper's sample_len: at most this many text tokens per utterance.
+const WHISPER_MAX_TOKENS: usize = 224;
+
+/// Greedy decoding state shared by both decoders.
+#[derive(Default)]
+struct Greedy {
+    ids: Vec<i64>,
+    lp_sum: f64,
+    lp_n: usize,
+    p_nospeech: f64,
+}
+
+impl Greedy {
+    /// Takes the logits of one step (shape [1, seq, vocab]); returns the next
+    /// token, or None at <|endoftext|>, a decoding loop or bad output.
+    fn step(
+        &mut self,
+        lsh: &[i64],
+        lg: &[f32],
+        first: bool,
+        eot: i64,
+        nospeech: i64,
+    ) -> Option<i64> {
+        if lsh.len() < 3 || lsh[1] <= 0 || lsh[2] <= 0 {
+            return None;
+        }
+        let (seq, voc) = (lsh[1] as usize, lsh[2] as usize);
+        if lg.len() < seq * voc {
+            return None;
+        }
+        // <|nospeech|> probability at the SOT position on the first step (No.19).
+        if first && nospeech >= 0 && (nospeech as usize) < voc {
+            let row = &lg[..voc];
+            let mx = row.iter().fold(-1e30f32, |a, &b| a.max(b));
+            let sum: f64 = row.iter().map(|&v| ((v - mx) as f64).exp()).sum();
+            self.p_nospeech = ((row[nospeech as usize] - mx) as f64).exp() / sum.max(1e-12);
+        }
+        // Only text tokens and <|endoftext|> may follow.
+        let last = &lg[(seq - 1) * voc..seq * voc];
+        let allowed = voc.min((eot + 1).max(0) as usize);
+        let (mut nid, mut bv) = (eot, -1e30f32);
+        for (v, &x) in last[..allowed].iter().enumerate() {
+            if x > bv {
+                bv = x;
+                nid = v as i64;
+            }
+        }
+        if nid == eot {
+            return None;
+        }
+        let mx = last.iter().fold(-1e30f32, |a, &b| a.max(b));
+        let se: f64 = last.iter().map(|&v| ((v - mx) as f64).exp()).sum();
+        self.lp_sum += (bv - mx) as f64 - se.max(1e-30).ln();
+        self.lp_n += 1;
+        self.ids.push(nid);
+        let keep = repetition_cut(&self.ids);
+        if keep < self.ids.len() {
+            self.ids.truncate(keep);
+            return None;
+        }
+        Some(nid)
+    }
+}
+
+/// Output of the first decoder step.
+struct FirstStep {
+    shape: Vec<i64>,
+    logits: Vec<f32>,
+    self_kv: Vec<[DynValue; 2]>,
+    cross_kv: Vec<[DynValue; 2]>,
+}
+
+fn ids_tensor(ids: &[i64]) -> Result<DynValue, Abort> {
+    Ok(
+        Tensor::from_array((vec![1i64, ids.len() as i64], ids.to_vec()))
+            .map_err(|_| Abort)?
+            .into_dyn(),
+    )
+}
+
+/// Whisper_decoder_with_past.onnx in the folder of the first-step decoder.
+pub fn whisper_past_path(dec: &str) -> String {
+    match std::path::Path::new(dec).parent() {
+        Some(d) if !dec.is_empty() => d
+            .join("Whisper_decoder_with_past.onnx")
+            .to_string_lossy()
+            .into_owned(),
+        _ => String::new(),
+    }
+}
+
+/// Number of decoder layers when `dec` (first step) and `past` (cached steps)
+/// are the Whisper decoder pair with a key/value cache
+/// (onnx-community decoder_model + decoder_with_past_model), else None.
+fn whisper_kv_layers(dec: &Session, past: &Session) -> Option<usize> {
+    let has_in = |s: &Session, n: &str| {
+        s.inputs()
+            .iter()
+            .any(|i| i.name() == n && i.dtype().tensor_type() == Some(TensorElementType::Int64))
+    };
+    let has_out = |s: &Session, n: &str| s.outputs().iter().any(|o| o.name() == n);
+    let has_f32_in = |s: &Session, n: &str| {
+        s.inputs()
+            .iter()
+            .any(|i| i.name() == n && i.dtype().tensor_type() == Some(TensorElementType::Float32))
+    };
+    if !has_in(dec, "input_ids")
+        || !has_f32_in(dec, "encoder_hidden_states")
+        || !has_in(past, "input_ids")
+        || !has_out(dec, "logits")
+        || !has_out(past, "logits")
+    {
+        return None;
+    }
+    let mut layers = 0;
+    while has_out(dec, &format!("present.{layers}.decoder.key")) {
+        for k in [
+            "decoder.key",
+            "decoder.value",
+            "encoder.key",
+            "encoder.value",
+        ] {
+            if !has_out(dec, &format!("present.{layers}.{k}"))
+                || !has_f32_in(past, &format!("past_key_values.{layers}.{k}"))
+            {
+                return None;
+            }
+        }
+        for k in ["decoder.key", "decoder.value"] {
+            if !has_out(past, &format!("present.{layers}.{k}")) {
+                return None;
+            }
+        }
+        layers += 1;
+    }
+    // Every input of the cached decoder is one this code gives.
+    (layers > 0 && past.inputs().len() == 1 + 4 * layers).then_some(layers)
+}
 
 /// Mean log probability below which Whisper's text is dropped (OpenAI's
 /// logprob_threshold). Real ne/vi speech in tests stays above -0.5.
@@ -338,31 +481,23 @@ impl AsrEngine {
     }
 
     fn load_whisper(&self, m: &mut Models, enc: &str, dec: &str) {
+        // The cached decoder sits next to the first-step decoder.
+        let past = whisper_past_path(dec);
         let e = open_session(enc, m.threads);
         let d = open_session(dec, m.threads);
-        let ok = match (&e, &d) {
-            (Some(_), Some(d)) => {
-                let ins = d.inputs();
-                ins.len() == 2 && {
-                    let t0 = ins[0].dtype().tensor_type();
-                    let t1 = ins[1].dtype().tensor_type();
-                    let is_int = |t: Option<TensorElementType>| {
-                        matches!(
-                            t,
-                            Some(TensorElementType::Int64) | Some(TensorElementType::Int32)
-                        )
-                    };
-                    let is_f = |t: Option<TensorElementType>| t == Some(TensorElementType::Float32);
-                    (is_int(t0) && is_f(t1)) || (is_int(t1) && is_f(t0))
-                }
-            }
-            _ => false,
+        let p = open_session(&past, m.threads);
+        let layers = match (&e, &d, &p) {
+            (Some(_), Some(d), Some(p)) => whisper_kv_layers(d, p),
+            _ => None,
         };
-        if ok {
+        if let Some(l) = layers {
             m.whisper_enc = e;
             m.whisper_dec = d;
+            m.whisper_past = p;
+            m.whisper_layers = l;
             self.has_whisper.store(true, Ordering::SeqCst);
-        } else {
+        } else if e.is_some() && d.is_some() && std::path::Path::new(&past).exists() {
+            // Files there but not the expected model (e.g. an old export).
             self.whisper_unsupported.store(true, Ordering::SeqCst);
         }
     }
@@ -459,7 +594,8 @@ impl AsrEngine {
                     let lexicon = lock(&self.lexicon).clone();
                     self.run_parakeet(&mut m, &ro, pcm, ja_refine, ctx, &lexicon, &mut r)
                 }
-            } else if m.whisper_enc.is_some() && m.whisper_dec.is_some() {
+            } else if m.whisper_enc.is_some() && m.whisper_dec.is_some() && m.whisper_past.is_some()
+            {
                 self.run_whisper(&mut m, &ro, pcm, lang, &mut r)
             } else {
                 Ok(())
@@ -1086,90 +1222,13 @@ impl AsrEngine {
         let nots = tok("<|notimestamps|>", 50363 + v3);
         let eot = tok("<|endoftext|>", 50257);
 
+        let prompt = [sot, lang_id, trans, nots];
+        let layers = m.whisper_layers;
         let dec = m.whisper_dec.as_mut().ok_or(Abort)?;
-        let din: Vec<(String, Option<TensorElementType>)> = dec
-            .inputs()
-            .iter()
-            .map(|o| (o.name().to_string(), o.dtype().tensor_type()))
-            .collect();
-        if din.len() != 2 {
-            return Err(Abort);
-        }
-        let tok_first = matches!(
-            din[0].1,
-            Some(TensorElementType::Int64) | Some(TensorElementType::Int32)
-        );
-        let tok_i32 =
-            (if tok_first { din[0].1 } else { din[1].1 }) == Some(TensorElementType::Int32);
-
-        let mut toks: Vec<i64> = vec![sot, lang_id, trans, nots];
-        let mut out_ids: Vec<i64> = Vec::new();
-        let (mut lp_sum, mut lp_n) = (0.0f64, 0usize);
-        let mut p_nospeech = 0.0f64;
-        for s in 0..224 {
-            self.check()?;
-            let n = toks.len();
-            let tv: DynValue = if tok_i32 {
-                Tensor::from_array((
-                    vec![1i64, n as i64],
-                    toks.iter().map(|&v| v as i32).collect::<Vec<_>>(),
-                ))
-                .map_err(|_| Abort)?
-                .into_dyn()
-            } else {
-                Tensor::from_array((vec![1i64, n as i64], toks.clone()))
-                    .map_err(|_| Abort)?
-                    .into_dyn()
-            };
-            let inputs: Vec<(String, SessionInputValue)> = if tok_first {
-                vec![
-                    (din[0].0.clone(), tv.into()),
-                    (din[1].0.clone(), (&hidden).into()),
-                ]
-            } else {
-                vec![
-                    (din[0].0.clone(), (&hidden).into()),
-                    (din[1].0.clone(), tv.into()),
-                ]
-            };
-            let outs = dec.run_with_options(inputs, ro).map_err(|_| Abort)?;
-            let (lsh, lg) = outs[0].try_extract_tensor::<f32>().map_err(|_| Abort)?;
-            if lsh.len() < 3 || lsh[1] <= 0 || lsh[2] <= 0 {
-                break;
-            }
-            let (seq, voc) = (lsh[1] as usize, lsh[2] as usize);
-            // <|nospeech|> probability at the SOT position on step 0 (No.19).
-            if s == 0 && nospeech >= 0 && (nospeech as usize) < voc {
-                let row = &lg[..voc];
-                let mx = row.iter().fold(-1e30f32, |a, &b| a.max(b));
-                let sum: f64 = row.iter().map(|&v| ((v - mx) as f64).exp()).sum();
-                p_nospeech = ((row[nospeech as usize] - mx) as f64).exp() / sum.max(1e-12);
-            }
-            // Only text tokens and <|endoftext|> may follow.
-            let last = &lg[(seq - 1) * voc..seq * voc];
-            let allowed = voc.min((eot + 1).max(0) as usize);
-            let (mut nid, mut bv) = (eot, -1e30f32);
-            for (v, &x) in last[..allowed].iter().enumerate() {
-                if x > bv {
-                    bv = x;
-                    nid = v as i64;
-                }
-            }
-            if nid == eot {
-                break;
-            }
-            let mx = last.iter().fold(-1e30f32, |a, &b| a.max(b));
-            let se: f64 = last.iter().map(|&v| ((v - mx) as f64).exp()).sum();
-            lp_sum += (bv - mx) as f64 - se.max(1e-30).ln();
-            lp_n += 1;
-            toks.push(nid);
-            out_ids.push(nid);
-            let keep = repetition_cut(&out_ids);
-            if keep < out_ids.len() {
-                out_ids.truncate(keep);
-                break;
-            }
-        }
+        let first = Self::whisper_first_step(dec, ro, &hidden, &prompt, layers)?;
+        let past = m.whisper_past.as_mut().ok_or(Abort)?;
+        let g = self.whisper_greedy(past, ro, first, layers, eot, nospeech)?;
+        let (out_ids, lp_sum, lp_n, p_nospeech) = (g.ids, g.lp_sum, g.lp_n, g.p_nospeech);
         let avg = if lp_n > 0 {
             (lp_sum / lp_n as f64) as f32
         } else {
@@ -1194,6 +1253,99 @@ impl AsrEngine {
         res.n_tokens = lp_n;
         res.text = text;
         Ok(())
+    }
+
+    /// The prompt and the audio through the first-step decoder: its logits and
+    /// the key/value caches (self-attention of the prompt, cross-attention of the audio).
+    fn whisper_first_step(
+        dec: &mut Session,
+        ro: &RunOptions,
+        hidden: &DynValue,
+        prompt: &[i64],
+        layers: usize,
+    ) -> Result<FirstStep, Abort> {
+        let inputs: Vec<(String, SessionInputValue)> = vec![
+            ("input_ids".to_string(), ids_tensor(prompt)?.into()),
+            ("encoder_hidden_states".to_string(), hidden.into()),
+        ];
+        let mut outs = dec.run_with_options(inputs, ro).map_err(|_| Abort)?;
+        let (lsh, lg) = outs["logits"]
+            .try_extract_tensor::<f32>()
+            .map_err(|_| Abort)?;
+        let (shape, logits) = (lsh.to_vec(), lg.to_vec());
+        let mut take = |n: String| outs.remove(n.as_str()).ok_or(Abort);
+        let mut self_kv = Vec::with_capacity(layers);
+        let mut cross_kv = Vec::with_capacity(layers);
+        for l in 0..layers {
+            self_kv.push([
+                take(format!("present.{l}.decoder.key"))?,
+                take(format!("present.{l}.decoder.value"))?,
+            ]);
+            cross_kv.push([
+                take(format!("present.{l}.encoder.key"))?,
+                take(format!("present.{l}.encoder.value"))?,
+            ]);
+        }
+        Ok(FirstStep {
+            shape,
+            logits,
+            self_kv,
+            cross_kv,
+        })
+    }
+
+    /// Greedy decoding with the key/value cache: after the first step, one
+    /// token per run (decoder_with_past). The audio's cross-attention cache
+    /// from the first step is reused as is; nothing is computed twice.
+    fn whisper_greedy(
+        &self,
+        past: &mut Session,
+        ro: &RunOptions,
+        first: FirstStep,
+        layers: usize,
+        eot: i64,
+        nospeech: i64,
+    ) -> Result<Greedy, Abort> {
+        let mut g = Greedy::default();
+        let FirstStep {
+            shape,
+            logits,
+            mut self_kv,
+            cross_kv,
+        } = first;
+        let Some(mut nid) = g.step(&shape, &logits, true, eot, nospeech) else {
+            return Ok(g);
+        };
+        for _ in 1..WHISPER_MAX_TOKENS {
+            self.check()?;
+            let mut inputs: Vec<(String, SessionInputValue)> = Vec::with_capacity(layers * 4 + 1);
+            inputs.push(("input_ids".to_string(), ids_tensor(&[nid])?.into()));
+            for (l, ([k, v], [ck, cv])) in self_kv.drain(..).zip(cross_kv.iter()).enumerate() {
+                inputs.push((format!("past_key_values.{l}.decoder.key"), k.into()));
+                inputs.push((format!("past_key_values.{l}.decoder.value"), v.into()));
+                inputs.push((format!("past_key_values.{l}.encoder.key"), ck.into()));
+                inputs.push((format!("past_key_values.{l}.encoder.value"), cv.into()));
+            }
+            let mut outs = past.run_with_options(inputs, ro).map_err(|_| Abort)?;
+            let next = {
+                let (lsh, lg) = outs["logits"]
+                    .try_extract_tensor::<f32>()
+                    .map_err(|_| Abort)?;
+                g.step(lsh, lg, false, eot, nospeech)
+            };
+            let Some(n) = next else { break };
+            for l in 0..layers {
+                let k = outs
+                    .remove(format!("present.{l}.decoder.key").as_str())
+                    .ok_or(Abort)?;
+                let v = outs
+                    .remove(format!("present.{l}.decoder.value").as_str())
+                    .ok_or(Abort)?;
+                self_kv.push([k, v]);
+            }
+            nid = n;
+        }
+        Ok(g)
     }
 
     fn detokenize_whisper(m: &Models, ids: &[i64]) -> String {

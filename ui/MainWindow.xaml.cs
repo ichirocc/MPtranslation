@@ -319,7 +319,7 @@ public partial class MainWindow : Window
 
                 if (!whisperOk)
                 {
-                    BtnTargetMic.ToolTip = "\u76F8\u624B\u97F3\u58F0\u5165\u529B\u306B\u306F\u975EKV-cache\u5F62\u5F0F\u306E Whisper_*.onnx \u3068 whisper_tokens.txt \u304C\u5FC5\u8981\u3067\u3059";
+                    BtnTargetMic.ToolTip = "\u76F8\u624B\u97F3\u58F0\u5165\u529B\u306B\u306F Whisper_encoder.onnx\u3001Whisper_decoder.onnx\u3001Whisper_decoder_with_past.onnx \u3068 whisper_tokens.txt \u304C\u5FC5\u8981\u3067\u3059";
                 }
                 else
                 {

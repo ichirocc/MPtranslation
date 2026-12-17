@@ -16,7 +16,7 @@
 |---|---|---|---|
 | `plamo-3-translate-0.8b-Q4_K_M.gguf`（翻訳・必須） | [pfnet/plamo-3-translate-0.8b-GGUF](https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF) | 573 MB | PLaMo Community License |
 | `encoder.int8.onnx`, `decoder_joint.int8.onnx`, `tokens.txt`（日本語音声認識・必須） | [OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx](https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx)（[nvidia/parakeet-tdt_ctc-0.6b-ja](https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja) の ONNX 版） | 664 MB | CC-BY-4.0 |
-| `Whisper_encoder.onnx`, `Whisper_decoder.onnx`, `whisper_tokens.txt`（相手側音声認識・任意） | [onnx-community/whisper-large-v3-turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo)（int8） | 1.1 GB | MIT |
+| `Whisper_encoder.onnx`, `Whisper_decoder.onnx`, `Whisper_decoder_with_past.onnx`, `whisper_tokens.txt`（相手側音声認識・任意） | [onnx-community/whisper-large-v3-turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo)（int8） | 1.5 GB | MIT |
 
 - **ビルド時:** `build_all_in_one.ps1` が `download_models.ps1` を呼んでモデルを取得し、インストーラ／ポータブル ZIP に同梱します。取得済みのファイルは再取得せず、途中で止まった場合は続きから再開します。
 - **アプリの初回起動時:** モデルが無ければ自動ダウンロードを提案します。Whisper が無い状態で「相手」マイクを押した場合も同様です。モデルフォルダに書き込めない場合は `%LOCALAPPDATA%\MagiTranslator\models` に保存します。
