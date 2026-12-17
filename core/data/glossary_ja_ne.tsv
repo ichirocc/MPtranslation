@@ -624,9 +624,33 @@ ADL	दैनिक जीवनका क्रियाकलाप
 スーパー	सुपर मार्केट
 スーパーマーケット	सुपर मार्केट
 コンビニ	कन्भिनियन्स स्टोर
-# Medicine forms (from MPtranslation; 塗り薬: with मलम PLaMo wrote मल, "manure")
+# --- medicine forms (from MPtranslation; 塗り薬: with मलम PLaMo wrote मल, "manure") ---
 粉薬	धुलो औषधि
 飲み薬	खाने औषधि
 塗り薬	मलहम
 座薬	मलद्वारमा राख्ने औषधि
 貼り薬	टाँस्ने औषधि
+# --- magi.364: 上伊那の地名・施設と役所の呼び方 (device 12-16: 南箕輪 misheard 12/12, 役場 -> नगरपालिका for a village office).
+# Mirrors terms_builtin_ja_vi.tsv, whose Japanese side the recognizer never saw (only ja-ne / ne-ja feed its terms).
+# Nepali is a transliteration by Claude, not checked by a native speaker. 田畑 is left out: also the common word "fields".
+上伊那郡	कामिइना जिल्ला
+南箕輪村	मिनामिमिनोवा गाउँ
+南箕輪	मिनामिमिनोवा
+伊那市	इना सहर
+箕輪町	मिनोवा नगर
+辰野町	तात्सुनो नगर
+宮田村	मियादा गाउँ
+駒ヶ根市	कोमागाने सहर
+飯島町	इइजिमा नगर
+中川村	नाकागावा गाउँ
+伊那谷	इना उपत्यका
+高遠	ताकातो
+伊那中央病院	इना चुओ अस्पताल
+伊那市駅	इनाशी स्टेशन
+伊那北駅	इनाकिता स्टेशन
+ベルシャイン	बेलसाइन (सुपरमार्केट)
+村役場	गाउँपालिका कार्यालय
+町役場	नगरपालिका कार्यालय
+市役所	नगरपालिका कार्यालय
+役場	स्थानीय सरकारी कार्यालय
+郵便局	हुलाक कार्यालय
