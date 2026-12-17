@@ -375,6 +375,41 @@ mod x86 {
     }
 
     #[target_feature(enable = "avx2,fma")]
+    pub unsafe fn dot_i8(a: &[f32], q: &[i8]) -> f32 {
+        let n = a.len().min(q.len());
+        let (pa, pq) = (a.as_ptr(), q.as_ptr());
+        let mut acc = [_mm256_setzero_ps(); 4];
+        let mut i = 0;
+        while i + 32 <= n {
+            let raw = _mm256_loadu_si256(pq.add(i) as *const __m256i);
+            let (lo, hi) = (
+                _mm256_castsi256_si128(raw),
+                _mm256_extracti128_si256::<1>(raw),
+            );
+            let parts = [lo, _mm_srli_si128::<8>(lo), hi, _mm_srli_si128::<8>(hi)];
+            for (j, s) in acc.iter_mut().enumerate() {
+                let qf = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(parts[j]));
+                *s = _mm256_fmadd_ps(_mm256_loadu_ps(pa.add(i + 8 * j)), qf, *s);
+            }
+            i += 32;
+        }
+        while i + 8 <= n {
+            let qf = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                pq.add(i) as *const __m128i
+            )));
+            acc[0] = _mm256_fmadd_ps(_mm256_loadu_ps(pa.add(i)), qf, acc[0]);
+            i += 8;
+        }
+        let v = _mm256_add_ps(_mm256_add_ps(acc[0], acc[1]), _mm256_add_ps(acc[2], acc[3]));
+        let mut t = 0f32;
+        while i < n {
+            t = a[i].mul_add(q[i] as f32, t);
+            i += 1;
+        }
+        hsum(v) + t
+    }
+
+    #[target_feature(enable = "avx2,fma")]
     pub unsafe fn axpy(y: &mut [f32], a: f32, x: &[f32]) {
         let n = y.len().min(x.len());
         let av = _mm256_set1_ps(a);
@@ -726,6 +761,43 @@ pub fn dot(a: &[f32], b: &[f32]) -> f32 {
     hsum8(&v) + t
 }
 
+/// Σ a[i] q[i] with the int8 values as floats: `dot` with an int8 right
+/// side, in the same order of operations.
+pub fn dot_i8(a: &[f32], q: &[i8]) -> f32 {
+    #[cfg(target_arch = "x86_64")]
+    if simd() {
+        // SAFETY: as above
+        return unsafe { x86::dot_i8(a, q) };
+    }
+    let n = a.len().min(q.len());
+    let mut acc = [[0f32; 8]; 4];
+    let mut i = 0;
+    while i + 32 <= n {
+        for (j, s) in acc.iter_mut().enumerate() {
+            for l in 0..8 {
+                s[l] = a[i + 8 * j + l].mul_add(q[i + 8 * j + l] as f32, s[l]);
+            }
+        }
+        i += 32;
+    }
+    while i + 8 <= n {
+        for l in 0..8 {
+            acc[0][l] = a[i + l].mul_add(q[i + l] as f32, acc[0][l]);
+        }
+        i += 8;
+    }
+    let mut v = [0f32; 8];
+    for l in 0..8 {
+        v[l] = (acc[0][l] + acc[1][l]) + (acc[2][l] + acc[3][l]);
+    }
+    let mut t = 0f32;
+    while i < n {
+        t = a[i].mul_add(q[i] as f32, t);
+        i += 1;
+    }
+    hsum8(&v) + t
+}
+
 /// y += a * x (fused)
 pub fn axpy(y: &mut [f32], a: f32, x: &[f32]) {
     #[cfg(target_arch = "x86_64")]
@@ -908,6 +980,21 @@ mod tests {
             i += 1;
         }
         assert_eq!(d.to_bits(), (hsum8(&v) + t).to_bits(), "dot");
+    }
+
+    #[test]
+    fn dot_i8_is_dot_of_the_int8_values() {
+        for n in [0usize, 1, 7, 8, 9, 31, 32, 33, 40, 64, 100, 1280, 1283] {
+            let a: Vec<f32> = (0..n)
+                .map(|i| ((i * 37 + 11) % 101) as f32 * 0.013 - 0.6)
+                .collect();
+            let q: Vec<i8> = (0..n)
+                .map(|i| ((i * 53 + 7) % 255) as i32 - 127)
+                .map(|v| v as i8)
+                .collect();
+            let qf: Vec<f32> = q.iter().map(|&v| v as f32).collect();
+            assert_eq!(dot_i8(&a, &q).to_bits(), dot(&a, &qf).to_bits(), "n {n}");
+        }
     }
 
     #[test]

@@ -413,6 +413,308 @@ struct DecLayer {
     fc2: QWeight,
 }
 
+/// Logits within this many nats of the best are always computed exactly
+/// (`Head::screen`); the rest weigh at most e^-12 of the best each.
+pub const EXACT_WINDOW: f32 = 12.0;
+
+/// The output layer: the float weights [vocab][d] (embed_tokens.weight),
+/// which give the exact logits, and an int8 copy of them for screening.
+///
+/// Int8 copy: row t is scale[t] * q[t] + r with |r| <= e_t elementwise
+/// (symmetric, one scale per row). For a hidden row h the exact logit
+/// (`ops::dot` of h and the float row) and the screening value
+/// (`ops::dot_i8` of h and q[t], times scale[t]) then differ by at most
+/// `bound[t] * ||h||_1`, where
+///   bound[t] = e_t (1 + 1e-4) + 2 * 1.1 d 2^-24 * max|w_t|.
+/// The first term is the rounding of the weights; the second covers the
+/// float rounding of both dot products (each term of a d-long sum goes
+/// through fewer than d roundings of relative size 2^-24) and the final
+/// product by the scale. A row that is not finite gets value 0 and an
+/// unbounded radius, so it is always computed exactly.
+pub struct Head {
+    w: Vec<f32>,
+    q: Vec<i8>,
+    scale: Vec<f32>,
+    bound: Vec<f32>,
+    d: usize,
+    vocab: usize,
+}
+
+impl Head {
+    /// The int8 copy of `w` ([vocab][d]) is made on the team.
+    pub fn new(team: &Team, w: Vec<f32>, d: usize) -> Head {
+        let vocab = w.len().checked_div(d).unwrap_or(0);
+        let mut q = vec![0i8; vocab * d];
+        let mut scale = vec![0f32; vocab];
+        let mut bound = vec![0f32; vocab];
+        let gamma = 1.1 * d as f64 * (-24f64).exp2();
+        const CH: usize = 256;
+        {
+            let (pq, ps, pb) = (
+                Parts::new(&mut q[..]),
+                Parts::new(&mut scale[..]),
+                Parts::new(&mut bound[..]),
+            );
+            let w = &w;
+            team.for_chunks(vocab.div_ceil(CH), &|c| {
+                let (t0, t1) = (c * CH, ((c + 1) * CH).min(vocab));
+                // SAFETY: rows t0..t1 belong to chunk c only
+                let (q, sc, b) = unsafe {
+                    (
+                        pq.range(t0 * d, (t1 - t0) * d),
+                        ps.range(t0, t1 - t0),
+                        pb.range(t0, t1 - t0),
+                    )
+                };
+                for (r, t) in (t0..t1).enumerate() {
+                    let row = &w[t * d..(t + 1) * d];
+                    let qr = &mut q[r * d..(r + 1) * d];
+                    if !row.iter().all(|x| x.is_finite()) {
+                        // value 0, unbounded radius: always computed exactly
+                        sc[r] = 0.0;
+                        b[r] = f32::INFINITY;
+                        continue;
+                    }
+                    let mx = row.iter().fold(0f32, |m, &x| m.max(x.abs()));
+                    let s = if mx > 0.0 { mx / 127.0 } else { 1.0 };
+                    let mut e = 0f64;
+                    for (o, &x) in qr.iter_mut().zip(row) {
+                        let v = (x / s).round().clamp(-127.0, 127.0);
+                        *o = v as i8;
+                        // exact in f64: an int8 value times an f32
+                        e = e.max((x as f64 - v as f64 * s as f64).abs());
+                    }
+                    sc[r] = s;
+                    let f = e * (1.0 + 1e-4) + 2.0 * gamma * mx as f64;
+                    b[r] = if f == 0.0 {
+                        0.0 // a zero row: the screening value is the exact 0
+                    } else {
+                        (f as f32).next_up()
+                    };
+                }
+            });
+        }
+        Head {
+            w,
+            q,
+            scale,
+            bound,
+            d,
+            vocab,
+        }
+    }
+
+    pub fn vocab(&self) -> usize {
+        self.vocab
+    }
+
+    /// The exact logits of hidden row `h`, appended to `out`.
+    pub fn logits(&self, team: &Team, h: &[f32], out: &mut Vec<f32>) {
+        let (d, vocab) = (self.d, self.vocab);
+        let row = &h[..d];
+        let start = out.len();
+        out.resize(start + vocab, 0.0);
+        let po = Parts::new(&mut out[start..]);
+        const CH: usize = 512;
+        let w = &self.w;
+        team.for_chunks(vocab.div_ceil(CH), &|c| {
+            let (t0, t1) = (c * CH, ((c + 1) * CH).min(vocab));
+            // SAFETY: tokens t0..t1 belong to chunk c only
+            let o = unsafe { po.range(t0, t1 - t0) };
+            for (o, t) in o.iter_mut().zip(t0..t1) {
+                *o = ops::dot(row, &w[t * d..(t + 1) * d]);
+            }
+        });
+    }
+
+    /// Screens the vocabulary for hidden row `h` (see `Screened`): int8
+    /// values and radii for every token, then the exact logit of every token
+    /// that may lie within EXACT_WINDOW nats of the best.
+    pub fn screen(&self, team: &Team, h: &[f32], s: &mut Screened) {
+        let (d, vocab) = (self.d, self.vocab);
+        s.h.clear();
+        s.h.extend_from_slice(&h[..d]);
+        s.val.clear();
+        s.val.resize(vocab, 0.0);
+        s.rad.clear();
+        s.rad.resize(vocab, 0.0);
+        let l1: f64 = s.h.iter().map(|&x| (x as f64).abs()).sum();
+        if !l1.is_finite() {
+            // nothing can be bounded: every logit exactly (radius 0)
+            let mut out = std::mem::take(&mut s.val);
+            out.clear();
+            self.logits(team, &s.h, &mut out);
+            s.val = out;
+            return;
+        }
+        let l1 = l1 * (1.0 + 1e-6);
+        const CH: usize = 512;
+        let nch = vocab.div_ceil(CH);
+        // each chunk's highest lower bound
+        let mut top = vec![f64::NEG_INFINITY; nch];
+        {
+            let (pv, pr, pt) = (
+                Parts::new(&mut s.val[..]),
+                Parts::new(&mut s.rad[..]),
+                Parts::new(&mut top[..]),
+            );
+            let h = &s.h;
+            team.for_chunks(nch, &|c| {
+                let (t0, t1) = (c * CH, ((c + 1) * CH).min(vocab));
+                // SAFETY: tokens t0..t1 and slot c belong to chunk c only
+                let (v, r, tp) =
+                    unsafe { (pv.range(t0, t1 - t0), pr.range(t0, t1 - t0), pt.range(c, 1)) };
+                let mut best = f64::NEG_INFINITY;
+                for (i, t) in (t0..t1).enumerate() {
+                    let a = ops::dot_i8(h, &self.q[t * d..(t + 1) * d]) * self.scale[t];
+                    let b = self.bound[t];
+                    let rd = if b == 0.0 {
+                        0.0
+                    } else if b.is_infinite() {
+                        f32::INFINITY // a row that is not finite: always made exact
+                    } else {
+                        ((b as f64 * l1) as f32).next_up()
+                    };
+                    v[i] = a;
+                    r[i] = rd;
+                    let lo = a as f64 - rd as f64;
+                    if lo > best {
+                        best = lo;
+                    }
+                }
+                tp[0] = best;
+            });
+        }
+        let m = top.iter().fold(f64::NEG_INFINITY, |a, &b| a.max(b));
+        let floor = m - EXACT_WINDOW as f64;
+        let mut cand = std::mem::take(&mut s.cand);
+        cand.clear();
+        cand.extend((0..vocab).filter(|&t| s.upper(t) >= floor));
+        self.settle(team, s, &cand);
+        s.cand = cand;
+    }
+
+    /// Computes the exact logits of `toks` that are not exact yet.
+    fn settle(&self, team: &Team, s: &mut Screened, toks: &[usize]) {
+        let d = self.d;
+        let need: Vec<usize> = toks.iter().copied().filter(|&t| s.rad[t] != 0.0).collect();
+        let mut ex = vec![0f32; need.len()];
+        if need.len() <= 16 {
+            for (o, &t) in ex.iter_mut().zip(&need) {
+                *o = ops::dot(&s.h, &self.w[t * d..(t + 1) * d]);
+            }
+        } else {
+            const CH: usize = 32;
+            let pe = Parts::new(&mut ex[..]);
+            let (h, need) = (&s.h, &need);
+            team.for_chunks(need.len().div_ceil(CH), &|c| {
+                let (i0, i1) = (c * CH, ((c + 1) * CH).min(need.len()));
+                // SAFETY: entries i0..i1 belong to chunk c only
+                let o = unsafe { pe.range(i0, i1 - i0) };
+                for (o, &t) in o.iter_mut().zip(&need[i0..i1]) {
+                    *o = ops::dot(h, &self.w[t * d..(t + 1) * d]);
+                }
+            });
+        }
+        for (&t, &x) in need.iter().zip(&ex) {
+            s.val[t] = x;
+            s.rad[t] = 0.0;
+        }
+    }
+}
+
+/// One step's logits from `Head::screen`. Each token has a value and a
+/// radius: its exact logit (what `Head::logits` gives, bit for bit) lies in
+/// value ± radius, and the radius is 0 where the value is that exact logit.
+/// After `screen`, every token whose logit may be within EXACT_WINDOW nats
+/// of the highest is exact; `best` makes the candidates of a choice exact,
+/// so it chooses the token a scan of the exact logits would.
+#[derive(Default)]
+pub struct Screened {
+    h: Vec<f32>,
+    val: Vec<f32>,
+    rad: Vec<f32>,
+    cand: Vec<usize>,
+}
+
+impl Screened {
+    fn lower(&self, t: usize) -> f64 {
+        self.val[t] as f64 - self.rad[t] as f64
+    }
+
+    fn upper(&self, t: usize) -> f64 {
+        self.val[t] as f64 + self.rad[t] as f64
+    }
+
+    pub fn len(&self) -> usize {
+        self.val.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.val.is_empty()
+    }
+
+    /// The first token in 0..n whose exact logit is the highest above -1e30
+    /// among those `keep` accepts, with that logit; None when there is none.
+    /// A token whose upper bound is below the highest lower bound of the
+    /// accepted tokens cannot be the highest, so only the others are made
+    /// exact and compared, in token order.
+    pub fn best(
+        &mut self,
+        head: &Head,
+        team: &Team,
+        n: usize,
+        keep: &mut dyn FnMut(usize) -> bool,
+    ) -> Option<(usize, f32)> {
+        let n = n.min(self.val.len());
+        let mut lo = f64::NEG_INFINITY;
+        for t in 0..n {
+            let l = self.lower(t);
+            if l > lo && keep(t) {
+                lo = l;
+            }
+        }
+        let mut cand = std::mem::take(&mut self.cand);
+        cand.clear();
+        cand.extend((0..n).filter(|&t| self.upper(t) >= lo && keep(t)));
+        head.settle(team, self, &cand);
+        let (mut best, mut bv) = (None, -1e30f32);
+        for &t in &cand {
+            let x = self.val[t];
+            if x > bv {
+                bv = x;
+                best = Some(t);
+            }
+        }
+        self.cand = cand;
+        best.map(|t| (t, bv))
+    }
+
+    /// The highest logit (at least -1e30) and the sum of exp(logit - highest)
+    /// in f64 over the vocabulary. The highest is exact; tokens more than
+    /// EXACT_WINDOW nats below it count with their int8 values.
+    pub fn norm(&self, team: &Team) -> (f32, f64) {
+        let mx = self.val.iter().fold(-1e30f32, |a, &b| a.max(b));
+        const CH: usize = 4096;
+        let n = self.val.len();
+        let nch = n.div_ceil(CH);
+        let mut part = vec![0f64; nch];
+        {
+            let pp = Parts::new(&mut part[..]);
+            team.for_chunks(nch, &|c| {
+                let (t0, t1) = (c * CH, ((c + 1) * CH).min(n));
+                // SAFETY: slot c belongs to chunk c only
+                let p = unsafe { pp.range(c, 1) };
+                p[0] = self.val[t0..t1]
+                    .iter()
+                    .map(|&v| ((v - mx) as f64).exp())
+                    .sum();
+            });
+        }
+        (mx, part.iter().sum())
+    }
+}
+
 pub struct Decoder {
     kernel: Kernel,
     emb_q: Vec<u8>,
@@ -421,8 +723,7 @@ pub struct Decoder {
     pos: Vec<f32>,
     layers: Vec<DecLayer>,
     ln: (Vec<f32>, Vec<f32>),
-    /// float output projection [vocab][d] (embed_tokens.weight)
-    head: Vec<f32>,
+    head: Head,
     pub vocab: usize,
     pub d: usize,
     heads: usize,
@@ -514,10 +815,15 @@ impl Decoder {
             layers,
             ln,
             vocab: head.len() / d,
-            head,
+            head: Head::new(team, head, d),
             d,
             heads: d / HEAD_DIM,
         })
+    }
+
+    /// The output layer.
+    pub fn head(&self) -> &Head {
+        &self.head
     }
 
     /// Cross-attention keys and values of the audio (enc: [n][d]).
@@ -556,8 +862,26 @@ impl Decoder {
         rows: &[usize],
         logits: &mut Vec<f32>,
     ) -> Result<(), Stop> {
+        let mut h = Vec::new();
+        self.forward_hidden(team, st, tokens, rows, &mut h)?;
+        for row in h.chunks_exact(self.d) {
+            self.head.logits(team, row, logits);
+        }
+        Ok(())
+    }
+
+    /// `forward` up to the output layer: for each index in `rows`, the
+    /// final normalized hidden row (d values) is appended to `hidden`.
+    pub fn forward_hidden(
+        &self,
+        team: &Team,
+        st: &mut DecState,
+        tokens: &[i64],
+        rows: &[usize],
+        hidden: &mut Vec<f32>,
+    ) -> Result<(), Stop> {
         let (d, m) = (self.d, tokens.len());
-        if m == 0 || st.len + m > self.max_pos {
+        if m == 0 || st.len + m > self.max_pos || rows.iter().any(|&r| r >= m) {
             return Err(Stop);
         }
         let mut x = vec![0f32; m * d];
@@ -656,25 +980,165 @@ impl Decoder {
         st.len += m;
         ops::layer_norm(team, &x, &self.ln.0, &self.ln.1, EPS, &mut h);
         for &r in rows {
-            if r >= m {
-                return Err(Stop);
-            }
-            let row = &h[r * d..(r + 1) * d];
-            let start = logits.len();
-            logits.resize(start + self.vocab, 0.0);
-            let out = Parts::new(&mut logits[start..]);
-            const CH: usize = 512;
-            let head = &self.head;
-            let vocab = self.vocab;
-            team.for_chunks(vocab.div_ceil(CH), &|c| {
-                let (t0, t1) = (c * CH, ((c + 1) * CH).min(vocab));
-                // SAFETY: tokens t0..t1 belong to chunk c only
-                let o = unsafe { out.range(t0, t1 - t0) };
-                for (o, t) in o.iter_mut().zip(t0..t1) {
-                    *o = ops::dot(row, &head[t * d..(t + 1) * d]);
-                }
-            });
+            hidden.extend_from_slice(&h[r * d..(r + 1) * d]);
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Rng(u64);
+    impl Rng {
+        fn next(&mut self) -> f32 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            (self.0 >> 40) as f32 / (1u64 << 24) as f32 * 2.0 - 1.0
+        }
+    }
+
+    /// The choice of a plain scan of the exact logits (as the greedy search did).
+    fn scan(ex: &[f32], n: usize, keep: &dyn Fn(usize) -> bool) -> Option<(usize, f32)> {
+        let (mut best, mut bv) = (None, -1e30f32);
+        for (t, &x) in ex[..n].iter().enumerate() {
+            if x > bv && keep(t) {
+                bv = x;
+                best = Some(t);
+            }
+        }
+        best.map(|t| (t, bv))
+    }
+
+    #[test]
+    fn screened_choices_are_those_of_the_exact_logits() {
+        let team = Team::new(3, "t").unwrap();
+        let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
+        for &(vocab, d) in &[(3001usize, 80usize), (1500, 64), (700, 33)] {
+            let mut w: Vec<f32> = (0..vocab * d).map(|_| rng.next() * 0.2).collect();
+            // a zero row, two equal rows (a tie), one row with an outlier
+            w[5 * d..6 * d].fill(0.0);
+            let r10: Vec<f32> = w[10 * d..11 * d].to_vec();
+            w[11 * d..12 * d].copy_from_slice(&r10);
+            w[20 * d] = 3.0;
+            let head = Head::new(&team, w.clone(), d);
+            assert_eq!(head.vocab(), vocab);
+            let mut s = Screened::default();
+            for case in 0..12 {
+                let h: Vec<f32> = match case {
+                    // aligned with the tied rows: they are the best
+                    0 => r10.iter().map(|&x| x * 40.0).collect(),
+                    1 => vec![0.0; d],
+                    _ => (0..d).map(|_| rng.next() * (case as f32)).collect(),
+                };
+                let mut ex = Vec::new();
+                head.logits(&team, &h, &mut ex);
+                head.screen(&team, &h, &mut s);
+                let emax = ex.iter().fold(-1e30f32, |a, &b| a.max(b));
+                for (t, &e) in ex.iter().enumerate() {
+                    let (v, r) = (s.val[t] as f64, s.rad[t] as f64);
+                    assert!((e as f64 - v).abs() <= r, "bound at {t}: {e} vs {v} ± {r}");
+                    if r == 0.0 {
+                        assert_eq!(e.to_bits(), s.val[t].to_bits(), "exact value at {t}");
+                    }
+                    if e >= emax - EXACT_WINDOW {
+                        assert_eq!(s.rad[t], 0.0, "token {t} in the window is not exact");
+                    }
+                }
+                let keeps: [&dyn Fn(usize) -> bool; 5] = [
+                    &|_| true,
+                    &|t| t % 2 == 0,
+                    &|t| t % 7 == 3,
+                    &|t| t != 10,
+                    &|_| false,
+                ];
+                for keep in keeps {
+                    for n in [vocab, vocab / 3, 12, 1, 0] {
+                        let want = scan(&ex, n, keep);
+                        let got = s.best(&head, &team, n, &mut |t| keep(t));
+                        assert_eq!(
+                            got.map(|(t, x)| (t, x.to_bits())),
+                            want.map(|(t, x)| (t, x.to_bits())),
+                            "case {case}, n {n}"
+                        );
+                    }
+                }
+                if case == 0 {
+                    assert_eq!(s.best(&head, &team, vocab, &mut |_| true).unwrap().0, 10);
+                    assert_eq!(s.best(&head, &team, vocab, &mut |t| t != 10).unwrap().0, 11);
+                }
+                // the normalizer: the exact highest logit, the rest within the radii
+                let (mx, se) = s.norm(&team);
+                assert_eq!(mx.to_bits(), emax.to_bits());
+                let exact_se: f64 = ex.iter().map(|&v| ((v - emax) as f64).exp()).sum();
+                let slack: f64 = (0..vocab)
+                    .filter(|&t| s.rad[t] != 0.0)
+                    .map(|t| ((ex[t] - emax) as f64).exp() * ((s.rad[t] as f64).exp() - 1.0))
+                    .sum();
+                assert!(
+                    (se - exact_se).abs() <= slack + 1e-9 * exact_se,
+                    "normalizer {se} vs {exact_se}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_row_that_is_not_finite_is_always_exact() {
+        let team = Team::new(2, "t").unwrap();
+        let (vocab, d) = (400usize, 48usize);
+        let mut w: Vec<f32> = (0..vocab * d)
+            .map(|i| ((i * 29 % 89) as f32 - 44.0) * 0.01)
+            .collect();
+        w[7 * d + 3] = f32::INFINITY;
+        w[9 * d + 1] = f32::NAN;
+        let head = Head::new(&team, w, d);
+        let mut s = Screened::default();
+        for h in [
+            vec![0.0f32; d],
+            (0..d).map(|j| (j as f32 - 20.0) * 0.1).collect(),
+        ] {
+            let mut ex = Vec::new();
+            head.logits(&team, &h, &mut ex);
+            head.screen(&team, &h, &mut s);
+            for t in [7, 9] {
+                assert_eq!(s.rad[t], 0.0);
+                assert_eq!(s.val[t].to_bits(), ex[t].to_bits());
+            }
+            let want = scan(&ex, vocab, &|_| true);
+            let got = s.best(&head, &team, vocab, &mut |_| true);
+            assert_eq!(
+                got.map(|(t, x)| (t, x.to_bits())),
+                want.map(|(t, x)| (t, x.to_bits()))
+            );
+            let (mx, se) = s.norm(&team);
+            let emax = ex.iter().fold(-1e30f32, |a, &b| a.max(b));
+            assert_eq!(mx.to_bits(), emax.to_bits());
+            let exact_se: f64 = ex.iter().map(|&v| ((v - emax) as f64).exp()).sum();
+            assert_eq!(se.is_nan(), exact_se.is_nan());
+        }
+    }
+
+    #[test]
+    fn a_hidden_row_that_cannot_be_bounded_gives_exact_logits() {
+        let team = Team::new(2, "t").unwrap();
+        let (vocab, d) = (300usize, 40usize);
+        let w: Vec<f32> = (0..vocab * d)
+            .map(|i| ((i * 31 % 97) as f32 - 48.0) * 0.01)
+            .collect();
+        let head = Head::new(&team, w, d);
+        let mut h = vec![0.5f32; d];
+        h[3] = f32::INFINITY;
+        let mut ex = Vec::new();
+        head.logits(&team, &h, &mut ex);
+        let mut s = Screened::default();
+        head.screen(&team, &h, &mut s);
+        assert!(s.rad.iter().all(|&r| r == 0.0));
+        assert!(ex
+            .iter()
+            .zip(&s.val)
+            .all(|(a, b)| a.to_bits() == b.to_bits()));
     }
 }

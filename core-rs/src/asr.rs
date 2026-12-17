@@ -264,52 +264,91 @@ struct Greedy<'a> {
     script: Option<crate::script::Filter<'a>>,
 }
 
+/// One decoding step's logits over the vocabulary, for `Greedy::step`.
+trait StepLogits {
+    fn len(&self) -> usize;
+    /// The first token in 0..n whose logit is the highest above -1e30 among
+    /// those `keep` accepts, with that logit.
+    fn best(&mut self, n: usize, keep: &mut dyn FnMut(usize) -> bool) -> Option<(usize, f32)>;
+    /// The highest logit (at least -1e30) and the sum of exp(logit - highest).
+    fn norm(&mut self) -> (f32, f64);
+}
+
+/// Exact logits, as one row.
+struct ExactLogits<'a>(&'a [f32]);
+
+impl StepLogits for ExactLogits<'_> {
+    fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    fn best(&mut self, n: usize, keep: &mut dyn FnMut(usize) -> bool) -> Option<(usize, f32)> {
+        let (mut best, mut bv) = (None, -1e30f32);
+        for (v, &x) in self.0[..n.min(self.0.len())].iter().enumerate() {
+            if x > bv && keep(v) {
+                bv = x;
+                best = Some(v);
+            }
+        }
+        best.map(|v| (v, bv))
+    }
+
+    fn norm(&mut self) -> (f32, f64) {
+        let mx = self.0.iter().fold(-1e30f32, |a, &b| a.max(b));
+        (mx, self.0.iter().map(|&v| ((v - mx) as f64).exp()).sum())
+    }
+}
+
+/// Screened logits (whisper::Screened): the token choices are those of the
+/// exact logits; the normalizer counts tokens far below the best at their
+/// int8 values.
+struct ScreenedLogits<'a> {
+    s: &'a mut whisper::Screened,
+    head: &'a whisper::Head,
+    team: &'a Team,
+}
+
+impl StepLogits for ScreenedLogits<'_> {
+    fn len(&self) -> usize {
+        self.s.len()
+    }
+
+    fn best(&mut self, n: usize, keep: &mut dyn FnMut(usize) -> bool) -> Option<(usize, f32)> {
+        self.s.best(self.head, self.team, n, keep)
+    }
+
+    fn norm(&mut self) -> (f32, f64) {
+        self.s.norm(self.team)
+    }
+}
+
 impl Greedy<'_> {
-    /// Takes the logits of one step (shape [1, seq, vocab]); returns the next
-    /// token, or None at <|endoftext|>, a decoding loop or bad output.
-    fn step(
-        &mut self,
-        lsh: &[i64],
-        lg: &[f32],
-        first: bool,
-        eot: i64,
-        nospeech: i64,
-    ) -> Option<i64> {
-        if lsh.len() < 3 || lsh[1] <= 0 || lsh[2] <= 0 {
-            return None;
-        }
-        let (seq, voc) = (lsh[1] as usize, lsh[2] as usize);
-        if lg.len() < seq * voc {
-            return None;
-        }
-        // <|nospeech|> probability at the SOT position on the first step (No.19).
-        if first && nospeech >= 0 && (nospeech as usize) < voc {
-            let row = &lg[..voc];
+    /// The <|nospeech|> probability from the logits at the SOT position of
+    /// the first step (No.19).
+    fn nospeech(&mut self, row: &[f32], nospeech: i64) {
+        if nospeech >= 0 && (nospeech as usize) < row.len() {
             let mx = row.iter().fold(-1e30f32, |a, &b| a.max(b));
             let sum: f64 = row.iter().map(|&v| ((v - mx) as f64).exp()).sum();
             self.p_nospeech = ((row[nospeech as usize] - mx) as f64).exp() / sum.max(1e-12);
         }
-        // Only text tokens and <|endoftext|> may follow.
-        let last = &lg[(seq - 1) * voc..seq * voc];
-        let allowed = voc.min((eot + 1).max(0) as usize);
-        let (mut nid, mut bv) = (eot, -1e30f32);
-        for (v, &x) in last[..allowed].iter().enumerate() {
-            if x > bv {
-                bv = x;
-                nid = v as i64;
-            }
+    }
+
+    /// Takes one step's logits; returns the next token, or None at
+    /// <|endoftext|>, a decoding loop or bad output.
+    fn step(&mut self, lg: &mut dyn StepLogits, eot: i64) -> Option<i64> {
+        let voc = lg.len();
+        if voc == 0 {
+            return None;
         }
+        // Only text tokens and <|endoftext|> may follow.
+        let allowed = voc.min((eot + 1).max(0) as usize);
+        let pick = |b: Option<(usize, f32)>| b.map_or((eot, -1e30f32), |(v, x)| (v as i64, x));
+        let (mut nid, mut bv) = pick(lg.best(allowed, &mut |_| true));
         // Another script (or broken UTF-8): the best token the language allows
         // (the end of the text when no text token is better).
         if let Some(f) = &self.script {
             if nid != eot && !f.allows(nid as usize) {
-                (nid, bv) = (eot, -1e30f32);
-                for (v, &x) in last[..allowed].iter().enumerate() {
-                    if x > bv && (v as i64 == eot || f.allows(v)) {
-                        bv = x;
-                        nid = v as i64;
-                    }
-                }
+                (nid, bv) = pick(lg.best(allowed, &mut |v| v as i64 == eot || f.allows(v)));
             }
         }
         if nid == eot {
@@ -318,8 +357,7 @@ impl Greedy<'_> {
         if let Some(f) = &mut self.script {
             f.push(nid as usize);
         }
-        let mx = last.iter().fold(-1e30f32, |a, &b| a.max(b));
-        let se: f64 = last.iter().map(|&v| ((v - mx) as f64).exp()).sum();
+        let (mx, se) = lg.norm();
         self.lp_sum += (bv - mx) as f64 - se.max(1e-30).ln();
         self.lp_n += 1;
         self.ids.push(nid);
@@ -953,26 +991,40 @@ impl AsrEngine {
 
         let prompt = [sot, lang_id, trans, nots];
         // The audio's cross-attention keys and values once; then the prompt
-        // in one step (logits of its first position for <|nospeech|> and of
-        // its last for the first token) and one token per step, with the
-        // decoder's key/value cache.
+        // in one step (exact logits of its first position for <|nospeech|>
+        // and of its last for the first token) and one token per step, with
+        // the decoder's key/value cache. Later steps screen the vocabulary
+        // with the output layer's int8 copy: the tokens chosen are those of
+        // the exact logits (whisper::Screened).
         let mut st = dec.start(team, &hidden);
         drop(hidden);
-        let voc = dec.vocab as i64;
+        let voc = dec.vocab;
         let mut lg = Vec::new();
         dec.forward(team, &mut st, &prompt, &[0, prompt.len() - 1], &mut lg)
             .map_err(|_| Abort)?;
+        if lg.len() != 2 * voc {
+            return Err(Abort);
+        }
         let mut g = Greedy {
             script: crate::script::Filter::new(lang, &m.whisper_bytes),
             ..Default::default()
         };
-        if let Some(mut nid) = g.step(&[1, 2, voc], &lg, true, eot, nospeech) {
+        g.nospeech(&lg[..voc], nospeech);
+        if let Some(mut nid) = g.step(&mut ExactLogits(&lg[voc..]), eot) {
+            let mut sc = whisper::Screened::default();
+            let mut h = Vec::new();
             for _ in 1..WHISPER_MAX_TOKENS {
                 self.check(flag)?;
-                lg.clear();
-                dec.forward(team, &mut st, &[nid], &[0], &mut lg)
+                h.clear();
+                dec.forward_hidden(team, &mut st, &[nid], &[0], &mut h)
                     .map_err(|_| Abort)?;
-                let Some(n) = g.step(&[1, 1, voc], &lg, false, eot, nospeech) else {
+                dec.head().screen(team, &h, &mut sc);
+                let mut step = ScreenedLogits {
+                    s: &mut sc,
+                    head: dec.head(),
+                    team,
+                };
+                let Some(n) = g.step(&mut step, eot) else {
                     break;
                 };
                 nid = n;

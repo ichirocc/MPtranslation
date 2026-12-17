@@ -7,6 +7,11 @@
 //!     Prompt [sot, LANG_ID, transcribe, notimestamps] in one step, then
 //!     STEPS greedy tokens one at a time. Writes tokens.txt and logits.f32
 //!     (the 4 prompt rows, then one row per step).
+//! nn_check wstep MODEL_DIR LANG_ID WAV...
+//!     Whisper greedy decoding of each WAV twice, with the exact output
+//!     layer and with the screened one: the tokens must be the same. Prints
+//!     the milliseconds per step of both and the largest difference of the
+//!     log normalizer (the screened one counts far tokens at int8 values).
 //! nn_check penc MODEL_DIR WAV OUTDIR
 //!     Parakeet mel (OUTDIR/mel.f32, [t][80]) and encoder output (enc.f32,
 //!     [frames][1024]); with MAGI_NN_TRACE=OUTDIR also intermediate tensors.
@@ -138,6 +143,112 @@ fn main() {
             let s: Vec<String> = toks.iter().map(|t| t.to_string()).collect();
             std::fs::write(format!("{out}/tokens.txt"), s.join(" ")).unwrap();
             println!("{}", s.join(" "));
+        }
+        "wstep" => {
+            let (dir, lang) = (&a[2], a[3].parse::<i64>().unwrap());
+            let enc = whisper::Encoder::load(&format!("{dir}/Whisper_encoder.onnx"), &team, kernel)
+                .unwrap();
+            let dec = whisper::Decoder::load(&format!("{dir}/Whisper_decoder.onnx"), &team, kernel)
+                .unwrap();
+            let (eot, allowed) = (50257usize, 50258usize);
+            let head = dec.head();
+            let prompt = [50258, lang, 50360, 50364];
+            let ms = |t: Instant| t.elapsed().as_secs_f64() * 1e3;
+            let (mut n_steps, mut t_exact, mut t_layers, mut t_screen, mut t_pick) =
+                (0usize, 0f64, 0f64, 0f64, 0f64);
+            let (mut worst_z, mut same) = (0f64, true);
+            for wav in &a[4..] {
+                let pcm = read_wav(wav);
+                let (mel, frames) =
+                    magi_core::fbank::compute_log_mel(&pcm, 128, false, 3000, true, threads);
+                let mut mel_t = vec![0f32; mel.len()];
+                for t in 0..frames {
+                    for k in 0..128 {
+                        mel_t[k * frames + t] = mel[t * 128 + k];
+                    }
+                }
+                let hid = enc.forward(&team, &mel_t, &never).unwrap();
+                let scan = |row: &[f32]| {
+                    let (mut b, mut bv) = (eot, -1e30f32);
+                    for (i, &x) in row[..allowed].iter().enumerate() {
+                        if x > bv {
+                            bv = x;
+                            b = i;
+                        }
+                    }
+                    b
+                };
+                // exact output layer
+                let mut st = dec.start(&team, &hid);
+                let mut lg = Vec::new();
+                dec.forward(&team, &mut st, &prompt, &[3], &mut lg).unwrap();
+                let first = scan(&lg);
+                let mut exact = vec![first];
+                while *exact.last().unwrap() != eot && exact.len() < 120 {
+                    lg.clear();
+                    let t = Instant::now();
+                    dec.forward(
+                        &team,
+                        &mut st,
+                        &[*exact.last().unwrap() as i64],
+                        &[0],
+                        &mut lg,
+                    )
+                    .unwrap();
+                    t_exact += ms(t);
+                    exact.push(scan(&lg));
+                }
+                // screened output layer
+                let mut st = dec.start(&team, &hid);
+                let mut h = Vec::new();
+                lg.clear();
+                dec.forward(&team, &mut st, &prompt, &[3], &mut lg).unwrap();
+                let mut toks = vec![first];
+                let mut s = whisper::Screened::default();
+                while *toks.last().unwrap() != eot && toks.len() < 120 {
+                    h.clear();
+                    let t = Instant::now();
+                    dec.forward_hidden(
+                        &team,
+                        &mut st,
+                        &[*toks.last().unwrap() as i64],
+                        &[0],
+                        &mut h,
+                    )
+                    .unwrap();
+                    t_layers += ms(t);
+                    let t = Instant::now();
+                    head.screen(&team, &h, &mut s);
+                    t_screen += ms(t);
+                    let t = Instant::now();
+                    let b = s
+                        .best(head, &team, allowed, &mut |_| true)
+                        .map_or(eot, |b| b.0);
+                    let (mx, z) = s.norm(&team);
+                    t_pick += ms(t);
+                    toks.push(b);
+                    n_steps += 1;
+                    // the normalizer against the exact one (not timed)
+                    lg.clear();
+                    head.logits(&team, &h, &mut lg);
+                    let emx = lg.iter().fold(-1e30f32, |p, &q| p.max(q));
+                    let ez: f64 = lg.iter().map(|&x| ((x - emx) as f64).exp()).sum();
+                    assert_eq!(mx.to_bits(), emx.to_bits());
+                    worst_z = worst_z.max((z.ln() - ez.ln()).abs());
+                }
+                same &= toks == exact;
+                eprintln!("{wav}: {} tokens, same {}", toks.len(), toks == exact);
+            }
+            let n = n_steps.max(1) as f64;
+            println!(
+                "{n_steps} steps, same tokens {same}: exact {:.2} ms/step; screened {:.2} ms/step = layers {:.2} + screen {:.2} + choice {:.2}; largest log normalizer difference {:.2e}",
+                t_exact / n,
+                (t_layers + t_screen + t_pick) / n,
+                t_layers / n,
+                t_screen / n,
+                t_pick / n,
+                worst_z
+            );
         }
         "penc" => {
             let (dir, wav, out) = (&a[2], &a[3], &a[4]);
