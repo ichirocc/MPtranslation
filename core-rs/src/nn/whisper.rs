@@ -420,24 +420,39 @@ pub const EXACT_WINDOW: f32 = 12.0;
 /// The output layer: the float weights [vocab][d] (embed_tokens.weight),
 /// which give the exact logits, and an int8 copy of them for screening.
 ///
-/// Int8 copy: row t is scale[t] * q[t] + r with |r| <= e_t elementwise
-/// (symmetric, one scale per row). For a hidden row h the exact logit
-/// (`ops::dot` of h and the float row) and the screening value
-/// (`ops::dot_i8` of h and q[t], times scale[t]) then differ by at most
-/// `bound[t] * ||h||_1`, where
-///   bound[t] = e_t (1 + 1e-4) + 2 * 1.1 d 2^-24 * max|w_t|.
-/// The first term is the rounding of the weights; the second covers the
-/// float rounding of both dot products (each term of a d-long sum goes
-/// through fewer than d roundings of relative size 2^-24) and the final
-/// product by the scale. A row that is not finite gets value 0 and an
+/// Int8 copy: row t is scale[t] q[t] + r with |r| <= err[t] elementwise
+/// (symmetric, one scale per row). A hidden row h is rounded to 16 bits,
+/// h = sh hq + u with |u| <= umax, and the screening value is
+/// scale[t] sh (hq . q[t]), an exact integer sum scaled in f64. The exact
+/// logit (`ops::dot` of h and the float row) differs from it by at most
+///   err[t] sh ||hq||_1 + l1[t] umax + 1.1 d 2^-24 amax[t] ||h||_1
+/// plus 2^-23 of the value (its rounding to f32): the weights' rounding,
+/// the activations' rounding and the float rounding of the exact dot
+/// product (each term of a d-long sum goes through fewer than d roundings
+/// of relative size 2^-24). l1[t] and amax[t] are the row's L1 norm and
+/// largest magnitude. A row that is not finite gets value 0 and an
 /// unbounded radius, so it is always computed exactly.
 pub struct Head {
     w: Vec<f32>,
     q: Vec<i8>,
     scale: Vec<f32>,
-    bound: Vec<f32>,
+    /// per row, rounded up: err (f32::INFINITY: a row that is not finite),
+    /// L1 norm, largest magnitude
+    err: Vec<f32>,
+    l1: Vec<f32>,
+    amax: Vec<f32>,
     d: usize,
     vocab: usize,
+}
+
+/// f64 to f32 rounded up (for bounds).
+fn up(x: f64) -> f32 {
+    let f = x as f32;
+    if (f as f64) < x {
+        f.next_up()
+    } else {
+        f
+    }
 }
 
 impl Head {
@@ -446,51 +461,52 @@ impl Head {
         let vocab = w.len().checked_div(d).unwrap_or(0);
         let mut q = vec![0i8; vocab * d];
         let mut scale = vec![0f32; vocab];
-        let mut bound = vec![0f32; vocab];
-        let gamma = 1.1 * d as f64 * (-24f64).exp2();
+        let mut err = vec![0f32; vocab];
+        let mut l1 = vec![0f32; vocab];
+        let mut amax = vec![0f32; vocab];
         const CH: usize = 256;
         {
-            let (pq, ps, pb) = (
-                Parts::new(&mut q[..]),
+            let pq = Parts::new(&mut q[..]);
+            let (ps, pe, pl, pa) = (
                 Parts::new(&mut scale[..]),
-                Parts::new(&mut bound[..]),
+                Parts::new(&mut err[..]),
+                Parts::new(&mut l1[..]),
+                Parts::new(&mut amax[..]),
             );
             let w = &w;
             team.for_chunks(vocab.div_ceil(CH), &|c| {
                 let (t0, t1) = (c * CH, ((c + 1) * CH).min(vocab));
                 // SAFETY: rows t0..t1 belong to chunk c only
-                let (q, sc, b) = unsafe {
+                let (q, sc, er, nl, nm) = unsafe {
                     (
                         pq.range(t0 * d, (t1 - t0) * d),
                         ps.range(t0, t1 - t0),
-                        pb.range(t0, t1 - t0),
+                        pe.range(t0, t1 - t0),
+                        pl.range(t0, t1 - t0),
+                        pa.range(t0, t1 - t0),
                     )
                 };
                 for (r, t) in (t0..t1).enumerate() {
                     let row = &w[t * d..(t + 1) * d];
-                    let qr = &mut q[r * d..(r + 1) * d];
                     if !row.iter().all(|x| x.is_finite()) {
                         // value 0, unbounded radius: always computed exactly
-                        sc[r] = 0.0;
-                        b[r] = f32::INFINITY;
+                        er[r] = f32::INFINITY;
                         continue;
                     }
                     let mx = row.iter().fold(0f32, |m, &x| m.max(x.abs()));
                     let s = if mx > 0.0 { mx / 127.0 } else { 1.0 };
-                    let mut e = 0f64;
-                    for (o, &x) in qr.iter_mut().zip(row) {
+                    let (mut e, mut n1) = (0f64, 0f64);
+                    for (o, &x) in q[r * d..(r + 1) * d].iter_mut().zip(row) {
                         let v = (x / s).round().clamp(-127.0, 127.0);
                         *o = v as i8;
                         // exact in f64: an int8 value times an f32
                         e = e.max((x as f64 - v as f64 * s as f64).abs());
+                        n1 += (x as f64).abs();
                     }
                     sc[r] = s;
-                    let f = e * (1.0 + 1e-4) + 2.0 * gamma * mx as f64;
-                    b[r] = if f == 0.0 {
-                        0.0 // a zero row: the screening value is the exact 0
-                    } else {
-                        (f as f32).next_up()
-                    };
+                    er[r] = up(e);
+                    nl[r] = up(n1 * (1.0 + 1e-12));
+                    nm[r] = mx;
                 }
             });
         }
@@ -498,7 +514,9 @@ impl Head {
             w,
             q,
             scale,
-            bound,
+            err,
+            l1,
+            amax,
             d,
             vocab,
         }
@@ -527,9 +545,9 @@ impl Head {
         });
     }
 
-    /// Screens the vocabulary for hidden row `h` (see `Screened`): int8
-    /// values and radii for every token, then the exact logit of every token
-    /// that may lie within EXACT_WINDOW nats of the best.
+    /// Screens the vocabulary for hidden row `h` (see `Screened`): values
+    /// and radii for every token from the int8 copy, then the exact logit of
+    /// every token that may lie within EXACT_WINDOW nats of the best.
     pub fn screen(&self, team: &Team, h: &[f32], s: &mut Screened) {
         let (d, vocab) = (self.d, self.vocab);
         s.h.clear();
@@ -538,8 +556,8 @@ impl Head {
         s.val.resize(vocab, 0.0);
         s.rad.clear();
         s.rad.resize(vocab, 0.0);
-        let l1: f64 = s.h.iter().map(|&x| (x as f64).abs()).sum();
-        if !l1.is_finite() {
+        let h1: f64 = s.h.iter().map(|&x| (x as f64).abs()).sum();
+        if !h1.is_finite() {
             // nothing can be bounded: every logit exactly (radius 0)
             let mut out = std::mem::take(&mut s.val);
             out.clear();
@@ -547,7 +565,25 @@ impl Head {
             s.val = out;
             return;
         }
-        let l1 = l1 * (1.0 + 1e-6);
+        // h in 16 bits: h = sh hq + u, |u| <= umax
+        let hmax = s.h.iter().fold(0f32, |m, &x| m.max(x.abs()));
+        let sh = if hmax > 0.0 { hmax / 32767.0 } else { 1.0 };
+        s.hq.clear();
+        s.hq.extend(
+            s.h.iter()
+                .map(|&x| (x / sh).round().clamp(-32767.0, 32767.0) as i16),
+        );
+        let (mut umax, mut hq1) = (0f64, 0f64);
+        for (&x, &v) in s.h.iter().zip(&s.hq) {
+            umax = umax.max((x as f64 - v as f64 * sh as f64).abs());
+            hq1 += (v as f64).abs();
+        }
+        let slack = 1.0 + 1e-6;
+        let (ce, cl, cm) = (
+            sh as f64 * hq1 * slack,
+            umax * slack,
+            1.1 * d as f64 * (-24f64).exp2() * h1 * slack,
+        );
         const CH: usize = 512;
         let nch = vocab.div_ceil(CH);
         // each chunk's highest lower bound
@@ -558,7 +594,7 @@ impl Head {
                 Parts::new(&mut s.rad[..]),
                 Parts::new(&mut top[..]),
             );
-            let h = &s.h;
+            let hq = &s.hq;
             team.for_chunks(nch, &|c| {
                 let (t0, t1) = (c * CH, ((c + 1) * CH).min(vocab));
                 // SAFETY: tokens t0..t1 and slot c belong to chunk c only
@@ -566,14 +602,17 @@ impl Head {
                     unsafe { (pv.range(t0, t1 - t0), pr.range(t0, t1 - t0), pt.range(c, 1)) };
                 let mut best = f64::NEG_INFINITY;
                 for (i, t) in (t0..t1).enumerate() {
-                    let a = ops::dot_i8(h, &self.q[t * d..(t + 1) * d]) * self.scale[t];
-                    let b = self.bound[t];
-                    let rd = if b == 0.0 {
-                        0.0
-                    } else if b.is_infinite() {
-                        f32::INFINITY // a row that is not finite: always made exact
+                    let e = self.err[t];
+                    let (a, rd) = if e.is_infinite() {
+                        (0.0, f32::INFINITY)
                     } else {
-                        ((b as f64 * l1) as f32).next_up()
+                        let dot = ops::dot_i16_i8(hq, &self.q[t * d..(t + 1) * d]);
+                        let a = (dot as f64 * self.scale[t] as f64 * sh as f64) as f32;
+                        let b = e as f64 * ce
+                            + self.l1[t] as f64 * cl
+                            + self.amax[t] as f64 * cm
+                            + (a as f64).abs() * (-23f64).exp2();
+                        (a, if b == 0.0 { 0.0 } else { up(b) })
                     };
                     v[i] = a;
                     r[i] = rd;
@@ -632,6 +671,7 @@ impl Head {
 #[derive(Default)]
 pub struct Screened {
     h: Vec<f32>,
+    hq: Vec<i16>,
     val: Vec<f32>,
     rad: Vec<f32>,
     cand: Vec<usize>,
@@ -733,6 +773,8 @@ pub struct Decoder {
 /// One utterance's decoder state: the audio's cross-attention keys/values
 /// and the self-attention cache of the tokens so far.
 pub struct DecState {
+    /// per layer, head by head: [heads][n_audio][64], so that one head's
+    /// keys (values) are read as one stream
     cross_k: Vec<Vec<f32>>,
     cross_v: Vec<Vec<f32>>,
     n_audio: usize,
@@ -840,15 +882,29 @@ impl Decoder {
             self_v: vec![Vec::new(); self.layers.len()],
             len: 0,
         };
+        let mut x = vec![0f32; n * d];
         for ly in &self.layers {
-            let mut k = vec![0f32; n * d];
-            let mut v = vec![0f32; n * d];
-            matmul(team, &qa, &ly.ck, &mut k);
-            matmul(team, &qa, &ly.cv, &mut v);
-            st.cross_k.push(k);
-            st.cross_v.push(v);
+            matmul(team, &qa, &ly.ck, &mut x);
+            st.cross_k.push(self.by_head(team, &x, n));
+            matmul(team, &qa, &ly.cv, &mut x);
+            st.cross_v.push(self.by_head(team, &x, n));
         }
         st
+    }
+
+    /// Rows [n][d] reordered head by head: [heads][n][64].
+    fn by_head(&self, team: &Team, x: &[f32], n: usize) -> Vec<f32> {
+        let d = self.d;
+        let mut out = vec![0f32; n * d];
+        let po = Parts::new(&mut out[..]);
+        team.for_chunks(self.heads, &|hh| {
+            // SAFETY: head hh's block belongs to this task only
+            let o = unsafe { po.range(hh * n * HEAD_DIM, n * HEAD_DIM) };
+            for (j, dst) in o.chunks_exact_mut(HEAD_DIM).enumerate() {
+                dst.copy_from_slice(&x[j * d + hh * HEAD_DIM..j * d + (hh + 1) * HEAD_DIM]);
+            }
+        });
+        out
     }
 
     /// Runs `tokens` (positions st.len..) through the decoder and appends
@@ -950,20 +1006,18 @@ impl Decoder {
             team.for_chunks(m * heads, &|t| {
                 let (i, hh) = (t / heads, t % heads);
                 let qi = &q[i * d + hh * HEAD_DIM..i * d + (hh + 1) * HEAD_DIM];
-                let mut sc: Vec<f32> = (0..na)
-                    .map(|j| ops::dot(qi, &xk[j * d + hh * HEAD_DIM..j * d + (hh + 1) * HEAD_DIM]))
-                    .collect();
-                ops::softmax(&mut sc);
-                // SAFETY: (row i, head hh) belongs to this task
-                let o = unsafe { pa.range(i * d + hh * HEAD_DIM, HEAD_DIM) };
-                o.fill(0.0);
-                for (j, &p) in sc.iter().enumerate() {
-                    ops::axpy(
-                        o,
-                        p,
-                        &xv[j * d + hh * HEAD_DIM..j * d + (hh + 1) * HEAD_DIM],
-                    );
-                }
+                let blk = hh * na * HEAD_DIM..(hh + 1) * na * HEAD_DIM;
+                SCORES.with(|sc| {
+                    let mut sc = sc.borrow_mut();
+                    sc.clear();
+                    sc.resize(na, 0.0);
+                    ops::dots(qi, &xk[blk.clone()], &mut sc);
+                    ops::softmax(&mut sc);
+                    // SAFETY: (row i, head hh) belongs to this task
+                    let o = unsafe { pa.range(i * d + hh * HEAD_DIM, HEAD_DIM) };
+                    o.fill(0.0);
+                    ops::axpys(o, &sc, &xv[blk]);
+                });
             });
             qa.quantize(team, &a, m, d);
             matmul(team, &qa, &ly.co, &mut h);
