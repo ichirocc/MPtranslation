@@ -1,11 +1,19 @@
 //! The PLaMo 3 network (llama.cpp's plamo3 graph) on the CPU: RMSNorm
 //! sandwich blocks, one shared key/value head, YaRN RoPE (NeoX layout) on the
 //! full-attention layers, SwiGLU. Matrix products run in parallel over output
-//! rows on the model's thread pool; attention runs in parallel over heads.
+//! rows on the model's thread team; attention runs in parallel over
+//! (token, head). Splitting work over threads never changes a result.
+use super::attn::KvLayer;
 use super::gguf::{DType, Gguf, TensorInfo};
 use super::quant::{self, Q8Row};
-use rayon::prelude::*;
+use super::team::{Parts, Team};
+use std::cell::RefCell;
 use std::sync::Arc;
+
+thread_local! {
+    /// Attention scores of the head being computed on this thread.
+    static SCORES: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) };
+}
 
 pub struct Mat {
     pub dtype: DType,
@@ -60,7 +68,7 @@ pub struct Model {
     rope_full: Rope,
     rope_swa: Rope,
     n_swa: usize,
-    pool: rayon::ThreadPool,
+    team: Team,
     lora: Option<Lora>,
 }
 
@@ -72,10 +80,9 @@ struct Rope {
     corr: [f32; 2],
 }
 
-/// Key/value cache (values rounded to f16, as llama.cpp's cache stores them).
+/// Key/value cache, one per layer (f16, as llama.cpp's cache stores them).
 pub struct Cache {
-    k: Vec<Vec<f32>>, // per layer: pos * head_dim
-    v: Vec<Vec<f32>>,
+    kv: Vec<KvLayer>,
     pub len: usize,
     cap: usize,
 }
@@ -232,11 +239,7 @@ impl Model {
                 d(beta_slow).ceil().min(head_dim as f32 - 1.0),
             ]
         };
-        let pool = rayon::ThreadPoolBuilder::new()
-            .num_threads(threads.max(1))
-            .thread_name(|i| format!("magi-llm-{i}"))
-            .build()
-            .map_err(|e| e.to_string())?;
+        let team = Team::new(threads.max(1), "magi-llm").map_err(|e| e.to_string())?;
         let output_norm = vecf("output_norm.weight")?;
         if output_norm.len() != n_embd {
             return Err("unexpected output norm".into());
@@ -267,17 +270,17 @@ impl Model {
                 corr: corr(base_swa),
             },
             n_swa,
-            pool,
+            team,
             lora: None,
             g,
         })
     }
 
     pub fn new_cache(&self, cap: usize) -> Cache {
-        let n = self.layers.len();
         Cache {
-            k: vec![vec![0.0; cap * self.head_dim]; n],
-            v: vec![vec![0.0; cap * self.head_dim]; n],
+            kv: (0..self.layers.len())
+                .map(|_| KvLayer::new(cap, self.head_dim))
+                .collect(),
             len: 0,
             cap,
         }
@@ -297,24 +300,26 @@ impl Model {
 
     /// out (t x m.n) = m * x (t x m.k), plus the LoRA delta when one is loaded.
     fn matmul(&self, m: &Mat, x: &[f32], t: usize) -> Vec<f32> {
-        let qs: Vec<Q8Row> = (0..t)
-            .map(|i| quant::quantize_q8k(&x[i * m.k..(i + 1) * m.k]))
-            .collect();
+        let mut qs: Vec<Q8Row> = vec![Q8Row::default(); t];
+        let parts = Parts::new(&mut qs);
+        self.team.for_chunks(t, &|i| {
+            // SAFETY: chunk i writes row i only.
+            let slot = unsafe { parts.range(i, 1) };
+            slot[0] = quant::quantize_q8k(&x[i * m.k..(i + 1) * m.k]);
+        });
         let mut out = vec![0f32; t * m.n];
         let w = &self.g_bytes()[m.off..m.off + m.nbytes];
         // Rows split into chunks; each chunk writes its own rows of every token's output.
-        // A few tasks per thread: enough to balance, few enough to keep scheduling cheap.
-        let chunk = m.n.div_ceil(self.pool.current_num_threads() * 4).max(16);
+        // A few chunks per thread: enough to balance, few enough to keep handing out cheap.
+        let chunk = m.n.div_ceil(self.team.threads() * 4).max(16);
         let nchunks = m.n.div_ceil(chunk);
         let dst = quant::Out::new(&mut out, m.n);
-        self.pool.install(|| {
-            (0..nchunks).into_par_iter().for_each(|c| {
-                let r0 = c * chunk;
-                let n = chunk.min(m.n - r0);
-                // SAFETY: `out` is only written here until the pool returns, and
-                // chunks write disjoint rows r0..r0+n.
-                unsafe { quant::rows(w, m.dtype, m.k, r0, n, &qs, dst) };
-            })
+        self.team.for_chunks(nchunks, &|c| {
+            let r0 = c * chunk;
+            let n = chunk.min(m.n - r0);
+            // SAFETY: `out` is only written here until the team returns, and
+            // chunks write disjoint rows r0..r0+n.
+            unsafe { quant::rows(w, m.dtype, m.k, r0, n, &qs, dst) };
         });
         if let Some(l) = self.lora.as_ref().and_then(|l| l.pairs.get(&m.name)) {
             for ti in 0..t {
@@ -346,7 +351,8 @@ impl Model {
         self.g.raw()
     }
 
-    fn rope(&self, r: &Rope, x: &mut [f32], pos: usize) {
+    /// Cosines then sines of the rotation at `pos` (the same for every head).
+    fn rope_table(&self, r: &Rope, pos: usize, cs: &mut [f32]) {
         let nd = self.head_dim;
         let half = nd / 2;
         let theta_scale = r.base.powf(-2.0 / nd as f32);
@@ -361,27 +367,35 @@ impl Model {
                 th = interp * (1.0 - ramp) + theta * ramp;
                 ms *= 1.0 + 0.1 * (1.0 / r.freq_scale).ln();
             }
-            let (c, s) = (th.cos() * ms, th.sin() * ms);
-            let (a, b) = (x[i], x[i + half]);
-            x[i] = a * c - b * s;
-            x[i + half] = a * s + b * c;
+            cs[i] = th.cos() * ms;
+            cs[half + i] = th.sin() * ms;
             theta *= theta_scale;
         }
     }
 
     /// Runs `tokens` at positions cache.len.. and returns the logits of the last one.
+    /// Each token's numbers depend only on the tokens before it, never on how
+    /// the tokens are split into calls (so a cached prefix can be kept).
     pub fn forward(&self, tokens: &[i32], cache: &mut Cache) -> Result<Vec<f32>, String> {
         let t = tokens.len();
         if t == 0 || cache.len + t > cache.cap {
             return Err("context full".into());
         }
+        if tokens
+            .iter()
+            .any(|&tok| tok < 0 || tok as usize >= self.n_vocab)
+        {
+            return Err("token out of range".into());
+        }
+        Ok(self.forward_checked(tokens, cache))
+    }
+
+    fn forward_checked(&self, tokens: &[i32], cache: &mut Cache) -> Vec<f32> {
+        let t = tokens.len();
         let (e, hd, nh) = (self.n_embd, self.head_dim, self.n_head);
         let mut x = vec![0f32; t * e];
         let ew = &self.g_bytes()[self.embd.off..self.embd.off + self.embd.nbytes];
         for (i, &tok) in tokens.iter().enumerate() {
-            if tok < 0 || tok as usize >= self.n_vocab {
-                return Err("token out of range".into());
-            }
             quant::dequant_row(
                 ew,
                 self.embd.dtype,
@@ -391,6 +405,28 @@ impl Model {
             );
         }
         let p0 = cache.len;
+        // rotations per position, for both kinds of layer
+        let tables = |r: &Rope| -> Vec<f32> {
+            let mut cs = vec![0f32; t * hd];
+            for (i, c) in cs.chunks_mut(hd).enumerate() {
+                self.rope_table(r, p0 + i, c);
+            }
+            cs
+        };
+        let (cs_full, cs_swa) = (tables(&self.rope_full), tables(&self.rope_swa));
+        let rotate = |v: &mut [f32], cs: &[f32]| {
+            let half = hd / 2;
+            for i in 0..half {
+                let (c, s) = (cs[i], cs[half + i]);
+                let (a, b) = (v[i], v[i + half]);
+                v[i] = a * c - b * s;
+                v[i + half] = a * s + b * c;
+            }
+        };
+        let scale = 1.0 / (hd as f32).sqrt();
+        let mut q = vec![0f32; t * nh * hd];
+        let mut kn = vec![0f32; t * hd];
+        let mut att = vec![0f32; t * nh * hd];
         for (li, l) in self.layers.iter().enumerate() {
             let mut h = x.clone();
             for i in 0..t {
@@ -398,72 +434,54 @@ impl Model {
             }
             let qkv = self.matmul(&l.qkv, &h, t);
             let w = l.qkv.n; // nh*hd + 2*hd
-            let rope = if l.swa {
-                &self.rope_swa
-            } else {
-                &self.rope_full
-            };
-            let mut q = vec![0f32; t * nh * hd];
-            for i in 0..t {
+            let cs_all = if l.swa { &cs_swa } else { &cs_full };
+            // queries and the key of each token: norm, rotation, f16 rounding
+            let prep = |i: usize, qi: &mut [f32], ki: &mut [f32]| {
                 let row = &qkv[i * w..(i + 1) * w];
-                for hh in 0..nh {
-                    let qh = &mut q[(i * nh + hh) * hd..(i * nh + hh + 1) * hd];
+                let cs = &cs_all[i * hd..(i + 1) * hd];
+                for (hh, qh) in qi.chunks_mut(hd).enumerate() {
                     qh.copy_from_slice(&row[hh * hd..(hh + 1) * hd]);
                     self.rms(qh, &l.q_norm);
-                    self.rope(rope, qh, p0 + i);
+                    rotate(qh, cs);
                     // flash attention converts queries to f16 like the cache
                     for v in qh.iter_mut() {
                         *v = quant::round_f16(*v);
                     }
                 }
-                let mut k = row[nh * hd..nh * hd + hd].to_vec();
-                self.rms(&mut k, &l.k_norm);
-                self.rope(rope, &mut k, p0 + i);
-                let pos = p0 + i;
-                for d in 0..hd {
-                    cache.k[li][pos * hd + d] = quant::round_f16(k[d]);
-                    cache.v[li][pos * hd + d] = quant::round_f16(row[nh * hd + hd + d]);
-                }
+                ki.copy_from_slice(&row[nh * hd..nh * hd + hd]);
+                self.rms(ki, &l.k_norm);
+                rotate(ki, cs);
+            };
+            let (qp, kp) = (Parts::new(&mut q), Parts::new(&mut kn));
+            self.team.for_chunks(t, &|i| {
+                // SAFETY: token i owns its queries and its key.
+                unsafe { prep(i, qp.range(i * nh * hd, nh * hd), kp.range(i * hd, hd)) }
+            });
+            let kvl = &mut cache.kv[li];
+            for i in 0..t {
+                let row = &qkv[i * w..(i + 1) * w];
+                kvl.store(
+                    p0 + i,
+                    &kn[i * hd..(i + 1) * hd],
+                    &row[nh * hd + hd..nh * hd + 2 * hd],
+                );
             }
             // attention, one task per (token, head)
-            let scale = 1.0 / (hd as f32).sqrt();
-            let (kc, vc) = (&cache.k[li], &cache.v[li]);
+            let kvl = &cache.kv[li];
             let n_swa = if l.swa { self.n_swa } else { 0 };
-            let mut att = vec![0f32; t * nh * hd];
-            self.pool.install(|| {
-                att.par_chunks_mut(hd).enumerate().for_each(|(idx, o)| {
-                    let (i, hh) = (idx / nh, idx % nh);
-                    let pos = p0 + i;
-                    let qh = &q[(i * nh + hh) * hd..(i * nh + hh + 1) * hd];
-                    let start = if n_swa > 0 && pos + 1 > n_swa {
-                        pos + 1 - n_swa
-                    } else {
-                        0
-                    };
-                    let mut sc: Vec<f32> = (start..=pos)
-                        .map(|p| {
-                            kc[p * hd..(p + 1) * hd]
-                                .iter()
-                                .zip(qh)
-                                .map(|(a, b)| a * b)
-                                .sum::<f32>()
-                                * scale
-                        })
-                        .collect();
-                    let mx = sc.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
-                    let mut sum = 0f32;
-                    for s in sc.iter_mut() {
-                        *s = (*s - mx).exp();
-                        sum += *s;
-                    }
-                    o.iter_mut().for_each(|v| *v = 0.0);
-                    for (j, p) in (start..=pos).enumerate() {
-                        let wgt = sc[j] / sum;
-                        for (ov, vv) in o.iter_mut().zip(&vc[p * hd..(p + 1) * hd]) {
-                            *ov += wgt * vv;
-                        }
-                    }
-                })
+            let ap = Parts::new(&mut att);
+            self.team.for_chunks(t * nh, &|idx| {
+                let (i, hh) = (idx / nh, idx % nh);
+                let pos = p0 + i;
+                let start = if n_swa > 0 && pos + 1 > n_swa {
+                    pos + 1 - n_swa
+                } else {
+                    0
+                };
+                let qh = &q[(i * nh + hh) * hd..(i * nh + hh + 1) * hd];
+                // SAFETY: (token, head) idx owns output idx.
+                let o = unsafe { ap.range(idx * hd, hd) };
+                SCORES.with(|sc| kvl.head(qh, start, pos, scale, &mut sc.borrow_mut(), o));
             });
             let mut o = self.matmul(&l.wo, &att, t);
             for i in 0..t {
@@ -479,21 +497,16 @@ impl Model {
             let up = self.matmul(&l.up, &h, t);
             let f = self.n_ff;
             let mut act = vec![0f32; t * f];
-            let swiglu = |(a, u): (&mut [f32], &[f32])| {
+            let actp = Parts::new(&mut act);
+            self.team.for_chunks(t, &|i| {
+                // SAFETY: token i owns its activations.
+                let a = unsafe { actp.range(i * f, f) };
+                let u = &up[i * 2 * f..(i + 1) * 2 * f];
                 for j in 0..f {
                     let g = u[j];
                     a[j] = g / (1.0 + (-g).exp()) * u[f + j];
                 }
-            };
-            if t > 1 {
-                self.pool.install(|| {
-                    act.par_chunks_mut(f)
-                        .zip(up.par_chunks(2 * f))
-                        .for_each(swiglu)
-                });
-            } else {
-                swiglu((&mut act[..], &up[..]));
-            }
+            });
             let mut d = self.matmul(&l.down, &act, t);
             for i in 0..t {
                 self.rms(&mut d[i * e..(i + 1) * e], &l.post_ffn_norm);
@@ -505,7 +518,7 @@ impl Model {
         cache.len += t;
         let mut last = x[(t - 1) * e..t * e].to_vec();
         self.rms(&mut last, &self.output_norm);
-        Ok(self.matmul(&self.output, &last, 1))
+        self.matmul(&self.output, &last, 1)
     }
 
     /// Loads a GGUF LoRA adapter made for this model.

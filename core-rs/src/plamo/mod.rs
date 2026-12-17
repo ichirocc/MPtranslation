@@ -1,9 +1,11 @@
 //! PLaMo 3 Translate in pure Rust (replaces llama.cpp): GGUF loading,
 //! k-quant matrix products on a thread pool, the PLaMo tokenizer, the
 //! repetition-penalty + greedy sampler and GGUF LoRA adapters.
+pub mod attn;
 pub mod gguf;
 pub mod model;
 pub mod quant;
+pub mod team;
 pub mod tokenizer;
 
 use std::path::Path;
