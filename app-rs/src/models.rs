@@ -1,0 +1,412 @@
+//! Model files: the list in model_manifest.json (compiled in), what is
+//! missing, the paths given to magi_init, and downloading.
+use serde::Deserialize;
+use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
+use std::fs;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::LazyLock;
+
+pub const GROUP_TRANSLATION: &str = "translation";
+pub const GROUP_ASR_JA: &str = "asr-ja";
+pub const GROUP_WHISPER: &str = "whisper";
+pub const ALL_GROUPS: [&str; 3] = [GROUP_TRANSLATION, GROUP_ASR_JA, GROUP_WHISPER];
+
+pub const PLAMO: &str = "plamo-3-translate-0.8b-Q4_K_M.gguf";
+pub const P_ENC: &str = "encoder.int8.onnx";
+pub const P_DEC: &str = "decoder_joint.int8.onnx";
+pub const P_VOCAB: &str = "tokens.txt";
+pub const W_ENC: &str = "Whisper_encoder.onnx";
+pub const W_DEC: &str = "Whisper_decoder.onnx";
+/// Read by magi_core next to Whisper_decoder.onnx (decoding with the key/value cache).
+pub const W_PAST: &str = "Whisper_decoder_with_past.onnx";
+pub const W_VOCAB: &str = "whisper_tokens.txt";
+pub const DEFAULT_LORA: &str = "personal_lora.gguf";
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct ModelFile {
+    pub group: String,
+    #[allow(dead_code)]
+    pub required: bool,
+    pub target: String,
+    pub url: String,
+    pub size: u64,
+    pub sha256: String,
+}
+
+#[derive(Deserialize)]
+struct WhisperTokens {
+    vocab: String,
+    added_tokens: String,
+    target: String,
+}
+
+#[derive(Deserialize)]
+struct Manifest {
+    files: Vec<ModelFile>,
+    whisper_tokens: Option<WhisperTokens>,
+}
+
+static MANIFEST: LazyLock<Manifest> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../model_manifest.json")).expect("model_manifest.json")
+});
+
+fn is_complete(path: &Path, f: &ModelFile) -> bool {
+    fs::metadata(path)
+        .map(|m| m.is_file() && m.len() == f.size)
+        .unwrap_or(false)
+}
+
+/// Files of the given groups not in `dir` yet (a file of the wrong size counts as missing).
+pub fn missing_files(dir: &Path, groups: &[&str]) -> Vec<ModelFile> {
+    MANIFEST
+        .files
+        .iter()
+        .filter(|f| groups.contains(&f.group.as_str()) && !is_complete(&dir.join(&f.target), f))
+        .cloned()
+        .collect()
+}
+
+pub fn total_bytes(files: &[ModelFile]) -> u64 {
+    files.iter().map(|f| f.size).sum()
+}
+
+/// What ModelManager.Validate returned.
+pub struct ModelCheck {
+    pub is_ready: bool,
+    pub has_whisper: bool,
+    pub missing_override_lora: bool,
+    pub missing_required: Vec<&'static str>,
+    pub paths: CorePaths,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct CorePaths {
+    pub plamo: String,
+    pub lora: Option<String>,
+    pub p_enc: String,
+    pub p_dec: String,
+    pub p_vocab: String,
+    pub w_enc: Option<String>,
+    pub w_dec: Option<String>,
+    pub w_vocab: Option<String>,
+}
+
+fn at_least(p: &Path, n: u64) -> bool {
+    fs::metadata(p)
+        .map(|m| m.is_file() && m.len() >= n)
+        .unwrap_or(false)
+}
+
+pub fn validate(dir: &Path, override_lora: Option<&str>, lora_disabled: bool) -> ModelCheck {
+    let s = |n: &str| dir.join(n).to_string_lossy().into_owned();
+    let mut missing = Vec::new();
+    let override_ok = override_lora
+        .filter(|p| !p.is_empty())
+        .map(|p| Path::new(p).is_file());
+    let missing_override_lora = !lora_disabled && override_ok == Some(false);
+    let lora = if lora_disabled {
+        None
+    } else if override_ok == Some(true) {
+        override_lora.map(str::to_string)
+    } else if dir.join(DEFAULT_LORA).is_file() {
+        Some(s(DEFAULT_LORA))
+    } else {
+        None
+    };
+    const MB: u64 = 1024 * 1024;
+    for (name, min) in [
+        (PLAMO, 100 * MB),
+        (P_ENC, 10 * MB),
+        (P_DEC, MB),
+        (P_VOCAB, 1024),
+    ] {
+        if !at_least(&dir.join(name), min) {
+            missing.push(name);
+        }
+    }
+    let has_whisper = at_least(&dir.join(W_ENC), MB)
+        && at_least(&dir.join(W_DEC), MB)
+        && at_least(&dir.join(W_PAST), MB)
+        && at_least(&dir.join(W_VOCAB), 1024);
+    ModelCheck {
+        is_ready: missing.is_empty(),
+        has_whisper,
+        missing_override_lora,
+        missing_required: missing,
+        paths: CorePaths {
+            plamo: s(PLAMO),
+            lora,
+            p_enc: s(P_ENC),
+            p_dec: s(P_DEC),
+            p_vocab: s(P_VOCAB),
+            w_enc: has_whisper.then(|| s(W_ENC)),
+            w_dec: has_whisper.then(|| s(W_DEC)),
+            w_vocab: has_whisper.then(|| s(W_VOCAB)),
+        },
+    }
+}
+
+/// `dir` when we can write there, otherwise %LOCALAPPDATA%\MagiTranslator\models.
+pub fn writable_model_dir(dir: &Path) -> PathBuf {
+    let probe = dir.join(format!(".write_test_{}", std::process::id()));
+    let ok = fs::create_dir_all(dir).is_ok() && fs::write(&probe, b"").is_ok();
+    let _ = fs::remove_file(&probe);
+    if ok {
+        return dir.to_path_buf();
+    }
+    let fb = crate::settings::app_data_dir().join("models");
+    let _ = fs::create_dir_all(&fb);
+    fb
+}
+
+/// Free space above `bytes` + 200 MB (true when it cannot be read).
+pub fn has_free_space(dir: &Path, bytes: u64) -> bool {
+    #[cfg(windows)]
+    {
+        use windows::core::HSTRING;
+        use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+        let mut free = 0u64;
+        let h = HSTRING::from(dir.as_os_str());
+        if unsafe { GetDiskFreeSpaceExW(&h, Some(&mut free), None, None) }.is_ok() {
+            return free > bytes + 200 * 1024 * 1024;
+        }
+        true
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (dir, bytes);
+        true
+    }
+}
+
+pub fn sha256_of(path: &Path) -> std::io::Result<String> {
+    let mut f = fs::File::open(path)?;
+    let mut h = Sha256::new();
+    let mut buf = vec![0u8; 1 << 20];
+    loop {
+        let n = f.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        h.update(&buf[..n]);
+    }
+    Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// whisper_tokens.txt ("token id" per line) from the tokenizer's vocab.json
+/// and added_tokens.json, when they are newer than it.
+pub fn write_whisper_tokens_if_possible(dir: &Path) -> std::io::Result<()> {
+    let Some(wt) = &MANIFEST.whisper_tokens else {
+        return Ok(());
+    };
+    let (vocab, added, target) = (
+        dir.join(&wt.vocab),
+        dir.join(&wt.added_tokens),
+        dir.join(&wt.target),
+    );
+    if !vocab.is_file() || !added.is_file() {
+        return Ok(());
+    }
+    let mtime = |p: &Path| fs::metadata(p).and_then(|m| m.modified()).ok();
+    if let (Some(t), Some(v), Some(a)) = (mtime(&target), mtime(&vocab), mtime(&added)) {
+        if t >= v && t >= a {
+            return Ok(());
+        }
+    }
+    let mut map: BTreeMap<i64, String> = BTreeMap::new();
+    for p in [&vocab, &added] {
+        let v: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_slice(&fs::read(p)?).map_err(std::io::Error::other)?;
+        for (k, id) in v {
+            if let Some(id) = id.as_i64() {
+                map.insert(id, k);
+            }
+        }
+    }
+    let mut out = String::new();
+    for (id, tok) in map {
+        out.push_str(&tok);
+        out.push(' ');
+        out.push_str(&id.to_string());
+        out.push('\n');
+    }
+    let tmp = target.with_extension("txt.tmp");
+    fs::write(&tmp, out)?;
+    fs::rename(&tmp, &target)
+}
+
+pub struct Progress {
+    pub file: String,
+    pub index: usize,
+    pub count: usize,
+    pub done: u64,
+    pub total: u64,
+}
+
+#[derive(Debug)]
+pub enum DlError {
+    Cancelled,
+    Failed(String),
+}
+
+/// Downloads `files` into `dir` (resuming *.part files), checks size and
+/// SHA-256, then writes whisper_tokens.txt. Runs on a worker thread.
+pub fn download(
+    dir: &Path,
+    files: &[ModelFile],
+    cancel: &AtomicBool,
+    progress: &mut dyn FnMut(Progress),
+) -> Result<(), DlError> {
+    fs::create_dir_all(dir).map_err(|e| DlError::Failed(e.to_string()))?;
+    for (i, f) in files.iter().enumerate() {
+        let target = dir.join(&f.target);
+        if is_complete(&target, f) {
+            continue;
+        }
+        download_one(f, &target, i, files.len(), cancel, progress)?;
+    }
+    if let Err(e) = write_whisper_tokens_if_possible(dir) {
+        crate::settings::log(&format!("whisper_tokens.txt not written: {e}"));
+    }
+    Ok(())
+}
+
+fn download_one(
+    f: &ModelFile,
+    target: &Path,
+    index: usize,
+    count: usize,
+    cancel: &AtomicBool,
+    progress: &mut dyn FnMut(Progress),
+) -> Result<(), DlError> {
+    let part = target.with_file_name(format!("{}.part", f.target));
+    let mut attempt = 1;
+    loop {
+        let r = (|| -> Result<(), DlError> {
+            let mut have = fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+            if have > f.size {
+                let _ = fs::remove_file(&part);
+                have = 0;
+            }
+            if have < f.size {
+                let mut fetched = crate::net::get(&f.url, have, cancel).map_err(|e| match e {
+                    crate::net::NetError::Cancelled => DlError::Cancelled,
+                    crate::net::NetError::Failed(m) => {
+                        DlError::Failed(format!("{}: {m}", f.target))
+                    }
+                })?;
+                if !fetched.resumed {
+                    have = 0; // the server ignored Range
+                }
+                let mut out = fs::OpenOptions::new()
+                    .create(true)
+                    .write(true)
+                    .append(have > 0)
+                    .truncate(have == 0)
+                    .open(&part)
+                    .map_err(|e| DlError::Failed(e.to_string()))?;
+                let mut done = have;
+                let mut buf = vec![0u8; 1 << 20];
+                let mut last = std::time::Instant::now() - std::time::Duration::from_secs(1);
+                loop {
+                    if cancel.load(Ordering::SeqCst) {
+                        return Err(DlError::Cancelled);
+                    }
+                    let n = fetched
+                        .read(&mut buf)
+                        .map_err(|e| DlError::Failed(format!("{}: {e}", f.target)))?;
+                    if n == 0 {
+                        break;
+                    }
+                    out.write_all(&buf[..n])
+                        .map_err(|e| DlError::Failed(e.to_string()))?;
+                    done += n as u64;
+                    if last.elapsed().as_millis() > 250 {
+                        last = std::time::Instant::now();
+                        progress(Progress {
+                            file: f.target.clone(),
+                            index,
+                            count,
+                            done,
+                            total: f.size,
+                        });
+                    }
+                }
+            }
+            let len = fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+            if len != f.size {
+                return Err(DlError::Failed(format!(
+                    "{}: size {len}, expected {}",
+                    f.target, f.size
+                )));
+            }
+            progress(Progress {
+                file: f.target.clone(),
+                index,
+                count,
+                done: len,
+                total: f.size,
+            });
+            let hash = sha256_of(&part).map_err(|e| DlError::Failed(e.to_string()))?;
+            if hash != f.sha256.to_lowercase() {
+                let _ = fs::remove_file(&part);
+                return Err(DlError::Failed(format!("{}: sha256 mismatch", f.target)));
+            }
+            let _ = fs::remove_file(target);
+            fs::rename(&part, target).map_err(|e| DlError::Failed(e.to_string()))
+        })();
+        match r {
+            Err(DlError::Failed(m)) if attempt < 3 && !cancel.load(Ordering::SeqCst) => {
+                crate::settings::log(&format!(
+                    "Model download retry {attempt} ({}): {m}",
+                    f.target
+                ));
+                for _ in 0..(50 * attempt) {
+                    if cancel.load(Ordering::SeqCst) {
+                        return Err(DlError::Cancelled);
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                }
+                attempt += 1;
+            }
+            other => return other,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn manifest_has_all_groups_and_three_whisper_models() {
+        for g in ALL_GROUPS {
+            assert!(MANIFEST.files.iter().any(|f| f.group == g));
+        }
+        for n in [W_ENC, W_DEC, W_PAST, PLAMO, P_ENC, P_DEC, P_VOCAB] {
+            assert!(MANIFEST.files.iter().any(|f| f.target == n), "{n}");
+        }
+        assert!(MANIFEST.files.iter().all(|f| f.sha256.len() == 64));
+    }
+
+    #[test]
+    fn validate_and_tokens() {
+        let d = std::env::temp_dir().join(format!("magi_models_{}", std::process::id()));
+        fs::create_dir_all(&d).unwrap();
+        let c = validate(&d, Some("/no/such.gguf"), false);
+        assert!(!c.is_ready && !c.has_whisper && c.missing_override_lora);
+        assert_eq!(c.missing_required.len(), 4);
+        assert_eq!(missing_files(&d, &ALL_GROUPS).len(), MANIFEST.files.len());
+        fs::write(d.join("whisper_vocab.json"), "{\"a\":1,\"A\":0}").unwrap();
+        fs::write(d.join("whisper_added_tokens.json"), "{\"<|en|>\":2}").unwrap();
+        write_whisper_tokens_if_possible(&d).unwrap();
+        assert_eq!(
+            fs::read_to_string(d.join(W_VOCAB)).unwrap(),
+            "A 0\na 1\n<|en|> 2\n"
+        );
+        let _ = fs::remove_dir_all(&d);
+    }
+}

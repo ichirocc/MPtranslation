@@ -62,7 +62,8 @@ MAGI_API void    MAGI_CALL magi_set_partial_callback(magi_asr_partial_callback_t
 MAGI_API void    MAGI_CALL magi_set_ja_refine_enabled(int32_t enabled);
 /* With a validator, a translation that has a hard issue is made once more without the conversation history and
    the better of the two is kept; one that still has a hard issue is reported as status "check_meaning:KINDS".
-   NULL turns the check off. Kept across magi_init / magi_shutdown. */
+   NULL uses the built-in checks (ja<->ne meaning checks in the core).
+   Kept across magi_init / magi_shutdown. */
 MAGI_API void    MAGI_CALL magi_set_validate_callback(magi_validate_callback_t on_validate);
 MAGI_API void    MAGI_CALL magi_set_refined_callback(magi_asr_refined_callback_t on_refined);
 /* source: 0 = Japanese ASR, 1 = typed Japanese, 2 = Japanese translation of the other side. */

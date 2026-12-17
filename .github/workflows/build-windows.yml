@@ -30,7 +30,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             core-rs/target
-          key: rust-linux-${{ hashFiles('core-rs/Cargo.lock') }}-llama-b13263
+            app-rs/target
+          key: rust-linux-${{ hashFiles('core-rs/Cargo.lock', 'app-rs/Cargo.lock') }}-llama-b13263
           restore-keys: rust-linux-
       - name: Rust core unit tests (refine, text helpers, glossary, fbank, VAD, ring, ASR helpers, translation checks with Java parity)
         working-directory: core-rs
@@ -38,15 +39,22 @@ jobs:
           cargo fmt --check
           cargo clippy --release --locked --all-targets -- -D warnings
           cargo test --release --locked
+      - name: App unit tests (settings, model list and download checks, text direction)
+        working-directory: app-rs
+        env:
+          LLAMA_CPP_DIR: ${{ github.workspace }}/third_party/llama.cpp
+        run: |
+          rustup target add x86_64-pc-windows-msvc
+          cargo fmt --check
+          cargo clippy --release --locked --all-targets -- -D warnings
+          MAGI_CHECK_ONLY=1 cargo clippy --locked --target x86_64-pc-windows-msvc -- -D warnings
+          cargo test --release --locked
 
   build-win:
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
       - uses: actions/cache@v4
         with:
           path: |
@@ -63,8 +71,8 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            core-rs/target
-          key: rust-win-${{ hashFiles('core-rs/Cargo.lock') }}-llama-b13263
+            app-rs/target
+          key: rust-win-${{ hashFiles('core-rs/Cargo.lock', 'app-rs/Cargo.lock') }}-llama-b13263-app
           restore-keys: rust-win-
       - name: Install Inno Setup 6
         shell: pwsh

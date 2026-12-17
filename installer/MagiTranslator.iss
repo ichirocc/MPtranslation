@@ -4,7 +4,7 @@
 #else
 #define MyAppVersion "3.1.0"
 #endif
-#define MyAppExeName "MagiTranslator.Win.exe"
+#define MyAppExeName "MagiTranslator.exe"
 
 [Setup]
 AppId={{8E74A2D1-4B9E-4D1F-9E23-6B5A7C1D8F02}
@@ -48,6 +48,27 @@ Source: "..\dist\prereq\vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafter
 ; models and LoRA are loaded automatically, would let one user plant files
 ; that run in another (possibly administrator) user's app. When the folder is
 ; not writable, the app downloads to %LOCALAPPDATA%\MagiTranslator\models.
+[InstallDelete]
+; Versions up to 3.0 were a .NET app: remove its exe, runtime and DLLs before
+; the new files are copied (the models folder is kept).
+Type: files; Name: "{app}\MagiTranslator.Win.*"
+Type: files; Name: "{app}\*.dll"
+Type: files; Name: "{app}\*.json"
+Type: files; Name: "{app}\*.pdb"
+Type: filesandordirs; Name: "{app}\cs"
+Type: filesandordirs; Name: "{app}\de"
+Type: filesandordirs; Name: "{app}\es"
+Type: filesandordirs; Name: "{app}\fr"
+Type: filesandordirs; Name: "{app}\it"
+Type: filesandordirs; Name: "{app}\ja"
+Type: filesandordirs; Name: "{app}\ko"
+Type: filesandordirs; Name: "{app}\pl"
+Type: filesandordirs; Name: "{app}\pt-BR"
+Type: filesandordirs; Name: "{app}\ru"
+Type: filesandordirs; Name: "{app}\tr"
+Type: filesandordirs; Name: "{app}\zh-Hans"
+Type: filesandordirs; Name: "{app}\zh-Hant"
+
 [Dirs]
 Name: "{app}\models"
 
@@ -78,7 +99,7 @@ const
 function InitializeSetup: Boolean;
 begin
   Result := True;
-  // magi_core.dll is built for AVX2; without it the app would crash on start.
+  // The app is built for AVX2; without it the app would crash on start.
   if not IsProcessorFeaturePresent(PF_AVX2_INSTRUCTIONS_AVAILABLE) then
   begin
     SuppressibleMsgBox('このPCのCPUは AVX2 に対応していないため、MagiTranslator は動作しません。' + #13#10 +

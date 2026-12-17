@@ -45,15 +45,16 @@ Actions の「Build MagiTranslator Windows All-in-One」を手動実行（Run wo
 - アーティファクト `MagiTranslator-Setup-Win11-x64`: セットアップ本体（容量が大きいときは `.bin` に分割）、`INSTALL.txt`（インストール手順）、`SHA256SUMS.txt`
 - アーティファクト `MagiTranslator-Portable-Win11-x64`: インストール不要のポータブル版 ZIP
 - `release_tag` に `v3.1.0` などを入れると、セットアップ一式を GitHub Release としても公開します
-- ビルドのたびに、ランナー上でサイレントインストール → DLL 読み込み → 翻訳1文 → アンインストールを自動確認します
+- ビルドのたびに、ランナー上でサイレントインストール → `MagiTranslator.exe --smoke`（モデル読み込み・Whisper 確認・翻訳1文）→ アンインストールを自動確認します
 
-## 翻訳コア（Rust）
+## プログラム（すべて Rust）
 
-翻訳・音声認識・マイク入力のコア `magi_core.dll` は Rust で書かれています（`core-rs/`）。C の関数の形は `core/include/magi_core.h` のとおりで、画面（WPF / C#）からはこれまでと同じように呼び出します。
+画面（`app-rs/`、Win32 + Direct2D/DirectWrite）と、翻訳・音声認識・マイク入力・翻訳チェックのコア（`core-rs/`）は、どちらも Rust です。コアは exe に組み込まれ、.NET ランタイムは要りません。コアの C の関数の形は `core/include/magi_core.h` のとおりで、`cargo build --lib` で `magi_core.dll` としても作れます。
 
 | スレッド | 役割 |
 |---|---|
-| UI スレッド | C API を呼ぶ（いつ呼んでもよい） |
+| UI スレッド | 画面の状態を1か所（`App`）で持つ。ほかのスレッドは結果をキューに入れて知らせるだけで、画面の状態には触れない |
+| 準備・ダウンロード・LoRA スレッド | モデルの確認と読み込み、ダウンロード（再開・SHA-256 確認つき）、LoRA の切り替え。終わったらキューで知らせる |
 | 録音スレッド | マイク（WASAPI / `cpal`）→ 16 kHz 変換 → 発話区間の検出。音声コールバックとの受け渡しはロックなしのリングバッファ |
 | 音声認識スレッド | Parakeet（日本語）・Whisper（ネパール語・ベトナム語）。確定した発話を優先し、途中表示は翻訳が空いているときだけ |
 | 翻訳スレッド | PLaMo 3 Translate（llama.cpp） |
@@ -63,7 +64,7 @@ Actions の「Build MagiTranslator Windows All-in-One」を手動実行（Run wo
 - コールバックはコアのロックを持たない状態で呼ぶので、コールバックの中から他の関数を呼んでも止まりません（例外は `core/include/magi_core.h` に記載）。
 - C API のどの関数でも、Rust 側のパニックは外に出しません。
 - 相手側の音声認識（Whisper large-v3-turbo）は、雑音から「Hãy subscribe cho kênh…」のような動画の締めの言葉を作ることがあります。このモデルでは「無音らしさ」の確率が使えないため、声の周期（60〜400 Hz）がほとんど無い音声は認識せず、こうした定型句や確信度の低い結果（平均対数確率 −1.0 未満）は捨てます。
-- `onnxruntime.dll` は `magi_core.dll` と同じフォルダから実行時に読み込みます（環境変数 `ORT_DYLIB_PATH` で変更可）。
+- `onnxruntime.dll` は `MagiTranslator.exe` と同じフォルダから実行時に読み込みます（環境変数 `ORT_DYLIB_PATH` で変更可）。
 
 開発用：
 
@@ -85,4 +86,4 @@ MAGI_CHECK_ONLY=1 cargo check --target x86_64-pc-windows-msvc  # Linux から Wi
 .\download_models.ps1 -ModelsDir models
 ```
 
-ビルドには Rust（stable、`x86_64-pc-windows-msvc`）、Visual Studio（C++ ワークロード）、CMake、.NET 8 SDK、Git、Inno Setup 6 が必要です。GitHub Actions では、push 時はモデルなしでビルドし、手動実行（`workflow_dispatch`）では既定でモデルを同梱します。
+ビルドには Rust（stable、`x86_64-pc-windows-msvc`）、Visual Studio（C++ ワークロード）、CMake、Git、Inno Setup 6 が必要です。GitHub Actions では、push 時はモデルなしでビルドし、手動実行（`workflow_dispatch`）では既定でモデルを同梱します。

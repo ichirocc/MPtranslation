@@ -1,8 +1,8 @@
 # Build outputs
 build/
 dist/
-ui/bin/
-ui/obj/
+app-rs/target/
+core-rs/target/
 *.tmp
 ort.zip
 

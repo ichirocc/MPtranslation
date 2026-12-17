@@ -112,25 +112,25 @@ if ($missing.Count -gt 0 -and !$AllowIncompleteModels) {
     throw "Required models missing or invalid in '$ModelsDir': $($missing -join ', '). Use -AllowIncompleteModels for code-only build."
 }
 
-Write-Host "[2/6] Building magi_core.dll (Rust, x64 AVX2)..."
-# The core is the Rust crate in core-rs (cdylib with the C API of
-# core/include/magi_core.h). Its build script builds llama.cpp with CMake.
+Write-Host "[2/6] Building MagiTranslator.exe (Rust, x64 AVX2)..."
+# The app (app-rs) links the core crate (core-rs) in; core-rs's build script
+# builds llama.cpp with CMake. One exe, no .NET runtime.
 if (!(Get-Command cargo -ErrorAction SilentlyContinue)) {
     throw "cargo not found. Install Rust (https://rustup.rs, toolchain stable-x86_64-pc-windows-msvc) and Visual Studio C++ build tools."
 }
-if ($CleanBuild) { Invoke-Checked { cargo clean --manifest-path core-rs/Cargo.toml } "cargo clean failed" }
+if ($CleanBuild) { Invoke-Checked { cargo clean --manifest-path app-rs/Cargo.toml } "cargo clean failed" }
 $env:LLAMA_CPP_DIR = (Resolve-Path "third_party/llama.cpp").Path
 Remove-Item Env:LLAMA_LIB_DIR -ErrorAction SilentlyContinue
 Remove-Item Env:MAGI_CHECK_ONLY -ErrorAction SilentlyContinue
-Invoke-Checked { cargo build --release --locked --lib --manifest-path core-rs/Cargo.toml } "cargo build failed"
-$coreDll = "core-rs/target/release/magi_core.dll"
-if (!(Test-Path $coreDll)) { throw "magi_core.dll was not produced ($coreDll)" }
+Invoke-Checked { cargo build --release --locked --manifest-path app-rs/Cargo.toml } "cargo build failed"
+$appExe = "app-rs/target/release/MagiTranslator.exe"
+if (!(Test-Path $appExe)) { throw "MagiTranslator.exe was not produced ($appExe)" }
 
-Write-Host "[3/6] Publishing MagiTranslator.Win..."
+Write-Host "[3/6] Collecting MagiTranslator..."
 if (Test-Path "dist/MagiTranslator") { Remove-Item "dist/MagiTranslator" -Recurse -Force }
-Invoke-Checked { dotnet publish ui/MagiTranslator.Win.csproj -c Release -r win-x64 --self-contained -o dist/MagiTranslator } "dotnet publish failed"
-Copy-Item $coreDll "dist/MagiTranslator/" -Force
-# magi_core.dll loads onnxruntime.dll from its own folder at run time.
+New-Item -ItemType Directory -Path "dist/MagiTranslator" -Force | Out-Null
+Copy-Item $appExe "dist/MagiTranslator/" -Force
+# The exe loads onnxruntime.dll from its own folder at run time.
 Copy-Item "third_party/onnxruntime/lib/onnxruntime.dll" "dist/MagiTranslator/" -Force
 
 # App-local Visual C++ runtime (CRT; OpenMP too if present), so a per-user
