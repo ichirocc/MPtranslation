@@ -850,6 +850,7 @@ impl Runtime {
                     (None, if idle { p } else { None })
                 }
             };
+            let final_of = final_task.as_ref().map(|t| (t.id, t.src.clone()));
             let r = catch_unwind(AssertUnwindSafe(|| {
                 if let Some(t) = final_task {
                     self.run_final(t);
@@ -860,6 +861,10 @@ impl Runtime {
             if r.is_err() {
                 self.asr_running.store(false, Ordering::SeqCst);
                 self.asr_busy.store(false, Ordering::SeqCst);
+                // The utterance's partial bubble is dismissed, not left waiting.
+                if let Some((id, src)) = final_of {
+                    self.notify_partial(id, "", &src, 1, 0.0);
+                }
                 self.update_status();
             }
         }
@@ -965,9 +970,18 @@ impl Runtime {
                 t
             };
             let Some(task) = task else { continue };
+            let (id, text, pair) = (
+                task.id,
+                task.text.clone(),
+                format!("{}->{}", task.src, task.dst),
+            );
             let r = catch_unwind(AssertUnwindSafe(|| self.run_translation(task)));
             if r.is_err() {
                 self.trans_busy.store(false, Ordering::SeqCst);
+                // The bubble gets a failed (empty) translation instead of waiting forever;
+                // typed text goes back to the input box in the UI.
+                self.notify_trans(id, &text, "", &pair, 0.0);
+                self.notify_status("decode_error");
                 self.update_status();
             }
         }

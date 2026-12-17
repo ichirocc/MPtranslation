@@ -424,8 +424,16 @@ impl Translator {
 
         let mut best = Cand::default();
         if !gen(self, true, true, &mut best, &mut err) {
-            res.err = err;
-            return res;
+            // A long input with many glossary terms can pass the prompt limit: once more without them.
+            if err != TransErr::InputTooLong || terms.is_empty() || !valid() {
+                res.err = err;
+                return res;
+            }
+            err = TransErr::None;
+            if !gen(self, true, false, &mut best, &mut err) {
+                res.err = err;
+                return res;
+            }
         }
         if !terms.is_empty() && !best.usable() {
             // A glossary hint can start the model on a loop or an empty answer: once more without it.
