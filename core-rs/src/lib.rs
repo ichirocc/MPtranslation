@@ -8,6 +8,7 @@
 
 pub mod asr;
 pub mod capture;
+pub mod check;
 pub mod fbank;
 pub mod glossary;
 pub mod platform;

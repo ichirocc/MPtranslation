@@ -1006,13 +1006,7 @@ impl Runtime {
             match llm.as_mut() {
                 Some(tr) if valid() => {
                     tr.sync_history(task.hist_gen);
-                    tr.translate(
-                        &task.text,
-                        &task.src,
-                        &task.dst,
-                        &valid,
-                        if vfn != 0 { Some(&validator) } else { None },
-                    )
+                    tr.translate(&task.text, &task.src, &task.dst, &valid, Some(&validator))
                 }
                 _ => crate::translator::TranslateOutcome {
                     text: String::new(),
@@ -1061,9 +1055,11 @@ impl Runtime {
 
     fn call_validator(&self, vfn: usize, src: &str, sl: &str, out: &str, dl: &str) -> Verdict {
         if vfn == 0 {
+            // Built-in checks (crate::check): no host call, safe on any thread.
+            let (score, issues) = crate::check::score(src, sl, out, dl);
             return Verdict {
-                score: -1,
-                issues: String::new(),
+                score,
+                issues: crate::check::hard_kinds(&issues),
             };
         }
         // SAFETY: vfn was stored from a non-null ValidateCb.

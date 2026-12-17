@@ -286,7 +286,8 @@ public partial class MainWindow : Window
                     NativeMethods.magi_set_callbacks(_asrCb, _transCb, _statusCb, IntPtr.Zero);
                     NativeMethods.magi_set_partial_callback(_partialCb);
                     NativeMethods.magi_set_refined_callback(_refinedCb);
-                    NativeMethods.magi_set_validate_callback(TranslationCheck.Callback);
+                    // Translation checks run inside magi_core (Rust, on its translation thread).
+                    NativeMethods.magi_set_validate_callback(null);
                     NativeMethods.magi_set_ja_refine_enabled(refineEnabled ? 1 : 0);
                     int r = NativeMethods.magi_init(ref cfg);
                     // The window closed while the models were loading: Closed may already

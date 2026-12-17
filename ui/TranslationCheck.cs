@@ -1,43 +1,9 @@
-using System.Runtime.InteropServices;
-using System.Text;
-using MagiCheck;
 
 namespace MagiTranslator.Win;
 
-/// <summary>
-/// The core's validate callback: MagiTranslator's translation checks (check/MagiCheck) for ja &lt;-&gt; ne.
-/// Called on the core's translation thread; never throws back into native code.
-/// </summary>
+/// <summary>Status text for the core's "check_meaning:KINDS" (the checks run in magi_core).</summary>
 internal static class TranslationCheck
 {
-    // Kept in a static field: the native side holds only the function pointer.
-    public static readonly NativeMethods.ValidateCallback Callback = Validate;
-
-    private static int Validate(IntPtr srcPtr, IntPtr srcLangPtr, IntPtr outPtr, IntPtr dstLangPtr, IntPtr buf, int bufSize, IntPtr userData)
-    {
-        try
-        {
-            string src = Marshal.PtrToStringUTF8(srcPtr) ?? "";
-            string srcLang = Marshal.PtrToStringUTF8(srcLangPtr) ?? "";
-            string output = Marshal.PtrToStringUTF8(outPtr) ?? "";
-            string dstLang = Marshal.PtrToStringUTF8(dstLangPtr) ?? "";
-            int score = TranslationValidator.Score(src, srcLang, output, dstLang, out var issues);
-            if (buf != IntPtr.Zero && bufSize > 0)
-            {
-                byte[] kinds = Encoding.ASCII.GetBytes(TranslationValidator.HardKinds(issues));
-                int n = Math.Min(kinds.Length, bufSize - 1);
-                Marshal.Copy(kinds, 0, buf, n);
-                Marshal.WriteByte(buf, n, 0);
-            }
-            return score;
-        }
-        catch (Exception ex)
-        {
-            AppSettings.Log("translation check failed: " + ex.GetType().Name);
-            return -1;
-        }
-    }
-
     /// <summary>"check_meaning:NEGATION_LOST,NUMBER_LOST" -> what the reader should look at, in Japanese.</summary>
     public static string Label(string status)
     {

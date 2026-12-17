@@ -32,17 +32,12 @@ jobs:
             core-rs/target
           key: rust-linux-${{ hashFiles('core-rs/Cargo.lock') }}-llama-b13263
           restore-keys: rust-linux-
-      - name: Rust core unit tests (refine, text helpers, glossary, fbank, VAD, ring, ASR helpers)
+      - name: Rust core unit tests (refine, text helpers, glossary, fbank, VAD, ring, ASR helpers, translation checks with Java parity)
         working-directory: core-rs
         run: |
           cargo fmt --check
           cargo clippy --release --locked --all-targets -- -D warnings
           cargo test --release --locked
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-      - name: Translation check unit tests (ported from MagiTranslator, Java parity)
-        run: dotnet run -c Release --project check/MagiCheck.Tests/MagiCheck.Tests.csproj
 
   build-win:
     runs-on: windows-latest
