@@ -1,6 +1,6 @@
 [package]
 name = "magi_app"
-version = "3.1.0"
+version = "3.2.0"
 edition = "2021"
 publish = false
 description = "MagiTranslator Windows app (Win32 UI over magi_core)"

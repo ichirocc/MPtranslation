@@ -11,11 +11,10 @@ crate-type = ["cdylib", "rlib"]
 fancy-regex = "0.14"
 unicode-normalization = "0.1"
 memmap2 = "0.9"
-ort = { version = "=2.0.0-rc.15", default-features = false, features = ["load-dynamic", "std"] }
 
 [target.'cfg(windows)'.dependencies]
 cpal = "0.18"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_LibraryLoader", "Win32_System_SystemInformation"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_SystemInformation"] }
 
 [profile.release]
 opt-level = 3

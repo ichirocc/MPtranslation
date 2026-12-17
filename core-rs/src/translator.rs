@@ -82,7 +82,7 @@ pub struct TranslateOutcome {
 
 pub struct Translator {
     /// the model (RefCell: generation needs it mutably while history is borrowed)
-    llama: RefCell<crate::plamo::Plamo>,
+    plamo: RefCell<crate::plamo::Plamo>,
     history: HashMap<String, Vec<HistTurn>>,
     phrasebook: HashMap<&'static str, HashMap<&'static str, &'static str>>,
     glossary: Glossary,
@@ -96,7 +96,7 @@ impl Translator {
         let p = crate::plamo::Plamo::load(Path::new(model_path), N_CTX as usize, threads.max(1))
             .ok()?;
         let mut t = Translator {
-            llama: RefCell::new(p),
+            plamo: RefCell::new(p),
             history: HashMap::new(),
             phrasebook: phrasebook(),
             glossary: Glossary::default(),
@@ -115,7 +115,7 @@ impl Translator {
     /// when the new one cannot be loaded). History is cleared on success.
     pub fn load_lora(&mut self, path: &str) -> bool {
         let r = self
-            .llama
+            .plamo
             .get_mut()
             .set_lora((!path.is_empty()).then(|| Path::new(path)));
         if r.is_err() {
@@ -127,7 +127,7 @@ impl Translator {
 
     pub fn clear_history(&mut self) {
         self.history.clear();
-        self.llama.get_mut().clear();
+        self.plamo.get_mut().clear();
     }
 
     /// Drops the history when the conversation generation changed since the
@@ -145,12 +145,12 @@ impl Translator {
         if s.is_empty() {
             return true;
         }
-        out.extend(self.llama.borrow().tok.tokenize(s, add_bos, special));
+        out.extend(self.plamo.borrow().tok.tokenize(s, add_bos, special));
         true
     }
 
     fn piece(&self, tok: i32, special: bool) -> Vec<u8> {
-        self.llama.borrow().tok.piece(tok, special)
+        self.plamo.borrow().tok.piece(tok, special)
     }
 
     /// Translates `raw_text`. `valid` is polled while generating (false = the
@@ -384,7 +384,7 @@ impl Translator {
         valid: &dyn Fn() -> bool,
     ) -> bool {
         {
-            let mut l = self.llama.borrow_mut();
+            let mut l = self.plamo.borrow_mut();
             // A cache per direction (and one for prompts without history), so each
             // keeps the prefix its next prompt most likely starts with.
             l.select(&format!(
@@ -416,7 +416,7 @@ impl Translator {
             };
             return false;
         }
-        if self.llama.borrow_mut().prefill(&tokens).is_err() {
+        if self.plamo.borrow_mut().prefill(&tokens).is_err() {
             *err = TransErr::DecodeError;
             return false;
         }
@@ -427,8 +427,8 @@ impl Translator {
             if !valid() {
                 return false;
             }
-            let tok = self.llama.borrow_mut().sample();
-            if self.llama.borrow().tok.is_eog(tok) {
+            let tok = self.plamo.borrow_mut().sample();
+            if self.plamo.borrow().tok.is_eog(tok) {
                 c.ended = true;
                 break;
             }
@@ -438,7 +438,7 @@ impl Translator {
                 break;
             }
             out.extend_from_slice(&self.piece(tok, false));
-            if self.llama.borrow_mut().decode(&[tok]).is_err() {
+            if self.plamo.borrow_mut().decode(&[tok]).is_err() {
                 // No.7: discard truncated partial translation on decode error.
                 *err = TransErr::DecodeError;
                 return false;

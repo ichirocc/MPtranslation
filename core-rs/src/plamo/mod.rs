@@ -10,7 +10,6 @@ pub mod attn;
 pub mod gguf;
 pub mod model;
 pub mod quant;
-pub mod team;
 pub mod tokenizer;
 
 use std::path::Path;

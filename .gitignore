@@ -4,7 +4,6 @@ dist/
 app-rs/target/
 core-rs/target/
 *.tmp
-ort.zip
 
 
 # Third-party dependencies (fetched by build_all_in_one.ps1)

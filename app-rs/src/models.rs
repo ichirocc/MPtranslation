@@ -20,8 +20,6 @@ pub const P_DEC: &str = "decoder_joint.int8.onnx";
 pub const P_VOCAB: &str = "tokens.txt";
 pub const W_ENC: &str = "Whisper_encoder.onnx";
 pub const W_DEC: &str = "Whisper_decoder.onnx";
-/// Read by magi_core next to Whisper_decoder.onnx (decoding with the key/value cache).
-pub const W_PAST: &str = "Whisper_decoder_with_past.onnx";
 pub const W_VOCAB: &str = "whisper_tokens.txt";
 pub const DEFAULT_LORA: &str = "personal_lora.gguf";
 
@@ -129,7 +127,6 @@ pub fn validate(dir: &Path, override_lora: Option<&str>, lora_disabled: bool) ->
     }
     let has_whisper = at_least(&dir.join(W_ENC), MB)
         && at_least(&dir.join(W_DEC), MB)
-        && at_least(&dir.join(W_PAST), MB)
         && at_least(&dir.join(W_VOCAB), 1024);
     ModelCheck {
         is_ready: missing.is_empty(),
@@ -362,6 +359,33 @@ pub fn download(
     Ok(())
 }
 
+/// Files that earlier versions downloaded and nothing reads now, with the
+/// size they were downloaded with: (name, bytes).
+/// Whisper_decoder_with_past.onnx: the Whisper decoder now keeps its own
+/// key/value cache, so the second decoder model (427 MB) is not used.
+pub const OBSOLETE: [(&str, u64); 1] = [("Whisper_decoder_with_past.onnx", 426_540_585)];
+
+/// Removes the obsolete files from `dir`: a file only when it has the size
+/// we downloaded (so a file another program put there is kept), and any
+/// partial download of one. Returns the names removed.
+pub fn remove_obsolete(dir: &Path) -> Vec<String> {
+    let mut gone = Vec::new();
+    for (name, size) in OBSOLETE {
+        let p = dir.join(name);
+        let ours = fs::metadata(&p).is_ok_and(|m| m.is_file() && m.len() == size);
+        if ours && fs::remove_file(&p).is_ok() {
+            gone.push(name.to_string());
+        }
+        let part = format!("{name}.part");
+        if fs::metadata(dir.join(&part)).is_ok_and(|m| m.is_file())
+            && fs::remove_file(dir.join(&part)).is_ok()
+        {
+            gone.push(part);
+        }
+    }
+    gone
+}
+
 /// Removes files of `groups` that have the right size but the wrong SHA-256
 /// (so they are downloaded again); returns their names. Used by the build.
 pub fn remove_corrupt(dir: &Path, groups: &[&str]) -> Vec<String> {
@@ -474,14 +498,38 @@ mod tests {
     use super::*;
 
     #[test]
-    fn manifest_has_all_groups_and_three_whisper_models() {
+    fn manifest_has_all_groups_and_no_obsolete_files() {
         for g in ALL_GROUPS {
             assert!(MANIFEST.files.iter().any(|f| f.group == g));
         }
-        for n in [W_ENC, W_DEC, W_PAST, PLAMO, P_ENC, P_DEC, P_VOCAB] {
+        for n in [W_ENC, W_DEC, PLAMO, P_ENC, P_DEC, P_VOCAB] {
             assert!(MANIFEST.files.iter().any(|f| f.target == n), "{n}");
         }
+        for (n, _) in OBSOLETE {
+            assert!(MANIFEST.files.iter().all(|f| f.target != n), "{n}");
+        }
         assert!(MANIFEST.files.iter().all(|f| f.sha256.len() == 64));
+    }
+
+    #[test]
+    fn obsolete_files_are_removed_only_when_they_are_ours() {
+        let d = std::env::temp_dir().join(format!("magi_obsolete_{}", std::process::id()));
+        fs::create_dir_all(&d).unwrap();
+        let (name, size) = OBSOLETE[0];
+        // Another program's file of the same name (other size) is kept.
+        fs::write(d.join(name), b"not ours").unwrap();
+        fs::write(d.join(format!("{name}.part")), b"partial").unwrap();
+        assert_eq!(remove_obsolete(&d), vec![format!("{name}.part")]);
+        assert!(d.join(name).exists());
+        // The file earlier versions downloaded (its exact size) is removed.
+        fs::File::create(d.join(name))
+            .unwrap()
+            .set_len(size)
+            .unwrap();
+        assert_eq!(remove_obsolete(&d), vec![name.to_string()]);
+        assert!(!d.join(name).exists());
+        assert!(remove_obsolete(&d).is_empty());
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]

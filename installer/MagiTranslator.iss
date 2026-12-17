@@ -2,7 +2,7 @@
 #ifdef AppVer
 #define MyAppVersion AppVer
 #else
-#define MyAppVersion "3.1.0"
+#define MyAppVersion "3.2.0"
 #endif
 #define MyAppExeName "MagiTranslator.exe"
 
@@ -55,6 +55,9 @@ Type: files; Name: "{app}\MagiTranslator.Win.*"
 Type: files; Name: "{app}\*.dll"
 Type: files; Name: "{app}\*.json"
 Type: files; Name: "{app}\*.pdb"
+; The second Whisper decoder (with past) of 3.1 and earlier is not used any more.
+Type: files; Name: "{app}\models\Whisper_decoder_with_past.onnx"
+Type: files; Name: "{app}\models\Whisper_decoder_with_past.onnx.part"
 Type: filesandordirs; Name: "{app}\cs"
 Type: filesandordirs; Name: "{app}\de"
 Type: filesandordirs; Name: "{app}\es"

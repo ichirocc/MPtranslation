@@ -15,7 +15,7 @@
 //! Locks (never held while waiting for another one, except where noted):
 //!   init_lock   serialises init / shutdown
 //!   state       queues, ids, history generation, Japanese context
-//!   llm         the Translator (llama.cpp); taken after `state` is released
+//!   llm         the Translator (PLaMo); taken after `state` is released
 //!   cb          the UI callbacks; copied out, never held while calling the host
 //!   gens        listening generations that were discarded
 //!   active      the language pair being listened to

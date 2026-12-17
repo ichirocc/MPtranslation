@@ -21,9 +21,11 @@ if ($p.ExitCode -ne 0) {
     throw "Setup exited with code $($p.ExitCode)"
 }
 
-foreach ($f in @("MagiTranslator.exe", "onnxruntime.dll")) {
+foreach ($f in @("MagiTranslator.exe")) {
     if (!(Test-Path (Join-Path $InstallDir $f))) { throw "Missing after install: $f" }
 }
+# The networks run in the exe: no ONNX Runtime may be shipped or left behind.
+if (Test-Path (Join-Path $InstallDir "onnxruntime.dll")) { throw "onnxruntime.dll is still installed" }
 Write-Host "Installed files OK"
 
 $exe = Join-Path $InstallDir "MagiTranslator.exe"

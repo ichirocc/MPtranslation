@@ -9,7 +9,7 @@ on:
         type: boolean
         default: true
       release_tag:
-        description: "Optional: publish the setup files as a GitHub Release with this tag (e.g. v3.1.0). Empty = artifacts only"
+        description: "Optional: publish the setup files as a GitHub Release with this tag (e.g. v3.2.0). Empty = artifacts only"
         type: string
         default: ""
 
@@ -53,10 +53,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         with:
-          path: |
-            third_party/onnxruntime
-            dist/prereq
-          key: win-deps-ort1.32.0-v1
+          path: dist/prereq
+          key: win-deps-vcredist-v1
       - uses: actions/cache@v4
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.bundle_models }}
         with:

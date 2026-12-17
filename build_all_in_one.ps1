@@ -1,7 +1,7 @@
 ﻿param(
     [string]$ModelsDir = "models",
     # Version shown by the installer and in INSTALL.txt.
-    [string]$AppVersion = "3.1.0",
+    [string]$AppVersion = "3.2.0",
     [switch]$AllowIncompleteModels,
     # Do not download models (MagiTranslator.exe --download-models); use whatever is in $ModelsDir.
     [switch]$SkipModelDownload,
@@ -53,22 +53,6 @@ if ($modelsFull) {
     }
 }
 
-# 1.32+ is needed for the int8 Parakeet encoder (ConvInteger with int8 weights).
-$ortVer = "1.32.0"
-$ortVerFile = "third_party/onnxruntime/VERSION_NUMBER"
-$ortOk = (Test-Path "third_party/onnxruntime/lib/onnxruntime.dll") -and (Test-Path $ortVerFile) -and ((Get-Content $ortVerFile -Raw).Trim() -eq $ortVer)
-if (!$ortOk) {
-    Write-Host "[1/6] Downloading ONNX Runtime $ortVer..."
-    Download-Checked -Uri "https://github.com/microsoft/onnxruntime/releases/download/v$ortVer/onnxruntime-win-x64-$ortVer.zip" -OutFile "ort.zip" -MinBytes 1MB
-    # Pinned hash: a changed or corrupted archive stops the build.
-    $ortSha = "aaa1d04fcf86bd31e84b90bc0cbde80e632bd0720dcc5d8ba05c4fe45c09d127"
-    $gotSha = (Get-FileHash -Algorithm SHA256 "ort.zip").Hash.ToLowerInvariant()
-    if ($gotSha -ne $ortSha) { Remove-Item "ort.zip" -Force; throw "ONNX Runtime archive sha256 mismatch ($gotSha)" }
-    Expand-Archive -Path "ort.zip" -DestinationPath "third_party" -Force
-    if (Test-Path "third_party/onnxruntime") { Remove-Item "third_party/onnxruntime" -Recurse -Force }
-    Rename-Item "third_party/onnxruntime-win-x64-$ortVer" "onnxruntime"
-    Remove-Item "ort.zip" -Force
-}
 if (!(Test-Path "dist/prereq/vc_redist.x64.exe") -or (Get-Item "dist/prereq/vc_redist.x64.exe").Length -lt 1MB) {
     Write-Host "[1/6] Downloading vc_redist.x64.exe..."
     Download-Checked -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile "dist/prereq/vc_redist.x64.exe" -MinBytes 1MB
@@ -119,8 +103,6 @@ Write-Host "[3/6] Collecting MagiTranslator..."
 if (Test-Path "dist/MagiTranslator") { Remove-Item "dist/MagiTranslator" -Recurse -Force }
 New-Item -ItemType Directory -Path "dist/MagiTranslator" -Force | Out-Null
 Copy-Item $appExe "dist/MagiTranslator/" -Force
-# The exe loads onnxruntime.dll from its own folder at run time.
-Copy-Item "third_party/onnxruntime/lib/onnxruntime.dll" "dist/MagiTranslator/" -Force
 
 # App-local Visual C++ runtime (CRT; OpenMP too if present), so a per-user
 # install without admin rights still starts when vc_redist is not installed.

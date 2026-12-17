@@ -1,6 +1,7 @@
-//! A fixed team of threads for the model's parallel steps.
+//! A fixed team of threads for the models' parallel steps (PLaMo and the
+//! speech models each have their own team).
 //!
-//! One forward pass has about 80 short parallel steps per generated token.
+//! One PLaMo forward pass has about 80 short parallel steps per generated token.
 //! A general thread pool puts its idle workers to sleep between them, and
 //! waking them costs more than some steps take. Here the workers spin for a
 //! short while between steps (so the next step starts at once), then park

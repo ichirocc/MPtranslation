@@ -1,6 +1,6 @@
 //! Text helpers of the translation path: language-pair checks, phrasebook
 //! question handling, care-wording fixes and output sanity checks.
-//! Pure functions (no llama.cpp, no threads).
+//! Pure functions (no models, no threads).
 
 /// Supported directions: ja <-> ne and ja <-> vi.
 pub fn valid_pair(src: &str, dst: &str) -> bool {

@@ -84,6 +84,9 @@ fn download_models_cli(args: &[String]) -> i32 {
         say(&format!("cannot create {}: {e}", dir.display()));
         return 1;
     }
+    for f in models::remove_obsolete(&dir) {
+        say(&format!("  removed obsolete file: {f}"));
+    }
     for bad in models::remove_corrupt(&dir, &groups) {
         say(&format!("  sha256 mismatch, downloading again: {bad}"));
     }

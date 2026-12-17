@@ -6,7 +6,7 @@
 use super::attn::KvLayer;
 use super::gguf::{DType, Gguf, TensorInfo};
 use super::quant::{self, Q8Row};
-use super::team::{Parts, Team};
+use crate::team::{Parts, Team};
 use std::cell::RefCell;
 use std::sync::Arc;
 

@@ -666,6 +666,9 @@ impl App {
         self.set_mic_highlight("none");
         self.status("モデル検証中...");
         let _ = std::fs::create_dir_all(&dir);
+        for f in models::remove_obsolete(&dir) {
+            log(&format!("Removed obsolete model file: {f}"));
+        }
         if let Err(e) = models::write_whisper_tokens_if_possible(&dir) {
             log(&format!("whisper_tokens.txt not written: {e}"));
         }
@@ -773,7 +776,7 @@ impl App {
             if whisper_ok {
                 ""
             } else {
-                "相手音声入力には Whisper_encoder.onnx、Whisper_decoder.onnx、Whisper_decoder_with_past.onnx と whisper_tokens.txt が必要です"
+                "相手音声入力には Whisper_encoder.onnx、Whisper_decoder.onnx と whisper_tokens.txt が必要です"
             },
         );
         let has_whisper_files = check.as_ref().is_some_and(|c| c.has_whisper);

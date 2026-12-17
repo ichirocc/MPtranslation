@@ -16,11 +16,12 @@
 |---|---|---|---|
 | `plamo-3-translate-0.8b-Q4_K_M.gguf`（翻訳・必須） | [pfnet/plamo-3-translate-0.8b-GGUF](https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF) | 573 MB | PLaMo Community License |
 | `encoder.int8.onnx`, `decoder_joint.int8.onnx`, `tokens.txt`（日本語音声認識・必須） | [OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx](https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx)（[nvidia/parakeet-tdt_ctc-0.6b-ja](https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja) の ONNX 版） | 664 MB | CC-BY-4.0 |
-| `Whisper_encoder.onnx`, `Whisper_decoder.onnx`, `Whisper_decoder_with_past.onnx`, `whisper_tokens.txt`（相手側音声認識・任意） | [onnx-community/whisper-large-v3-turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo)（int8） | 1.5 GB | MIT |
+| `Whisper_encoder.onnx`, `Whisper_decoder.onnx`, `whisper_tokens.txt`（相手側音声認識・任意） | [onnx-community/whisper-large-v3-turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo)（int8） | 1.1 GB | MIT |
 
 - **ビルド時:** `build_all_in_one.ps1` がビルドした `MagiTranslator.exe --download-models` でモデルを取得し（3ファイルずつ並列）、インストーラ／ポータブル ZIP に同梱します。取得済みのファイルは SHA-256 で確かめて再取得せず、途中で止まった場合は続きから再開します。
 - **アプリの初回起動時:** モデルが無ければ自動ダウンロードを提案します。Whisper が無い状態で「相手」マイクを押した場合も同様です。モデルフォルダに書き込めない場合は `%LOCALAPPDATA%\MagiTranslator\models` に保存します。
-- **外部ライブラリ:** ONNX Runtime 1.32.0、VC++ ランタイムは、ビルド時に自動で取得します。Rust のライブラリ（`ort`・`cpal` など）は `core-rs/Cargo.lock` で版を固定しています。
+- **外部ライブラリ:** VC++ ランタイムは、ビルド時に自動で取得します。Rust のライブラリ（`cpal` など）は `core-rs/Cargo.lock` で版を固定しています。ONNX Runtime と llama.cpp は使いません（下記）。
+- 3.1 以前が取得した `Whisper_decoder_with_past.onnx`（427 MB）は使わなくなりました。インストーラとアプリが、以前に取得したものだけを消します。
 
 
 ## 文脈校正（日本語の聞き取り）
@@ -44,7 +45,7 @@ Actions の「Build MagiTranslator Windows All-in-One」を手動実行（Run wo
 
 - アーティファクト `MagiTranslator-Setup-Win11-x64`: セットアップ本体（容量が大きいときは `.bin` に分割）、`INSTALL.txt`（インストール手順）、`SHA256SUMS.txt`
 - アーティファクト `MagiTranslator-Portable-Win11-x64`: インストール不要のポータブル版 ZIP
-- `release_tag` に `v3.1.0` などを入れると、セットアップ一式を GitHub Release としても公開します
+- `release_tag` に `v3.2.0` などを入れると、セットアップ一式を GitHub Release としても公開します
 - ビルドのたびに、ランナー上でサイレントインストール → `MagiTranslator.exe --smoke`（モデル読み込み・Whisper 確認・翻訳1文）→ アンインストールを自動確認します
 
 ## プログラム（すべて Rust）
@@ -56,15 +57,17 @@ Actions の「Build MagiTranslator Windows All-in-One」を手動実行（Run wo
 | UI スレッド | 画面の状態を1か所（`App`）で持つ。ほかのスレッドは結果をキューに入れて知らせるだけで、画面の状態には触れない |
 | 準備・ダウンロード・LoRA スレッド | モデルの確認と読み込み、ダウンロード（再開・SHA-256 確認つき）、LoRA の切り替え。終わったらキューで知らせる |
 | 録音スレッド | マイク（WASAPI / `cpal`）→ 16 kHz 変換 → 発話区間の検出。音声コールバックとの受け渡しはロックなしのリングバッファ |
-| 音声認識スレッド | Parakeet（日本語）・Whisper（ネパール語・ベトナム語）。確定した発話を優先し、途中表示は翻訳が空いているときだけ |
+| 音声認識スレッド | Parakeet（日本語）・Whisper（ネパール語・ベトナム語）（Rust 実装、`core-rs/src/nn`）。確定した発話を優先し、途中表示は翻訳が空いているときだけ |
 | 翻訳スレッド | PLaMo 3 Translate（Rust 実装、`core-rs/src/plamo`） |
+| 計算チーム | 翻訳と音声認識はそれぞれ専用のスレッドチーム（`core-rs/src/team.rs`）で行列計算を分担。待機中のスレッドは短く回ってから眠るので、細かい並列計算を次々に始められる |
 
 - 起動時は PLaMo と音声認識モデルを並列で読み込み、音声の特徴量（メル）も複数スレッドで計算します。
 - 履歴の消去や停止は世代番号で管理し、古い会話の結果は表示しません。履歴の消去は翻訳スレッドが次の翻訳の前に行うので、翻訳チェックのコールバックの中から `magi_clear_history` を呼んでも止まりません。コールバックの中から `magi_init`・`magi_shutdown`・`magi_load_lora` を呼んだ場合は何もせずに失敗を返します。
 - コールバックはコアのロックを持たない状態で呼ぶので、コールバックの中から他の関数を呼んでも止まりません（例外は `core/include/magi_core.h` に記載）。
 - C API のどの関数でも、Rust 側のパニックは外に出しません。
 - 相手側の音声認識（Whisper large-v3-turbo）は、雑音から「Hãy subscribe cho kênh…」のような動画の締めの言葉を作ることがあります。このモデルでは「無音らしさ」の確率が使えないため、声の周期（60〜400 Hz）がほとんど無い音声は認識せず、こうした定型句や確信度の低い結果（平均対数確率 −1.0 未満）は捨てます。
-- `onnxruntime.dll` は `MagiTranslator.exe` と同じフォルダから実行時に読み込みます（環境変数 `ORT_DYLIB_PATH` で変更可）。
+- 音声認識のネットワーク（Parakeet の Conformer エンコーダと TDT デコーダ、Whisper のエンコーダと KV キャッシュ付きデコーダ）は `core-rs/src/nn` の Rust 実装で、`.onnx` から重みだけを読みます。int8 の行列積は整数のまま正確に計算し、AVX-512 VNNI・AVX2 を実行時に選びます。ONNX Runtime は要りません。
+- Whisper のデコーダは自分で KV キャッシュを持つので、1語ごとに前の語を計算し直しません。
 
 開発用：
 
@@ -86,4 +89,4 @@ MAGI_CHECK_ONLY=1 cargo check --target x86_64-pc-windows-msvc  # Linux から Wi
 .\MagiTranslator.exe --download-models models   # 群を絞る例: ... models translation asr-ja
 ```
 
-ビルドには Rust（stable、`x86_64-pc-windows-msvc`）、Visual Studio（C++ ワークロード）、CMake、Git、Inno Setup 6 が必要です。GitHub Actions では、push 時はモデルなしでビルドし、手動実行（`workflow_dispatch`）では既定でモデルを同梱します。
+ビルドには Rust（stable、`x86_64-pc-windows-msvc`）、Visual Studio（C++ ワークロード）、Git、Inno Setup 6 が必要です。GitHub Actions では、push 時はモデルなしでビルドし、手動実行（`workflow_dispatch`）では既定でモデルを同梱します。
