@@ -58,6 +58,44 @@ fn rd16(b: &[u8], o: usize) -> f32 {
     f16_to_f32(u16::from_le_bytes([b[o], b[o + 1]]))
 }
 
+/// Destination of a matrix product: element (token t, row r) is at
+/// `t * stride + r`. A raw pointer, so that parallel workers can each write
+/// their own rows without any of them holding a `&mut` to the whole buffer.
+#[derive(Clone, Copy)]
+pub struct Out {
+    ptr: *mut f32,
+    len: usize,
+    stride: usize,
+}
+
+// SAFETY: workers write disjoint rows only (see `rows`).
+unsafe impl Send for Out {}
+unsafe impl Sync for Out {}
+
+impl Out {
+    pub fn new(buf: &mut [f32], stride: usize) -> Out {
+        Out {
+            ptr: buf.as_mut_ptr(),
+            len: buf.len(),
+            stride,
+        }
+    }
+
+    /// SAFETY: (t, r) is inside the buffer (checked by `rows`) and no other
+    /// thread writes the same element.
+    #[inline(always)]
+    unsafe fn put(self, t: usize, r: usize, v: f32) {
+        self.ptr.add(t * self.stride + r).write(v)
+    }
+
+    fn fits(self, tokens: usize, r_end: usize) -> bool {
+        r_end <= self.stride
+            && tokens
+                .checked_mul(self.stride)
+                .is_some_and(|n| n <= self.len)
+    }
+}
+
 /// One row of activations quantized to Q8_K.
 #[derive(Clone)]
 pub struct Q8Row {
@@ -211,18 +249,17 @@ fn dot_block(u: &Unpacked, x: &Q8Row, bi: usize, is_q4: bool) -> f32 {
     }
 }
 
-/// out[t * rows + r] = W[r] . x[t] for rows `r0..r0+n` of a quantized matrix
+/// out(t, r) = W[r] . x[t] for rows `r0..r0+n` of a quantized matrix
 /// (each weight block is unpacked once and used for every token).
-#[allow(clippy::too_many_arguments)]
-fn rows_kernel(
+/// SAFETY: as `rows`.
+unsafe fn rows_kernel(
     w: &[u8],
     dtype: DType,
     k: usize,
     r0: usize,
     n: usize,
     xs: &[Q8Row],
-    out: &mut [f32],
-    rows: usize,
+    out: Out,
 ) {
     let (is_q4, bb) = match dtype {
         DType::Q4K => (true, 144),
@@ -247,14 +284,14 @@ fn rows_kernel(
             }
         }
         for (t, a) in acc.iter().enumerate() {
-            out[t * rows + r] = *a;
+            out.put(t, r, *a);
         }
     }
 }
 
 #[cfg(target_arch = "x86_64")]
 mod avx2 {
-    use super::{Q8Row, QK};
+    use super::{Out, Q8Row, QK};
     use std::arch::x86_64::*;
 
     #[inline(always)]
@@ -379,8 +416,8 @@ mod avx2 {
         _mm_cvtss_f32(s)
     }
 
+    /// SAFETY: the CPU has AVX2, FMA and F16C; `out` as in `super::rows`.
     #[target_feature(enable = "avx2,fma,f16c")]
-    #[allow(clippy::too_many_arguments)]
     pub unsafe fn rows(
         w: &[u8],
         is_q4: bool,
@@ -388,8 +425,7 @@ mod avx2 {
         r0: usize,
         n: usize,
         xs: &[Q8Row],
-        out: &mut [f32],
-        rows: usize,
+        out: Out,
     ) {
         const T: usize = 4;
         let bb = if is_q4 { 144 } else { 210 };
@@ -397,8 +433,10 @@ mod avx2 {
         let row_bytes = nb * bb;
         assert!(
             (r0 + n) * row_bytes <= w.len()
-                && xs.iter().all(|x| x.d.len() >= nb)
-                && out.len() >= xs.len() * rows
+                && xs
+                    .iter()
+                    .all(|x| x.d.len() >= nb && x.qs.len() >= nb * QK && x.bsums.len() >= nb * 16)
+                && out.fits(xs.len(), r0 + n)
         );
         let mut o = Dec {
             q: [_mm256_setzero_si256(); 8],
@@ -426,37 +464,32 @@ mod avx2 {
                     }
                 }
                 for t in 0..xc.len() {
-                    *out.get_unchecked_mut((c * T + t) * rows + r) = hsum_ps(acc[t]) - summs[t];
+                    out.put(c * T + t, r, hsum_ps(acc[t]) - summs[t]);
                 }
             }
         }
     }
 }
 
-/// out[t * rows + r] = W[r] . x[t] for rows r0..r0+n (AVX2 when the CPU has it).
-#[allow(clippy::too_many_arguments)]
-pub fn rows(
-    w: &[u8],
-    dtype: DType,
-    k: usize,
-    r0: usize,
-    n: usize,
-    xs: &[Q8Row],
-    out: &mut [f32],
-    rows: usize,
-) {
+/// out(t, r) = W[r] . x[t] for rows r0..r0+n (AVX2 when the CPU has it).
+///
+/// # Safety
+/// The buffer behind `out` stays alive and is not read or written through
+/// anything else during the call, except by other calls that write other
+/// rows. Out-of-range rows are refused with a panic.
+pub unsafe fn rows(w: &[u8], dtype: DType, k: usize, r0: usize, n: usize, xs: &[Q8Row], out: Out) {
+    assert!(out.fits(xs.len(), r0 + n), "matrix product out of range");
     #[cfg(target_arch = "x86_64")]
     {
         if std::is_x86_feature_detected!("avx2")
             && std::is_x86_feature_detected!("fma")
             && std::is_x86_feature_detected!("f16c")
         {
-            // SAFETY: the CPU supports the enabled features; bounds are asserted.
-            unsafe { avx2::rows(w, dtype == DType::Q4K, k, r0, n, xs, out, rows) };
+            avx2::rows(w, dtype == DType::Q4K, k, r0, n, xs, out);
             return;
         }
     }
-    rows_kernel(w, dtype, k, r0, n, xs, out, rows)
+    rows_kernel(w, dtype, k, r0, n, xs, out)
 }
 
 /// Dequantizes row `r` (length k) of a tensor to f32.
@@ -558,8 +591,11 @@ mod tests {
                 .collect();
             let mut a = vec![0f32; 2 * nrows];
             let mut b = vec![0f32; 2 * nrows];
-            rows_kernel(&w, dt, k, 0, nrows, &xs, &mut a, nrows);
-            rows(&w, dt, k, 0, nrows, &xs, &mut b, nrows);
+            // SAFETY: each buffer is written by one call and read afterwards.
+            unsafe {
+                rows_kernel(&w, dt, k, 0, nrows, &xs, Out::new(&mut a, nrows));
+                rows(&w, dt, k, 0, nrows, &xs, Out::new(&mut b, nrows));
+            }
             for (x, y) in a.iter().zip(&b) {
                 assert!(
                     (x - y).abs() <= 1e-3 * x.abs().max(1.0),

@@ -605,7 +605,11 @@ impl AsrEngine {
             }
         }
         *lock(&self.active) = None;
+        // Both texts: a repeat collapsed in one only would read as a correction.
         r.text = crate::text_util::collapse_repeat(&r.text);
+        if !r.original.is_empty() {
+            r.original = crate::text_util::collapse_repeat(&r.original);
+        }
         r
     }
 

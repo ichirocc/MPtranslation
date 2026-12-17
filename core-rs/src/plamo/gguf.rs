@@ -190,19 +190,23 @@ impl Gguf {
         let align = kv
             .get("general.alignment")
             .and_then(Value::as_u64)
+            .filter(|&a| a > 0 && a <= 1 << 20)
             .unwrap_or(32) as usize;
         let data_start = r.p.div_ceil(align) * align;
         let mut tensors = HashMap::new();
         for (name, dims, dtype, off) in infos {
-            let n: usize = dims.iter().product();
+            let n = dims
+                .iter()
+                .try_fold(1usize, |a, &d| a.checked_mul(d))
+                .ok_or(format!("GGUF tensor {name} too large"))?;
             let nbytes = match dtype.block() {
                 Some((be, bb)) if n.is_multiple_of(be) => n / be * bb,
                 _ => 0, // a type this reader does not handle: refused when used
             };
-            let offset = data_start + off;
-            if offset + nbytes > map.len() {
-                return Err(format!("GGUF tensor {name} out of file"));
-            }
+            let offset = data_start
+                .checked_add(off)
+                .filter(|o| o.checked_add(nbytes).is_some_and(|e| e <= map.len()))
+                .ok_or(format!("GGUF tensor {name} out of file"))?;
             tensors.insert(
                 name,
                 TensorInfo {

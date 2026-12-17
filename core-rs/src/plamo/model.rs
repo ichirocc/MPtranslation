@@ -165,6 +165,30 @@ impl Model {
                 swa: n_swa > 0 && (pattern == 0 || i % pattern < pattern - 1),
             });
         }
+        // The graph below assumes these shapes; another model is refused, not run.
+        let (qkv_n, n_q) = ((n_head + 2) * head_dim, n_head * head_dim);
+        for (i, l) in layers.iter().enumerate() {
+            let ok = l.qkv.k == n_embd
+                && l.qkv.n == qkv_n
+                && l.wo.k == n_q
+                && l.wo.n == n_embd
+                && l.up.k == n_embd
+                && l.up.n == 2 * n_ff
+                && l.down.k == n_ff
+                && l.down.n == n_embd
+                && l.attn_norm.len() == n_embd
+                && l.ffn_norm.len() == n_embd
+                && l.post_attn_norm.len() == n_embd
+                && l.post_ffn_norm.len() == n_embd
+                && l.q_norm.len() == head_dim
+                && l.k_norm.len() == head_dim;
+            if !ok {
+                return Err(format!("unexpected tensor shapes in layer {i}"));
+            }
+        }
+        if head_dim % 2 != 0 || n_layer == 0 {
+            return Err("unsupported model layout".into());
+        }
         let embd = mat("token_embd.weight")?;
         let output = if g.tensors.contains_key("output.weight") {
             mat("output.weight")?
@@ -172,6 +196,9 @@ impl Model {
             mat("token_embd.weight")?
         };
         let n_vocab = embd.n;
+        if embd.k != n_embd || output.k != n_embd || output.n != n_vocab {
+            return Err("unexpected embedding / output shapes".into());
+        }
         // YaRN (llama.cpp: ext_factor 1; attn_factor cancels ggml's own mscale, so 1.0 here)
         let base = g.f("plamo3.rope.freq_base").unwrap_or(10000.0) as f32;
         let base_swa = g.f("plamo3.rope.freq_base_swa").unwrap_or(base as f64) as f32;
@@ -210,6 +237,10 @@ impl Model {
             .thread_name(|i| format!("magi-llm-{i}"))
             .build()
             .map_err(|e| e.to_string())?;
+        let output_norm = vecf("output_norm.weight")?;
+        if output_norm.len() != n_embd {
+            return Err("unexpected output norm".into());
+        }
         Ok(Model {
             n_embd,
             n_head,
@@ -219,7 +250,7 @@ impl Model {
             eps,
             embd,
             output,
-            output_norm: vecf("output_norm.weight")?,
+            output_norm,
             layers,
             rope_full: Rope {
                 base,
@@ -271,19 +302,18 @@ impl Model {
             .collect();
         let mut out = vec![0f32; t * m.n];
         let w = &self.g_bytes()[m.off..m.off + m.nbytes];
-        // Rows split into chunks; each chunk writes its own columns of `out`.
+        // Rows split into chunks; each chunk writes its own rows of every token's output.
         // A few tasks per thread: enough to balance, few enough to keep scheduling cheap.
         let chunk = m.n.div_ceil(self.pool.current_num_threads() * 4).max(16);
         let nchunks = m.n.div_ceil(chunk);
-        let ptr = SendPtr(out.as_mut_ptr());
-        let total = out.len();
+        let dst = quant::Out::new(&mut out, m.n);
         self.pool.install(|| {
             (0..nchunks).into_par_iter().for_each(|c| {
                 let r0 = c * chunk;
                 let n = chunk.min(m.n - r0);
-                // SAFETY: chunks write disjoint rows r0..r0+n of every token's output.
-                let o = unsafe { std::slice::from_raw_parts_mut(ptr.get(), total) };
-                quant::rows(w, m.dtype, m.k, r0, n, &qs, o, m.n);
+                // SAFETY: `out` is only written here until the pool returns, and
+                // chunks write disjoint rows r0..r0+n.
+                unsafe { quant::rows(w, m.dtype, m.k, r0, n, &qs, dst) };
             })
         });
         if let Some(l) = self.lora.as_ref().and_then(|l| l.pairs.get(&m.name)) {
@@ -449,12 +479,20 @@ impl Model {
             let up = self.matmul(&l.up, &h, t);
             let f = self.n_ff;
             let mut act = vec![0f32; t * f];
-            for i in 0..t {
-                let u = &up[i * 2 * f..(i + 1) * 2 * f];
+            let swiglu = |(a, u): (&mut [f32], &[f32])| {
                 for j in 0..f {
                     let g = u[j];
-                    act[i * f + j] = g / (1.0 + (-g).exp()) * u[f + j];
+                    a[j] = g / (1.0 + (-g).exp()) * u[f + j];
                 }
+            };
+            if t > 1 {
+                self.pool.install(|| {
+                    act.par_chunks_mut(f)
+                        .zip(up.par_chunks(2 * f))
+                        .for_each(swiglu)
+                });
+            } else {
+                swiglu((&mut act[..], &up[..]));
             }
             let mut d = self.matmul(&l.down, &act, t);
             for i in 0..t {
@@ -499,6 +537,16 @@ impl Model {
                 return Err(format!("{base}: LoRA shape does not match"));
             }
             let r = ta.dims[1];
+            // A type this reader cannot decode would silently read as zeros: refused.
+            let readable = |t: &TensorInfo, row: usize| {
+                t.nbytes > 0
+                    && t.dtype
+                        .block()
+                        .is_some_and(|(be, _)| row.is_multiple_of(be))
+            };
+            if r == 0 || !readable(ta, m.k) || !readable(tb, r) {
+                return Err(format!("{base}: LoRA tensor type not supported"));
+            }
             let mut a = vec![0f32; r * m.k];
             for j in 0..r {
                 quant::dequant_row(g.data(ta), ta.dtype, m.k, j, &mut a[j * m.k..(j + 1) * m.k]);
@@ -524,16 +572,5 @@ impl Model {
             .iter()
             .flat_map(|l| [&l.qkv, &l.wo, &l.up, &l.down])
             .find(|m| m.name == name)
-    }
-}
-
-#[derive(Clone, Copy)]
-struct SendPtr(*mut f32);
-// SAFETY: used only to write disjoint ranges from the pool's threads.
-unsafe impl Send for SendPtr {}
-unsafe impl Sync for SendPtr {}
-impl SendPtr {
-    fn get(self) -> *mut f32 {
-        self.0
     }
 }

@@ -70,7 +70,7 @@ impl Cand {
     }
 }
 
-/// Host validator: (source, output, src_lang, dst_lang) -> verdict.
+/// Meaning check: (source, src_lang, output, dst_lang) -> verdict.
 pub type ValidateFn<'a> = dyn Fn(&str, &str, &str, &str) -> Verdict + 'a;
 
 pub struct TranslateOutcome {

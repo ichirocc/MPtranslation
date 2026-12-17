@@ -55,19 +55,31 @@ impl Plamo {
     }
 
     pub fn sample(&mut self) -> i32 {
-        let mut best = (0usize, f32::NEG_INFINITY);
-        for (i, &l) in self.logits.iter().enumerate() {
-            let mut v = l;
-            if self.recent.contains(&(i as i32)) {
-                v = if v <= 0.0 {
-                    v * PENALTY_REPEAT
-                } else {
-                    v / PENALTY_REPEAT
-                };
+        // The penalty touches only the recent tokens (each once), not the whole
+        // vocabulary; their logits are put back after the choice.
+        let mut saved: Vec<(usize, f32)> = Vec::with_capacity(self.recent.len());
+        for &t in &self.recent {
+            let i = t as usize;
+            if i >= self.logits.len() || saved.iter().any(|s| s.0 == i) {
+                continue;
             }
+            let v = self.logits[i];
+            saved.push((i, v));
+            self.logits[i] = if v <= 0.0 {
+                v * PENALTY_REPEAT
+            } else {
+                v / PENALTY_REPEAT
+            };
+        }
+        // the first of equal maxima wins, as llama.cpp's greedy sampler
+        let mut best = (0usize, f32::NEG_INFINITY);
+        for (i, &v) in self.logits.iter().enumerate() {
             if v > best.1 {
                 best = (i, v);
             }
+        }
+        for (i, v) in saved {
+            self.logits[i] = v;
         }
         let t = best.0 as i32;
         self.recent.push_back(t);
