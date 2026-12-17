@@ -385,7 +385,12 @@ impl Translator {
     ) -> bool {
         {
             let mut l = self.llama.borrow_mut();
-            l.clear();
+            // A cache per direction (and one for prompts without history), so each
+            // keeps the prefix its next prompt most likely starts with.
+            l.select(&format!(
+                "{src}>{dst_code}{}",
+                if with_hist { "" } else { "/plain" }
+            ));
             l.reset_sampler();
         }
         let mut start = if with_hist { 0 } else { hist.len() };
@@ -411,7 +416,7 @@ impl Translator {
             };
             return false;
         }
-        if self.llama.borrow_mut().decode(&tokens).is_err() {
+        if self.llama.borrow_mut().prefill(&tokens).is_err() {
             *err = TransErr::DecodeError;
             return false;
         }

@@ -113,4 +113,30 @@ fn main() {
         pre_all * 1e3,
         gen_all * 1e3
     );
+    // A cached prefix must give the same logits as a fresh run.
+    let fresh = |p: &mut Plamo, toks: &[i32]| {
+        p.clear();
+        p.decode(toks).expect("decode");
+        let mut h = 0u64;
+        fnv(&mut h, p.last_logits());
+        h
+    };
+    let (short, long) = (&cases[1].1, &cases[2].1);
+    let want = fresh(&mut p, long);
+    p.clear();
+    p.select("bench");
+    p.prefill(short).expect("prefill");
+    p.decode(&[short[0]]).expect("decode"); // a generated token the next prompt lacks
+    let reused = p.prefill(long).expect("prefill");
+    let mut got = 0u64;
+    fnv(&mut got, p.last_logits());
+    println!(
+        "prefix reuse: {reused} of {} tokens reused, logits {}",
+        long.len(),
+        if got == want {
+            "identical"
+        } else {
+            "DIFFERENT"
+        }
+    );
 }
