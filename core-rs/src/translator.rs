@@ -716,6 +716,14 @@ impl Translator {
                 }
             }
         }
+        if (src_code, dst_code) == ("ja", "ne") {
+            // the negation put at the end as the particle न (crate::neg_request::repair)
+            if let Some(out) = crate::neg_request::repair(&text, &best.out) {
+                best.out = out;
+                best.label.push_str("+neg-repair");
+                check(&mut best);
+            }
+        }
         if let Some(call) = call.filter(|c| !best.out.is_empty() && !best.out.starts_with(c)) {
             best.out = format!("{call}{}", best.out);
             if let (Some(v), true) = (validate, best.score >= 0) {

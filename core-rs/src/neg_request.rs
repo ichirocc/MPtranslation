@@ -70,6 +70,29 @@ pub fn ne_asks_not_to(ne: &str) -> bool {
 static NE_DO_REQUEST: LazyLock<Regex> =
     LazyLock::new(|| Regex::new("^गर(?:्नुहोस्|्नुहोला|्नुस्|्नू|्नु)?$").expect("pattern"));
 
+/// A request ending in the particle न (माफी माग्नुहोला न "apologize, won't you",
+/// छुन न "touch it, won't you"): the verb, its request or infinitive ending, the
+/// particle, then any final punctuation.
+static NE_PARTICLE_REQUEST: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new("(?:^|(?<=\\s))([\\x{0900}-\\x{0963}]+?)(?:नुहोला|नुहोस्|नुस्|न)\\s+न(\\s*[।?!.]*\\s*)$")
+        .expect("pattern")
+});
+
+/// The model put the Nepali negation न at the end, as the particle "won't you",
+/// instead of before the verb (謝らないでください -> माफी माग्नुहोला न "apologize,
+/// won't you"; with and without examples alike): when the Japanese asks not to and
+/// the Nepali does not, a final request with that particle is made the negative
+/// request (माफी नमाग्नुहोस्, नछुनुहोस्). None when there is nothing to change.
+pub fn repair(ja: &str, ne: &str) -> Option<String> {
+    if !lost(ja, ne) {
+        return None;
+    }
+    let caps = NE_PARTICLE_REQUEST.captures(ne).ok().flatten()?;
+    let (all, stem, end) = (caps.get(0)?, caps.get(1)?.as_str(), caps.get(2)?.as_str());
+    let out = format!("{}न{stem}नुहोस्{end}", &ne[..all.start()]);
+    (!lost(ja, &out)).then_some(out)
+}
+
 /// The Japanese asks not to do something and the Nepali does not.
 pub fn lost(ja: &str, ne: &str) -> bool {
     ja_asks_not_to(ja) && !ne_asks_not_to(ne)
@@ -124,6 +147,32 @@ mod tests {
         ] {
             assert!(!ne_asks_not_to(s), "{s}");
         }
+    }
+
+    #[test]
+    fn repaired() {
+        let r = |ja: &str, ne: &str| repair(ja, ne);
+        assert_eq!(
+            r(
+                "謝らないでください。",
+                "अह, होइन, त्यस्तो कुरा, माफी माग्नुहोला न।"
+            )
+            .as_deref(),
+            Some("अह, होइन, त्यस्तो कुरा, माफी नमाग्नुहोस्।")
+        );
+        assert_eq!(
+            r("絶対触らないでね。", "बटनलाई कदापि छुन न।").as_deref(),
+            Some("बटनलाई कदापि नछुनुहोस्।")
+        );
+        assert_eq!(
+            r("無理にあげないでください", "जबरजस्ती दिनुहोला न").as_deref(),
+            Some("जबरजस्ती नदिनुहोस्")
+        );
+        // the request is kept, or the Japanese does not ask not to
+        assert_eq!(r("触らないでね。", "नछुनुहोस् है।"), None);
+        assert_eq!(r("食べてね。", "खानुहोस् न।"), None);
+        // no particle at the end: left as it is
+        assert_eq!(r("触らないでね。", "छुनुहोस्।"), None);
     }
 
     #[test]
