@@ -48,6 +48,16 @@ pub fn convert(java: &str) -> String {
                         sb.push_str(&hex);
                         sb.push('}');
                     }
+                    'p' | 'P' if it.peek() == Some(&'{') => {
+                        // \p{IsHan} (Java: script or binary property) -> \p{Han}
+                        it.next();
+                        let name: String = it.by_ref().take_while(|&c| c != '}').collect();
+                        sb.push('\\');
+                        sb.push(n);
+                        sb.push('{');
+                        sb.push_str(name.strip_prefix("Is").unwrap_or(&name));
+                        sb.push('}');
+                    }
                     _ => {
                         sb.push('\\');
                         sb.push(n);
@@ -69,6 +79,12 @@ pub fn convert(java: &str) -> String {
     sb
 }
 
+/// Compiles a Java pattern for `Matcher.matches()`: the whole text must match.
+pub fn full(java: &str) -> Regex {
+    Regex::new(&format!("\\A(?:{})\\z", convert(java)))
+        .unwrap_or_else(|e| panic!("bad pattern {java}: {e}"))
+}
+
 pub fn is_match(r: &Regex, s: &str) -> bool {
     r.is_match(s).unwrap_or(false)
 }
@@ -79,12 +95,12 @@ pub fn find<'a>(r: &Regex, s: &'a str) -> Option<&'a str> {
 }
 
 /// Group text, "" when the group did not take part (as Java/.NET give it).
-pub fn group<'a>(c: &Captures<'a>, i: usize) -> &'a str {
+pub fn group<'a>(c: &Captures<'a, str>, i: usize) -> &'a str {
     c.get(i).map(|m| m.as_str()).unwrap_or("")
 }
 
 /// Replaces every match with what `f` returns.
-pub fn replace_all_with(r: &Regex, s: &str, mut f: impl FnMut(&Captures) -> String) -> String {
+pub fn replace_all_with(r: &Regex, s: &str, mut f: impl FnMut(&Captures<str>) -> String) -> String {
     let mut out = String::with_capacity(s.len());
     let mut last = 0;
     for c in r.captures_iter(s).flatten() {
@@ -95,6 +111,50 @@ pub fn replace_all_with(r: &Regex, s: &str, mut f: impl FnMut(&Captures) -> Stri
     }
     out.push_str(&s[last..]);
     out
+}
+
+/// Matcher.replaceAll(replacement) / replaceFirst (`limit` 1): `$n` is group n (Java reads
+/// digits while the number names a group; a group that took no part adds nothing) and a
+/// backslash takes the next character as it is.
+pub fn replace_java(r: &Regex, s: &str, repl: &str, limit: usize) -> String {
+    let groups = r.captures_len();
+    let mut n = 0;
+    replace_all_with(r, s, |c| {
+        n += 1;
+        if limit != 0 && n > limit {
+            return c.get(0).unwrap().as_str().to_string();
+        }
+        let mut out = String::new();
+        let mut it = repl.chars().peekable();
+        while let Some(ch) = it.next() {
+            match ch {
+                '\\' => {
+                    if let Some(x) = it.next() {
+                        out.push(x);
+                    }
+                }
+                '$' => {
+                    let Some(d) = it.peek().and_then(|d| d.to_digit(10)) else {
+                        panic!("bad replacement {repl}");
+                    };
+                    it.next();
+                    let mut g = d as usize;
+                    while let Some(d) = it.peek().and_then(|d| d.to_digit(10)) {
+                        let next = g * 10 + d as usize;
+                        if next >= groups {
+                            break;
+                        }
+                        g = next;
+                        it.next();
+                    }
+                    assert!(g < groups, "no group {g} in {repl}");
+                    out.push_str(group(c, g));
+                }
+                _ => out.push(ch),
+            }
+        }
+        out
+    })
 }
 
 /// Replaces matches with a literal string (`limit` 0 = all).

@@ -103,6 +103,10 @@ pub struct Translator {
     glossary: Glossary,
     /// Conversation generation the history belongs to (None before the first translation).
     hist_gen: Option<u64>,
+    /// The question the partner just asked, as translated into Japanese: a short
+    /// answer (はい, 結構です ...) to it is written out before translation. Used up
+    /// by the next Japanese utterance (the Android app's lastQuestionJa).
+    last_question: Option<(String, Instant)>,
 }
 
 impl Translator {
@@ -116,6 +120,7 @@ impl Translator {
             phrasebook: phrasebook(),
             glossary: Glossary::default(),
             hist_gen: None,
+            last_question: None,
         };
         t.glossary.load_builtin();
         Some(t)
@@ -137,11 +142,13 @@ impl Translator {
             return false;
         }
         self.history.clear();
+        self.last_question = None;
         true
     }
 
     pub fn clear_history(&mut self) {
         self.history.clear();
+        self.last_question = None;
         self.plamo.get_mut().clear();
     }
 
@@ -184,19 +191,57 @@ impl Translator {
         let text = text_util::sanitize_prompt_input(raw_text);
         let pair = format!("{src}->{dst}");
         let now = Instant::now();
+        let src_code = lang_code(src);
+        let dst_code = lang_code(dst);
+        // The question the partner just asked is used up by this Japanese utterance, whatever
+        // translates it; a new utterance of the partner replaces it.
+        let question = if src_code == "ja" {
+            self.last_question
+                .take()
+                .filter(|(_, ts)| now.duration_since(*ts) <= HISTORY_TTL)
+                .map(|(q, _)| q)
+        } else {
+            self.last_question = None;
+            None
+        };
+        // What the model reads (the Android app's input preparation, crate::prep). Japanese:
+        // fillers, widths and long marks cleaned, kanji numerals before a counter in digits
+        // (三時半 -> 3時30分, 4万5千 -> 45000, 37度2分 -> 37.2度); nothing left = nothing to
+        // translate. Nepali: Hindi words of the speech recognition in Nepali.
+        let (text, answered) = match src_code {
+            "ja" => {
+                let norm = crate::prep::normalize(&text);
+                if norm.is_empty() {
+                    return res;
+                }
+                // はい after 痛くないですか？ means "not painful": written out from the question
+                let answered = question.as_deref().map(|q| crate::prep::clarify(q, &norm));
+                (norm, answered)
+            }
+            "ne" => (crate::prep::ne_model_input(&text), None),
+            _ => (text, None),
+        };
+        // An answer written out from the question goes to the model: the phrasebook's bare
+        // はい -> हजुर would lose what it answers.
+        let written_out = answered.as_ref().is_some_and(|a| *a != text);
 
-        if let Some(book) = self.phrasebook.get(pair.as_str()) {
+        if let Some(book) = self.phrasebook.get(pair.as_str()).filter(|_| !written_out) {
             let nkey = text_util::normalize_key(&text, src == "vi");
-            let question = text_util::ends_with_question(&text);
+            let asks = text_util::ends_with_question(&text);
             if let Some((key, val)) = book.get_key_value(nkey.as_str()) {
                 // "ठिक छ?" (is it OK?) must not get the answer "大丈夫です。".
-                if !question || text_util::phrase_key_is_question(key, src) {
+                if !asks || text_util::phrase_key_is_question(key, src) {
                     let out = text_util::sanitize_care_output(val, dst);
                     if valid() {
+                        if dst_code == "ja" {
+                            // a question from the phrasebook is a question too
+                            self.last_question =
+                                crate::prep::is_question_ja(&out).then(|| (out.clone(), now));
+                        }
                         let hist = self.history.entry(pair).or_default();
                         prune(hist, now);
                         hist.push(HistTurn {
-                            input: text,
+                            input: text.clone(),
                             output: out.clone(),
                             ts: now,
                         });
@@ -205,7 +250,7 @@ impl Translator {
                         }
                     }
                     res.text = out;
-                    res.input = text_util::sanitize_prompt_input(raw_text);
+                    res.input = text;
                     return res;
                 }
             }
@@ -219,14 +264,11 @@ impl Translator {
             prune(h, now);
             h.clone()
         };
-        let src_code = lang_code(src);
-        let dst_code = lang_code(dst);
-        // Japanese numbers as the model should copy them (the Android app's
-        // KanjiNumber.toDigits): kanji numerals before a counter in digits (三時半 -> 3時30分),
-        // 4万5千 as 45000, 8割 as 80%, and a body temperature 37度2分 as 37.2度 (分 is a tenth
-        // of a degree; the model wrote ३७ डिग्री २ मिनेट, "2 minutes").
+        // Japanese: the answer written out, older and dialect forms in today's Japanese
+        // (お出でだ, ぶちゃる, ガン見 ...), subjectless set phrases with their subject
+        // (手が離せない, お待たせしました).
         let text = if src_code == "ja" {
-            crate::check::numbers::to_digits(&text)
+            crate::prep::ja_model_input(answered.as_deref().unwrap_or(&text), None)
         } else {
             text
         };
@@ -326,6 +368,10 @@ impl Translator {
             return res;
         }
         res.text = best.out.clone();
+        if dst_code == "ja" && valid() {
+            self.last_question =
+                crate::prep::is_question_ja(&best.out).then(|| (best.out.clone(), Instant::now()));
+        }
         if !best.ended {
             // Cut at the length limit: shown with a warning, kept out of history.
             res.err = TransErr::OutputTruncated;
@@ -532,6 +578,10 @@ impl Translator {
         let s = text_util::strip_invalid_utf8(&out);
         let s = s.trim_matches(['\n', '\r', ' ', '\t']);
         c.out = text_util::sanitize_care_output(s, dst);
+        if (src, dst_code) == ("ja", "ne") {
+            // है for a Japanese ね the model dropped; Japanese honorifics copied as sounds (-सान) as जी
+            c.out = crate::prep::ne_particles(text, &c.out);
+        }
         true
     }
 }

@@ -200,7 +200,7 @@ pub fn validate_ja_to_ne(src: &str, out: &str, required: &[String]) -> Vec<Issue
 fn with_months<'a>(ja: &str, ne: &str, ne_numbers: &'a [String]) -> std::borrow::Cow<'a, [String]> {
     let digits = numbers::to_digits(ja);
     let mut out: Option<Vec<String>> = None;
-    for c in JA_MONTH.captures_iter(&digits).flatten() {
+    for c in JA_MONTH.captures_iter(digits.as_str()).flatten() {
         let month = j::group(&c, 1);
         let i: usize = month.parse().unwrap_or(0);
         // the numeral already there (५ मार्च ३): nothing to add
