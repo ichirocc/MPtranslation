@@ -284,6 +284,7 @@ fn android_sync_rules() {
     assert!(contains_term_loose("पक्का गर्नेछु।", "पक्का गर्नु"));
     assert!(contains_term_loose("सारेर राख्नुहोस्", "सार्नु"));
     assert!(!contains_term_loose("अनुसार गर्नुहोस्", "सार्नु"));
+    assert!(contains_term_loose("ठिक छ।सारेर राख्नुहोस्", "सार्नु"));
     assert!(!contains_term_loose("", "नु"));
     assert_eq!(
         issues(&jn("12月5日に来ます。", "डिसेम्बर ५ मा आउँछु।")),

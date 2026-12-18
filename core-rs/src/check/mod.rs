@@ -436,13 +436,16 @@ pub fn contains_term_loose(text: &str, term: &str) -> bool {
     let Some(stem) = verb_stem(&w) else {
         return false;
     };
-    // at the start of a word only (सार is in अनुसार and संसार)
+    // at the start of a word only (सार is in अनुसार and संसार); the danda ends a word
+    // (।सारेर after a sentence with no space)
     let mut from = 0;
     while let Some(k) = t[from..].find(&stem) {
         let i = from + k;
         match t[..i].chars().next_back() {
             None => return true,
-            Some(c) if !('\u{0900}'..='\u{097F}').contains(&c) => return true,
+            Some(c) if !matches!(c, '\u{0900}'..='\u{0963}' | '\u{0966}'..='\u{097F}') => {
+                return true
+            }
             _ => {}
         }
         from = i + t[i..].chars().next().map_or(1, char::len_utf8);
