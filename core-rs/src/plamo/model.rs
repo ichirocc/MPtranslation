@@ -111,6 +111,11 @@ impl Cache {
     pub fn clear(&mut self) {
         self.len = 0;
     }
+
+    /// Positions still free.
+    pub fn free(&self) -> usize {
+        self.cap - self.len
+    }
 }
 
 fn f32_vec(g: &Gguf, t: &TensorInfo) -> Result<Vec<f32>, String> {
@@ -408,7 +413,25 @@ impl Model {
         sc: &mut Scratch,
         logits: &mut Vec<f32>,
     ) -> Result<(), String> {
+        self.forward_rows(tokens, cache, sc, logits, 1)
+    }
+
+    /// As `forward`, with the logits of the last `rows` tokens (`[rows][n_vocab]`,
+    /// in token order; at least 1, at most all of them). Each row is the one a
+    /// call with that token last would give, bit for bit: every step works on
+    /// one token's numbers alone (the matrix products share only the weights).
+    pub fn forward_rows(
+        &self,
+        tokens: &[i32],
+        cache: &mut Cache,
+        sc: &mut Scratch,
+        logits: &mut Vec<f32>,
+        rows: usize,
+    ) -> Result<(), String> {
         let t = tokens.len();
+        if rows == 0 || rows > t {
+            return Err("logit rows out of range".into());
+        }
         if t == 0 || cache.len + t > cache.cap {
             return Err("context full".into());
         }
@@ -418,7 +441,7 @@ impl Model {
         {
             return Err("token out of range".into());
         }
-        self.forward_checked(tokens, cache, sc, logits);
+        self.forward_checked(tokens, cache, sc, logits, rows);
         Ok(())
     }
 
@@ -428,6 +451,7 @@ impl Model {
         cache: &mut Cache,
         sc: &mut Scratch,
         logits: &mut Vec<f32>,
+        rows: usize,
     ) {
         let t = tokens.len();
         let (e, hd, nh) = (self.n_embd, self.head_dim, self.n_head);
@@ -582,9 +606,11 @@ impl Model {
         }
         cache.len += t;
         last.clear();
-        last.extend_from_slice(&x[(t - 1) * e..t * e]);
-        self.rms(last, &self.output_norm);
-        self.matmul(&self.output, last, 1, qs, logits);
+        last.extend_from_slice(&x[(t - rows) * e..t * e]);
+        for r in last.chunks_mut(e) {
+            self.rms(r, &self.output_norm);
+        }
+        self.matmul(&self.output, last, rows, qs, logits);
     }
 
     /// Loads a GGUF LoRA adapter made for this model.

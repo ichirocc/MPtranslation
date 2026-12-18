@@ -6,6 +6,13 @@
 //! tokens already in the cache (the same conversation history, a retry of
 //! the same input) only computes the tokens after them. Each token's numbers
 //! depend only on the tokens before it, so this changes no result.
+//!
+//! Generation drafts the tokens that followed the last few tokens where they
+//! occurred earlier in the prompt (prompt lookup decoding: a glossary term, a
+//! phrase of an earlier translation) and checks the draft in the same pass as
+//! the token before it: the weights are read once for all of them. A drafted
+//! token is kept only when the sampler picks it from its own logits, which are
+//! those of one-token-at-a-time generation bit for bit, so the text is too.
 pub mod attn;
 pub mod gguf;
 pub mod model;
@@ -20,6 +27,12 @@ const PENALTY_LAST_N: usize = 64;
 const PENALTY_REPEAT: f32 = 1.1;
 /// Caches kept at once (one per kind of prompt, e.g. per translation direction).
 const MAX_SLOTS: usize = 4;
+/// Drafted tokens checked with each generated token (prompt lookup).
+const DRAFT_MAX: usize = 3;
+/// Every this many generations of a slot, the other way (drafts on or off)
+/// is timed again, so a CPU where checking drafts costs more than it saves
+/// turns them off by itself (and back on when that changes).
+const PROBE_EVERY: u64 = 8;
 
 /// A cache and the tokens whose keys/values it holds (positions 0..toks.len()).
 struct Slot {
@@ -27,6 +40,44 @@ struct Slot {
     cache: model::Cache,
     toks: Vec<i32>,
     used: u64,
+    /// generation ms per token without drafts [0] and with them [1]
+    /// (moving averages; NaN: not timed yet)
+    speed: [f64; 2],
+    gens: u64,
+}
+
+impl Slot {
+    fn new(cache: model::Cache) -> Slot {
+        Slot {
+            key: String::new(),
+            cache,
+            toks: Vec::new(),
+            used: 0,
+            speed: [f64::NAN; 2],
+            gens: 0,
+        }
+    }
+}
+
+/// How a generation ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GenEnd {
+    /// `on_token` refused a token (end of the text)
+    Ended,
+    /// `max` tokens were sampled
+    Limit,
+    /// `valid` turned false
+    Cancelled,
+}
+
+/// Counts of the last generation: forward passes, drafted tokens, drafted
+/// tokens kept, and whether drafts were on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DraftStats {
+    pub passes: usize,
+    pub drafted: usize,
+    pub accepted: usize,
+    pub on: bool,
 }
 
 pub struct Plamo {
@@ -37,8 +88,13 @@ pub struct Plamo {
     n_ctx: usize,
     tick: u64,
     scratch: model::Scratch,
+    /// logits of the last pass, `[rows][n_vocab]`; the sampler reads row `row`
     logits: Vec<f32>,
+    row: usize,
     recent: std::collections::VecDeque<i32>,
+    /// None: drafts on or off by measured speed; Some: forced (tests, A/B)
+    pub drafts: Option<bool>,
+    pub draft_stats: DraftStats,
 }
 
 impl Plamo {
@@ -46,11 +102,12 @@ impl Plamo {
         let g = Arc::new(gguf::Gguf::open(path)?);
         let tok = tokenizer::Tokenizer::from_gguf(&g)?;
         let model = model::Model::load(g, threads)?;
-        let slot = Slot {
-            key: String::new(),
-            cache: model.new_cache(n_ctx),
-            toks: Vec::new(),
-            used: 0,
+        let slot = Slot::new(model.new_cache(n_ctx));
+        // MAGI_PLAMO_DRAFT=0 / 1 forces drafts off / on (speed comparisons)
+        let drafts = match std::env::var("MAGI_PLAMO_DRAFT").as_deref() {
+            Ok("0") => Some(false),
+            Ok("1") => Some(true),
+            _ => None,
         };
         Ok(Plamo {
             model,
@@ -61,7 +118,10 @@ impl Plamo {
             tick: 0,
             scratch: Default::default(),
             logits: Vec::new(),
+            row: 0,
             recent: Default::default(),
+            drafts,
+            draft_stats: DraftStats::default(),
         })
     }
 
@@ -72,6 +132,7 @@ impl Plamo {
             s.toks.clear();
         }
         self.logits.clear();
+        self.row = 0;
     }
 
     /// Uses the cache kept for prompts of kind `key` (the least recently used
@@ -81,12 +142,7 @@ impl Plamo {
         let i = match self.slots.iter().position(|s| s.key == key) {
             Some(i) => i,
             None if self.slots.len() < MAX_SLOTS && !self.slots[0].key.is_empty() => {
-                self.slots.push(Slot {
-                    key: String::new(),
-                    cache: self.model.new_cache(self.n_ctx),
-                    toks: Vec::new(),
-                    used: 0,
-                });
+                self.slots.push(Slot::new(self.model.new_cache(self.n_ctx)));
                 self.slots.len() - 1
             }
             None => {
@@ -96,6 +152,8 @@ impl Plamo {
                 let s = &mut self.slots[i];
                 s.cache.clear();
                 s.toks.clear();
+                s.speed = [f64::NAN; 2];
+                s.gens = 0;
                 i
             }
         };
@@ -126,33 +184,172 @@ impl Plamo {
         self.recent.clear();
     }
 
+    /// The logits the sampler reads next.
     pub fn last_logits(&self) -> &[f32] {
-        &self.logits
+        let v = self.model.n_vocab;
+        self.logits
+            .get(self.row * v..(self.row + 1) * v)
+            .unwrap_or(&[])
     }
 
     /// Runs `tokens` after those already in the cache.
     pub fn decode(&mut self, tokens: &[i32]) -> Result<(), String> {
+        self.decode_rows(tokens, 1)
+    }
+
+    /// Runs `tokens` and keeps the logits of the last `rows` of them; the
+    /// sampler reads the first of those rows.
+    pub fn decode_rows(&mut self, tokens: &[i32], rows: usize) -> Result<(), String> {
         let s = &mut self.slots[self.cur];
         // keep the token list in step with the cache (a fresh cache after `clear`)
         s.toks.truncate(s.cache.len);
-        self.model
-            .forward(tokens, &mut s.cache, &mut self.scratch, &mut self.logits)?;
+        self.row = 0;
+        let r = self.model.forward_rows(
+            tokens,
+            &mut s.cache,
+            &mut self.scratch,
+            &mut self.logits,
+            rows,
+        );
+        if r.is_err() {
+            self.logits.clear();
+            return r;
+        }
         s.toks.extend_from_slice(tokens);
         Ok(())
     }
 
+    /// Row `i` of the logits of the last pass (empty past the last row).
+    pub fn logits_row(&self, i: usize) -> &[f32] {
+        let v = self.model.n_vocab;
+        self.logits.get(i * v..(i + 1) * v).unwrap_or(&[])
+    }
+
+    /// Drops the last `n` tokens from the cache (drafted tokens not kept).
+    fn unwind(&mut self, n: usize) {
+        let s = &mut self.slots[self.cur];
+        s.cache.len -= n.min(s.cache.len);
+        s.toks.truncate(s.cache.len);
+    }
+
+    /// Greedy generation after `prefill`: samples at most `max` tokens and
+    /// calls `on_token` with each, in order; a token it refuses ends the text
+    /// (it is not run). `valid` is asked before each token. The tokens, the
+    /// cache and the sampler end exactly as with one token per pass.
+    pub fn generate(
+        &mut self,
+        max: usize,
+        valid: &dyn Fn() -> bool,
+        on_token: &mut dyn FnMut(&tokenizer::Tokenizer, i32) -> bool,
+    ) -> Result<GenEnd, String> {
+        let on = self.drafts_on();
+        self.draft_stats = DraftStats {
+            on,
+            ..Default::default()
+        };
+        let t0 = std::time::Instant::now();
+        // drafted tokens in the cache that the sampler has not reached yet
+        let mut ahead: std::collections::VecDeque<i32> = Default::default();
+        let mut n = 0;
+        let end = loop {
+            if n == max {
+                break GenEnd::Limit;
+            }
+            if !valid() {
+                break GenEnd::Cancelled;
+            }
+            let t = self.sample();
+            n += 1;
+            if !on_token(&self.tok, t) {
+                break GenEnd::Ended;
+            }
+            if ahead.front() == Some(&t) {
+                // the draft was right: its logits were computed with the pass
+                ahead.pop_front();
+                self.row += 1;
+                self.draft_stats.accepted += 1;
+                continue;
+            }
+            self.unwind(ahead.len());
+            ahead.clear();
+            // never past the samples left or the cache (t takes one position)
+            let room = (max - n).min(self.slots[self.cur].cache.free().saturating_sub(1));
+            let draft = if on {
+                self.lookup(t, DRAFT_MAX.min(room))
+            } else {
+                Vec::new()
+            };
+            let mut rows = Vec::with_capacity(1 + draft.len());
+            rows.push(t);
+            rows.extend_from_slice(&draft);
+            self.decode_rows(&rows, rows.len())?;
+            self.draft_stats.passes += 1;
+            self.draft_stats.drafted += draft.len();
+            ahead.extend(draft);
+        };
+        // the cache keeps the tokens one-at-a-time generation would have run
+        self.unwind(ahead.len());
+        if end != GenEnd::Cancelled && n >= 8 {
+            let ms = t0.elapsed().as_secs_f64() * 1e3 / n as f64;
+            let e = &mut self.slots[self.cur].speed[usize::from(on)];
+            *e = if e.is_finite() {
+                0.7 * *e + 0.3 * ms
+            } else {
+                ms
+            };
+        }
+        Ok(end)
+    }
+
+    /// Whether this generation drafts: first one of each way is timed (without
+    /// drafts first), then the way that has been faster for this slot, and the
+    /// other way every PROBE_EVERY-th time.
+    fn drafts_on(&mut self) -> bool {
+        if let Some(f) = self.drafts {
+            return f;
+        }
+        let s = &mut self.slots[self.cur];
+        s.gens += 1;
+        let [plain, drafted] = s.speed;
+        if !plain.is_finite() {
+            return false;
+        }
+        if !drafted.is_finite() {
+            return true;
+        }
+        let better = drafted <= plain;
+        if s.gens.is_multiple_of(PROBE_EVERY) {
+            !better
+        } else {
+            better
+        }
+    }
+
+    /// The draft after `t` (not yet in the cache): the tokens that followed the
+    /// latest earlier occurrence of the last 3 (else 2) tokens of the cached
+    /// tokens + `t`, at most `k` (prompt lookup decoding, Saxena 2023).
+    fn lookup(&self, t: i32, k: usize) -> Vec<i32> {
+        let ctx = &self.slots[self.cur].toks;
+        lookup(ctx, t, k)
+    }
+
     pub fn sample(&mut self) -> i32 {
+        let v = self.model.n_vocab;
+        let lg: &mut [f32] = match self.logits.get_mut(self.row * v..(self.row + 1) * v) {
+            Some(l) => l,
+            None => &mut [],
+        };
         // The penalty touches only the recent tokens (each once), not the whole
         // vocabulary; their logits are put back after the choice.
         let mut saved: Vec<(usize, f32)> = Vec::with_capacity(self.recent.len());
         for &t in &self.recent {
             let i = t as usize;
-            if i >= self.logits.len() || saved.iter().any(|s| s.0 == i) {
+            if i >= lg.len() || saved.iter().any(|s| s.0 == i) {
                 continue;
             }
-            let v = self.logits[i];
+            let v = lg[i];
             saved.push((i, v));
-            self.logits[i] = if v <= 0.0 {
+            lg[i] = if v <= 0.0 {
                 v * PENALTY_REPEAT
             } else {
                 v / PENALTY_REPEAT
@@ -160,13 +357,13 @@ impl Plamo {
         }
         // the first of equal maxima wins, as llama.cpp's greedy sampler
         let mut best = (0usize, f32::NEG_INFINITY);
-        for (i, &v) in self.logits.iter().enumerate() {
+        for (i, &v) in lg.iter().enumerate() {
             if v > best.1 {
                 best = (i, v);
             }
         }
         for (i, v) in saved {
-            self.logits[i] = v;
+            lg[i] = v;
         }
         let t = best.0 as i32;
         self.recent.push_back(t);
@@ -187,5 +384,54 @@ impl Plamo {
         }
         self.clear();
         Ok(())
+    }
+}
+
+/// Prompt lookup decoding's draft: the tokens that followed the latest earlier
+/// occurrence of the last 3 (else 2) tokens of `ctx` + `t` in that same
+/// sequence, at most `k` (a single token matches too often to be worth it).
+pub fn lookup(ctx: &[i32], t: i32, k: usize) -> Vec<i32> {
+    if k == 0 {
+        return Vec::new();
+    }
+    let len = ctx.len() + 1;
+    let at = |i: usize| if i < ctx.len() { ctx[i] } else { t };
+    for n in [3usize, 2] {
+        if len < n + 1 {
+            continue;
+        }
+        let suf = len - n;
+        for s in (0..suf).rev() {
+            if (0..n).all(|j| at(s + j) == at(suf + j)) {
+                let e = (s + n + k).min(len);
+                if e > s + n {
+                    return (s + n..e).map(at).collect();
+                }
+            }
+        }
+    }
+    Vec::new()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::lookup;
+
+    #[test]
+    fn lookup_continues_the_latest_earlier_occurrence() {
+        // ... 5 6 7 [8 9] ... 5 6 7 [1] ... | 6 7 -> latest is "6 7 1"
+        let ctx = [5, 6, 7, 8, 9, 0, 5, 6, 7, 1, 2, 4, 6];
+        assert_eq!(lookup(&ctx, 7, 3), vec![1, 2, 4]);
+        assert_eq!(lookup(&ctx, 7, 1), vec![1]);
+        // a 3-token match wins over a later 2-token one
+        let ctx = [1, 2, 3, 4, 9, 2, 3, 5, 1, 2];
+        assert_eq!(lookup(&ctx, 3, 2), vec![4, 9]);
+        // the continuation may run into the suffix itself
+        let ctx = [7, 7, 7];
+        assert_eq!(lookup(&ctx, 7, 3), vec![7]);
+        // nothing to continue
+        assert!(lookup(&[1, 2, 3], 4, 3).is_empty());
+        assert!(lookup(&[1, 2], 1, 0).is_empty());
+        assert!(lookup(&[], 1, 3).is_empty());
     }
 }

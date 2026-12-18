@@ -113,6 +113,99 @@ fn main() {
         pre_all * 1e3,
         gen_all * 1e3
     );
+    // Generation with drafts checked in one pass: the same tokens as one token
+    // per pass, drafts on or off.
+    let mut gen_plain = 0f64;
+    let mut gen_draft = 0f64;
+    let (mut n_plain, mut n_draft) = (0usize, 0usize);
+    for (name, toks) in &cases {
+        let mut want = Vec::new();
+        p.clear();
+        p.reset_sampler();
+        p.decode(toks).expect("decode");
+        for _ in 0..n_gen {
+            let t = p.sample();
+            want.push(t);
+            if p.tok.is_eog(t) {
+                break;
+            }
+            p.decode(&[t]).expect("decode");
+        }
+        for on in [false, true] {
+            p.clear();
+            p.reset_sampler();
+            p.drafts = Some(on);
+            p.decode(toks).expect("decode");
+            let t1 = Instant::now();
+            let mut got = Vec::new();
+            p.generate(n_gen, &|| true, &mut |tk, t| {
+                got.push(t);
+                !tk.is_eog(t)
+            })
+            .expect("generate");
+            let el = t1.elapsed().as_secs_f64();
+            let st = p.draft_stats;
+            if on {
+                gen_draft += el;
+                n_draft += got.len();
+            } else {
+                gen_plain += el;
+                n_plain += got.len();
+            }
+            println!(
+                "{name}\tdrafts {}\t{} tok {:.1} ms/tok\tpasses {} drafted {} kept {}\t{}",
+                if on { "on " } else { "off" },
+                got.len(),
+                el * 1e3 / got.len().max(1) as f64,
+                st.passes,
+                st.drafted,
+                st.accepted,
+                if got == want {
+                    "same tokens"
+                } else {
+                    "DIFFERENT TOKENS"
+                }
+            );
+        }
+        p.drafts = None;
+    }
+    println!(
+        "generation: drafts off {:.1} ms/tok, on {:.1} ms/tok",
+        gen_plain * 1e3 / n_plain.max(1) as f64,
+        gen_draft * 1e3 / n_draft.max(1) as f64
+    );
+    // Rows of one pass must be the logits of one token per pass, bit for bit.
+    let toks = &cases[2].1;
+    let (head, tail) = toks.split_at(toks.len() - 5);
+    p.clear();
+    p.decode(head).expect("decode");
+    p.decode_rows(tail, tail.len()).expect("decode");
+    let batch: Vec<u64> = (0..tail.len())
+        .map(|i| {
+            let mut h = 0u64;
+            fnv(&mut h, p.logits_row(i));
+            h
+        })
+        .collect();
+    p.clear();
+    p.decode(head).expect("decode");
+    let single: Vec<u64> = tail
+        .iter()
+        .map(|&t| {
+            p.decode(&[t]).expect("decode");
+            let mut h = 0u64;
+            fnv(&mut h, p.last_logits());
+            h
+        })
+        .collect();
+    println!(
+        "rows of one pass vs one token per pass: {}",
+        if batch == single {
+            "identical"
+        } else {
+            "DIFFERENT"
+        }
+    );
     // A cached prefix must give the same logits as a fresh run.
     let fresh = |p: &mut Plamo, toks: &[i32]| {
         p.clear();

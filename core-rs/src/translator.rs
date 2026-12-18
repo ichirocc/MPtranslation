@@ -149,10 +149,6 @@ impl Translator {
         true
     }
 
-    fn piece(&self, tok: i32, special: bool) -> Vec<u8> {
-        self.plamo.borrow().tok.piece(tok, special)
-    }
-
     /// Translates `raw_text`. `valid` is polled while generating (false = the
     /// conversation was cleared or the runtime is stopping: give up). `validate`
     /// is the optional meaning check (ja <-> ne).
@@ -423,22 +419,22 @@ impl Translator {
         let mut out: Vec<u8> = Vec::new();
         c.ended = false;
         let max_gen = MAX_GEN.min(N_CTX as usize - nt);
-        for _ in 0..max_gen {
-            if !valid() {
-                return false;
-            }
-            let tok = self.plamo.borrow_mut().sample();
-            if self.plamo.borrow().tok.is_eog(tok) {
-                c.ended = true;
-                break;
-            }
-            let special = self.piece(tok, true);
-            if contains(&special, b"<|plamo:") {
-                c.ended = true;
-                break;
-            }
-            out.extend_from_slice(&self.piece(tok, false));
-            if self.plamo.borrow_mut().decode(&[tok]).is_err() {
+        let end = self
+            .plamo
+            .borrow_mut()
+            .generate(max_gen, valid, &mut |tk, tok| {
+                // the end of generation, or the start of a new tagged block
+                if tk.is_eog(tok) || contains(&tk.piece(tok, true), b"<|plamo:") {
+                    return false;
+                }
+                out.extend_from_slice(&tk.piece(tok, false));
+                true
+            });
+        match end {
+            Ok(crate::plamo::GenEnd::Ended) => c.ended = true,
+            Ok(crate::plamo::GenEnd::Limit) => {}
+            Ok(crate::plamo::GenEnd::Cancelled) => return false,
+            Err(_) => {
                 // No.7: discard truncated partial translation on decode error.
                 *err = TransErr::DecodeError;
                 return false;
