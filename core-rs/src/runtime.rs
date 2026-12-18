@@ -1077,12 +1077,7 @@ impl Runtime {
                     tr.sync_history(task.hist_gen);
                     tr.translate(&task.text, &task.src, &task.dst, &valid, Some(&validator))
                 }
-                _ => crate::translator::TranslateOutcome {
-                    text: String::new(),
-                    err: Default::default(),
-                    issues: String::new(),
-                    input: String::new(),
-                },
+                _ => Default::default(),
             }
         };
         let tms = t1.elapsed().as_secs_f64() * 1000.0;

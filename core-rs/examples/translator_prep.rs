@@ -2,7 +2,8 @@
 //! Runs one scripted ja <-> ne conversation and prints, for each turn, what was
 //! said, what the model read (the short answer written out from the question
 //! just asked, dialect and slang in today's Japanese, Hindi words in Nepali, a
-//! call at the start taken off) and the finished translation.
+//! call at the start taken off), the finished translation and how it was made
+//! (with or without the conversation, the retries of crate::retry).
 use magi_core::translator::{Translator, Verdict};
 use std::time::Instant;
 
@@ -27,6 +28,23 @@ const TURNS: &[(&str, &str, &str)] = &[
     ("ja", "ne", "10時半にお風呂に入りましょう。"),
     ("ja", "ne", "目を合わせて話してくださいね。"),
     ("ja", "ne", "ケアを受ける人を大切にしてください。"),
+    // the retries (crate::retry): the person the ending fixes, a first person past, a
+    // dropped sentence, an earlier turn given back, a phrase the Japanese repeats
+    ("ja", "ne", "お薬を飲んでいただけますか？"),
+    ("ja", "ne", "明日伺います。"),
+    ("ne", "ja", "ब्रेक लगाउन बिर्सें।"),
+    ("ne", "ja", "दिसा जाँच तालिकामा लेखें।"),
+    (
+        "ja",
+        "ne",
+        "ありがとうございました。今日はとても楽しかったです。",
+    ),
+    ("ne", "ja", "खैला"),
+    (
+        "ja",
+        "ne",
+        "はい、走る、走る、走る、走る、走る。がんばって走ります。",
+    ),
 ];
 
 fn main() {
@@ -50,12 +68,13 @@ fn main() {
             println!("        read: {}", r.input);
         }
         println!(
-            "        out:  {}   [{ms:.0} ms{}{}]",
+            "        out:  {}   [{ms:.0} ms, {}{}{}]",
             if r.text.is_empty() {
                 "(nothing)"
             } else {
                 &r.text
             },
+            r.steps,
             r.err.status().map(|e| format!(", {e}")).unwrap_or_default(),
             if r.issues.is_empty() {
                 String::new()

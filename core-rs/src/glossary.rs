@@ -29,6 +29,22 @@ pub struct Term {
     pub target: String,
 }
 
+/// A rendering without its bracketed notes (the whole text when nothing else is left), as
+/// the Android app's PlamoPrompt.withoutNote: "शय्याघाउ (बेडसोर)" explains the term to a
+/// reader, and given to the model as it is the note was copied into the translation
+/// ("सार्ने (ओछ्यान, ह्वीलचियर आदिबाट) बेडमा जाँदा").
+pub fn without_note(target: &str) -> String {
+    use crate::check::jregex as j;
+    static NOTE: std::sync::LazyLock<fancy_regex::Regex> =
+        std::sync::LazyLock::new(|| j::p(r"\s*[(（][^()（）]*[)）]"));
+    let t = j::trim(&j::replace(&NOTE, target, "", 0)).to_string();
+    if t.is_empty() {
+        target.to_string()
+    } else {
+        t
+    }
+}
+
 #[derive(Clone, Debug)]
 struct Entry {
     source: String,
@@ -340,6 +356,18 @@ mod tests {
 
     fn has(v: &[Term], s: &str, t: &str) -> bool {
         v.iter().any(|x| x.source == s && x.target == t)
+    }
+
+    #[test]
+    fn note_left_out_of_the_prompt() {
+        // as the Android app's PlamoPrompt.withoutNote (Java parity on every glossary entry)
+        assert_eq!(without_note("शय्याघाउ (बेडसोर)"), "शय्याघाउ");
+        assert_eq!(without_note("अक्सिजनको मात्रा (SpO2)"), "अक्सिजनको मात्रा");
+        assert_eq!(without_note("（全角）テキスト"), "テキスト");
+        assert_eq!(without_note("a (b (c) d)"), "a (b d)");
+        assert_eq!(without_note("a\u{3000}(b)"), "a\u{3000}");
+        assert_eq!(without_note("(注)"), "(注)");
+        assert_eq!(without_note("मलम"), "मलम");
     }
 
     #[test]

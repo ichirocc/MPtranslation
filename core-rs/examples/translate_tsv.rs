@@ -1,0 +1,48 @@
+//! Translates every line of a TSV file on its own (no history), for A/B runs:
+//! `translate_tsv <model> <in.tsv> <out.tsv> [threads] [plain]`.
+//! Input lines: src TAB dst TAB text [TAB anything]. Output: the input line TAB
+//! the translation TAB the hard issue kinds TAB milliseconds TAB how it was
+//! made. `plain`: Japanese output without the polite form.
+use magi_core::translator::{Translator, Verdict};
+use std::io::Write;
+use std::time::Instant;
+
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    if a.len() < 4 {
+        eprintln!("usage: translate_tsv <model> <in.tsv> <out.tsv> [threads] [plain]");
+        std::process::exit(2);
+    }
+    let threads: usize = a.get(4).and_then(|s| s.parse().ok()).unwrap_or(4);
+    let mut tr = Translator::load(&a[1], threads).expect("load");
+    tr.set_polite(a.get(5).map(String::as_str) != Some("plain"));
+    tr.sync_history(1);
+    let check = |src: &str, sl: &str, out: &str, dl: &str| -> Verdict {
+        let (score, issues) = magi_core::check::score(src, sl, out, dl);
+        Verdict {
+            score,
+            issues: magi_core::check::hard_kinds(&issues),
+        }
+    };
+    let text = std::fs::read_to_string(&a[2]).expect("read input");
+    let mut out = std::io::BufWriter::new(std::fs::File::create(&a[3]).expect("create output"));
+    for line in text.lines().filter(|l| !l.trim().is_empty()) {
+        let c: Vec<&str> = line.split('\t').collect();
+        if c.len() < 3 {
+            continue;
+        }
+        tr.clear_history();
+        let t = Instant::now();
+        let r = tr.translate(c[2], c[0], c[1], &|| true, Some(&check));
+        let ms = t.elapsed().as_millis();
+        writeln!(
+            out,
+            "{line}\t{}\t{}\t{ms}\t{}",
+            r.text.replace(['\t', '\n'], " "),
+            r.issues,
+            r.steps
+        )
+        .expect("write");
+        out.flush().expect("flush");
+    }
+}

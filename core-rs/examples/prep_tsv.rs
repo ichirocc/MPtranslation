@@ -10,12 +10,43 @@
 //! `declines`, `hindi`, `last`, `isq`, `nein` (text); `clarify` (question,
 //! answer); `particles` (Japanese, Nepali); `model` (question or "", text).
 //! Output finishing: `fja`, `strip`, `collapse`, `edit`, `p2d`, `wfix`, `delib`,
-//! `voc` (text); `fjane` (Japanese, Nepali source); `fne`, `half` (Nepali,
+//! `voc`, `note` (text); the retries (crate::retry): `jperson`, `rov`,
+//! `watashi`, `fpp`, `maxtok`, `jarep`, `sentj`, `sentn` (text); `jsubj` (Japanese,
+//! person); `contra` (person, Nepali); `tlost` (Nepali, Japanese); `dice` (a, b);
+//! `dropj` / `dropn` (source, output); `loop` (text, source repeats); `copied`,
+//! `rls` (input, output, then turns as source TAB translation); `fjane` (Japanese, Nepali source); `fne`, `half` (Nepali,
 //! Japanese source); `care`, `neout` (Japanese source, Nepali).
 //! Lines are run on every core; the output keeps the input order.
 use std::io::Write;
 
-use magi_core::{post, prep};
+use magi_core::{post, prep, retry};
+
+fn person(s: &str) -> Option<retry::Person> {
+    match s {
+        "ME" => Some(retry::Person::Me),
+        "YOU" => Some(retry::Person::You),
+        "NOT_ME" => Some(retry::Person::NotMe),
+        _ => None,
+    }
+}
+
+fn person_name(p: Option<retry::Person>) -> &'static str {
+    match p {
+        Some(retry::Person::Me) => "ME",
+        Some(retry::Person::You) => "YOU",
+        Some(retry::Person::NotMe) => "NOT_ME",
+        None => "-",
+    }
+}
+
+/// Conversation turns given as source TAB translation pairs from the fourth field on.
+fn turns<'a>(c: &[&'a str]) -> Vec<(&'a str, &'a str)> {
+    c.get(3..)
+        .unwrap_or(&[])
+        .chunks_exact(2)
+        .map(|p| (p[0], p[1]))
+        .collect()
+}
 
 fn run(line: &str) -> String {
     let c: Vec<&str> = line.split('\t').collect();
@@ -52,6 +83,30 @@ fn run(line: &str) -> String {
         "strip" => post::strip_list_marker(arg(1)).to_string(),
         "collapse" => post::collapse_ja(arg(1)),
         "delib" => prep::deliberative(arg(1)),
+        "note" => magi_core::glossary::without_note(arg(1)),
+        "jperson" => person_name(retry::ja_person(arg(1))).to_string(),
+        "jsubj" => retry::with_subject(arg(1), person(arg(2))),
+        "contra" => retry::contradicts(person(arg(1)), arg(2)).to_string(),
+        "fpp" => retry::first_person_past_without_subject(arg(1)).to_string(),
+        "tlost" => retry::tense_lost(arg(1), arg(2)).to_string(),
+        "rov" => retry::request_or_volitional(arg(1)).to_string(),
+        "watashi" => retry::strip_leading_watashi(arg(1)),
+        "dice" => format!("{:.6}", retry::dice(arg(1), arg(2))),
+        "copied" => match retry::copied_turn(arg(1), arg(2), &turns(&c)) {
+            Some(i) => i.to_string(),
+            None => "-".to_string(),
+        },
+        "rls" => retry::repeats_last_short(arg(1), arg(2), &turns(&c)).to_string(),
+        "dropj" => retry::dropped_sentence(arg(1), arg(2), true).to_string(),
+        "dropn" => retry::dropped_sentence(arg(1), arg(2), false).to_string(),
+        "sentj" => retry::sentences(arg(1), true).join("\u{2016}"),
+        "sentn" => retry::sentences(arg(1), false).join("\u{2016}"),
+        "loop" => match retry::loop_cut(arg(1), arg(2).parse().unwrap_or(0)) {
+            Some(i) => format!("[{}]", &arg(1)[..i]),
+            None => "-".to_string(),
+        },
+        "maxtok" => retry::max_tokens(arg(1)).to_string(),
+        "jarep" => magi_core::check::traps::ja_repeats(arg(1)).to_string(),
         "voc" => match prep::ne_call(arg(1)) {
             Some((rest, call)) => format!("{rest}|{call}"),
             None => "-".to_string(),

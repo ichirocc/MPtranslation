@@ -6,6 +6,7 @@
 //! on its own thread pool.
 
 use crate::glossary::{Glossary, Term};
+use crate::retry;
 use crate::text_util;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -63,9 +64,15 @@ struct HistTurn {
 struct Cand {
     out: String,
     ended: bool,
+    /// the prompt had turns of the conversation: `hist[hist_start..]`
     used_hist: bool,
+    hist_start: usize,
+    /// the prompt had the glossary
+    with_terms: bool,
     score: i32,
     issues: String,
+    /// how it was made (TranslateOutcome::steps)
+    label: String,
 }
 
 impl Cand {
@@ -85,6 +92,7 @@ pub struct Warmed {
     pub next: Option<Instant>,
 }
 
+#[derive(Default)]
 pub struct TranslateOutcome {
     pub text: String,
     pub err: TransErr,
@@ -93,6 +101,13 @@ pub struct TranslateOutcome {
     /// The source as the model read it (Japanese numbers in digits, 37度2分 as
     /// 37.2度): what the translation's numbers are compared with.
     pub input: String,
+    /// How the kept translation was made, for logs and tests (the Android app's candidate
+    /// labels): `phrase` (the phrasebook, no model), `history` / `plain` (with or without
+    /// the conversation), `+noterms`
+    /// (without the glossary), `+looped` (the loop guard stopped it), `+by-sentence`,
+    /// `subject` (the subject written out); `copied>` in front: the first translation gave
+    /// back an earlier turn's and was thrown away.
+    pub steps: String,
 }
 
 pub struct Translator {
@@ -107,6 +122,8 @@ pub struct Translator {
     /// answer (はい, 結構です ...) to it is written out before translation. Used up
     /// by the next Japanese utterance (the Android app's lastQuestionJa).
     last_question: Option<(String, Instant)>,
+    /// Japanese output in the polite style (default on, as the Android app's setPolite)
+    polite: bool,
 }
 
 impl Translator {
@@ -121,6 +138,7 @@ impl Translator {
             glossary: Glossary::default(),
             hist_gen: None,
             last_question: None,
+            polite: true,
         };
         t.glossary.load_builtin();
         Some(t)
@@ -144,6 +162,11 @@ impl Translator {
         self.history.clear();
         self.last_question = None;
         true
+    }
+
+    /// Japanese output in the polite style (on by default).
+    pub fn set_polite(&mut self, on: bool) {
+        self.polite = on;
     }
 
     pub fn clear_history(&mut self) {
@@ -182,12 +205,7 @@ impl Translator {
         valid: &dyn Fn() -> bool,
         validate: Option<&ValidateFn>,
     ) -> TranslateOutcome {
-        let mut res = TranslateOutcome {
-            text: String::new(),
-            err: TransErr::None,
-            issues: String::new(),
-            input: String::new(),
-        };
+        let mut res = TranslateOutcome::default();
         let text = text_util::sanitize_prompt_input(raw_text);
         let pair = format!("{src}->{dst}");
         let now = Instant::now();
@@ -255,6 +273,7 @@ impl Translator {
                     }
                     res.text = out;
                     res.input = text;
+                    res.steps = "phrase".to_string();
                     return res;
                 }
             }
@@ -305,26 +324,51 @@ impl Translator {
             _ => Vec::new(),
         };
 
+        // The steps of the Android app's PlamoTranslator (crate::retry) after the first
+        // translation are for ja <-> ne: a sentence dropped, the wrong person, a past lost.
+        let ja_ne = matches!((src_code, dst_code), ("ja", "ne") | ("ne", "ja"));
         let mut err = TransErr::None;
-        let gen = |me: &Translator,
-                   with_hist: bool,
-                   with_glossary: bool,
-                   c: &mut Cand,
-                   err: &mut TransErr|
+        // One candidate: the model's finished translation of `input`, with or without the
+        // conversation and the glossary; a prompt over the limit is made once more without
+        // the glossary.
+        let cand = |me: &Translator,
+                    input: &str,
+                    with_hist: bool,
+                    with_terms: bool,
+                    c: &mut Cand,
+                    err: &mut TransErr|
          -> bool {
-            me.generate(
-                &text,
-                &hist,
-                src_code,
-                dst_code,
-                dst,
-                if with_glossary { &terms } else { &[] },
-                with_hist,
-                c,
-                err,
-                valid,
-            )
+            let t: &[Term] = if with_terms { &terms } else { &[] };
+            let mut ok = me.generate(
+                input, &hist, src_code, dst_code, dst, t, with_hist, c, err, valid,
+            );
+            if !ok && *err == TransErr::InputTooLong && !t.is_empty() && valid() {
+                *err = TransErr::None;
+                ok = me.generate(
+                    input,
+                    &hist,
+                    src_code,
+                    dst_code,
+                    dst,
+                    &[],
+                    with_hist,
+                    c,
+                    err,
+                    valid,
+                );
+            }
+            if ok {
+                let base = if c.used_hist { "history" } else { "plain" };
+                let bare = if !terms.is_empty() && !c.with_terms {
+                    "+noterms"
+                } else {
+                    ""
+                };
+                c.label = format!("{base}{bare}{}", c.label);
+            }
+            ok
         };
+        // Every candidate is checked against what the model was asked to translate.
         let check = |c: &mut Cand| {
             c.score = -1;
             c.issues.clear();
@@ -337,45 +381,181 @@ impl Translator {
                 c.issues = r.issues;
             }
         };
+        // The model sometimes stops after the first sentence (ありがとうございました。…
+        // できました。 -> only the thanks): then each sentence on its own, with the same
+        // history and glossary, kept unless it is worse. A sentence left empty gives it up
+        // (joining the rest would drop it unseen).
+        let by_sentence = |me: &Translator, c: Cand| -> Cand {
+            let ja = src_code == "ja";
+            if !ja_ne || !retry::dropped_sentence(&text, &c.out, ja) {
+                return c;
+            }
+            let t: &[Term] = if c.with_terms { &terms } else { &[] };
+            let mut joined = String::new();
+            let mut ended = true;
+            for sentence in retry::sentences(&text, ja) {
+                let mut part = Cand::default();
+                let mut e = TransErr::None;
+                if !me.generate_raw(
+                    sentence,
+                    &hist,
+                    src_code,
+                    dst_code,
+                    t,
+                    c.used_hist,
+                    &mut part,
+                    &mut e,
+                    valid,
+                ) || part.out.is_empty()
+                {
+                    return c;
+                }
+                ended &= part.ended;
+                if ja && !joined.is_empty() {
+                    joined.push(' ');
+                }
+                joined.push_str(&part.out);
+            }
+            let mut split = Cand {
+                out: me.finish(&text, &joined, src_code, dst_code, dst),
+                ended,
+                label: format!("{}+by-sentence", c.label),
+                ..c.clone()
+            };
+            check(&mut split);
+            if better(&c, &split) {
+                c
+            } else {
+                split
+            }
+        };
+        // A glossary hint can start the model on a loop (पहिलो पहिलो पहिलो ...): once more
+        // without the glossary, kept when it is better.
+        let loops_bare = |me: &Translator, c: Cand| -> Cand {
+            if !c.with_terms || !c.issues.split(',').any(|k| k == "REPETITION") {
+                return c;
+            }
+            let mut bare = Cand::default();
+            let mut e = TransErr::None;
+            if !cand(me, &text, c.used_hist, false, &mut bare, &mut e) {
+                return c;
+            }
+            check(&mut bare);
+            if better(&bare, &c) {
+                bare
+            } else {
+                c
+            }
+        };
 
         res.input = text.clone();
         let mut best = Cand::default();
-        if !gen(self, true, true, &mut best, &mut err) {
-            // A long input with many glossary terms can pass the prompt limit: once more without them.
-            if err != TransErr::InputTooLong || terms.is_empty() || !valid() {
-                res.err = err;
-                return res;
-            }
-            err = TransErr::None;
-            if !gen(self, true, false, &mut best, &mut err) {
-                res.err = err;
-                return res;
-            }
+        if !cand(self, &text, true, true, &mut best, &mut err) {
+            res.err = err;
+            return res;
         }
         if !terms.is_empty() && !best.usable() {
-            // A glossary hint can start the model on a loop or an empty answer: once more without it.
+            // A glossary hint can start the model on an endless or an empty answer: once
+            // more without it.
             let mut bare = Cand::default();
-            if !gen(self, true, false, &mut bare, &mut err) {
+            if !cand(self, &text, true, false, &mut bare, &mut err) {
                 res.err = err;
                 return res;
             }
             best = bare;
         }
         check(&mut best);
-        if best.score > 0 && best.used_hist {
-            // A translation with a hard problem (lost negation, number, question word ...) is made
-            // once more without the conversation history; the better one is kept.
+        // A translation with the conversation that gives back an earlier turn's translation
+        // for a different input (a garbled short input returned もう眠くなります。 word for
+        // word; なぜ。 -> किन? and then other sentences as किन? too) is thrown away and made
+        // without the conversation.
+        let turns: Vec<(&str, &str)> = hist[best.hist_start.min(hist.len())..]
+            .iter()
+            .map(|h| (h.input.as_str(), h.output.as_str()))
+            .collect();
+        let copied = best.used_hist
+            && (retry::copied_turn(&text, &best.out, &turns).is_some()
+                || retry::repeats_last_short(&text, &best.out, &turns));
+        let mut first = None;
+        if !copied {
+            best = by_sentence(self, best);
+            if !best.used_hist {
+                // no conversation in the prompt: this was the translation without it
+                best = loops_bare(self, best);
+            } else if !(best.usable() && best.score <= 0) {
+                // A translation with a hard problem (lost negation, number, question word
+                // ...) or none at all is made once more without the conversation history;
+                // the better one is kept.
+                first = Some(best.clone());
+            }
+        }
+        if copied || first.is_some() {
             let mut plain = Cand::default();
-            if gen(self, false, true, &mut plain, &mut err) {
+            if cand(self, &text, false, true, &mut plain, &mut err) {
                 check(&mut plain);
-                if plain.usable() && plain.score >= 0 && plain.score < best.score {
-                    best = plain;
-                }
-            } else if err != TransErr::None && valid() {
-                err = TransErr::None; // keep the first translation
+                plain = by_sentence(self, plain);
+                plain = loops_bare(self, plain);
+                best = match first {
+                    Some(f) if !better(&plain, &f) => f,
+                    _ => plain,
+                };
             } else {
-                res.err = err;
-                return res;
+                match first {
+                    // keep the first translation
+                    Some(f) if err != TransErr::None && valid() => {
+                        err = TransErr::None;
+                        best = f;
+                    }
+                    _ => {
+                        res.err = err;
+                        return res;
+                    }
+                }
+            }
+        }
+        if (src_code, dst_code) == ("ja", "ne") {
+            // The Japanese ending fixes who acts (お薬を飲んでいただけますか: the listener)
+            // but the Nepali says someone else (के म औषधि सेवन गर्न सक्छु? "may I take the
+            // medicine?"): once more with the subject written out (あなたが / 私が), which
+            // Japanese leaves unsaid but Nepali needs; kept only when it then agrees.
+            let who = retry::ja_person(&text);
+            if retry::contradicts(who, &best.out) {
+                let explicit = retry::with_subject(&text, who);
+                let mut c = Cand::default();
+                let mut e = TransErr::None;
+                if explicit != text
+                    && cand(self, &explicit, false, true, &mut c, &mut e)
+                    && !c.out.is_empty()
+                    && !retry::contradicts(who, &c.out)
+                {
+                    c.label = "subject".to_string();
+                    check(&mut c);
+                    if !better(&best, &c) {
+                        best = c;
+                    }
+                }
+            }
+        } else if (src_code, dst_code) == ("ne", "ja")
+            && retry::first_person_past_without_subject(&text)
+            && retry::tense_lost(&text, &best.out)
+        {
+            // A report in the first person past with the subject left out (ब्रेक लगाउन
+            // बिर्सें "I forgot the brake") read as a request or in the present
+            // (忘れないでください, 忘れます): once more with मैले in front, which gets the
+            // tense right; the 私は it then adds is dropped, as Japanese leaves it out. Kept
+            // only when the tense is then right.
+            let mut c = Cand::default();
+            let mut e = TransErr::None;
+            if cand(self, &format!("मैले {text}"), false, true, &mut c, &mut e) {
+                let out = crate::post::finish_ja(&retry::strip_leading_watashi(&c.out));
+                if !out.is_empty() && !retry::tense_lost(&text, &out) {
+                    c.out = text_util::sanitize_care_output(&out, dst);
+                    c.label = "subject".to_string();
+                    check(&mut c);
+                    if !better(&best, &c) {
+                        best = c;
+                    }
+                }
             }
         }
         if let Some(call) = call.filter(|c| !best.out.is_empty() && !best.out.starts_with(c)) {
@@ -386,6 +566,7 @@ impl Translator {
                 best.issues = r.issues;
             }
         }
+        res.steps = format!("{}{}", if copied { "copied>" } else { "" }, best.label);
         if best.score > 0 {
             res.issues = best.issues.clone();
         }
@@ -404,9 +585,11 @@ impl Translator {
             return res;
         }
         if valid() {
+            // what was said, as the Android app keeps it (the model may have read it
+            // written out or rephrased)
             let h = self.history.entry(pair).or_default();
             h.push(HistTurn {
-                input: if src_code == "ne" { said } else { text },
+                input: said,
                 output: best.out,
                 ts: Instant::now(),
             });
@@ -435,8 +618,16 @@ impl Translator {
     ) -> Option<Vec<i32>> {
         let mut t = Vec::new();
         let in_tag = format!("<|plamo:tag|>input<|plamo:key|>lang<|plamo:val|>{src}<|plamo:msg|>");
+        // Japanese is asked for in the polite style, as the Android app does (the bare model
+        // answered in plain style); only the output being written: the history stays as it is,
+        // so its cached prefix is the same.
+        let form = if dst == "ja" && self.polite {
+            "<|plamo:key|>form<|plamo:val|>polite"
+        } else {
+            ""
+        };
         let out_tag =
-            format!("<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>{dst}<|plamo:msg|>");
+            format!("<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>{dst}{form}<|plamo:msg|>");
         let mut ok = self.push_history(&mut t, hist, start, src, dst);
         if !terms.is_empty() {
             ok &= self.tokenize(&mut t, "<|plamo:tag|>glossary", false, true);
@@ -444,7 +635,13 @@ impl Translator {
                 ok &= self.tokenize(&mut t, "<|plamo:index|>", false, true);
                 ok &= self.tokenize(&mut t, &g.source, false, false);
                 ok &= self.tokenize(&mut t, "<|plamo:item|>", false, true);
-                ok &= self.tokenize(&mut t, &g.target, false, false);
+                // without its bracketed note, which the model copied into the translation
+                ok &= self.tokenize(
+                    &mut t,
+                    &crate::glossary::without_note(&g.target),
+                    false,
+                    false,
+                );
             }
         }
         ok &= self.tokenize(&mut t, &in_tag, false, true);
@@ -531,6 +728,7 @@ impl Translator {
         }
     }
 
+    /// The model's translation of `text`, finished for the target (crate::post).
     #[allow(clippy::too_many_arguments)]
     fn generate(
         &self,
@@ -539,6 +737,28 @@ impl Translator {
         src: &str,
         dst_code: &str,
         dst: &str,
+        terms: &[Term],
+        with_hist: bool,
+        c: &mut Cand,
+        err: &mut TransErr,
+        valid: &dyn Fn() -> bool,
+    ) -> bool {
+        if !self.generate_raw(text, hist, src, dst_code, terms, with_hist, c, err, valid) {
+            return false;
+        }
+        c.out = self.finish(text, &c.out, src, dst_code, dst);
+        true
+    }
+
+    /// The model's text for `text` (trimmed, not finished). With `with_hist` the
+    /// prompt has as many of the latest turns as fit.
+    #[allow(clippy::too_many_arguments)]
+    fn generate_raw(
+        &self,
+        text: &str,
+        hist: &[HistTurn],
+        src: &str,
+        dst_code: &str,
         terms: &[Term],
         with_hist: bool,
         c: &mut Cand,
@@ -560,6 +780,8 @@ impl Translator {
             tokens = self.build_tokens(text, hist, start, src, dst_code, terms);
         }
         c.used_hist = start < hist.len();
+        c.hist_start = start;
+        c.with_terms = !terms.is_empty();
         let Some(tokens) = tokens else {
             *err = TransErr::DecodeError;
             return false;
@@ -579,7 +801,21 @@ impl Translator {
         }
         let mut out: Vec<u8> = Vec::new();
         c.ended = false;
-        let max_gen = MAX_GEN.min(N_CTX as usize - nt);
+        // The Android app's loop guard (PlamoEngine.loopCut): the same 1-4 words three times
+        // in a row (one more than the Japanese says them) stop the generation and the copies
+        // the source has are kept, instead of a loop running to the token limit and being
+        // thrown away (14 s for 207 tokens of 「किसिमको किसिमको ...」 on a phone).
+        let repeats = if src == "ja" {
+            crate::check::traps::ja_repeats(text)
+        } else {
+            0
+        };
+        let mut looped: Option<String> = None;
+        // generous for Nepali written from short Japanese, and a bound on a loop the guard
+        // does not see (one without spaces)
+        let max_gen = MAX_GEN
+            .min(N_CTX as usize - nt)
+            .min(retry::max_tokens(text));
         let end = self
             .plamo
             .borrow_mut()
@@ -589,6 +825,11 @@ impl Translator {
                     return false;
                 }
                 out.extend_from_slice(&tk.piece(tok, false));
+                let so_far = text_util::strip_invalid_utf8(&out);
+                if let Some(at) = retry::loop_cut(&so_far, repeats) {
+                    looped = Some(so_far[..at].to_string());
+                    return false;
+                }
                 true
             });
         match end {
@@ -601,19 +842,40 @@ impl Translator {
                 return false;
             }
         }
-        let s = text_util::strip_invalid_utf8(&out);
-        let s = s.trim_matches(['\n', '\r', ' ', '\t']);
-        // The Android app's finishing (crate::post). Nepali: spacing, the danda, Hindi words,
-        // है for a Japanese ね, honorifics as जी, the care-training wording. Japanese: no
-        // spaces, list marks or looped clauses; a 彼 guessed for उहाँ dropped.
-        c.out = match (src, dst_code) {
-            ("ja", "ne") => crate::post::finish_ne_output(text, s),
-            ("ne", "ja") => crate::post::finish_ja_from_ne(s, text),
-            (_, "ja") => crate::post::finish_ja(s),
-            _ => s.to_string(),
+        // the loop guard's mark; the caller puts how the prompt was made in front
+        c.label = if looped.is_some() { "+looped" } else { "" }.to_string();
+        let s = match looped {
+            Some(kept) => kept,
+            None => text_util::strip_invalid_utf8(&out),
         };
-        c.out = text_util::sanitize_care_output(&c.out, dst);
+        c.out = s.trim_matches(['\n', '\r', ' ', '\t']).to_string();
         true
+    }
+
+    /// The Android app's finishing of the model's text for `text` (crate::post).
+    /// Nepali: spacing, the danda, Hindi words, है for a Japanese ね, honorifics as जी,
+    /// the care-training wording. Japanese: no spaces, list marks or looped clauses; a
+    /// 彼 guessed for उहाँ dropped.
+    fn finish(&self, text: &str, raw: &str, src: &str, dst_code: &str, dst: &str) -> String {
+        let out = match (src, dst_code) {
+            ("ja", "ne") => crate::post::finish_ne_output(text, raw),
+            ("ne", "ja") => crate::post::finish_ja_from_ne(raw, text),
+            (_, "ja") => crate::post::finish_ja(raw),
+            _ => raw.to_string(),
+        };
+        text_util::sanitize_care_output(&out, dst)
+    }
+}
+
+/// Whether candidate `a` is better than `b` (the Android app's JaNeTranslator.better
+/// for PLaMo, whose candidates have no model score): one with a translation wins over
+/// one without; then no hard issue over some, a less severe set, fewer issues; a tie
+/// keeps `b`.
+fn better(a: &Cand, b: &Cand) -> bool {
+    match (a.usable(), b.usable()) {
+        (true, false) => true,
+        (false, _) => false,
+        (true, true) => a.score >= 0 && b.score >= 0 && a.score < b.score,
     }
 }
 
