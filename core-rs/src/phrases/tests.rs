@@ -112,3 +112,16 @@ fn vietnamese_phrases() {
     assert_eq!(v.lookup_ja_vi("こんにちは！"), Some("Xin chào"));
     assert_eq!(v.lookup_ja_vi("大丈夫です"), None);
 }
+
+#[test]
+fn vietnamese_builtin_after_the_users() {
+    let b = ViPhrases::builtin();
+    assert_eq!(
+        b.lookup_ja_vi("おはようございます。"),
+        Some("Xin chào buổi sáng")
+    );
+    let v = ViPhrases::load("おはようございます\tChào anh\n").with_builtin();
+    assert_eq!(v.lookup_ja_vi("おはようございます"), Some("Chào anh"));
+    assert_eq!(v.lookup_ja_vi("こんばんは"), Some("Chào buổi tối"));
+    assert_eq!(v.duplicates, 0);
+}

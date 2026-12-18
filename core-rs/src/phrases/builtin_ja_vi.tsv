@@ -1,0 +1,989 @@
+#!jane phrases ja-vi
+# MPtranslation: MagiTranslator の app/src/main/assets/jane/phrases_ja_vi.tsv から（2026-12-19 オーナーの了承で入れた）。
+# magi.207: whole-sentence Japanese -> Vietnamese phrases (Ken's 1000-phrase table, 12-08). A sentence that is one of
+# these (after the same normalization as the ja-ne phrase book) is answered at once, before Gemini Nano / HY-MT.
+# The first rendering where the table gives two; notes in parentheses dropped. Format: japanese<TAB>vietnamese
+おはよう	Chào buổi sáng
+おはようございます	Xin chào buổi sáng
+こんにちは	Xin chào
+こんばんは	Chào buổi tối
+おやすみ	Chúc ngủ ngon
+おやすみなさい	Chúc ngủ ngon nhé
+いってきます	Tôi đi đây
+いってらっしゃい	Đi cẩn thận nhé
+ただいま	Tôi đã về rồi đây
+おかえり	Mừng bạn đã về
+おかえりなさい	Mừng anh/chị đã về
+いただきます	Xin mời ăn cơm
+ごちそうさま	Cảm ơn vì bữa ăn
+ごちそうさまでした	Cảm ơn vì bữa ăn ngon
+はじめまして	Rất vui được gặp bạn
+よろしくお願いします	Rất mong được giúp đỡ
+よろしくお願いいたします	Rất mong nhận được sự giúp đỡ
+どうぞよろしくお願いします	Xin hãy giúp đỡ tôi nhé
+今後ともよろしくお願いします	Mong tiếp tục nhận được sự giúp đỡ
+お世話になります	Cảm ơn vì đã giúp đỡ
+お世話になっております	Cảm ơn anh/chị luôn giúp đỡ
+いつもお世話になっております	Chân thành cảm ơn sự giúp đỡ của anh/chị
+大変お世話になっております	Vô cùng cảm ơn sự giúp đỡ của quý vị
+お疲れ様	Vất vả rồi
+お疲れ様です	Anh/chị vất vả rồi
+お疲れ様でした	Hôm nay anh/chị đã vất vả rồi
+いつもお疲れ様です	Lúc nào anh/chị cũng vất vả rồi
+ご苦労様	Vất vả cho bạn rồi
+ご苦労様です	Vất vả cho anh/chị rồi
+ご苦労様でした	Anh/chị đã vất vả rồi
+お先に失礼します	Tôi xin phép về trước
+お先に失礼いたします	Tôi xin phép được về trước ạ
+失礼します	Xin phép
+失礼いたします	Tôi xin phép ạ
+失礼しました	Tôi đã thất lễ rồi
+失礼いたしました	Thành thật xin lỗi vì sự thất lễ
+ごめんください	Có ai ở nhà không ạ?
+お邪魔します	Xin phép làm phiền
+お邪魔いたします	Xin phép được làm phiền ạ
+お邪魔しました	Cảm ơn vì đã tiếp đón
+お邪魔いたしました	Xin cảm ơn và xin phép ra về ạ
+いらっしゃい	Hoan nghênh bạn đến
+いらっしゃいませ	Xin chào quý khách
+ようこそ	Chào mừng
+お久しぶりです	Lâu rồi không gặp
+ご無沙汰しております	Đã lâu không liên lạc với anh/chị
+お元気ですか	Bạn có khỏe không?
+お変わりありませんか	Mọi việc vẫn bình thường chứ ạ?
+いかがお過ごしですか	Dạo này bạn thế nào?
+またね	Hẹn gặp lại nhé
+じゃあね	Tạm biệt nhé
+バイバイ	Tạm biệt
+さようなら	Tạm biệt
+また明日	Hẹn gặp lại ngày mai
+また来週	Hẹn gặp lại tuần sau
+また今度	Hẹn gặp lại lần sau
+また後で	Lát nữa gặp lại nhé
+よい一日を	Chúc một ngày tốt lành
+よい週末を	Chúc cuối tuần vui vẻ
+よいお年を	Chúc mừng năm mới
+明けましておめでとうございます	Chúc mừng năm mới
+今年もよろしくお願いします	Năm nay cũng mong được giúp đỡ
+暑中お見舞い申し上げます	Lời hỏi thăm sức khỏe mùa hè
+残暑お見舞い申し上げます	Lời hỏi thăm sức khỏe cuối hè
+おめでとう	Chúc mừng
+おめでとうございます	Xin chúc mừng
+お誕生日おめでとうございます	Chúc mừng sinh nhật
+ご結婚おめでとうございます	Chúc mừng đám cưới
+ご卒業おめでとうございます	Chúc mừng tốt nghiệp
+ご入学おめでとうございます	Chúc mừng nhập học
+ご就職おめでとうございます	Chúc mừng có việc làm mới
+ご昇進おめでとうございます	Chúc mừng thăng chức
+ご栄転おめでとうございます	Chúc mừng thuyên chuyển công tác tốt
+ご出産おめでとうございます	Chúc mừng sinh em bé
+開店おめでとうございます	Chúc mừng khai trương
+お見舞い申し上げます	Xin gửi lời hỏi thăm sức khỏe
+お大事に	Giữ gìn sức khỏe nhé
+お大事になさってください	Xin hãy giữ gìn sức khỏe ạ
+早く良くなりますように	Chúc bạn mau khỏe lại
+ご冥福をお祈りいたします	Xin chia buồn sâu sắc
+お悔やみ申し上げます	Xin thành thật chia buồn
+気をつけて	Cẩn thận nhé
+お気をつけて	Anh/chị đi cẩn thận nhé
+気をつけて帰ってね	Về cẩn thận nhé
+道中お気をつけて	Chúc thượng lộ bình an
+頑張って	Cố lên
+頑張ってください	Hãy cố gắng lên nhé
+応援しています	Tôi luôn ủng hộ bạn
+ファイト	Cố lên nào!
+健闘を祈ります	Chúc bạn thành công
+楽しんで	Chúc vui vẻ
+楽しんできてください	Chúc bạn đi chơi vui vẻ
+ゆっくり休んでね	Nghỉ ngơi cho khỏe nhé
+ごゆっくりどうぞ	Xin mời tự nhiên
+お待たせ	Xin lỗi để bạn phải đợi
+お待たせしました	Xin lỗi đã để bạn đợi lâu
+お待たせいたしました	Thành thật xin lỗi vì đã để quý khách đợi
+長らくお待たせいたしました	Xin lỗi vì đã để quý vị đợi rất lâu
+もしもし	A lô
+お電話ありがとうございます	Cảm ơn đã gọi điện thoại
+はい	Vâng
+うん	Ừ
+ええ	Vâng
+はい、そうです	Vâng, đúng vậy
+その通りです	Đúng như vậy
+おっしゃる通りです	Đúng như lời anh/chị nói
+まったくその通りです	Hoàn toàn chính xác
+まさにそうです	Chính xác là như vậy
+わかりました	Tôi hiểu rồi
+了解	Đã rõ
+了解です	Tôi đã rõ
+了解しました	Tôi đã hiểu rõ rồi
+了解いたしました	Tôi xin tiếp thu và đã rõ ạ
+承知しました	Tôi đã biết
+承知いたしました	Tôi xin tuân lệnh
+かしこまりました	Vâng, tôi đã rõ
+畏まりました	Tôi xin vâng lệnh ạ
+納得しました	Tôi đã bị thuyết phục
+理解しました	Tôi đã hiểu
+把握しました	Tôi đã nắm được tình hình
+確認しました	Tôi đã kiểm tra
+確認いたしました	Tôi đã xác nhận rồi ạ
+拝見しました	Tôi đã xem qua
+拝見いたしました	Tôi xin phép đã xem qua ạ
+拝読しました	Tôi đã đọc qua
+拝読いたしました	Tôi xin phép đã đọc qua ạ
+拝受しました	Tôi đã nhận được
+拝受いたしました	Tôi xin phép đã nhận được ạ
+受け取りました	Tôi đã nhận rồi
+確かに受け取りました	Tôi xác nhận đã nhận được
+いいよ	Được thôi
+いいですよ	Được chứ ạ
+いいとも	Được quá đi chứ
+構いません	Không sao đâu
+構いませんよ	Không vấn đề gì đâu ạ
+差し支えありません	Không có trở ngại gì
+問題ありません	Không có vấn đề gì
+問題ないです	Không sao cả
+大丈夫	Ổn
+大丈夫です	Không sao đâu ạ
+大丈夫ですよ	Không sao đâu mà
+全然大丈夫です	Hoàn toàn không sao đâu
+まったく問題ありません	Hoàn toàn không có vấn đề gì
+オッケー	OK
+OKです	OK rồi
+オーケーです	Được rồi ạ
+賛成です	Tôi tán thành
+大賛成です	Tôi hoàn toàn tán thành
+同感です	Tôi cùng cảm nghĩ
+同意します	Tôi đồng ý
+同じ意見です	Tôi cùng ý kiến
+私もそう思います	Tôi cũng nghĩ vậy
+私も同じです	Tôi cũng giống vậy
+もちろん	Tất nhiên
+もちろんです	Tất nhiên rồi ạ
+当然です	Đương nhiên rồi
+当たり前です	Chuyện đương nhiên mà
+喜んで	Rất sẵn lòng
+喜んでお受けします	Tôi rất vui lòng nhận lời
+ぜひ	Nhất định rồi
+ぜひお願いします	Nhất định nhờ bạn nhé
+ぜひとも	Bằng mọi giá
+望むところです	Đúng ý tôi muốn
+引き受けます	Tôi sẽ nhận làm
+お引き受けいたします	Tôi xin phép nhận lời ạ
+任せろ	Cứ để tôi
+任せて	Giao cho tôi nhé
+任せてください	Xin hãy giao cho tôi
+お任せください	Xin hãy tin tưởng giao cho tôi ạ
+やってみます	Tôi sẽ thử làm xem
+やってみましょう	Chúng ta hãy thử làm xem
+そうしよう	Làm vậy đi
+そうしましょう	Chúng ta hãy làm như vậy
+それにしよう	Chọn cái đó đi
+それにしましょう	Chúng ta hãy quyết định chọn cái đó
+それでいいです	Như vậy là được rồi
+それで結構です	Như vậy là ổn rồi ạ
+それでお願いします	Xin hãy làm theo cách đó
+異議なし	Không có ý kiến phản đối
+異存ありません	Không có gì bất đồng
+文句なしです	Không có gì để chê
+完璧です	Hoàn hảo
+バッチリです	Chuẩn không cần chỉnh
+間違いありません	Không sai chút nào
+確かです	Chắc chắn
+本当です	Là sự thật
+事実です	Là thực tế
+そのはずだ	Chắc hẳn là vậy
+そのはずです	Chắc chắn là như vậy ạ
+そうだと思います	Tôi nghĩ là vậy
+そうかもしれません	Có lẽ là như vậy
+確かに	Quả thực
+確かにそうですね	Đúng là như vậy thật
+なるほど	Ra là vậy
+なるほどね	Hiểu rồi, ra thế
+なるほど、わかりました	Ra là vậy, tôi đã hiểu
+合点がいきました	Tôi đã thông suốt
+腑に落ちました	Tôi đã hoàn toàn hiểu ra
+スッキリしました	Tôi thấy nhẹ nhõm
+そういうことか	Hóa ra là chuyện đó à
+そういうことですね	Ý là như vậy phải không ạ
+よくわかりました	Tôi đã hiểu rất rõ
+よく理解できました	Tôi đã tiếp thu rất rõ ràng
+手に取るようにわかります	Tôi hiểu rõ như lòng bàn tay
+言うまでもありません	Không cần phải nói cũng biết
+もちろんですとも	Tất nhiên là vậy rồi
+喜んで協力します	Tôi rất sẵn lòng hợp tác
+全力で取り組みます	Tôi sẽ dốc toàn lực để làm
+最善を尽くします	Tôi sẽ cố gắng hết sức mình
+努力します	Tôi sẽ nỗ lực
+頑張ります	Tôi sẽ cố gắng
+気合を入れます	Tôi sẽ tập trung tinh thần
+準備万端です	Mọi sự chuẩn bị đã sẵn sàng
+いつでもいいですよ	Lúc nào cũng được ạ
+いつでも構いません	Lúc nào cũng không sao
+都合がいいです	Rất thuận tiện cho tôi
+予定通りです	Đúng như dự định
+計画通りです	Đúng theo kế hoạch
+順調です	Mọi việc thuận lợi
+いいえ	Không
+いえ	Không ạ
+いや	Không
+ううん	Không
+違います	Không phải
+違いますよ	Không phải đâu ạ
+そうではありません	Không phải như vậy
+そういうわけではありません	Không hẳn là vì lý do đó
+間違いです	Là sai lầm
+誤解です	Là hiểu lầm
+誤解されています	Bạn đang hiểu lầm rồi
+勘違いです	Là sự nhầm lẫn
+反対です	Tôi phản đối
+同意できません	Tôi không thể đồng ý
+納得できません	Tôi không thể chấp nhận
+賛成しかねます	Tôi khó có thể tán thành
+受け入れられません	Không thể chấp nhận được
+認められません	Không thể công nhận
+許せません	Không thể tha thứ
+ダメです	Không được
+ダメだよ	Không được đâu nhé
+無理です	Không thể được
+無理しないで	Đừng cố quá sức nhé
+不可能です	Là điều không thể
+できません	Tôi không làm được
+できかねます	Tôi e là không làm được
+いたしかねます	Tôi xin phép không thể làm được ạ
+対応しかねます	Chúng tôi không thể đáp ứng được
+お受けできません	Tôi không thể nhận lời
+お引き受けできかねます	Tôi e là không thể đảm nhận được ạ
+お断りします	Tôi xin từ chối
+お断りいたします	Tôi xin phép được từ chối ạ
+ご遠慮します	Tôi xin kiếu
+ご遠慮いたします	Tôi xin phép được từ chối khéo ạ
+ご遠慮ください	Xin vui lòng không làm như vậy
+遠慮しておきます	Tôi xin phép không nhận đâu
+結構です	Đủ rồi
+もう結構です	Đã quá đủ rồi
+十分です	Đã đủ rồi
+もう十分です	Đã quá đủ rồi ạ
+いりません	Không cần
+必要ありません	Không cần thiết
+不要です	Không dùng đến
+興味ありません	Tôi không có hứng thú
+関心ありません	Tôi không quan tâm
+関係ありません	Không liên quan
+無関係です	Hoàn toàn không liên quan
+知りません	Tôi không biết
+存じません	Tôi không biết ạ
+存じ上げません	Tôi không quen biết vị ấy ạ
+わかりません	Tôi không hiểu
+わかりかねます	Tôi e là không rõ việc này
+見当がつきません	Tôi không thể đoán được
+想像もつきません	Không thể tưởng tượng nổi
+記憶にありません	Không có trong ký ức của tôi
+覚えていません	Tôi không nhớ
+忘れました	Tôi quên mất rồi
+ど忘れしました	Tôi tự dưng quên bẵng đi
+考えさせてください	Hãy để tôi suy nghĩ đã
+検討します	Tôi sẽ xem xét
+検討いたします	Tôi xin phép được xem xét ạ
+前向きに検討します	Tôi sẽ xem xét theo hướng tích cực
+持ち帰って検討します	Tôi sẽ mang về để bàn bạc thêm
+相談してみます	Tôi sẽ thử bàn bạc xem
+確認してみます	Tôi sẽ thử kiểm tra lại
+保留にします	Tạm thời gác lại
+保留にさせてください	Xin hãy cho tôi tạm hoãn quyết định
+未定です	Chưa quyết định
+まだ決まっていません	Vẫn chưa được quyết định
+なんとも言えません	Không thể nói trước được điều gì
+一概には言えません	Không thể vơ đũa cả nắm
+場合によります	Tùy vào từng trường hợp
+時と場合によります	Tùy lúc và tùy hoàn cảnh
+状況次第です	Tùy thuộc vào tình hình
+微妙です	Hơi khó nói
+難しいですね	Khó nhỉ
+厳しいですね	Khắt khe
+ちょっと厳しいです	Hơi khó khăn một chút
+厳しいかもしれません	Có lẽ là sẽ khó khăn
+難しいと思います	Tôi nghĩ là khó
+自信がありません	Tôi không có tự tin
+心配です	Tôi lo lắng
+気が進みません	Tôi không thấy hứng thú làm
+乗り気ではありません	Tôi không mặn mà lắm
+遠慮しときます	Tôi xin phép không tham gia đâu
+今回はパスします	Lần này tôi xin kiếu
+見送ります	Tôi sẽ bỏ qua lần này
+今回は見送らせていただきます	Lần này tôi xin phép không tham gia ạ
+都合が悪いです	Tôi không thuận tiện
+先約があります	Tôi có hẹn trước rồi
+用事があります	Tôi có việc bận
+時間がありません	Tôi không có thời gian
+余裕がありません	Tôi không có thời gian dư
+手が離せません	Tôi đang bận tay không rời được
+手一杯です	Tôi đang quá tải việc rồi
+忙しいです	Tôi đang bận
+取り込み中です	Tôi đang bận việc gấp
+席を外しています	Anh/chị ấy đang rời khỏi chỗ ngồi
+不在です	Đang vắng mặt
+ありえません	Không thể nào có chuyện đó
+冗談じゃない	Đừng có đùa
+嘘でしょう	Nói dối phải không?
+信じられません	Không thể tin được
+まさか	Không đời nào
+とんでもない	Không có gì đâu
+滅相もない	Không dám đâu ạ
+恐れ多いです	Tôi không dám nhận lời khen đó
+気のせいです	Do bạn tưởng tượng ra thôi
+思い過ごしです	Bạn nghĩ nhiều quá rồi
+ありがとう	Cảm ơn
+ありがとうございます	Xin cảm ơn
+ありがとうございました	Xin chân thành cảm ơn
+本当にありがとうございます	Thực sự cảm ơn bạn
+本当にありがとうございました	Thực sự vô cùng cảm ơn
+どうもありがとう	Cảm ơn nhiều nhé
+どうもありがとうございます	Xin cảm ơn rất nhiều
+誠にありがとうございます	Chân thành cảm ơn quý vị
+誠にありがとうございました	Xin chân thành cảm ơn quý vị rất nhiều
+心より感謝申し上げます	Xin cảm ơn từ tận đáy lòng
+深く感謝いたします	Xin cảm ơn sâu sắc
+感謝します	Tôi rất biết ơn
+感謝いたします	Tôi xin bày tỏ lòng biết ơn
+感謝してもしきれません	Cảm ơn bao nhiêu cũng không đủ
+感謝の気持ちでいっぱいです	Lòng tràn ngập sự biết ơn
+ありがたく存じます	Tôi thấy rất trân trọng và biết ơn
+ありがたく頂戴します	Tôi xin trân trọng đón nhận
+助かります	Đỡ cho tôi quá
+助かりました	May quá, cảm ơn bạn đã giúp
+大変助かりました	Thực sự đã giúp tôi rất nhiều
+本当に助かりました	Đúng là cứu tinh của tôi
+救われました	Tôi như được cứu sống vậy
+おかげさまです	Tất cả là nhờ ơn bạn
+おかげさまで	Nhờ có trời phật
+あなたのおかげです	Tất cả là nhờ có bạn
+皆様のおかげです	Tất cả là nhờ có mọi người
+ご親切にありがとうございます	Cảm ơn sự tử tế của bạn
+お気遣いありがとうございます	Cảm ơn sự quan tâm chu đáo của bạn
+ご配慮ありがとうございます	Cảm ơn sự lưu tâm của anh/chị
+ご丁寧な対応ありがとうございます	Cảm ơn sự phục vụ tận tình
+迅速な対応ありがとうございます	Cảm ơn vì đã xử lý nhanh chóng
+ご連絡ありがとうございます	Cảm ơn vì đã liên lạc
+ご返信ありがとうございます	Cảm ơn vì đã hồi âm
+お返事ありがとうございます	Cảm ơn vì đã trả lời
+ご足労いただきありがとうございます	Cảm ơn vì đã không quản đường xa đến đây
+お越しいただきありがとうございます	Cảm ơn quý khách đã ghé thăm
+ご来場ありがとうございます	Cảm ơn quý vị đã đến tham dự
+ご参加ありがとうございます	Cảm ơn vì đã tham gia
+ご協力ありがとうございます	Cảm ơn sự hợp tác của quý vị
+ご支援ありがとうございます	Cảm ơn sự ủng hộ của quý vị
+ご指導ありがとうございます	Cảm ơn sự chỉ bảo của anh/chị
+アドバイスありがとうございます	Cảm ơn lời khuyên của bạn
+教えていただきありがとうございます	Cảm ơn vì đã chỉ dạy cho tôi
+調べていただきありがとうございます	Cảm ơn vì đã tìm hiểu giúp tôi
+手伝っていただきありがとうございます	Cảm ơn vì đã giúp đỡ tôi
+聞いていただきありがとうございます	Cảm ơn vì đã lắng nghe tôi
+お時間をいただきありがとうございます	Cảm ơn vì đã dành thời gian cho tôi
+貴重なご意見ありがとうございます	Cảm ơn ý kiến quý báu của bạn
+いつもありがとうございます	Lúc nào cũng cảm ơn bạn
+日頃よりありがとうございます	Cảm ơn sự ủng hộ thường xuyên của quý vị
+重ねて御礼申し上げます	Một lần nữa xin chân thành cảm ơn
+取り急ぎお礼まで	Vội vàng gửi lời cảm ơn trước
+まずはお礼申し上げます	Trước hết xin được gửi lời cảm ơn
+お礼の言葉もありません	Không có lời nào diễn tả hết lòng biết ơn
+恐縮です	Tôi thấy rất ngại
+恐れ入ります	Xin cảm ơn sự chu đáo của quý vị
+痛み入ります	Tôi vô cùng cảm kích tấm lòng của bạn
+かたじけない	Đa tạ
+恩に着ます	Tôi sẽ ghi nhớ ân tình này
+ご厚意に甘えます	Xin phép được nhận tấm lòng tốt của bạn
+お言葉に甘えます	Xin phép được nghe theo lời mời của bạn
+嬉しい限りです	Tôi vô cùng vui mừng
+光栄です	Thật vinh hạnh cho tôi
+大変光栄に存じます	Tôi cảm thấy vô cùng vinh dự ạ
+冥利に尽きます	Thật là phúc phận lớn lao của tôi
+励みになります	Đây là nguồn động lực lớn cho tôi
+勉強になりました	Tôi đã học hỏi được rất nhiều
+参考になりました	Rất hữu ích cho tôi tham khảo
+ためになりました	Rất bổ ích cho tôi
+感謝感激です	Vô cùng cảm kích và biết ơn
+ごめん	Xin lỗi
+ごめんね	Xin lỗi nhé
+ごめんなさい	Xin lỗi bạn
+すみません	Xin lỗi
+すみませんでした	Thành thật xin lỗi
+すまない	Xin lỗi nhé
+すまなかった	Tôi đã sai rồi, xin lỗi
+申し訳ない	Thật có lỗi quá
+申し訳ありません	Tôi rất xin lỗi
+申し訳ありませんでした	Tôi thành thật xin lỗi ạ
+申し訳ございません	Vô cùng xin lỗi quý khách
+申し訳ございませんでした	Thành thật vô cùng xin lỗi quý vị ạ
+大変申し訳ありません	Tôi vô cùng xin lỗi
+大変申し訳ございません	Chúng tôi vô cùng xin lỗi quý khách
+心よりお詫び申し上げます	Xin gửi lời xin lỗi từ tận đáy lòng
+深くお詫び申し上げます	Xin cúi đầu tạ lỗi sâu sắc
+お詫びいたします	Tôi xin tạ lỗi
+お詫びの言葉もございません	Không có lời nào để tạ lỗi cho đủ
+許してください	Xin hãy tha thứ cho tôi
+お許しください	Xin quý vị hãy lượng thứ
+ご容赦ください	Xin hãy bỏ qua cho sự thiếu sót này
+ご勘弁ください	Xin hãy tha cho tôi lần này
+反省しています	Tôi đang tự kiểm điểm
+深く反省しております	Tôi đang sâu sắc kiểm điểm bản thân
+私が悪かったです	Là lỗi của tôi
+私の不徳の致すところです	Tất cả là do sự thiếu sót của bản thân tôi
+私の責任です	Là trách nhiệm của tôi
+すべて私の責任です	Tất cả đều là trách nhiệm của tôi
+私のミスです	Là sai sót của tôi
+私の不注意でした	Là do sự bất cẩn của tôi
+確認不足でした	Là do tôi kiểm tra chưa kỹ
+勉強不足でした	Là do tôi tìm hiểu chưa đủ
+配慮が足りませんでした	Là do tôi chưa chu đáo
+言葉が足りませんでした	Là do tôi diễn đạt chưa đủ ý
+説明不足でした	Là do tôi giải thích chưa rõ ràng
+認識が甘かったです	Nhận thức của tôi còn non kém
+気が利きませんでした	Tôi thật thiếu tinh tế
+気をつけます	Tôi sẽ chú ý cẩn thận
+今後気をつけます	Sau này tôi sẽ cẩn thận hơn
+二度とこのようなことがないよう気をつけます	Tôi sẽ chú ý để không bao giờ tái phạm
+再発防止に努めます	Chúng tôi sẽ nỗ lực ngăn chặn tái diễn
+善処します	Tôi sẽ xử lý ổn thỏa
+すぐに対応します	Tôi sẽ xử lý ngay lập tức
+すぐに修正します	Tôi sẽ sửa lại ngay
+すぐにやり直します	Tôi sẽ làm lại ngay lập tức
+ご迷惑をおかけします	Xin lỗi vì đã làm phiền bạn
+ご迷惑をおかけしました	Thành thật xin lỗi vì đã gây phiền phức
+多大なご迷惑をおかけしました	Vô cùng xin lỗi vì đã gây ra phiền toái lớn
+ご心配をおかけしました	Xin lỗi vì đã làm bạn lo lắng
+ご不安をおかけしました	Xin lỗi vì đã khiến bạn bất an
+お手数をおかけします	Xin lỗi vì đã làm phiền công sức của bạn
+お手数をおかけしました	Cảm ơn và xin lỗi vì đã làm phiền bạn
+ご面倒をおかけします	Xin lỗi vì đã gây rắc rối cho bạn
+ご面倒をおかけしました	Xin lỗi vì đã làm phiền bạn nhiều
+ご負担をおかけします	Xin lỗi vì đã tạo thêm gánh nặng cho bạn
+お騒がせしました	Xin lỗi vì đã làm ồn ào
+お騒がせいたしました	Thành thật xin lỗi vì đã gây náo động ạ
+遅れてすみません	Xin lỗi vì đến muộn
+遅くなり申し訳ありません	Thành thật xin lỗi vì đã chậm trễ
+返信が遅くなり申し訳ありません	Xin lỗi vì đã trả lời tin nhắn/email muộn
+連絡が遅くなり申し訳ありません	Xin lỗi vì đã liên lạc muộn
+大変失礼いたしました	Tôi vô cùng xin lỗi vì sự thất lễ này
+悪気はなかったんです	Tôi không hề có ác ý gì đâu
+そんなつもりはありませんでした	Tôi không hề có ý định như vậy
+誤解を招く表現でした	Cách diễn đạt của tôi dễ gây hiểu lầm
+言い訳はしません	Tôi sẽ không bào chữa gì cả
+弁解の余地もありません	Không còn lời nào để biện minh nữa
+面目ないです	Tôi thấy thật mất mặt
+顔向けできません	Tôi không còn mặt mũi nào gặp ai nữa
+穴があったら入りたいです	Tôi xấu hổ chỉ muốn chui xuống đất
+情けないです	Thật đáng xấu hổ
+恥ずかしい限りです	Thật vô cùng xấu hổ
+肝に銘じます	Tôi sẽ khắc cốt ghi tâm
+精進します	Tôi sẽ nỗ lực trau dồi bản thân
+挽回します	Tôi sẽ gỡ gạc
+埋め合わせをします	Tôi sẽ đền bù lại
+償います	Tôi sẽ chuộc lỗi
+どうかお気になさらず	Xin đừng để bụng nhé
+気にしないでください	Đừng bận tâm nhé
+お願いします	Làm ơn
+お願いいたします	Xin nhờ quý vị ạ
+何卒よろしくお願いいたします	Kính mong nhận được sự giúp đỡ của quý vị
+頼みます	Nhờ cậy bạn đấy
+頼むよ	Nhờ bạn nhé
+助けてください	Hãy cứu tôi
+手伝ってください	Hãy giúp tôi một tay
+手を貸してください	Xin hãy cho tôi mượn một tay
+力を貸してください	Xin hãy tiếp thêm sức mạnh
+教えてください	Hãy chỉ
+ご教示ください	Xin hãy chỉ bảo cho tôi ạ
+ご指導ください	Xin hãy hướng dẫn cho tôi
+見せてください	Hãy cho tôi xem
+拝見させてください	Xin phép cho tôi được xem ạ
+聞かせてください	Hãy kể cho tôi nghe
+お聞かせください	Xin hãy chia sẻ cho tôi nghe ạ
+読んでください	Hãy đọc đi
+お目通しください	Xin vui lòng xem qua tài liệu ạ
+確認してください	Hãy kiểm tra lại
+ご確認ください	Xin vui lòng xác nhận ạ
+ご査収ください	Xin vui lòng kiểm tra và nhận
+ご検討ください	Xin vui lòng xem xét
+ご相談があります	Tôi có chuyện muốn bàn bạc
+お話があります	Tôi có chuyện muốn nói
+お願いがあります	Tôi có một thỉnh cầu
+質問があります	Tôi có câu hỏi
+確認したいことがあります	Tôi có điều muốn xác nhận
+ちょっとよろしいですか	Cho tôi xin ít phút được không?
+今よろしいですか	Bây giờ bạn có rảnh không?
+お時間よろしいですか	Bây giờ quý vị có tiện nói chuyện không ạ?
+お手隙の際にお願いします	Khi nào rảnh tay xin hãy làm giúp tôi
+お忙しいところ恐れ入ります	Xin lỗi đã làm phiền lúc bạn đang bận
+お忙しいところ申し訳ありません	Rất xin lỗi vì làm phiền anh/chị lúc bận rộn
+恐れ入りますが	Xin lỗi làm phiền nhưng mà...
+申し訳ありませんが	Tôi rất xin lỗi nhưng mà...
+申し訳ございませんが	Vô cùng xin lỗi quý khách nhưng mà...
+失礼ですが	Xin lỗi hơi khiếm nhã nhưng...
+差し支えなければ	Nếu không có gì trở ngại thì...
+もしよろしければ	Nếu bạn thấy tiện
+できれば	Nếu có thể
+可能であれば	Nếu điều đó là khả thi
+念のため	Để cho chắc ăn
+確認のため	Để xác nhận lại
+参考までに	Để tham khảo thêm
+ちなみに	Nhân tiện đây
+ところで	Nhân tiện
+さて	Nào
+それでは	Vậy thì
+では	Thế thì
+まず	Trước tiên
+最初に	Đầu tiên là
+次に	Tiếp theo là
+最後に	Cuối cùng là
+要するに	Tóm lại là
+つまり	Nghĩa là
+言い換えると	Nói cách khác
+具体的には	Cụ thể là
+例えば	Ví dụ như
+結論から言うと	Nói từ kết luận trước thì
+単刀直入に言うと	Nói thẳng vào vấn đề thì
+正直に言うと	Nói thật lòng thì
+本音を言うと	Nói thật tâm can thì
+個人的な意見ですが	Đây là ý kiến cá nhân tôi nhưng...
+私見ですが	Theo quan điểm riêng của tôi thì...
+あくまで目安ですが	Chỉ mang tính chất ước lượng thôi nhưng...
+勝手ながら	Tuy hơi tự tiện nhưng...
+僭越ながら	Tuy hơi mạn phép nhưng...
+恐縮ですが	Xin lỗi làm phiền nhưng...
+お手数ですが	Xin lỗi làm phiền công sức của bạn nhưng...
+ご面倒ですが	Xin lỗi gây rắc rối nhưng...
+ご足労ですが	Xin lỗi bắt bạn phải đi lại nhưng...
+あいにくですが	Thật không may là...
+残念ながら	Thật đáng tiếc là...
+折り返しお電話します	Tôi sẽ gọi điện lại ngay
+折り返しご連絡します	Tôi sẽ liên lạc lại sau
+少々お待ちください	Xin vui lòng đợi một chút
+少しお待ちください	Đợi một lát nhé
+そのままお待ちください	Xin giữ máy
+もう一度お願いします	Xin hãy nói/làm lại một lần nữa
+もう一度言ってください	Hãy nhắc lại lần nữa đi
+ゆっくり話してください	Xin hãy nói chậm lại
+どういう意味ですか	Có nghĩa là gì vậy?
+どういうことですか	Chuyện này là sao vậy?
+なぜですか	Tại sao vậy?
+どうしてですか	Vì sao thế?
+いつですか	Khi nào vậy?
+どこですか	Ở đâu vậy?
+誰ですか	Ai vậy?
+何ですか	Cái gì vậy?
+どれですか	Cái nào vậy?
+どちらですか	Phía nào
+いくらですか	Bao nhiêu tiền vậy?
+いくつですか	Bao nhiêu cái
+どのくらいかかりますか	Mất khoảng bao lâu vậy?
+どう思いますか	Bạn nghĩ sao?
+いかがですか	Bạn thấy thế nào?
+いかがでしょうか	Quý vị thấy thế nào ạ?
+問題ないでしょうか	Có vấn đề gì không ạ?
+よろしいでしょうか	Như vậy có được không ạ?
+大丈夫でしょうか	Liệu có ổn không ạ?
+これでいいですか	Làm thế này được chưa?
+合っていますか	Có đúng không vậy?
+間違っていませんか	Có bị sai chỗ nào không?
+調子はどうですか	Tình hình
+進捗はどうですか	Tiến độ công việc thế nào rồi?
+準備はできましたか	Đã chuẩn bị xong chưa?
+終わりましたか	Đã xong chưa?
+まだですか	Vẫn chưa xong à?
+もうすぐですか	Sắp xong chưa?
+間に合いますか	Có kịp giờ không?
+見つかりましたか	Đã tìm thấy chưa?
+届きましたか	Đã nhận được
+聞こえますか	Bạn có nghe rõ không?
+見えますか	Bạn có nhìn thấy không?
+分かりますか	Bạn có hiểu không?
+覚えていますか	Bạn có nhớ không?
+気づきましたか	Bạn có nhận ra không?
+へえ	Thế à
+ほお	Ồ
+ふうん	Ừm
+ああ	À
+おお	Ồ!
+ええっ	Hả?!
+わあ	Oa!
+きゃあ	Á!
+うわあ	Úi chà!
+へえ、そうなんですね	Ồ, ra là vậy à
+そうなんですか	Vậy sao ạ?
+そうですか	Thế à
+そうなんですね	Hóa ra là như vậy
+そっか	Ra thế
+そっかそっか	À ra thế, hiểu rồi
+そうなんだ	Vậy à
+へえ、すごい	Ồ, giỏi quá
+すごいですね	Tuyệt vời quá nhỉ
+素晴らしいですね	Thật là xuất sắc
+さすがですね	Đúng là đẳng cấp thật
+さすがです	Quả không hổ danh
+お見事です	Thật ngoạn mục
+立派ですね	Thật đáng nể
+素敵ですね	Đẹp quá
+いいですね	Hay quá nhỉ
+いいなあ	Thích thế
+羨ましいです	Tôi thấy ghen tị quá
+楽しそうですね	Trông vui vẻ quá nhỉ
+面白そうですね	Nghe có vẻ thú vị đấy
+美味しそうですね	Trông ngon quá nhỉ
+可愛らしいですね	Dễ thương quá đi
+かっこいいですね	Ngầu quá
+お洒落ですね	Thời trang
+綺麗ですね	Đẹp quá
+美しいですね	Đẹp lộng lẫy quá
+優しいですね	Bạn tốt bụng
+親切ですね	Bạn nhiệt tình
+頼もしいですね	Thật đáng tin cậy
+心強いです	Tôi thấy vững tâm hơn hẳn
+安心しました	Tôi thấy yên tâm rồi
+ホッとしました	Tôi thở phào nhẹ nhõm
+良かったです	May quá
+それは良かった	Thế thì tốt quá rồi
+何よりです	Không có gì tuyệt vời hơn thế
+めでたいですね	Đáng ăn mừng quá nhỉ
+喜ばしいことです	Là một điều đáng mừng
+最高ですね	Tuyệt đỉnh
+完璧ですね	Hoàn hảo quá
+順調ですね	Mọi việc suôn sẻ nhỉ
+助かりますね	Đỡ vất vả quá nhỉ
+大変ですね	Vất vả quá nhỉ
+大変でしたね	Bạn đã vất vả nhiều rồi
+お疲れ様でしたね	Bạn đã vất vả rồi nhé
+苦労されましたね	Bạn đã chịu nhiều cực khổ rồi
+頑張りましたね	Bạn đã cố gắng rất nhiều rồi
+よくやりましたね	Bạn đã làm rất tốt
+辛かったですね	Chắc hẳn là đau khổ
+悲しいですね	Buồn quá nhỉ
+寂しいですね	Cô đơn
+悔しいですね	Cay cú
+腹が立ちますね	Bực mình thật đấy
+困りましたね	Rắc rối
+参りましたね	Bó tay
+弱りましたね	Khó xử quá nhỉ
+痛そうですね	Trông đau quá nhỉ
+寒そうですね	Trông lạnh quá nhỉ
+暑そうですね	Trông nóng quá nhỉ
+眠そうですね	Trông buồn ngủ quá nhỉ
+忙しそうですね	Trông bận rộn quá nhỉ
+お気の毒に	Thật tội nghiệp cho bạn
+ご愁傷様です	Xin chia buồn cùng gia quyến
+残念ですね	Tiếc quá nhỉ
+もったいないですね	Lãng phí quá nhỉ
+惜しいですね	Suýt nữa thì được, tiếc quá
+仕方ないですね	Đành chịu thôi nhỉ
+しょうがないですね	Không còn cách nào khác nhỉ
+やむを得ませんね	Bất khả kháng rồi nhỉ
+どうしようもないですね	Chẳng thể làm gì được nữa nhỉ
+ありえますね	Cũng có thể xảy ra nhỉ
+よくあることです	Chuyện thường tình thôi mà
+誰にでもありますよ	Ai cũng có lúc như vậy mà
+お互い様です	Chúng ta giúp đỡ qua lại lẫn nhau mà
+お気になさらず	Đừng bận tâm nhé
+ドンマイ	Đừng buồn
+気にしない、気にしない	Không sao đâu, đừng nghĩ ngợi
+切り替えていきましょう	Hãy xốc lại tinh thần và bước tiếp nào
+前を向きましょう	Hãy hướng về phía trước nào
+なんとかなりますよ	Rồi mọi chuyện sẽ ổn thôi mà
+ケセラセラ	Chuyện gì đến sẽ đến
+案ずるより産むが易し	Lo xa làm gì, bắt tay vào làm sẽ thấy dễ
+本当ですか	Có thật không vậy?
+マジですか	Thật hả?
+信じられない	Không thể tin nổi
+びっくりした	Giật cả mình
+驚きました	Tôi đã rất ngạc nhiên
+予想外です	Ngoài sức dự đoán
+想定外です	Nằm ngoài dự tính
+意外ですね	Bất ngờ thật đấy
+知りませんでした	Tôi đã không biết điều đó
+初耳です	Lần đầu tiên tôi nghe thấy
+勉強になります	Mở mang tầm mắt quá
+ためになります	Rất có ích
+なるほど、深いですね	Ra vậy, sâu sắc thật đấy
+いい視点ですね	Góc nhìn hay đấy
+鋭いですね	Sắc sảo thật đấy
+お目が高いですね	Bạn thật có mắt thẩm mỹ
+よくお気づきですね	Bạn tinh ý thật đấy
+その発想はなかったです	Tôi chưa từng nghĩ ra ý tưởng đó
+一理ありますね	Cũng có lý đấy nhỉ
+確かに言えてますね	Đúng là có lý thật
+ぐうの音も出ません	Không cãi vào đâu được nữa
+脱帽です	Xin ngả mũ thán phục
+参りました	Tôi chịu thua rồi
+降参です	Tôi đầu hàng
+返す言葉もありません	Tôi không còn lời nào để đáp lại
+肝を冷やしました	Làm tôi sợ hết hồn hết vía
+胸をなでおろしました	Tôi nhẹ cả người
+鳥肌が立ちました	Tôi nổi cả da gà lên rồi
+嬉しい	Vui
+嬉しいです	Tôi rất vui
+楽しい	Vui vẻ
+楽しいです	Thật là vui
+幸せです	Tôi thấy hạnh phúc
+満足です	Tôi hài lòng
+ワクワクします	Tôi thấy hào hứng
+ドキドキします	Tim tôi đập thình thịch
+楽しみです	Tôi rất mong chờ
+待ち遠しいです	Mong ngóng từng ngày
+期待しています	Tôi đang kỳ vọng
+感動しました	Tôi đã rất cảm động
+感激しました	Tôi vô cùng cảm kích
+泣きそうです	Tôi sắp khóc rồi
+笑ってしまいました	Tôi đã bật cười
+面白いです	Thú vị
+愉快です	Khoái trá
+爽快です	Sảng khoái
+気持ちいいです	Dễ chịu quá
+心地よいです	Thoải mái
+快適です	Tiện nghi
+落ち着きます	Thấy bình tâm
+リラックスできます	Có thể thư giãn
+癒やされます	Được chữa lành
+懐かしいです	Hoài niệm
+恋しいです	Nhớ da diết
+愛おしいです	Đáng yêu
+好きです	Tôi thích
+大好きです	Tôi rất thích
+気に入りました	Tôi đã ưng ý
+嫌いです	Tôi ghét
+苦手です	Tôi không giỏi
+退屈です	Chán ngắt
+つまらないです	Nhàm chán
+飽きました	Tôi chán ngấy rồi
+面倒くさいです	Phiền phức
+だるいです	Người uể oải
+疲れました	Tôi mệt rồi
+ヘトヘトです	Tôi mệt bã người rồi
+クタクタです	Tôi kiệt sức rồi
+眠いです	Tôi buồn ngủ
+眠たいです	Tôi đang ngái ngủ
+寝不足です	Tôi bị thiếu ngủ
+お腹が空きました	Tôi đói bụng rồi
+ペコペコです	Tôi đói cồn cào rồi
+お腹がいっぱいです	Tôi no bụng rồi
+満腹です	Tôi no căng rồi
+喉が渇きました	Tôi khát nước
+美味しいです	Ngon quá
+うまいです	Ngon tuyệt
+絶品です	Tuyệt phẩm
+まずいです	Dở quá
+苦いです	Đắng quá
+甘いです	Ngọt quá
+酸っぱいです	Chua quá
+しょっぱいです	Mặn quá
+暑いです	Nóng quá
+寒いです	Lạnh quá
+暖かいです	Ấm áp quá
+涼しいです	Mát mẻ quá
+蒸し暑いです	Nóng bức
+冷えますね	Trời lạnh giá nhỉ
+痛いです	Đau quá
+痒いです	Ngứa quá
+苦しいです	Khó thở
+しんどいです	Mệt mỏi
+具合が悪いです	Tôi thấy không khỏe trong người
+体調不良です	Đang bị ốm
+熱があります	Tôi bị sốt
+頭痛がします	Tôi bị đau đầu
+腹痛がします	Tôi bị đau bụng
+吐き気がします	Tôi thấy buồn nôn
+めまいがします	Tôi bị chóng mặt
+風邪を引きました	Tôi bị cảm lạnh rồi
+元気です	Tôi khỏe
+絶好調です	Phong độ đỉnh cao
+ピンピンしています	Khỏe như vâm
+回復しました	Tôi đã hồi phục rồi
+悲しいです	Tôi buồn
+寂しいです	Tôi thấy cô đơn
+虚しいです	Tôi thấy trống rỗng
+切ないです	Tôi thấy nhói lòng
+悔しいです	Tôi thấy ấm ức
+腹が立ちます	Tôi thấy bực mình
+イライラします	Tôi thấy cáu kỉnh
+ムカつきます	Bực cả mình
+怒っています	Tôi đang giận
+怖いです	Tôi sợ
+恐ろしいです	Đáng sợ
+ビクビクしています	Tôi đang run sợ
+緊張します	Tôi thấy căng thẳng
+ドキドキしています	Tôi đang hồi hộp
+焦っています	Tôi đang sốt ruột
+パニックです	Tôi đang hoảng loạn
+混乱しています	Tôi đang bối rối
+迷っています	Tôi đang phân vân
+悩んでいます	Tôi đang phiền muộn
+困っています	Tôi đang gặp rắc rối
+途方に暮れています	Tôi đang bế tắc không biết làm sao
+落ち込んでいます	Tôi đang chán nản
+ショックです	Tôi bị sốc
+がっかりしました	Tôi thấy thất vọng
+失望しました	Tôi hoàn toàn thất vọng
+呆れました	Tôi cạn lời
+恥ずかしいです	Tôi thấy xấu hổ
+照れます	Tôi thấy ngượng ngùng
+申し訳ない気持ちです	Tôi mang cảm giác rất có lỗi
+後ろめたいです	Tôi thấy cắn rứt lương tâm
+気が重いです	Tôi thấy nặng lòng
+憂鬱です	Tôi thấy u sầu
+ストレスが溜まっています	Tôi đang bị tích tụ nhiều căng thẳng
+我慢の限界です	Sức chịu đựng của tôi đã tới giới hạn
+限界です	Tôi tới giới hạn rồi
+お手上げです	Tôi bó tay chấm com rồi
+観念しました	Tôi đã chấp nhận số phận
+吹っ切れました	Tôi đã trút bỏ được gánh nặng tâm lý
+晴れやかな気分です	Tâm trạng tôi tươi sáng như trời quang
+これください	Cho tôi lấy cái này
+これをください	Xin hãy bán cho tôi cái này
+あれをください	Cho tôi lấy cái kia
+おすすめは何ですか	Món/Sản phẩm gợi ý là gì vậy?
+一番人気は何ですか	Cái nào được ưa chuộng nhất?
+試着してもいいですか	Tôi mặc thử được không?
+試食してもいいですか	Tôi ăn thử được không?
+見てるだけです	Tôi chỉ xem thôi ạ
+もう少し考えます	Để tôi suy nghĩ thêm một chút
+現金で払います	Tôi trả bằng tiền mặt
+カードでお願いします	Cho tôi thanh toán bằng thẻ
+電子マネーで払えますか	Có trả bằng tiền điện tử được không?
+QRコード決済は使えますか	Có dùng thanh toán mã QR được không?
+一括払いでお願いします	Cho tôi trả một lần
+分割払いでお願いします	Cho tôi trả góp
+レシートをください	Cho tôi xin hóa đơn bán lẻ
+領収書をお願いします	Cho tôi xin hóa đơn đỏ
+袋はいりません	Tôi không cần túi nilon
+袋をお願いします	Cho tôi xin túi đựng
+プレゼント用にお願いします	Xin hãy gói giúp tôi để làm quà tặng
+返品できますか	Có thể trả lại hàng được không?
+交換できますか	Có thể đổi hàng được không?
+予約したいのですが	Tôi muốn đặt chỗ trước
+予約しています	Tôi đã đặt trước rồi
+キャンセルしたいのですが	Tôi muốn hủy đặt chỗ
+変更したいのですが	Tôi muốn thay đổi
+何名様ですか	Quý khách đi mấy người ạ?
+二名です	Hai người ạ
+禁煙席をお願いします	Cho tôi bàn không hút thuốc
+メニューをください	Cho tôi xin thực đơn
+お水をお願いします	Cho tôi xin nước lọc
+注文お願いします	Cho tôi gọi món
+これとこれをください	Cho tôi món này và món này
+以上です	Hết rồi ạ
+おかわりお願いします	Cho tôi gọi thêm suất nữa
+お会計お願いします	Tính tiền giúp tôi
+別々でお願いします	Cho chúng tôi tính tiền riêng
+まとめて払います	Tôi sẽ trả gộp chung
+持ち帰りでお願いします	Cho tôi mang về
+店内で食べます	Tôi ăn tại quán
+温めてください	Làm ơn hâm nóng giúp tôi
+お箸をつけてください	Cho tôi xin đôi đũa
+スプーンをつけてください	Cho tôi xin cái thìa
+駅はどこですか	Nhà ga ở đâu vậy?
+トイレはどこですか	Nhà vệ sinh ở đâu vậy?
+出口はどこですか	Lối ra ở đâu vậy?
+入り口はどこですか	Lối vào ở đâu vậy?
+乗り場はどこですか	Chỗ lên xe ở đâu?
+切符売り場はどこですか	Quầy bán vé ở đâu vậy?
+ここまでお願いします	Cho tôi đến chỗ này
+ここで降ります	Tôi xuống ở đây
+まっすぐ行ってください	Xin hãy đi thẳng
+右に曲がってください	Xin hãy rẽ phải
+左に曲がってください	Xin hãy rẽ trái
+道に迷いました	Tôi bị lạc đường rồi
+地図を見てもいいですか	Tôi xem bản đồ được không?
+写真をとってもいいですか	Tôi chụp ảnh được không?
+シャッターを押してもらえますか	Bạn bấm máy chụp giúp tôi được không?
+Wi-Fiはありますか	Ở đây có Wi-Fi không?
+パスワードは何ですか	Mật khẩu là gì vậy?
+充電できますか	Ở đây có sạc pin được không?
+荷物を預かってもらえますか	Có thể giữ hành lý giúp tôi không?
+チェックインお願いします	Làm thủ tục nhận phòng giúp tôi
+チェックアウトお願いします	Làm thủ tục trả phòng giúp tôi
+鍵を忘れました	Tôi để quên chìa khóa rồi
+落とし物をしました	Tôi đánh rơi đồ
+財布をなくしました	Tôi làm mất ví tiền rồi
+携帯をなくしました	Tôi làm mất điện thoại rồi
+警察を呼んでください	Hãy gọi cảnh sát giúp tôi
+救急車を呼んでください	Hãy gọi xe cấp cứu giúp tôi
+病院に行きたいです	Tôi muốn đi bệnh viện
+薬局はどこですか	Hiệu thuốc ở đâu vậy?
+保険証を持っています	Tôi có mang thẻ bảo hiểm
+アレルギーがあります	Tôi bị dị ứng
+お釣りをください	Cho tôi xin tiền thừa
+お釣りはいりません	Không cần trả lại tiền thừa đâu
+ちょうどあります	Tôi có tiền lẻ vừa đủ
+両替できますか	Có thể đổi tiền được không?
+営業時間は何時までですか	Giờ mở cửa đến mấy giờ vậy?
+定休日はいつですか	Ngày nghỉ định kỳ là thứ mấy?
+混んでいますか	Có đông đúc không?
+空いていますか	Còn chỗ trống không?
+待ち時間はどのくらいですか	Thời gian chờ khoảng bao lâu?
+整理券を取ってください	Hãy lấy phiếu số thứ tự
+番号でお呼びします	Chúng tôi sẽ gọi theo số thứ tự
+次の方どうぞ	Xin mời người tiếp theo
+お待たせいたしました、どうぞ	Xin lỗi để quý khách đợi, xin mời
+こちらへどうぞ	Xin mời đi lối này
+ご案内いたします	Tôi xin phép được hướng dẫn
+お電話変わりました	Tôi xin nghe máy thay
+いつも大変お世話になっております	Chân thành cảm ơn sự giúp đỡ của quý công ty
+少々お待ちいただけますでしょうか	Quý khách vui lòng giữ máy một chút được không ạ?
+大変お待たせいたしました	Thành thật xin lỗi vì đã để quý khách đợi lâu
+ただいま席を外しております	Hiện tại anh/chị ấy đang rời khỏi chỗ ngồi
+ただいま別の電話に出ております	Hiện tại anh/chị ấy đang nghe một cuộc gọi khác
+あいにく外出しております	Rất tiếc hiện anh/chị ấy đang đi ra ngoài
+本日は休暇をいただいております	Hôm nay anh/chị ấy đang nghỉ phép
+戻り次第、折り返しご連絡いたします	Ngay khi quay lại, anh/chị ấy sẽ gọi lại ngay
+伝言を承りましょうか	Tôi có thể ghi lại lời nhắn giúp quý khách không ạ?
+申し伝えます	Tôi xin phép chuyển lời lại ạ
+お名前を頂戴できますでしょうか	Cho tôi xin hỏi quý danh của anh/chị được không ạ?
+ご用件をお伺いしてもよろしいでしょうか	Tôi có thể hỏi nội dung công việc được không ạ?
+お電話が遠いようです	Đường truyền điện thoại có vẻ hơi nhỏ/kém
+もう一度おっしゃっていただけますか	Quý khách vui lòng nhắc lại một lần nữa được không ạ?
+番号をお間違えではないでしょうか	Có lẽ quý khách đã gọi nhầm số rồi ạ
+担当者におつなぎいたします	Tôi xin phép nối máy cho người phụ trách
+今後ともご指導ご鞭撻のほどよろしくお願いいたします	Kính mong tiếp tục nhận được sự chỉ bảo của quý vị
+取り急ぎご報告まで	Vội vàng gửi báo cáo ngắn gọn trước
+取り急ぎご連絡申し上げます	Xin phép liên lạc gấp trước ạ
+まずは書中をもちまして御礼申し上げます	Trước hết xin gửi lời cảm ơn qua thư này
+略儀ながらメールにて失礼いたします	Xin thất lễ gửi lời chào qua email
+ご査収のほどよろしくお願いいたします	Kính mong quý vị kiểm tra và tiếp nhận
+ご確認のほどよろしくお願いいたします	Kính mong quý vị xác nhận giúp
+ご検討のほどよろしくお願いいたします	Kính mong quý vị xem xét
+ご対応のほどよろしくお願いいたします	Kính mong quý vị xử lý giúp
+ご協力のほどよろしくお願いいたします	Kính mong nhận được sự hợp tác của quý vị
+ご理解のほどよろしくお願いいたします	Kính mong quý vị thông cảm và thấu hiểu
+ご自愛ください	Xin hãy giữ gìn sức khỏe
+くれぐれもご自愛くださいませ	Xin quý vị hãy hết sức giữ gìn sức khỏe ạ
+貴社の益々のご発展をお祈り申し上げます	Kính chúc quý công ty ngày càng phát triển
+皆様のご健康とご多幸をお祈り申し上げます	Kính chúc mọi người sức khỏe và hạnh phúc
+添付ファイルをご確認ください	Xin vui lòng kiểm tra tệp đính kèm
+以下の通りご連絡いたします	Tôi xin thông báo như sau
+下記の通りご案内申し上げます	Xin trân trọng hướng dẫn theo nội dung dưới đây
+日程調整をお願いいたします	Xin vui lòng sắp xếp lịch trình
+ご都合のよい日時をお知らせください	Xin hãy cho biết ngày giờ thuận tiện cho bạn
+打ち合わせの件でご連絡いたしました	Tôi liên lạc về vấn đề cuộc họp
+議事録を送付いたします	Tôi xin gửi biên bản cuộc họp
+見積書を送付いたします	Tôi xin gửi bảng báo giá
+請求書を送付いたします	Tôi xin gửi hóa đơn thanh toán
+領収書を発行いたします	Chúng tôi sẽ xuất biên lai
+納期についてご相談があります	Tôi muốn trao đổi về thời hạn giao hàng
+スケジュール通り進行しております	Mọi việc đang tiến triển đúng theo lịch trình
+遅延が発生しております	Đang xảy ra sự chậm trễ
+進捗状況を共有いたします	Tôi xin chia sẻ tình hình tiến độ
+課題が浮上しました	Đã nảy sinh vấn đề cần giải quyết
+解決策を検討中です	Chúng tôi đang xem xét phương án giải quyết
+承認をお願いいたします	Xin vui lòng phê duyệt
+決裁が下りました	Đã có quyết định phê duyệt
+稟議を通します	Tôi sẽ trình phê duyệt nội bộ
+共有ありがとうございます	Cảm ơn vì đã chia sẻ thông tin
+周知徹底いたします	Chúng tôi sẽ phổ biến triệt để
+引き継ぎを行います	Tôi sẽ tiến hành bàn giao công việc
+担当が変わりました	Người phụ trách đã thay đổi
+異動することになりました	Tôi sẽ chuyển sang bộ phận khác
+退職することになりました	Tôi quyết định sẽ nghỉ việc
+在職中は大変お世話になりました	Trong thời gian làm việc tôi đã nhận được rất nhiều sự giúp đỡ
+新天地でも頑張ります	Ở môi trường mới tôi cũng sẽ cố gắng
+ご活躍をお祈りしております	Chúc bạn gặt hái được nhiều thành công
+何かご不明な点がございましたらお気軽にお問い合わせください	Nếu có điểm nào chưa rõ, xin vui lòng liên hệ với chúng tôi
+いつでもご連絡ください	Bất cứ lúc nào cũng hãy liên lạc nhé
+引き続きよろしくお願いいたします	Rất mong tiếp tục nhận được sự hợp tác
+以上、よろしくお願いいたします	Trên đây là toàn bộ nội dung, xin trân trọng cảm ơn
+お電話ありがとうございました	Cảm ơn quý khách đã gọi điện
+それでは失礼いたします	Vậy tôi xin phép được dừng lời tại đây ạ

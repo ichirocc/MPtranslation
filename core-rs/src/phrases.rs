@@ -17,6 +17,9 @@ use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 const BUILTIN: &str = include_str!("phrases/builtin.tsv");
 /// MPtranslation's own phrases, asked before the built-in ones.
 const OWN: &str = include_str!("phrases/own.tsv");
+/// The built-in Japanese -> Vietnamese phrases: the Android app's
+/// assets/jane/phrases_ja_vi.tsv.
+const BUILTIN_VI: &str = include_str!("phrases/builtin_ja_vi.tsv");
 
 fn len16(s: &str) -> usize {
     s.encode_utf16().count()
@@ -523,6 +526,24 @@ impl ViPhrases {
     /// equal keys the first is kept.
     pub fn load(text: &str) -> ViPhrases {
         let mut v = ViPhrases::default();
+        v.add(text, true);
+        v
+    }
+
+    /// The built-in phrases.
+    pub fn builtin() -> ViPhrases {
+        ViPhrases::load(BUILTIN_VI)
+    }
+
+    /// The user's phrases, then the built-in ones for the sentences the user's do
+    /// not have.
+    pub fn with_builtin(mut self) -> ViPhrases {
+        self.add(BUILTIN_VI, false);
+        self
+    }
+
+    fn add(&mut self, text: &str, count: bool) {
+        let v = self;
         for line in text.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)) {
             if line.is_empty() || line.starts_with('#') {
                 continue;
@@ -542,10 +563,13 @@ impl ViPhrases {
                 std::collections::hash_map::Entry::Vacant(e) => {
                     e.insert(vi.to_string());
                 }
-                std::collections::hash_map::Entry::Occupied(_) => v.duplicates += 1,
+                std::collections::hash_map::Entry::Occupied(_) => {
+                    if count {
+                        v.duplicates += 1;
+                    }
+                }
             }
         }
-        v
     }
 
     pub fn lookup_ja_vi(&self, ja: &str) -> Option<&str> {

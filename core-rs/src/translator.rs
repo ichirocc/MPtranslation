@@ -128,7 +128,7 @@ pub struct Translator {
     /// Japanese <-> Nepali sentences answered without the model, also the examples
     /// (crate::phrases): the user's phrases.tsv, then the built-in ones
     phrases: Arc<PhraseBook>,
-    /// Japanese -> Vietnamese sentences (the user's phrases_ja_vi.tsv)
+    /// Japanese -> Vietnamese sentences (the user's phrases_ja_vi.tsv, then the built-in ones)
     vi_phrases: ViPhrases,
     /// similar phrase-book sentences given to the model as examples
     examples: bool,
@@ -155,7 +155,7 @@ impl Translator {
             history: HashMap::new(),
             phrasebook: phrasebook(),
             phrases: PhraseBook::builtin(),
-            vi_phrases: ViPhrases::default(),
+            vi_phrases: ViPhrases::builtin(),
             examples: true,
             phrase_answers: true,
             glossary: Glossary::default(),
@@ -195,10 +195,12 @@ impl Translator {
             None => (PhraseBook::default(), 0),
         };
         self.phrases = Arc::new(user.with_fallback(PhraseBook::builtin()));
-        self.vi_phrases = read("phrases_ja_vi.tsv")
+        let vi = read("phrases_ja_vi.tsv")
             .map(|t| ViPhrases::load(&t))
             .unwrap_or_default();
-        (n, self.vi_phrases.len())
+        let n_vi = vi.len();
+        self.vi_phrases = vi.with_builtin();
+        (n, n_vi)
     }
 
     /// The short-phrase table (Vietnamese): an input asking with only "?" gets an
