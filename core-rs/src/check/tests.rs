@@ -293,6 +293,14 @@ fn android_sync_rules() {
         issues(&jn("都合がつけられない。", "समय मिलाउन गाह्रो छ।")),
         ""
     );
+    // a month name before the danda, or with a case ending, keeps the month (Android a91abde4)
+    assert_eq!(issues(&jn("会議は12月です。", "बैठक डिसेम्बर।")), "");
+    assert_eq!(issues(&jn("三月に帰ります。", "मार्चमा फर्कन्छु।")), "");
+    assert!(has(
+        &jn("12月に会議があります。", "नोभेम्बरमा बैठक छ।"),
+        Kind::NUMBER_LOST,
+        true
+    ));
     assert!(has(
         &jn("目薬をさしてください。", "औषधि खानुहोस्।"),
         Kind::CARE_WORD_SWAPPED,

@@ -646,3 +646,13 @@ fn nepali_input() {
     assert_eq!(ne_model_input("म गर्छु है"), "म गर्छु है");
     assert_eq!(ne_model_input(" खाना खानुभयो?| "), "खाना खानुभयो?।");
 }
+
+#[test]
+fn danda_ends_a_word() {
+    // the danda । is no letter: a word right before it is a whole word (Android a91abde4)
+    assert_eq!(hindi_to_ne("मैं ठीक हूँ।"), "म ठीक छु।");
+    assert_eq!(hindi_to_ne("क्या आप ठीक हैं?"), "के आप ठीक छन्?");
+    // a Nepali copula before । is seen: nothing is replaced
+    assert_eq!(hindi_to_ne("म जान्छु। मैं"), "म जान्छु। मैं");
+    assert_eq!(ne_honorific("三川さんです。", "मिकावा-सान।"), "मिकावाजी।");
+}

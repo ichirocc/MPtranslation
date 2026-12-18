@@ -72,13 +72,34 @@ static NE_END: LazyLock<Regex> = LazyLock::new(|| p("\\s*([।!])?\\s*$"));
 // Nepali speech recognition sometimes writes Hindi (अपने ... हैं): the unambiguous Hindi forms in Nepali
 static HI_NE: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
     [
-        ("(?<![\\u0900-\\u097F])नहीं(?![\\u0900-\\u097F])", "छैन"),
-        ("(?<![\\u0900-\\u097F])हैं(?![\\u0900-\\u097F])", "छन्"),
-        ("(?<![\\u0900-\\u097F])है(?![\\u0900-\\u097F])", "छ"),
-        ("(?<![\\u0900-\\u097F])अपने(?![\\u0900-\\u097F])", "आफ्नो"),
-        ("(?<![\\u0900-\\u097F])क्या(?![\\u0900-\\u097F])", "के"),
-        ("(?<![\\u0900-\\u097F])मैं(?![\\u0900-\\u097F])", "म"),
-        ("(?<![\\u0900-\\u097F])हूँ(?![\\u0900-\\u097F])", "छु"),
+        (
+            "(?<![\\u0900-\\u0963\\u0966-\\u097F])नहीं(?![\\u0900-\\u0963\\u0966-\\u097F])",
+            "छैन",
+        ),
+        (
+            "(?<![\\u0900-\\u0963\\u0966-\\u097F])हैं(?![\\u0900-\\u0963\\u0966-\\u097F])",
+            "छन्",
+        ),
+        (
+            "(?<![\\u0900-\\u0963\\u0966-\\u097F])है(?![\\u0900-\\u0963\\u0966-\\u097F])",
+            "छ",
+        ),
+        (
+            "(?<![\\u0900-\\u0963\\u0966-\\u097F])अपने(?![\\u0900-\\u0963\\u0966-\\u097F])",
+            "आफ्नो",
+        ),
+        (
+            "(?<![\\u0900-\\u0963\\u0966-\\u097F])क्या(?![\\u0900-\\u0963\\u0966-\\u097F])",
+            "के",
+        ),
+        (
+            "(?<![\\u0900-\\u0963\\u0966-\\u097F])मैं(?![\\u0900-\\u0963\\u0966-\\u097F])",
+            "म",
+        ),
+        (
+            "(?<![\\u0900-\\u0963\\u0966-\\u097F])हूँ(?![\\u0900-\\u0963\\u0966-\\u097F])",
+            "छु",
+        ),
     ]
     .into_iter()
     .map(|(f, t)| (p(f), t))
@@ -86,9 +107,10 @@ static HI_NE: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
 });
 // ...unless the है is the Nepali sentence particle after a verb (गर्छु है): only when no Nepali copula is present
 static NE_COPULA: LazyLock<Regex> =
-    LazyLock::new(|| p("(छ|छन्|छु|छौं|छौ|हो|होइन|थियो)(?![\\u0900-\\u097F])"));
-static HI_STRONG: LazyLock<Regex> =
-    LazyLock::new(|| p("(?<![\\u0900-\\u097F])(हैं|नहीं|अपने|क्या|मैं|हूँ)(?![\\u0900-\\u097F])"));
+    LazyLock::new(|| p("(छ|छन्|छु|छौं|छौ|हो|होइन|थियो)(?![\\u0900-\\u0963\\u0966-\\u097F])"));
+static HI_STRONG: LazyLock<Regex> = LazyLock::new(|| {
+    p("(?<![\\u0900-\\u0963\\u0966-\\u097F])(हैं|नहीं|अपने|क्या|मैं|हूँ)(?![\\u0900-\\u0963\\u0966-\\u097F])")
+});
 
 /// JaIdioms.hindiToNe
 pub fn hindi_to_ne(ne: &str) -> String {
@@ -105,7 +127,7 @@ pub fn hindi_to_ne(ne: &str) -> String {
 // Japanese honorifics copied as sounds (मिकावा-सानले): Nepali uses जी. Only a whole word ending -सान/-सामा/-सेन्सेई,
 // bare or with a case ending (-सानले, -सानलाई ...); पेड्रो-सान्चेज (Sánchez) is a name, not an honorific
 static NE_HONORIFIC: LazyLock<Regex> = LazyLock::new(|| {
-    p("-(सान|सामा|सेन्सेई)(?=(?:ले|लाई|को|का|की|सँग|बाट|मा|हरू|हरु)?(?![\\u0900-\\u097F]))")
+    p("-(सान|सामा|सेन्सेई)(?=(?:ले|लाई|को|का|की|सँग|बाट|मा|हरू|हरु)?(?![\\u0900-\\u0963\\u0966-\\u097F]))")
 });
 static JA_HONORIFIC: LazyLock<Regex> = LazyLock::new(|| p("さん|さま|様|先生|せんせい"));
 

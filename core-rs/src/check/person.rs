@@ -14,7 +14,7 @@ static JA_STRONG: LazyLock<Regex> = LazyLock::new(|| {
 });
 static NE_IMPERATIVE_END: LazyLock<Regex> = LazyLock::new(|| p("(नुहोस्|नुहोला|नुस्)[!।\\s]*$"));
 static NE_FIRST: LazyLock<Regex> =
-    LazyLock::new(|| p("(छु|छौं|छौँ|एँ|यौं|औं|औँ|उँला|ौंला|ुँला|थें|थिएँ)(?![\\u0900-\\u097F])"));
+    LazyLock::new(|| p("(छु|छौं|छौँ|एँ|यौं|औं|औँ|उँला|ौंला|ुँला|थें|थिएँ)(?![\\u0900-\\u0963\\u0966-\\u097F])"));
 static JA_SPLIT: LazyLock<Regex> = LazyLock::new(|| p("(?<=[。！!？?])"));
 static NE_SPLIT: LazyLock<Regex> = LazyLock::new(|| p("(?<=[।!?])\\s*"));
 static NE_THIRD_HONORIFIC_SUBJECT: LazyLock<Regex> =

@@ -166,9 +166,9 @@ ja-ne	15万円です。	1234567890123 लाख	HARD NUMBER_LOST(150000);soft NU
 ja-ne	007番の部屋です。	कोठा नम्बर ००७ हो।	
 ja-ne	12月5日に来ます。	डिसेम्बर ५ मा आउँछु।	soft NUMBER_ORDER_CHANGED;
 ja-ne	十二月五日に来ます。	डिसेम्बर ५ मा आउँछु।	soft NUMBER_ORDER_CHANGED;
-ja-ne	1月と12月に来ます。	जनवरी र डिसेम्बरमा आउँछु।	HARD NUMBER_LOST(12);
+ja-ne	1月と12月に来ます。	जनवरी र डिसेम्बरमा आउँछु।	
 ja-ne	12月と12月です。	डिसेम्बर र डिसेम्बर।	
-ja-ne	三月に帰ります。	मार्चमा फर्कन्छु।	HARD NUMBER_LOST(3);
+ja-ne	三月に帰ります。	मार्चमा फर्कन्छु।	
 ja-ne	三月に帰ります。	डिसेम्बर ५ मा आउँछु।	HARD NUMBER_LOST(3);soft NUMBER_ADDED(5);
 ja-ne	都合がつけられない。	समय मिलाउन गाह्रो छ।	
 ja-ne	飲み込めないです。	निल्न मुस्किल छ।	

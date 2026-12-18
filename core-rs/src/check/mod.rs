@@ -1,8 +1,8 @@
 //! Translation meaning checks for ja <-> ne (port of MagiCheck, itself a port of
 //! MagiTranslator's jane/TranslationValidator).
 //!
-//! In step with the Android app's checker as of its commit 7a91b1bb
-//! (2026-12-15): `examples/check_tsv` prints the issues of each line of a TSV
+//! In step with the Android app's checker as of its commit a91abde4
+//! (2026-12-18): `examples/check_tsv` prints the issues of each line of a TSV
 //! file in the format of `java_parity.tsv`, so a run can be diffed against the
 //! Java code on the same lines.
 //!
@@ -107,7 +107,8 @@ static JA_POTENTIAL_NEG: LazyLock<Regex> = LazyLock::new(|| {
 static NE_DIFFICULT: LazyLock<Regex> = LazyLock::new(|| p("गाह्रो|मुस्किल|कठिन"));
 static NE_DIRECTION: LazyLock<Regex> = LazyLock::new(|| p("उत्तर|दक्षिण|पूर्व|पश्चिम"));
 /// Nepali month names (English months), index = month - 1, with the spelling
-/// variants PLaMo writes.
+/// variants PLaMo writes. A case ending may follow (डिसेम्बरमा = in December,
+/// from 12月に), and so may the danda.
 static NE_MONTHS: LazyLock<Vec<Regex>> = LazyLock::new(|| {
     [
         "जनवरी",
@@ -126,7 +127,7 @@ static NE_MONTHS: LazyLock<Vec<Regex>> = LazyLock::new(|| {
     .iter()
     .map(|m| {
         p(&format!(
-            "(?<![\\u0900-\\u097F])(?:{m})(?![\\u0900-\\u097F])"
+            "(?<![\\u0900-\\u0963\\u0966-\\u097F])(?:{m})(?:मा|को|देखि|सम्म|बाट)?(?![\\u0900-\\u0963\\u0966-\\u097F])"
         ))
     })
     .collect()

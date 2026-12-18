@@ -1,6 +1,6 @@
 //! The text the translation model reads: the Android app's input preparation
 //! (jane.JaNormalizer, jane.JaAnswer, jane.JaIdioms), ported with the same
-//! patterns, copied unchanged from the Java sources (Android commit 5440b1c7).
+//! patterns, copied unchanged from the Java sources (Android commit a91abde4).
 //!
 //! - `normalize`: spoken Japanese cleaned (fillers, long marks, widths, kanji
 //!   numerals in digits); only fillers or marks give "".
