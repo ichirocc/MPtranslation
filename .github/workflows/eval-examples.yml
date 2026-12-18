@@ -6,7 +6,8 @@ name: Eval ja->ne with and without phrase-book examples
 on:
   # also on a push to the work branch: workflow_dispatch needs the file on main
   push:
-    branches: [ claude/phrasebook-wip ]
+    branches: [ 'claude/**' ]
+    paths: [ 'core-rs/**', 'tools/eval/**', '.github/workflows/eval-examples.yml' ]
   workflow_dispatch:
     inputs:
       android_ref:

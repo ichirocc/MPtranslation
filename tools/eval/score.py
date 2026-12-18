@@ -51,6 +51,13 @@ def main():
                 f"{req_lost} ({req}) | {dropped} | {ms:.0f} |"
             )
     for s, modes in runs.items():
+        for mode, rows in sorted(modes.items()):
+            lost_rows = [r for r in rows if lost(r[2], r[4])]
+            if lost_rows:
+                print(f"\n### {s} ({mode}): every request lost ({len(lost_rows)})\n")
+                for r in lost_rows:
+                    print(f"- {r[2]}\n  - {r[4]} ({r[7]})\n  - reference: {r[3]}")
+    for s, modes in runs.items():
         if "ex" not in modes or "noex" not in modes:
             continue
         noex = {r[2]: r for r in modes["noex"]}

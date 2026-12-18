@@ -52,10 +52,23 @@ pub fn ne_asks_not_to(ne: &str) -> bool {
     }
     // words: Devanagari letters and signs, not the danda (U+0964, U+0965)
     let letter = |c: char| matches!(c, '\u{0900}'..='\u{0963}' | '\u{0966}'..='\u{097F}');
-    ne.split(|c: char| !letter(c))
+    let words: Vec<&str> = ne
+        .split(|c: char| !letter(c))
         .filter(|w| !w.is_empty())
-        .any(|w| is_match(&NE_NOT_TO_WORD, w))
+        .collect();
+    words.iter().any(|w| is_match(&NE_NOT_TO_WORD, w))
+        // a negated noun before a request of गर्नु (नचर्चा गर्नुहोला, नबहस गर्नुहोस्): the
+        // न word is a negation as the meaning check reads it (not नयाँ, नर्स ...)
+        || words.windows(2).any(|p| {
+            p[0].starts_with('न')
+                && crate::check::ne::has_negation(p[0])
+                && is_match(&NE_DO_REQUEST, p[1])
+        })
 }
+
+/// गर्नु as a request (गर्नुहोस्, गर्नुहोला, गर्नुस्, गर्नू, गर).
+static NE_DO_REQUEST: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new("^गर(?:्नुहोस्|्नुहोला|्नुस्|्नू|्नु)?$").expect("pattern"));
 
 /// The Japanese asks not to do something and the Nepali does not.
 pub fn lost(ja: &str, ne: &str) -> bool {
@@ -97,6 +110,7 @@ mod tests {
             "अघि सिनियरले भन्नुभएको कुरामा धेरै चिन्ता नलेऊ है।",
             "सङ्कोच नमान है।",
             "कतै पनि काट्न बाँकी ठाउँ छोड्नु हुँदैन।",
+            "कृपया सेवाग्राहीको जानकारी बाहिर नचर्चा गर्नुहोला।",
         ] {
             assert!(ne_asks_not_to(s), "{s}");
         }
@@ -105,6 +119,8 @@ mod tests {
             // a negation, but no request not to
             "उहाँले खाना खानुभएन, औषधि खुवाउनुहोस्।",
             "नमस्ते, बस्नुहोस्।",
+            "कोठा नयाँ गर्नुहोस्।",
+            "नर्स गर्नुहोस्।",
         ] {
             assert!(!ne_asks_not_to(s), "{s}");
         }
