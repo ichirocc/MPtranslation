@@ -90,6 +90,9 @@ pub struct TranslateOutcome {
     pub err: TransErr,
     /// Hard issue kinds the validator still sees in the kept translation.
     pub issues: String,
+    /// The source as the model read it (Japanese numbers in digits, 37度2分 as
+    /// 37.2度): what the translation's numbers are compared with.
+    pub input: String,
 }
 
 pub struct Translator {
@@ -176,6 +179,7 @@ impl Translator {
             text: String::new(),
             err: TransErr::None,
             issues: String::new(),
+            input: String::new(),
         };
         let text = text_util::sanitize_prompt_input(raw_text);
         let pair = format!("{src}->{dst}");
@@ -201,6 +205,7 @@ impl Translator {
                         }
                     }
                     res.text = out;
+                    res.input = text_util::sanitize_prompt_input(raw_text);
                     return res;
                 }
             }
@@ -216,6 +221,15 @@ impl Translator {
         };
         let src_code = lang_code(src);
         let dst_code = lang_code(dst);
+        // Japanese numbers as the model should copy them (the Android app's
+        // KanjiNumber.toDigits): kanji numerals before a counter in digits (三時半 -> 3時30分),
+        // 4万5千 as 45000, 8割 as 80%, and a body temperature 37度2分 as 37.2度 (分 is a tenth
+        // of a degree; the model wrote ३७ डिग्री २ मिनेट, "2 minutes").
+        let text = if src_code == "ja" {
+            crate::check::numbers::to_digits(&text)
+        } else {
+            text
+        };
         // 「2錠飲んでください」 lost its noun in Nepali (२ वटा लिनुहोस्, "take 2"):
         // the model input names the tablets (錠剤を2錠飲んでください -> २ वटा चक्की ...).
         let text = if (src_code, dst_code) == ("ja", "ne") {
@@ -264,6 +278,7 @@ impl Translator {
             }
         };
 
+        res.input = text.clone();
         let mut best = Cand::default();
         if !gen(self, true, true, &mut best, &mut err) {
             // A long input with many glossary terms can pass the prompt limit: once more without them.

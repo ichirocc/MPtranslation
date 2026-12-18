@@ -78,7 +78,7 @@ ja-ne	明日は雨でしょう。	भोलि पानी पर्छ।	soft
 ja-ne	昨日は行きませんでした。	म हिजो गइनँ।	
 ne-ja	उनी आएनन्।	彼は来ませんでした。	
 ja-ne	先生はもう帰られました。	तपाईँको शिक्षक घरमा हुनुहुन्छ।	HARD PAST_LOST;
-ne-ja	यसको मूल्य १,००० रुपैयाँ हो।	価格は100万ルピー。	HARD NUMBER_LOST(1000);soft NUMBER_ADDED(100);
+ne-ja	यसको मूल्य १,००० रुपैयाँ हो।	価格は100万ルピー。	HARD NUMBER_LOST(1000);soft NUMBER_ADDED(1000000);
 ne-ja	यसको मूल्य १,००० रुपैयाँ हो।	価格は1000円。	HARD CURRENCY_MISMATCH(ルピー);HARD CURRENCY_MISMATCH(円);
 ja-ne	もう少し待ってください。	सकियो।	HARD REQUEST_LOST;HARD ADVERB_REVERSED;
 ja-ne	もう一度言ってください。	फेरि भन्नुहोस्।	

@@ -167,6 +167,69 @@ fn numbers_and_kanji() {
     );
 }
 
+/// The cases of the Android app's JaNeLibraryTest for KanjiNumber.toDigits (through
+/// JaNormalizer.normalize where the input has no fillers), so both apps convert alike.
+#[test]
+fn kanji_numbers_as_android() {
+    let cases = [
+        ("三時半に二千三百十五円です。", "3時30分に2315円です。"),
+        ("一緒に行きます", "一緒に行きます"),
+        ("一度行きました", "一度行きました"),
+        ("一人前です", "一人前です"),
+        ("三人です", "3人です"),
+        ("一億円", "100000000円"),
+        ("およそ4万5千円", "およそ45000円"),
+        ("万年筆", "万年筆"),
+        ("三分の一だけ", "三分の一だけ"),
+        ("五分五分", "五分五分"),
+        ("九分九厘", "九分九厘"),
+        ("三十七度五分", "37.5度"),
+        ("三十八度二分", "38.2度"),
+        (
+            "もう一度五分後に来てください",
+            "もう一度5分後に来てください",
+        ),
+        ("もう1度5分後に", "もう1度5分後に"),
+        ("熱は37度5分", "熱は37.5度"),
+        ("五分の休憩", "5分の休憩"),
+        ("半年", "半年"),
+        ("一度だけ", "一度だけ"),
+        (
+            "一時は空いていますが、二時は予約済みです。",
+            "1時は空いていますが、2時は予約済みです。",
+        ),
+        (
+            "一時、危険な状態でしたが、今は安定しています。",
+            "一時期、危険な状態でしたが、今は安定しています。",
+        ),
+        ("一時は混んでいました。", "一時期は混んでいました。"),
+        ("一時の感情です。", "一時の感情です。"),
+        ("十一時は空いています。", "11時は空いています。"),
+        ("午後一時は空いています。", "午後1時は空いています。"),
+        // values as Nepali writes them (KanjiNumber.sameValue)
+        ("37度2分です。", "37.2度です。"),
+        ("体温は四十度一分", "体温は40.1度"),
+        ("137度2分", "137度2分"),
+        ("8割の人", "80%の人"),
+        ("2割引です", "2割引です"),
+        ("1.5万円", "15000円"),
+        ("1億2000万人", "120000000人"),
+        ("0.5千", "500"),
+    ];
+    for (input, want) in cases {
+        assert_eq!(numbers::to_digits(input), want, "{input}");
+    }
+    assert_eq!(numbers::parse("二〇二六"), 2026);
+    assert_eq!(numbers::parse("一万五千"), 15000);
+    // too large for the arithmetic: left as written
+    let big = "9".repeat(40) + "万";
+    assert_eq!(numbers::to_digits(&big), big);
+    assert_eq!(
+        numbers::to_digits(&("9".repeat(25) + "割")),
+        "9".repeat(25) + "割"
+    );
+}
+
 /// Many threads check at once with the shared, compiled patterns.
 #[test]
 fn parallel() {

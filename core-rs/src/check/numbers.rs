@@ -90,8 +90,17 @@ const DIGITS: &str = "〇一二三四五六七八九";
 static NUM_COUNTER: LazyLock<Regex> = LazyLock::new(|| {
     p("([〇一二三四五六七八九十百千万億兆]+)(?=時|分|秒|円|人|名|日|月|年|歳|才|個|回|本|枚|階|週間|時間|ヶ月|か月|キロ|メートル)")
 });
+/// magi.336 (review of magi.326): body temperatures only (34-42 度): もう一度五分後に became もう1.5度後に
+static KANJI_TEMP: LazyLock<Regex> =
+    LazyLock::new(|| p("(三十[四五六七八九]|四十[一二]?)度(?=[〇一二三四五六七八九]分)"));
+/// a fraction (三分の一 = one third) is not minutes, checked where a numeral ends
+static FRACTION_AT: LazyLock<Regex> = LazyLock::new(|| p("^分の[〇一二三四五六七八九十0-9０-９]"));
 static HALF_HOUR: LazyLock<Regex> = LazyLock::new(|| p("(\\d+)時半"));
-const IDIOMS: [&str; 28] = [
+/// idioms whose numerals are not quantities (一度 = once, 一番 = most, 一人前 = full-fledged ...)
+const IDIOMS: [&str; 31] = [
+    "一時金",
+    "何十",
+    "も一日",
     "一人前",
     "一人っ子",
     "一人ひとり",
@@ -114,38 +123,202 @@ const IDIOMS: [&str; 28] = [
     "百人一首",
     "五月雨",
     "五月蝿",
-    "一時は",
-    "一時の",
     "一時中断",
     "一時外出",
     "一時退院",
     "一時預かり",
+    "五分五分",
+    "九分九厘",
 ];
+/// a bare 一時 before 、/は/の is "for a while / at one point" (いっとき), unless the text talks about
+/// clock times (一時は空いていますが、二時は予約済み): decided before any numeral is converted
+static ICHIJI: LazyLock<Regex> =
+    LazyLock::new(|| p("(?<![〇一二三四五六七八九十百千0-9０-９])一時(?=[、,はの])"));
+static CLOCK: LazyLock<Regex> = LazyLock::new(|| {
+    p("午前|午後|時半|[0-9０-９]+分|(?<![〇一二三四五六七八九十百千0-9０-９])(?:[〇二三四五六七八九十0-9０-９][〇一二三四五六七八九十0-9０-９]*|一[〇一二三四五六七八九十0-9０-９]+)時(?!間|期|的|代)")
+});
+/// 十分 (じゅうぶん) means "enough"; it is 10 minutes only after an hour (三時十分) or before a
+/// duration/relative marker (十分間, 十分後, 十分ほど ...)
 static JUPPUN_AFTER: LazyLock<Regex> =
     LazyLock::new(|| p("^分(?:間|後|前|以内|ほど|くらい|ぐらい|程度|おき|ごと)"));
+/// magi.336: a body temperature only (34-42 度): もう1度5分後に is "once more, 5 minutes later", not 1.5度
+static TEMP_BU: LazyLock<Regex> = LazyLock::new(|| p("(?<![0-9])(3[4-9]|4[0-2])度(\\d)分"));
+static WARI: LazyLock<Regex> = LazyLock::new(|| p("(\\d+)割(?![引増合りか])"));
+/// magi.239: digits with 万 / 千 / 百 / 億 (4万5千円, 50万, 1億2000万) as one number, as Nepali writes it
+static MIXED: LazyLock<Regex> = LazyLock::new(|| {
+    p("(?<![0-9０-９.,．])((?:[0-9０-９]+(?:[.．][0-9０-９]+)?[億万千百])+[0-9０-９]*)(?![0-9０-９])")
+});
 
-/// Kanji numerals before a counter into digits.
+/// 一時 that means a period of time, rewritten to 一時期 (一時の keeps its 一時: a marker
+/// that `to_digits` turns back).
+pub fn ichiji_period(text: &str) -> String {
+    if !text.contains("一時") || j::is_match(&CLOCK, text) {
+        return text.to_string();
+    }
+    j::replace_all_with(&ICHIJI, text, |c| {
+        let end = c.get(0).map_or(0, |m| m.end());
+        if text[end..].starts_with('の') {
+            "\u{E002}".to_string()
+        } else {
+            "一時期".to_string()
+        }
+    })
+}
+
+/// Kanji numerals before a counter into digits (三時半 -> 3時30分), 4万5千 as one number, and
+/// values as the other language writes them (38度2分 -> 38.2度, 8割 -> 80%), so that the model
+/// copies numbers instead of guessing them and the checks can compare them
+/// (jane.text.KanjiNumber.toDigits).
 pub fn to_digits(text: &str) -> String {
-    let mut text = text.to_string();
+    let mut text = ichiji_period(text);
     let mut saved: Vec<&str> = Vec::new();
     for idiom in IDIOMS {
         if text.contains(idiom) {
             saved.push(idiom);
-            text = text.replace(idiom, &format!("\u{E000}{}\u{E000}", saved.len() - 1));
+            text = text.replace(idiom, &format!("\u{E000}{}\u{E001}", saved.len() - 1));
         }
     }
-    let mut converted = to_digits_raw(&text);
+    let mut converted = to_digits_raw(&mixed(&text));
     for (i, s) in saved.iter().enumerate() {
-        converted = converted.replace(&format!("\u{E000}{i}\u{E000}"), s);
+        converted = converted.replace(&format!("\u{E000}{i}\u{E001}"), s);
     }
-    converted
+    same_value(&converted.replace('\u{E002}', "一時"))
+}
+
+/// 38度2分 -> 38.2度 (body temperature: 分 is a tenth of a degree; the model read it as
+/// minutes, ३७ डिग्री २ मिनेट), 8割 -> 80%. 半年 stays (6か月 made आधा वर्ष look like a lost 6).
+fn same_value(t: &str) -> String {
+    let t = TEMP_BU.replace_all(t, "${1}.${2}度").into_owned();
+    j::replace_all_with(&WARI, &t, |c| {
+        match group(c, 1)
+            .parse::<u64>()
+            .ok()
+            .and_then(|v| v.checked_mul(10))
+        {
+            Some(v) => format!("{v}%"),
+            None => c.get(0).map_or("", |m| m.as_str()).to_string(),
+        }
+    })
+}
+
+/// A decimal number `m / 10^s` (BigDecimal in Java, for `mixed`).
+#[derive(Clone, Copy)]
+struct Dec {
+    m: i128,
+    s: u32,
+}
+
+impl Dec {
+    const ZERO: Dec = Dec { m: 0, s: 0 };
+    const ONE: Dec = Dec { m: 1, s: 0 };
+
+    fn parse(t: &str) -> Option<Dec> {
+        let (int, frac) = t.split_once('.').unwrap_or((t, ""));
+        let mut m: i128 = 0;
+        for c in int.chars().chain(frac.chars()) {
+            m = m.checked_mul(10)?.checked_add(c.to_digit(10)? as i128)?;
+        }
+        Some(Dec {
+            m,
+            s: frac.len() as u32,
+        })
+    }
+
+    fn scaled(self, s: u32) -> Option<i128> {
+        self.m.checked_mul(10i128.checked_pow(s - self.s)?)
+    }
+
+    fn add(self, o: Dec) -> Option<Dec> {
+        let s = self.s.max(o.s);
+        Some(Dec {
+            m: self.scaled(s)?.checked_add(o.scaled(s)?)?,
+            s,
+        })
+    }
+
+    fn mul(self, k: i128) -> Option<Dec> {
+        Some(Dec {
+            m: self.m.checked_mul(k)?,
+            s: self.s,
+        })
+    }
+
+    /// Plain digits without trailing zeros after the point (stripTrailingZeros().toPlainString()).
+    fn plain(mut self) -> String {
+        while self.s > 0 && self.m % 10 == 0 {
+            self.m /= 10;
+            self.s -= 1;
+        }
+        let d = self.m.to_string();
+        if self.s == 0 {
+            return d;
+        }
+        let d = format!("{d:0>w$}", w = self.s as usize + 1);
+        let (a, b) = d.split_at(d.len() - self.s as usize);
+        format!("{a}.{b}")
+    }
+}
+
+/// magi.239: 4万5千円 read as 4 and 51000 (a right ४५,००० was rejected), 50万 as 50 against ५ लाख.
+fn mixed(t: &str) -> String {
+    if !t.contains(['万', '千', '百', '億']) {
+        return t.to_string();
+    }
+    j::replace_all_with(&MIXED, t, |c| {
+        mixed_value(group(c, 1)).unwrap_or_else(|| c.get(0).map_or("", |m| m.as_str()).to_string())
+    })
+}
+
+/// The value of 4万5千 / 1.5万 / 1億2000万 (None: too large).
+fn mixed_value(g: &str) -> Option<String> {
+    let (mut total, mut section) = (Dec::ZERO, Dec::ZERO);
+    let mut num = String::new();
+    for c in g.chars() {
+        let c = match c {
+            '０'..='９' => char::from(b'0' + (c as u32 - '０' as u32) as u8),
+            '．' => '.',
+            c => c,
+        };
+        if c.is_ascii_digit() || c == '.' {
+            num.push(c);
+            continue;
+        }
+        let n = if num.is_empty() {
+            Dec::ONE
+        } else {
+            Dec::parse(&num)?
+        };
+        num.clear();
+        match c {
+            '百' => section = section.add(n.mul(100)?)?,
+            '千' => section = section.add(n.mul(1000)?)?,
+            '万' => {
+                total = total.add(section.add(n)?.mul(10_000)?)?;
+                section = Dec::ZERO;
+            }
+            _ => {
+                total = total.add(section.add(n)?.mul(100_000_000)?)?;
+                section = Dec::ZERO;
+            }
+        }
+    }
+    if !num.is_empty() {
+        section = section.add(Dec::parse(&num)?)?;
+    }
+    Some(total.add(section)?.plain())
 }
 
 fn to_digits_raw(text: &str) -> String {
-    let r = j::replace_all_with(&NUM_COUNTER, text, |c| {
-        let m = c.get(0).unwrap();
+    // magi.326: a kanji body temperature (三十七度五分): the degrees too, so that it becomes 37.5度 like digits
+    let text = j::replace_all_with(&KANJI_TEMP, text, |c| {
         let k = group(c, 1);
-        let v = if is_quantity(text, k, m.start(), m.end()) {
+        let v = parse(k);
+        format!("{}度", if v < 0 { k.to_string() } else { v.to_string() })
+    });
+    let r = j::replace_all_with(&NUM_COUNTER, &text, |c| {
+        let (start, end) = c.get(0).map_or((0, 0), |m| (m.start(), m.end()));
+        let k = group(c, 1);
+        let v = if is_quantity(&text, k, start, end) {
             parse(k)
         } else {
             -1
@@ -160,7 +333,12 @@ fn to_digits_raw(text: &str) -> String {
 }
 
 fn is_quantity(text: &str, k: &str, start: usize, end: usize) -> bool {
+    // a bare 万 is not "10000" (万年筆, 万一): real amounts are written 一万
     if k == "万" || k == "億" || k == "兆" {
+        return false;
+    }
+    // magi.326: a fraction (三分の一 = one third) is not minutes
+    if j::is_match(&FRACTION_AT, &text[end..]) {
         return false;
     }
     if k == "十" && text[end..].starts_with('分') {

@@ -1081,6 +1081,7 @@ impl Runtime {
                     text: String::new(),
                     err: Default::default(),
                     issues: String::new(),
+                    input: String::new(),
                 },
             }
         };
@@ -1116,7 +1117,14 @@ impl Runtime {
                 self.notify_status("check_language");
             } else if !outcome.issues.is_empty() {
                 self.notify_status(&format!("check_meaning:{}", outcome.issues));
-            } else if !text_util::numbers_consistent(&task.text, &tr) {
+            } else if !text_util::numbers_consistent(
+                if outcome.input.is_empty() {
+                    &task.text
+                } else {
+                    &outcome.input
+                },
+                &tr,
+            ) {
                 self.notify_status("check_numbers");
             }
         }

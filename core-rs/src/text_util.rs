@@ -77,16 +77,38 @@ pub fn sanitize_care_output(out: &str, dst: &str) -> String {
     s
 }
 
-/// Digit runs (ASCII, full width, Devanagari) as ASCII strings.
+/// Digit runs (ASCII, full width, Devanagari) as ASCII strings. Separators are read
+/// as written: digits grouped (1,000 / 1.000 / Indian 1,00,000) make one number, one
+/// point or comma before other than 3 digits is a decimal point (1.5, Vietnamese 37,2
+/// -> 37.2), both kinds: the last is the decimal point (1,234.5 / 1.234,5), and other
+/// runs are lists (1,2,3).
 pub fn digit_runs(s: &str) -> Vec<String> {
     fn finish(cur: &mut String, runs: &mut Vec<String>) {
         while cur.ends_with(',') || cur.ends_with('.') {
             cur.pop();
         }
         if !cur.is_empty() {
-            runs.push(cur.chars().filter(|&c| c != ',').collect());
+            push_number(cur, runs);
         }
         cur.clear();
+    }
+    fn push_number(run: &str, runs: &mut Vec<String>) {
+        let parts: Vec<&str> = run.split([',', '.']).collect();
+        let seps: Vec<char> = run.chars().filter(|&c| c == ',' || c == '.').collect();
+        let Some(&last) = seps.last() else {
+            runs.push(run.to_string());
+            return;
+        };
+        let (int, frac) = parts.split_at(parts.len() - 1);
+        if seps.iter().any(|&c| c != last) {
+            runs.push(format!("{}.{}", int.concat(), frac[0]));
+        } else if frac[0].len() == 3 && int[1..].iter().all(|g| g.len() == 2 || g.len() == 3) {
+            runs.push(parts.concat());
+        } else if seps.len() == 1 {
+            runs.push(format!("{}.{}", int[0], frac[0]));
+        } else {
+            runs.extend(parts.iter().map(|g| g.to_string()));
+        }
     }
     let mut runs = Vec::new();
     let mut cur = String::new();
@@ -101,9 +123,14 @@ pub fn digit_runs(s: &str) -> Vec<String> {
             cur.push(char::from(b'0' + d as u8));
             continue;
         }
-        // 1,000 and 1.5 stay one number.
-        if (c == ',' || c == '.') && !cur.is_empty() {
-            cur.push(c);
+        // 1,000 and 1.5 stay one number (full-width separators too).
+        let sep = match c {
+            ',' | '\u{FF0C}' => Some(','),
+            '.' | '\u{FF0E}' => Some('.'),
+            _ => None,
+        };
+        if let (Some(sep), false) = (sep, cur.is_empty()) {
+            cur.push(sep);
             continue;
         }
         if !cur.is_empty() {
@@ -485,6 +512,15 @@ mod tests {
         assert!(numbers_consistent("2錠飲んでください", "२ चक्की खानुहोस्।"));
         assert!(numbers_consistent("3時半です", "It is 3:30"));
         assert!(numbers_consistent("1,000円", "1000 yên"));
+        // separators as each language writes them
+        assert!(numbers_consistent("37.2度です。", "37,2 độ."));
+        assert!(numbers_consistent("1000円", "1.000 yên"));
+        assert!(numbers_consistent("100000円", "१,००,००० येन"));
+        assert!(numbers_consistent("12,345.6", "12.345,6"));
+        assert!(numbers_consistent("37.2度", "३७.२ डिग्री"));
+        assert!(!numbers_consistent("37.2度です。", "37 độ 2 phút."));
+        assert_eq!(digit_runs("1,2,3と1.5"), vec!["1", "2", "3", "1.5"]);
+        assert_eq!(digit_runs("１，０００円と0,5"), vec!["1000", "0.5"]);
         assert!(!numbers_consistent("2錠飲んでください", "3 चक्की खानुहोस्।"));
         assert!(!numbers_consistent("10時に来ます", "म आउँछु।"));
         assert!(numbers_consistent("こんにちは", "नमस्ते।"));
