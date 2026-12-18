@@ -1,0 +1,111 @@
+name: Eval ja->ne with and without phrase-book examples
+# Translates the ja -> ne test sets (tools/eval/prepare.py) with the phrase-book
+# examples (ex) and without (noex), no sentence answered from the phrase book, and
+# scores them (tools/eval/score.py): chrF++, hard issues, requests not to lost.
+# Each set and mode is its own job; the log shows the lines done every minute.
+on:
+  # also on a push to the work branch: workflow_dispatch needs the file on main
+  push:
+    branches: [ claude/phrasebook-wip ]
+  workflow_dispatch:
+    inputs:
+      android_ref:
+        description: "Commit of ichirocc/MagiTranslator to take the test sets from"
+        type: string
+        default: "9ce0010d806e5d80a001d32f26c5da82fa958230"
+
+permissions:
+  contents: read
+
+env:
+  MODEL_URL: https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF/resolve/437115d67f543bcf630eac1cdc0735f8cdee4b2e/plamo-3-translate-0.8b-Q4_K_M.gguf
+  MODEL_SHA256: 70891ec70dc7ab4205745a38307867c2881b99239f20327927633abfe4bc9ec6
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [daily, care, negreq]
+        mode: [ex, noex]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ichirocc/MagiTranslator
+          ref: ${{ inputs.android_ref || '9ce0010d806e5d80a001d32f26c5da82fa958230' }}
+          path: android
+          sparse-checkout: |
+            tools/llama/finetune/data
+            app/src/main/assets/jane
+            dictionaries
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            core-rs/target
+          key: rust-eval-${{ hashFiles('core-rs/Cargo.lock') }}-v1
+          restore-keys: rust-eval-
+      - uses: actions/cache@v4
+        with:
+          path: model
+          key: plamo-0.8b-${{ env.MODEL_SHA256 }}
+      - name: Model
+        run: |
+          mkdir -p model
+          f=model/plamo.gguf
+          if [ ! -f "$f" ]; then curl -fsSL --retry 3 -o "$f" "$MODEL_URL"; fi
+          echo "$MODEL_SHA256  $f" | sha256sum -c -
+      - name: Test sets
+        run: python3 tools/eval/prepare.py android sets
+      - name: Build
+        working-directory: core-rs
+        run: cargo build --release --locked --example translate_tsv
+      - name: Translate ${{ matrix.set }} (${{ matrix.mode }})
+        run: |
+          mkdir -p out
+          in=sets/${{ matrix.set }}.tsv
+          o=out/${{ matrix.set }}_${{ matrix.mode }}.tsv
+          opts="nophrase"
+          [ "${{ matrix.mode }}" = noex ] && opts="$opts noex"
+          total=$(wc -l < "$in")
+          core-rs/target/release/examples/translate_tsv model/plamo.gguf "$in" "$o" 4 $opts &
+          pid=$!
+          start=$(date +%s)
+          while kill -0 $pid 2>/dev/null; do
+            sleep 60
+            done=$(wc -l < "$o" 2>/dev/null || echo 0)
+            echo "$(( ($(date +%s) - start) / 60 )) min: $done / $total"
+          done
+          wait $pid
+          echo "done: $(wc -l < "$o") / $total"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out-${{ matrix.set }}-${{ matrix.mode }}
+          path: out/
+
+  score:
+    needs: translate
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: out-*
+          path: out
+          merge-multiple: true
+      - name: Score
+        run: |
+          pip install -q sacrebleu
+          python3 tools/eval/score.py out | tee table.md
+          cat table.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scores
+          path: |
+            table.md
+            out/
