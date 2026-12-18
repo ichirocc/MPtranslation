@@ -348,7 +348,7 @@ mod avx2 {
     const PREFETCH: usize = 16 * 1024;
 
     #[inline(always)]
-    unsafe fn prefetch_row(row: *const u8, row_bytes: usize) {
+    pub(super) unsafe fn prefetch_row(row: *const u8, row_bytes: usize) {
         let ahead = row.wrapping_add(PREFETCH);
         let mut o = 0;
         while o < row_bytes {
@@ -359,13 +359,50 @@ mod avx2 {
     }
 
     #[inline(always)]
-    unsafe fn half(b: *const u8) -> f32 {
+    pub(super) unsafe fn half(b: *const u8) -> f32 {
         let h = u16::from_le_bytes([*b, *b.add(1)]);
         _mm_cvtss_f32(_mm_cvtph_ps(_mm_cvtsi32_si128(h as i32)))
     }
 
+    /// The two f16 at `b` (Q4_K's d and dmin), converted together.
     #[inline(always)]
-    unsafe fn hsum_ps(v: __m256) -> f32 {
+    pub(super) unsafe fn halves2(b: *const u8) -> (f32, f32) {
+        let v = _mm_cvtph_ps(_mm_cvtsi32_si128((b as *const i32).read_unaligned()));
+        (_mm_cvtss_f32(v), _mm_cvtss_f32(_mm_movehdup_ps(v)))
+    }
+
+    /// A Q4_K block's 8 scales and 8 mins (12 bytes at `b + 4`) as 16-bit
+    /// lanes [sc0..sc7, m0..m7], the values of ggml's get_scale_min_k4.
+    #[inline(always)]
+    pub(super) unsafe fn scales_q4(b: *const u8) -> __m256i {
+        // q0..q11 (the 4 bytes after them are values, not used)
+        let v = _mm_loadu_si128(b.add(4) as *const __m128i);
+        // [q0..q3, q8..q11, q4..q7, q8..q11]: where the low bits are
+        let x = _mm_shuffle_epi8(
+            v,
+            _mm_setr_epi8(0, 1, 2, 3, 8, 9, 10, 11, 4, 5, 6, 7, 8, 9, 10, 11),
+        );
+        // [-, q0..q3, -, q4..q7]: the top two bits of scales and mins 4..7
+        let y = _mm_shuffle_epi8(
+            v,
+            _mm_setr_epi8(-1, -1, -1, -1, 0, 1, 2, 3, -1, -1, -1, -1, 4, 5, 6, 7),
+        );
+        let lo = _mm_or_si128(
+            _mm_and_si128(
+                x,
+                _mm_setr_epi8(63, 63, 63, 63, 15, 15, 15, 15, 63, 63, 63, 63, 0, 0, 0, 0),
+            ),
+            _mm_and_si128(
+                _mm_srli_epi16(x, 4),
+                _mm_setr_epi8(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 15, 15, 15),
+            ),
+        );
+        let hi = _mm_slli_epi16(_mm_and_si128(_mm_srli_epi16(y, 6), _mm_set1_epi8(3)), 4);
+        _mm256_cvtepu8_epi16(_mm_or_si128(lo, hi))
+    }
+
+    #[inline(always)]
+    pub(super) unsafe fn hsum_ps(v: __m256) -> f32 {
         let s = _mm_add_ps(_mm256_castps256_ps128(v), _mm256_extractf128_ps(v, 1));
         let s = _mm_add_ps(s, _mm_movehl_ps(s, s));
         let s = _mm_add_ss(s, _mm_movehdup_ps(s));
@@ -373,7 +410,7 @@ mod avx2 {
     }
 
     #[inline(always)]
-    unsafe fn hsum_epi32(v: __m128i) -> i32 {
+    pub(super) unsafe fn hsum_epi32(v: __m128i) -> i32 {
         let v = _mm_add_epi32(v, _mm_shuffle_epi32(v, 0b01_00_11_10));
         let v = _mm_add_epi32(v, _mm_shuffle_epi32(v, 0b10_11_00_01));
         _mm_cvtsi128_si32(v)
@@ -407,9 +444,6 @@ mod avx2 {
         t0: usize,
         out: Out,
     ) {
-        const KMASK1: u32 = 0x3f3f_3f3f;
-        const KMASK2: u32 = 0x0f0f_0f0f;
-        const KMASK3: u32 = 0x0303_0303;
         let m4 = _mm256_set1_epi8(0x0F);
         let shuf = [
             shuf_q4(0),
@@ -431,21 +465,8 @@ mod avx2 {
             let mut summs = [0f32; N];
             for bi in 0..nb {
                 let b = row.add(bi * 144);
-                let (d, dmin) = (half(b), half(b.add(2)));
-                // the 6-bit scales and mins, as ggml's get_scale_min_k4
-                let mut u = [0u32; 4];
-                std::ptr::copy_nonoverlapping(b.add(4), u.as_mut_ptr() as *mut u8, 12);
-                u[3] = ((u[2] >> 4) & KMASK2) | (((u[1] >> 6) & KMASK3) << 4);
-                let uaux = u[1] & KMASK1;
-                u[1] = (u[2] & KMASK2) | (((u[0] >> 6) & KMASK3) << 4);
-                u[2] = uaux;
-                u[0] &= KMASK1;
-                let ms = _mm256_cvtepu8_epi16(_mm_set_epi32(
-                    u[3] as i32,
-                    u[2] as i32,
-                    u[1] as i32,
-                    u[0] as i32,
-                ));
+                let (d, dmin) = halves2(b);
+                let ms = scales_q4(b);
                 let sc128 = _mm256_castsi256_si128(ms);
                 let mins = _mm256_extracti128_si256(ms, 1);
                 let sc = _mm256_set_m128i(sc128, sc128);
@@ -643,7 +664,179 @@ mod avx2 {
     }
 }
 
-/// out(t, r) = W[r] . x[t] for rows r0..r0+n (AVX2 when the CPU has it).
+#[cfg(target_arch = "x86_64")]
+mod avx512 {
+    //! The Q6_K sums of the `avx2` kernel with 512-bit vectors: each multiply
+    //! covers two groups of 32 values, and the two halves are added before
+    //! the float steps, so every 32-bit lane holds the same integer as in the
+    //! `avx2` kernel and the results are the same bit for bit. (Q4_K has less
+    //! unpacking to share and measured no faster this way: it stays on AVX2.)
+    use super::avx2::{half, hsum_ps, prefetch_row};
+    use super::{Out, Q8Row, QK};
+    use std::arch::x86_64::*;
+
+    /// The 16-bit lane indices that spread scales over two groups of 32
+    /// values: lane i takes scale `first + i / per`.
+    #[inline(always)]
+    unsafe fn spread(first: usize, per: usize) -> __m512i {
+        let mut a = [0i16; 32];
+        for (i, x) in a.iter_mut().enumerate() {
+            *x = (first + i / per) as i16;
+        }
+        _mm512_loadu_si512(a.as_ptr() as *const _)
+    }
+
+    /// The low and high 256 bits added: lane i of both groups together.
+    #[inline(always)]
+    unsafe fn fold(v: __m512i) -> __m256i {
+        _mm256_add_epi32(_mm512_castsi512_si256(v), _mm512_extracti64x4_epi64::<1>(v))
+    }
+
+    /// Q6_K rows r0..r0+n against N tokens (output tokens t0..t0+N).
+    #[inline(always)]
+    unsafe fn tile_q6<const N: usize>(
+        w: *const u8,
+        nb: usize,
+        r0: usize,
+        n: usize,
+        xs: &[Q8Row],
+        t0: usize,
+        out: Out,
+    ) {
+        let m4 = _mm512_set1_epi8(0x0F);
+        let m2 = _mm512_set1_epi8(0x03);
+        // groups v, v + 1 (v even): 8 lanes each of scales 2v .. 2v + 3
+        let idx = [spread(0, 8), spread(4, 8), spread(8, 8), spread(12, 8)];
+        let row_bytes = nb * 210;
+        for r in r0..r0 + n {
+            let row = w.add(r * row_bytes);
+            if N == 1 {
+                prefetch_row(row, row_bytes);
+            }
+            let mut acc = [_mm256_setzero_ps(); N];
+            let summs = [0f32; N];
+            for bi in 0..nb {
+                let b = row.add(bi * 210);
+                let d = half(b.add(208));
+                let sc6 = _mm256_cvtepi8_epi16(_mm_loadu_si128(b.add(192) as *const __m128i));
+                let sc = _mm512_castsi256_si512(sc6);
+                let mut sumi = [_mm512_setzero_si512(); N];
+                for h in 0..2 {
+                    // [l0 | l1] and the high bits for both halves
+                    let l = _mm512_loadu_si512(b.add(64 * h) as *const _);
+                    let qh = _mm512_broadcast_i64x4(_mm256_loadu_si256(
+                        b.add(128 + 32 * h) as *const __m256i
+                    ));
+                    // groups 4h, 4h + 1: high bits shifted by 0 and 2
+                    let h01 = _mm512_mask_srli_epi16::<2>(qh, 0xFFFF_0000, qh);
+                    let q01 = _mm512_or_si512(
+                        _mm512_and_si512(l, m4),
+                        _mm512_slli_epi16::<4>(_mm512_and_si512(h01, m2)),
+                    );
+                    // groups 4h + 2, 4h + 3: by 4 and 6
+                    let h4 = _mm512_srli_epi16::<4>(qh);
+                    let h23 = _mm512_mask_srli_epi16::<2>(h4, 0xFFFF_0000, h4);
+                    let q23 = _mm512_or_si512(
+                        _mm512_and_si512(_mm512_srli_epi16::<4>(l), m4),
+                        _mm512_slli_epi16::<4>(_mm512_and_si512(h23, m2)),
+                    );
+                    for (p, q) in [q01, q23].into_iter().enumerate() {
+                        let v = 4 * h + 2 * p;
+                        let s = _mm512_permutexvar_epi16(*idx.get_unchecked(v / 2), sc);
+                        for (t, si) in sumi.iter_mut().enumerate() {
+                            let a = _mm512_loadu_si512(
+                                xs.get_unchecked(t).qs.as_ptr().add(bi * QK + 32 * v) as *const _,
+                            );
+                            *si = _mm512_add_epi32(
+                                *si,
+                                _mm512_madd_epi16(_mm512_maddubs_epi16(q, a), s),
+                            );
+                        }
+                    }
+                }
+                for t in 0..N {
+                    let x = xs.get_unchecked(t);
+                    let d8 = *x.d.get_unchecked(bi);
+                    // the -32 offset of every value, as in the avx2 kernel
+                    let bs = _mm256_loadu_si256(x.bsums.as_ptr().add(bi * 16) as *const __m256i);
+                    let off = _mm256_sub_epi32(
+                        _mm256_setzero_si256(),
+                        _mm256_slli_epi32(_mm256_madd_epi16(bs, sc6), 5),
+                    );
+                    acc[t] = _mm256_fmadd_ps(
+                        _mm256_set1_ps(d * d8),
+                        _mm256_cvtepi32_ps(_mm256_add_epi32(off, fold(sumi[t]))),
+                        acc[t],
+                    );
+                }
+            }
+            for t in 0..N {
+                out.put(t0 + t, r, hsum_ps(acc[t]) - summs[t]);
+            }
+        }
+    }
+
+    /// Q6_K rows. SAFETY: the CPU has AVX-512 F and BW, AVX2, FMA and F16C;
+    /// `out` as in `super::rows`.
+    #[target_feature(enable = "avx512f,avx512bw,avx2,fma,f16c")]
+    pub unsafe fn rows_q6(w: &[u8], k: usize, r0: usize, n: usize, xs: &[Q8Row], out: Out) {
+        let bb = 210;
+        let nb = k / QK;
+        assert!(
+            (r0 + n) * nb * bb <= w.len()
+                && xs.iter().all(|x| {
+                    x.d.len() >= nb
+                        && x.qs.len() >= nb * QK
+                        && x.bsums.len() >= nb * 16
+                        && x.bsum32.len() >= nb * 8
+                })
+                && out.fits(xs.len(), r0 + n)
+        );
+        let w = w.as_ptr();
+        let mut t0 = 0;
+        while t0 < xs.len() {
+            let m = (xs.len() - t0).min(8);
+            let g = &xs[t0..t0 + m];
+            match m {
+                8 => tile_q6::<8>(w, nb, r0, n, g, t0, out),
+                7 => tile_q6::<7>(w, nb, r0, n, g, t0, out),
+                6 => tile_q6::<6>(w, nb, r0, n, g, t0, out),
+                5 => tile_q6::<5>(w, nb, r0, n, g, t0, out),
+                4 => tile_q6::<4>(w, nb, r0, n, g, t0, out),
+                3 => tile_q6::<3>(w, nb, r0, n, g, t0, out),
+                2 => tile_q6::<2>(w, nb, r0, n, g, t0, out),
+                _ => tile_q6::<1>(w, nb, r0, n, g, t0, out),
+            }
+            t0 += m;
+        }
+    }
+}
+
+/// Which kernels `rows` uses: 2 = AVX-512 for Q6_K and AVX2 for Q4_K (the
+/// CPU has both; MAGI_NO_AVX512 turns it down to 1, for comparisons), 1 =
+/// AVX2, 0 = portable code.
+#[cfg(target_arch = "x86_64")]
+fn kernel() -> u8 {
+    static K: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
+    *K.get_or_init(|| {
+        let avx2 = std::is_x86_feature_detected!("avx2")
+            && std::is_x86_feature_detected!("fma")
+            && std::is_x86_feature_detected!("f16c");
+        let avx512 = avx2
+            && std::is_x86_feature_detected!("avx512f")
+            && std::is_x86_feature_detected!("avx512bw")
+            && std::env::var_os("MAGI_NO_AVX512").is_none();
+        if avx512 {
+            2
+        } else if avx2 {
+            1
+        } else {
+            0
+        }
+    })
+}
+
+/// out(t, r) = W[r] . x[t] for rows r0..r0+n (AVX-512 or AVX2 when the CPU has it).
 ///
 /// # Safety
 /// The buffer behind `out` stays alive and is not read or written through
@@ -653,12 +846,10 @@ pub unsafe fn rows(w: &[u8], dtype: DType, k: usize, r0: usize, n: usize, xs: &[
     assert!(out.fits(xs.len(), r0 + n), "matrix product out of range");
     #[cfg(target_arch = "x86_64")]
     {
-        if std::is_x86_feature_detected!("avx2")
-            && std::is_x86_feature_detected!("fma")
-            && std::is_x86_feature_detected!("f16c")
-        {
-            avx2::rows(w, dtype == DType::Q4K, k, r0, n, xs, out);
-            return;
+        match (kernel(), dtype) {
+            (2, DType::Q6K) => return avx512::rows_q6(w, k, r0, n, xs, out),
+            (1 | 2, _) => return avx2::rows(w, dtype == DType::Q4K, k, r0, n, xs, out),
+            _ => {}
         }
     }
     rows_kernel(w, dtype, k, r0, n, xs, out)
@@ -773,6 +964,95 @@ mod tests {
                     (x - y).abs() <= 1e-3 * x.abs().max(1.0),
                     "{dt:?}: {x} vs {y}"
                 );
+            }
+        }
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn simd_q4_scales_are_get_scale_min_k4() {
+        if !std::is_x86_feature_detected!("avx2") {
+            return;
+        }
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        for case in 0..20000 {
+            let mut b = [0u8; 144];
+            for x in b.iter_mut() {
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                *x = seed as u8;
+            }
+            if case < 256 {
+                b[4..16].fill(case as u8); // every byte value in every position
+            }
+            let mut got = [0i16; 16];
+            // SAFETY: AVX2 checked above; 144 readable bytes.
+            unsafe {
+                let v = avx2::scales_q4(b.as_ptr());
+                std::arch::x86_64::_mm256_storeu_si256(got.as_mut_ptr() as *mut _, v);
+            }
+            for j in 0..8 {
+                let (sc, m) = scale_min_k4(j, &b[4..16]);
+                assert_eq!(
+                    (got[j], got[8 + j]),
+                    (sc as i16, m as i16),
+                    "case {case} j {j}"
+                );
+            }
+        }
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn avx512_q6_rows_are_the_avx2_rows_bit_for_bit() {
+        if !(std::is_x86_feature_detected!("avx512f")
+            && std::is_x86_feature_detected!("avx512bw")
+            && std::is_x86_feature_detected!("avx2")
+            && std::is_x86_feature_detected!("fma")
+            && std::is_x86_feature_detected!("f16c"))
+        {
+            return;
+        }
+        let mut seed = 0x0123_4567_89ab_cdefu64;
+        let mut rnd = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        for nb in [1usize, 2, 6, 8, 24] {
+            let k = nb * QK;
+            let nrows = 5;
+            let mut w: Vec<u8> = (0..nrows * nb * 210).map(|_| rnd() as u8).collect();
+            for blk in w.chunks_mut(210) {
+                // a finite scale of either sign (f16 exponents 1..29)
+                let h = ((rnd() % 0x7400) as u16 + 0x0400) | ((rnd() as u16 & 1) << 15);
+                blk[208..210].copy_from_slice(&h.to_le_bytes());
+            }
+            for nt in [1usize, 2, 3, 5, 8, 9, 13] {
+                let xs: Vec<Q8Row> = (0..nt)
+                    .map(|_| {
+                        let x: Vec<f32> = (0..k)
+                            .map(|_| ((rnd() % 20001) as f32 - 10000.0) / 333.0)
+                            .collect();
+                        quantize_q8k(&x)
+                    })
+                    .collect();
+                let mut a = vec![0f32; nt * nrows];
+                let mut b = vec![0f32; nt * nrows];
+                // SAFETY: features checked above; each buffer written by one call.
+                unsafe {
+                    avx2::rows(&w, false, k, 0, nrows, &xs, Out::new(&mut a, nrows));
+                    avx512::rows_q6(&w, k, 0, nrows, &xs, Out::new(&mut b, nrows));
+                }
+                for (i, (x, y)) in a.iter().zip(&b).enumerate() {
+                    assert_eq!(
+                        x.to_bits(),
+                        y.to_bits(),
+                        "nb {nb} tokens {nt} value {i}: {x} vs {y}"
+                    );
+                }
             }
         }
     }
