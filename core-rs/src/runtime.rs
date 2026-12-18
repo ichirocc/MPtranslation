@@ -5,7 +5,9 @@
 //! - capture thread (capture.rs): microphone -> VAD -> `enqueue_asr` / partial snapshots
 //! - ASR worker: final transcriptions first, partial previews only when the
 //!   translation side is idle (Core i3 protection)
-//! - translation worker: PLaMo through the LLM lock
+//! - translation worker: PLaMo through the LLM lock; when idle, it computes
+//!   each direction's conversation history into PLaMo's caches ahead of the
+//!   next translation (Translator::warm), giving way to any other work
 //!
 //! The UI thread calls the C API at any time.
 //!
@@ -69,6 +71,9 @@ const OTHER_MIN_CHARS: usize = 3;
 const REFINE_AUTO_OFF_MS: f64 = 1000.0; // mean extra time over the last 5 refined utterances
 const ASR_QUEUE_MAX: usize = 8;
 const TRANS_QUEUE_MAX: usize = 16;
+/// How often the translation worker looks again when warming is due but held
+/// back by a final recognition or a caller waiting for the LLM lock.
+const WARM_RECHECK: Duration = Duration::from_millis(50);
 
 pub struct Config {
     pub plamo_model_path: String,
@@ -251,6 +256,8 @@ pub struct Runtime {
     is_listening: AtomicBool,
     asr_busy: AtomicBool,
     trans_busy: AtomicBool,
+    /// callers other than the translation worker waiting for the LLM lock
+    llm_wanted: AtomicUsize,
     lora_error: AtomicBool,
     ja_refine_enabled: AtomicBool,
     listen_gen: AtomicU64,
@@ -288,6 +295,7 @@ impl Runtime {
             is_listening: AtomicBool::new(false),
             asr_busy: AtomicBool::new(false),
             trans_busy: AtomicBool::new(false),
+            llm_wanted: AtomicUsize::new(0),
             lora_error: AtomicBool::new(false),
             ja_refine_enabled: AtomicBool::new(false),
             listen_gen: AtomicU64::new(0),
@@ -504,9 +512,15 @@ impl Runtime {
         if on_worker() {
             return false;
         }
-        let ok = match lock(&self.llm).as_mut() {
-            Some(tr) => tr.load_lora(path),
-            None => return false,
+        // Idle warming gives way (between layers) when someone waits here.
+        self.llm_wanted.fetch_add(1, Ordering::SeqCst);
+        let ok = {
+            let mut llm = lock(&self.llm);
+            self.llm_wanted.fetch_sub(1, Ordering::SeqCst);
+            match llm.as_mut() {
+                Some(tr) => tr.load_lora(path),
+                None => return false,
+            }
         };
         if ok {
             self.lora_error.store(false, Ordering::SeqCst);
@@ -846,6 +860,8 @@ impl Runtime {
                 } else {
                     let p = st.pending_partial.take();
                     // Core i3 protection: partial preview only when the translation worker is idle.
+                    // Its idle work (warming PLaMo's caches) does not hold the preview back: the
+                    // Japanese preview is short, and the speaker sees their words as they talk.
                     let idle = !self.trans_busy.load(Ordering::SeqCst) && st.trans_queue.is_empty();
                     (None, if idle { p } else { None })
                 }
@@ -955,21 +971,41 @@ impl Runtime {
 
     fn trans_loop(&self) {
         mark_worker(Worker::Engine);
+        // When PLaMo's caches should be warmed next (None: not before a translation).
+        let mut warm_at: Option<Instant> = None;
         while self.workers_running.load(Ordering::SeqCst) {
             let task = {
                 let mut st = lock(&self.state);
-                while self.workers_running.load(Ordering::SeqCst) && st.trans_queue.is_empty() {
-                    st = self.trans_cv.wait(st).unwrap_or_else(|e| e.into_inner());
+                loop {
+                    if !self.workers_running.load(Ordering::SeqCst) {
+                        break None;
+                    }
+                    if let Some(t) = st.trans_queue.pop_front() {
+                        // Set with the pop: the ASR worker checks it (under this lock) before a partial preview.
+                        self.trans_busy.store(true, Ordering::SeqCst);
+                        break Some(t);
+                    }
+                    let now = Instant::now();
+                    st = match warm_at {
+                        Some(at) if at <= now && self.warm_may_run() => break None,
+                        // due but held back: look again soon
+                        Some(at) => {
+                            let wait = if at <= now { WARM_RECHECK } else { at - now };
+                            self.trans_cv
+                                .wait_timeout(st, wait)
+                                .unwrap_or_else(|e| e.into_inner())
+                                .0
+                        }
+                        None => self.trans_cv.wait(st).unwrap_or_else(|e| e.into_inner()),
+                    };
                 }
-                if !self.workers_running.load(Ordering::SeqCst) {
-                    break;
-                }
-                let t = st.trans_queue.pop_front();
-                // Set with the pop: the ASR worker checks it (under this lock) before a partial preview.
-                self.trans_busy.store(true, Ordering::SeqCst);
-                t
             };
-            let Some(task) = task else { continue };
+            let Some(task) = task else {
+                if self.workers_running.load(Ordering::SeqCst) {
+                    warm_at = self.warm_caches();
+                }
+                continue;
+            };
             let (id, text, pair) = (
                 task.id,
                 task.text.clone(),
@@ -984,6 +1020,39 @@ impl Runtime {
                 self.notify_status("decode_error");
                 self.update_status();
             }
+            // The history changed: its new start goes into the cache while nothing else runs.
+            warm_at = Some(Instant::now());
+        }
+    }
+
+    /// Warming waits while a final recognition runs (on a Core i3 the two would
+    /// share cores, and the recognition leads to the next translation) and while
+    /// another thread waits for the LLM lock.
+    fn warm_may_run(&self) -> bool {
+        !self.asr_busy.load(Ordering::SeqCst) && self.llm_wanted.load(Ordering::SeqCst) == 0
+    }
+
+    /// Idle work of the translation worker: each direction's history goes into
+    /// PLaMo's caches, so the next translation computes only its new input.
+    /// Gives way between layers to a queued translation, a final recognition,
+    /// a caller of the LLM lock, a cleared conversation or shutdown. Returns
+    /// when to warm again.
+    fn warm_caches(&self) -> Option<Instant> {
+        let hg = self.hist_gen();
+        let stop = || {
+            if !self.workers_running.load(Ordering::SeqCst) || !self.warm_may_run() {
+                return true;
+            }
+            let st = lock(&self.state);
+            !st.trans_queue.is_empty() || st.history_gen != hg
+        };
+        let r = catch_unwind(AssertUnwindSafe(|| {
+            lock(&self.llm).as_mut().map(|tr| tr.warm(hg, &stop))
+        }));
+        match r {
+            Ok(Some(w)) if w.finished => w.next,
+            Ok(Some(_)) => Some(Instant::now()), // gave way: again once idle
+            _ => None,
         }
     }
 

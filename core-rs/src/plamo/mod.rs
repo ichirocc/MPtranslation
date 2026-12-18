@@ -25,8 +25,9 @@ use std::sync::Arc;
 /// Repetition penalty over the last 64 sampled tokens, then the most likely token.
 const PENALTY_LAST_N: usize = 64;
 const PENALTY_REPEAT: f32 = 1.1;
-/// Caches kept at once (one per kind of prompt, e.g. per translation direction).
-const MAX_SLOTS: usize = 4;
+/// Caches kept at once (one per kind of prompt: the translator uses one per
+/// direction, ja<->ne and ja<->vi, and one for prompts without history).
+const MAX_SLOTS: usize = 5;
 /// Drafted tokens checked with each generated token (prompt lookup).
 const DRAFT_MAX: usize = 3;
 /// Every this many generations of a slot, the other way (drafts on or off)
@@ -180,6 +181,43 @@ impl Plamo {
         Ok(same)
     }
 
+    /// Computes `tokens` into the cache kept for prompts of kind `key` ahead of
+    /// time (e.g. the conversation history the next prompt will start with), so
+    /// that `prefill` then reuses them. Runs passes of `chunk` tokens and asks
+    /// `stop` before each pass and each layer: Ok(false) when it stopped early
+    /// (the finished passes are kept). Tokens already cached are not computed
+    /// again. Changes no result: each token's numbers depend only on the tokens
+    /// before it.
+    pub fn warm(
+        &mut self,
+        key: &str,
+        tokens: &[i32],
+        chunk: usize,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<bool, String> {
+        self.select(key);
+        let s = &mut self.slots[self.cur];
+        let mut done = s
+            .toks
+            .iter()
+            .zip(tokens)
+            .take_while(|(a, b)| a == b)
+            .count();
+        s.toks.truncate(done);
+        s.cache.len = done;
+        while done < tokens.len() {
+            if stop() {
+                return Ok(false);
+            }
+            let end = (done + chunk.max(1)).min(tokens.len());
+            if !self.run(&tokens[done..end], 0, stop)? {
+                return Ok(false);
+            }
+            done = end;
+        }
+        Ok(true)
+    }
+
     pub fn reset_sampler(&mut self) {
         self.recent.clear();
     }
@@ -200,23 +238,38 @@ impl Plamo {
     /// Runs `tokens` and keeps the logits of the last `rows` of them; the
     /// sampler reads the first of those rows.
     pub fn decode_rows(&mut self, tokens: &[i32], rows: usize) -> Result<(), String> {
+        self.run(tokens, rows, &|| false).map(|_| ())
+    }
+
+    /// One pass; Ok(false) when `stop` ended it between layers (nothing kept).
+    fn run(
+        &mut self,
+        tokens: &[i32],
+        rows: usize,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<bool, String> {
         let s = &mut self.slots[self.cur];
         // keep the token list in step with the cache (a fresh cache after `clear`)
         s.toks.truncate(s.cache.len);
         self.row = 0;
-        let r = self.model.forward_rows(
+        let r = self.model.forward_until(
             tokens,
             &mut s.cache,
             &mut self.scratch,
             &mut self.logits,
             rows,
+            stop,
         );
-        if r.is_err() {
-            self.logits.clear();
-            return r;
+        match r {
+            Ok(true) => {
+                s.toks.extend_from_slice(tokens);
+                Ok(true)
+            }
+            other => {
+                self.logits.clear();
+                other
+            }
         }
-        s.toks.extend_from_slice(tokens);
-        Ok(())
     }
 
     /// Row `i` of the logits of the last pass (empty past the last row).

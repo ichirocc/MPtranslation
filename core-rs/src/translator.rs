@@ -18,6 +18,10 @@ const MAX_PROMPT_TOKENS: usize = 1200;
 const HARD_PROMPT_LIMIT: usize = 1280;
 const MAX_GEN: usize = 384;
 const MAX_HISTORY: usize = 3;
+/// Tokens per pass when a history is computed ahead of time (`warm`): about
+/// as fast per token as one long pass; a pass given up halfway (warming
+/// gives way between layers) loses at most this many.
+const WARM_CHUNK: usize = 32;
 
 /// Why a translation failed or is marked (status reported to the UI).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -72,6 +76,14 @@ impl Cand {
 
 /// Meaning check: (source, src_lang, output, dst_lang) -> verdict.
 pub type ValidateFn<'a> = dyn Fn(&str, &str, &str, &str) -> Verdict + 'a;
+
+/// What `Translator::warm` did.
+pub struct Warmed {
+    /// false: `stop` asked it to give way before every history was cached
+    pub finished: bool,
+    /// when the oldest turn of a direction expires (its next prompt changes then)
+    pub next: Option<Instant>,
+}
 
 pub struct TranslateOutcome {
     pub text: String,
@@ -338,18 +350,7 @@ impl Translator {
         let in_tag = format!("<|plamo:tag|>input<|plamo:key|>lang<|plamo:val|>{src}<|plamo:msg|>");
         let out_tag =
             format!("<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>{dst}<|plamo:msg|>");
-        let mut ok = self.tokenize(
-            &mut t,
-            "<|plamo:tag|>dataset<|plamo:msg|>translation",
-            true,
-            true,
-        );
-        for h in &hist[start..] {
-            ok &= self.tokenize(&mut t, &in_tag, false, true);
-            ok &= self.tokenize(&mut t, &h.input, false, false);
-            ok &= self.tokenize(&mut t, &out_tag, false, true);
-            ok &= self.tokenize(&mut t, &h.output, false, false);
-        }
+        let mut ok = self.push_history(&mut t, hist, start, src, dst);
         if !terms.is_empty() {
             ok &= self.tokenize(&mut t, "<|plamo:tag|>glossary", false, true);
             for g in terms {
@@ -363,6 +364,84 @@ impl Translator {
         ok &= self.tokenize(&mut t, text, false, false);
         ok &= self.tokenize(&mut t, &out_tag, false, true);
         ok.then_some(t)
+    }
+
+    /// The start of every prompt with history: the dataset tag and the turns
+    /// `hist[start..]` (what `warm` computes ahead of time).
+    fn push_history(
+        &self,
+        t: &mut Vec<i32>,
+        hist: &[HistTurn],
+        start: usize,
+        src: &str,
+        dst: &str,
+    ) -> bool {
+        let in_tag = format!("<|plamo:tag|>input<|plamo:key|>lang<|plamo:val|>{src}<|plamo:msg|>");
+        let out_tag =
+            format!("<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>{dst}<|plamo:msg|>");
+        let mut ok = self.tokenize(
+            t,
+            "<|plamo:tag|>dataset<|plamo:msg|>translation",
+            true,
+            true,
+        );
+        for h in &hist[start..] {
+            ok &= self.tokenize(t, &in_tag, false, true);
+            ok &= self.tokenize(t, &h.input, false, false);
+            ok &= self.tokenize(t, &out_tag, false, true);
+            ok &= self.tokenize(t, &h.output, false, false);
+        }
+        ok
+    }
+
+    /// Idle work: computes each direction's history (the start of its next
+    /// prompt) into that direction's cache, the most recently used direction
+    /// first, so that its next translation only computes the new input. Once
+    /// three turns are kept, every translation pushes the oldest out and its
+    /// next prompt differs right after the dataset tag: without this the whole
+    /// history would be computed again while the reader waits. `stop` is asked
+    /// between passes. The results are those of computing the prompt at once.
+    pub fn warm(&mut self, hist_gen: u64, stop: &dyn Fn() -> bool) -> Warmed {
+        self.sync_history(hist_gen);
+        let now = Instant::now();
+        let mut next: Option<Instant> = None;
+        let mut pairs: Vec<(Instant, String)> = Vec::new();
+        for (pair, h) in self.history.iter_mut() {
+            prune(h, now);
+            if let (Some(first), Some(last)) = (h.first(), h.last()) {
+                // a turn is kept while its age is at most HISTORY_TTL
+                let at = first.ts + HISTORY_TTL + Duration::from_millis(1);
+                next = Some(next.map_or(at, |n| n.min(at)));
+                pairs.push((last.ts, pair.clone()));
+            }
+        }
+        pairs.sort_by_key(|p| std::cmp::Reverse(p.0));
+        for (_, pair) in pairs {
+            let Some((src, dst)) = pair.split_once("->") else {
+                continue;
+            };
+            let (src, dst) = (lang_code(src), lang_code(dst));
+            let mut t = Vec::new();
+            let hist = &self.history[&pair];
+            // past MAX_PROMPT_TOKENS the next prompt drops turns: not knowable yet
+            if !self.push_history(&mut t, hist, 0, src, dst) || t.len() > MAX_PROMPT_TOKENS {
+                continue;
+            }
+            let r = self
+                .plamo
+                .borrow_mut()
+                .warm(&slot_key(src, dst, true), &t, WARM_CHUNK, stop);
+            if let Ok(false) = r {
+                return Warmed {
+                    finished: false,
+                    next,
+                };
+            }
+        }
+        Warmed {
+            finished: true,
+            next,
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -381,12 +460,7 @@ impl Translator {
     ) -> bool {
         {
             let mut l = self.plamo.borrow_mut();
-            // A cache per direction (and one for prompts without history), so each
-            // keeps the prefix its next prompt most likely starts with.
-            l.select(&format!(
-                "{src}>{dst_code}{}",
-                if with_hist { "" } else { "/plain" }
-            ));
+            l.select(&slot_key(src, dst_code, with_hist));
             l.reset_sampler();
         }
         let mut start = if with_hist { 0 } else { hist.len() };
@@ -449,6 +523,17 @@ impl Translator {
 
 fn contains(hay: &[u8], needle: &[u8]) -> bool {
     hay.windows(needle.len()).any(|w| w == needle)
+}
+
+/// A cache per direction (and one for every prompt without history, which
+/// shares only the dataset tag with any other), so each keeps the prefix its
+/// next prompt starts with.
+fn slot_key(src: &str, dst: &str, with_hist: bool) -> String {
+    if with_hist {
+        format!("{src}>{dst}")
+    } else {
+        "/plain".to_string()
+    }
 }
 
 fn prune(hist: &mut Vec<HistTurn>, now: Instant) {

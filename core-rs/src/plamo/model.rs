@@ -420,9 +420,10 @@ impl Model {
     }
 
     /// As `forward`, with the logits of the last `rows` tokens (`[rows][n_vocab]`,
-    /// in token order; at least 1, at most all of them). Each row is the one a
-    /// call with that token last would give, bit for bit: every step works on
-    /// one token's numbers alone (the matrix products share only the weights).
+    /// in token order; at most all of them, none for 0: only the cache is
+    /// filled). Each row is the one a call with that token last would give,
+    /// bit for bit: every step works on one token's numbers alone (the matrix
+    /// products share only the weights).
     pub fn forward_rows(
         &self,
         tokens: &[i32],
@@ -431,8 +432,25 @@ impl Model {
         logits: &mut Vec<f32>,
         rows: usize,
     ) -> Result<(), String> {
+        self.forward_until(tokens, cache, sc, logits, rows, &|| false)
+            .map(|_| ())
+    }
+
+    /// As `forward_rows`, asking `stop` before each layer: Ok(false) when it
+    /// stopped. The cache then holds what it held before the call: the
+    /// keys/values already written past its length are written again by the
+    /// next pass before anything reads them.
+    pub fn forward_until(
+        &self,
+        tokens: &[i32],
+        cache: &mut Cache,
+        sc: &mut Scratch,
+        logits: &mut Vec<f32>,
+        rows: usize,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<bool, String> {
         let t = tokens.len();
-        if rows == 0 || rows > t {
+        if rows > t {
             return Err("logit rows out of range".into());
         }
         if t == 0 || cache.len + t > cache.cap {
@@ -444,8 +462,11 @@ impl Model {
         {
             return Err("token out of range".into());
         }
-        self.forward_checked(tokens, cache, sc, logits, rows);
-        Ok(())
+        let done = self.forward_checked(tokens, cache, sc, logits, rows, stop);
+        if !done {
+            logits.clear();
+        }
+        Ok(done)
     }
 
     fn forward_checked(
@@ -455,7 +476,8 @@ impl Model {
         sc: &mut Scratch,
         logits: &mut Vec<f32>,
         rows: usize,
-    ) {
+        stop: &dyn Fn() -> bool,
+    ) -> bool {
         let t = tokens.len();
         let (e, hd, nh) = (self.n_embd, self.head_dim, self.n_head);
         let Scratch {
@@ -516,6 +538,9 @@ impl Model {
         fit(att, t * nh * hd);
         fit(act, t * self.n_ff);
         for (li, l) in self.layers.iter().enumerate() {
+            if stop() {
+                return false;
+            }
             h.clear();
             h.extend_from_slice(x);
             for i in 0..t {
@@ -617,12 +642,17 @@ impl Model {
             }
         }
         cache.len += t;
+        if rows == 0 {
+            logits.clear();
+            return true;
+        }
         last.clear();
         last.extend_from_slice(&x[(t - rows) * e..t * e]);
         for r in last.chunks_mut(e) {
             self.rms(r, &self.output_norm);
         }
         self.matmul(&self.output, last, rows, qs, logits);
+        true
     }
 
     /// Loads a GGUF LoRA adapter made for this model.
