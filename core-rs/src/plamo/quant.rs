@@ -134,7 +134,14 @@ pub fn quantize_q8k(x: &[f32]) -> Q8Row {
 }
 
 /// As `quantize_q8k`, reusing the row's buffers.
+///
+/// The values are those of ggml's quantize_row_q8_K (largest magnitude first
+/// found, round half to even), computed without a library call per value:
+/// adding and subtracting 1.5 * 2^23 rounds a float of magnitude below 2^22 to
+/// the nearest integer, ties to even, exactly as `round_ties_even`; NaN and
+/// infinities give the same integers as before (see the tests).
 pub fn quantize_q8k_into(x: &[f32], r: &mut Q8Row) {
+    const ROUND: f32 = 12_582_912.0; // 1.5 * 2^23
     let nb = x.len() / QK;
     r.d.resize(nb, 0.0);
     r.qs.resize(nb * QK, 0);
@@ -142,13 +149,15 @@ pub fn quantize_q8k_into(x: &[f32], r: &mut Q8Row) {
     r.bsum32.resize(nb * 8, 0);
     for i in 0..nb {
         let xb = &x[i * QK..(i + 1) * QK];
-        let (mut amax, mut max) = (0f32, 0f32);
-        for &v in xb {
-            if v.abs() > amax {
-                amax = v.abs();
-                max = v;
+        // the largest magnitude (NaN skipped): eight lanes, then across them
+        let mut m8 = [0f32; 8];
+        for c in xb.chunks_exact(8) {
+            for (m, &v) in m8.iter_mut().zip(c) {
+                let a = v.abs();
+                *m = if a > *m { a } else { *m };
             }
         }
+        let amax = m8.iter().fold(0f32, |m, &a| if a > m { a } else { m });
         if amax == 0.0 {
             r.d[i] = 0.0;
             r.qs[i * QK..(i + 1) * QK].fill(0);
@@ -156,14 +165,16 @@ pub fn quantize_q8k_into(x: &[f32], r: &mut Q8Row) {
             r.bsum32[i * 8..(i + 1) * 8].fill(0);
             continue;
         }
+        // the first value of that magnitude gives the sign of the scale
+        let max = xb.iter().copied().find(|v| v.abs() == amax).unwrap_or(amax);
         let iscale = -127.0 / max;
         let q = &mut r.qs[i * QK..(i + 1) * QK];
-        for j in 0..QK {
-            let v = (iscale * xb[j]).round_ties_even() as i32;
-            q[j] = v.min(127) as i8;
+        for (qj, &v) in q.iter_mut().zip(xb) {
+            let y = iscale * v;
+            *qj = (((y + ROUND) - ROUND) as i32).min(127) as i8;
         }
-        for j in 0..16 {
-            r.bsums[i * 16 + j] = q[j * 16..j * 16 + 16].iter().map(|&v| v as i16).sum();
+        for (j, c) in q.chunks_exact(16).enumerate() {
+            r.bsums[i * 16 + j] = c.iter().map(|&v| v as i16).sum();
         }
         for j in 0..8 {
             r.bsum32[i * 8 + j] = r.bsums[i * 16 + 2 * j] + r.bsums[i * 16 + 2 * j + 1];
@@ -764,6 +775,105 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// The quantizer as it was (a library rounding call per value).
+    fn quantize_ref(x: &[f32]) -> Q8Row {
+        let nb = x.len() / QK;
+        let mut r = Q8Row {
+            d: vec![0.0; nb],
+            qs: vec![0; nb * QK],
+            bsums: vec![0; nb * 16],
+            bsum32: vec![0; nb * 8],
+        };
+        for i in 0..nb {
+            let xb = &x[i * QK..(i + 1) * QK];
+            let (mut amax, mut max) = (0f32, 0f32);
+            for &v in xb {
+                if v.abs() > amax {
+                    amax = v.abs();
+                    max = v;
+                }
+            }
+            if amax == 0.0 {
+                continue;
+            }
+            let iscale = -127.0 / max;
+            let q = &mut r.qs[i * QK..(i + 1) * QK];
+            for j in 0..QK {
+                let v = (iscale * xb[j]).round_ties_even() as i32;
+                q[j] = v.min(127) as i8;
+            }
+            for j in 0..16 {
+                r.bsums[i * 16 + j] = q[j * 16..j * 16 + 16].iter().map(|&v| v as i16).sum();
+            }
+            for j in 0..8 {
+                r.bsum32[i * 8 + j] = r.bsums[i * 16 + 2 * j] + r.bsums[i * 16 + 2 * j + 1];
+            }
+            r.d[i] = 1.0 / iscale;
+        }
+        r
+    }
+
+    #[test]
+    fn q8k_is_the_former_quantizer_bit_for_bit() {
+        let mut seed = 0x9e37_79b9_7f4a_7c15u64;
+        let mut rnd = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        let specials = [
+            f32::NAN,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            0.0,
+            -0.0,
+            1e-45,
+            -1e-40,
+            f32::MAX,
+            f32::MIN,
+            f32::MIN_POSITIVE,
+        ];
+        let mut blocks: Vec<Vec<f32>> = Vec::new();
+        for case in 0..3000 {
+            let mut b: Vec<f32> = (0..QK)
+                .map(|_| {
+                    let r = rnd();
+                    match case % 6 {
+                        // ordinary activations
+                        0 | 1 => ((r % 20001) as f32 - 10000.0) / 997.0,
+                        // any bit pattern (NaN, infinities, subnormals)
+                        2 => f32::from_bits(r as u32),
+                        // values whose scaled form is a tie (k + 0.5) for max 127
+                        3 => (((r % 255) as f32) - 127.0) * 0.5,
+                        // small integers: many equal magnitudes of both signs
+                        4 => ((r % 7) as f32) - 3.0,
+                        _ => specials[(r % specials.len() as u64) as usize],
+                    }
+                })
+                .collect();
+            if case % 6 == 3 {
+                b[(rnd() % QK as u64) as usize] = 127.0;
+            }
+            if case % 50 == 7 {
+                b.iter_mut().for_each(|v| *v = 0.0);
+            }
+            blocks.push(b);
+        }
+        let x: Vec<f32> = blocks.concat();
+        let (got, want) = (quantize_q8k(&x), quantize_ref(&x));
+        for i in 0..blocks.len() {
+            assert_eq!(
+                got.d[i].to_bits(),
+                want.d[i].to_bits(),
+                "scale of block {i}"
+            );
+        }
+        assert_eq!(got.qs, want.qs);
+        assert_eq!(got.bsums, want.bsums);
+        assert_eq!(got.bsum32, want.bsum32);
     }
 
     #[test]
