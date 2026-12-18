@@ -414,7 +414,9 @@ impl Translator {
         // Phrase-book sentences like the input, given to the model as earlier turns after
         // the conversation (the closest last, next to the input): a sentence the book
         // does not hold word for word is translated with the wording of a close one.
-        let ex: Vec<HistTurn> = if ja_ne && self.examples {
+        // Only ja -> ne: for ne -> ja the examples brought in medical words the
+        // Nepali does not say (Windows measurement, 2026-12).
+        let ex: Vec<HistTurn> = if (src_code, dst_code) == ("ja", "ne") && self.examples {
             let mut v: Vec<HistTurn> = self
                 .phrases
                 .examples()
@@ -619,6 +621,43 @@ impl Translator {
                         res.err = err;
                         return res;
                     }
+                }
+            }
+        }
+        if (src_code, dst_code) == ("ja", "ne")
+            && best.with_examples
+            && (!(best.usable() && best.score <= 0) || crate::neg_request::lost(&text, &best.out))
+        {
+            // The examples can carry the model away from the input: a translation made
+            // with them that has a hard problem, or that no longer asks not to do what
+            // 〜ないでください asks not to (crate::neg_request), is made once more
+            // without them. The request kept decides; otherwise the better one is kept,
+            // the one with the examples when they are as good.
+            let mut c = Cand::default();
+            let mut e = TransErr::None;
+            if cand(
+                self,
+                &text,
+                best.used_hist,
+                best.with_terms,
+                false,
+                &mut c,
+                &mut e,
+            ) {
+                check(&mut c);
+                let c = by_sentence(self, c);
+                let lost_ex = crate::neg_request::lost(&text, &best.out);
+                let lost_no = crate::neg_request::lost(&text, &c.out);
+                let take = if lost_ex != lost_no {
+                    !lost_no && c.usable()
+                } else {
+                    better(&c, &best)
+                };
+                if take {
+                    best = Cand {
+                        label: format!("{}+examples-dropped", c.label),
+                        ..c
+                    };
                 }
             }
         }

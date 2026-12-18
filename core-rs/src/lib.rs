@@ -11,6 +11,7 @@ pub mod capture;
 pub mod check;
 pub mod fbank;
 pub mod glossary;
+pub mod neg_request;
 pub mod nn;
 pub mod phrases;
 pub mod plamo;
