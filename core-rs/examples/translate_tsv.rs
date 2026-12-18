@@ -1,8 +1,9 @@
 //! Translates every line of a TSV file on its own (no history), for A/B runs:
-//! `translate_tsv <model> <in.tsv> <out.tsv> [threads] [plain]`.
+//! `translate_tsv <model> <in.tsv> <out.tsv> [threads] [plain] [noex] [nophrase]`.
 //! Input lines: src TAB dst TAB text [TAB anything]. Output: the input line TAB
 //! the translation TAB the hard issue kinds TAB milliseconds TAB how it was
-//! made. `plain`: Japanese output without the polite form.
+//! made. `plain`: Japanese output without the polite form; `noex`: no phrase-book
+//! examples in the prompt; `nophrase`: no sentence answered from a phrase book.
 use magi_core::translator::{Translator, Verdict};
 use std::io::Write;
 use std::time::Instant;
@@ -10,12 +11,17 @@ use std::time::Instant;
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     if a.len() < 4 {
-        eprintln!("usage: translate_tsv <model> <in.tsv> <out.tsv> [threads] [plain]");
+        eprintln!(
+            "usage: translate_tsv <model> <in.tsv> <out.tsv> [threads] [plain] [noex] [nophrase]"
+        );
         std::process::exit(2);
     }
     let threads: usize = a.get(4).and_then(|s| s.parse().ok()).unwrap_or(4);
     let mut tr = Translator::load(&a[1], threads).expect("load");
-    tr.set_polite(a.get(5).map(String::as_str) != Some("plain"));
+    let opt = |o: &str| a.iter().skip(5).any(|x| x == o);
+    tr.set_polite(!opt("plain"));
+    tr.set_examples(!opt("noex"));
+    tr.set_phrase_answers(!opt("nophrase"));
     tr.sync_history(1);
     let check = |src: &str, sl: &str, out: &str, dl: &str| -> Verdict {
         let (score, issues) = magi_core::check::score(src, sl, out, dl);

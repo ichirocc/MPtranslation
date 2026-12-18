@@ -1,0 +1,568 @@
+//! Whole sentences answered from a phrase book, and translated examples for the
+//! model: the Android app's PhraseBook, ExampleBank, ViPhrases and the phrase
+//! lines of its UserDictionary (jane), with the same keys and lookups.
+//!
+//! A book can have a fallback, asked only for sentences the book does not know
+//! at all: the user's own phrases (phrases.tsv in the user folder) come first,
+//! then MPtranslation's own lines, then the built-in ones. Lines marked `ja>ne`
+//! are not read back for ne -> ja, and a Nepali sentence with two different
+//! Japanese readings is not used for ne -> ja either.
+use crate::check::jregex::{self as j, p};
+use fancy_regex::Regex;
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
+
+/// The built-in phrases: from the Android app's assets/jane/phrases_builtin.tsv
+/// (sources in its header).
+const BUILTIN: &str = include_str!("phrases/builtin.tsv");
+/// MPtranslation's own phrases, asked before the built-in ones.
+const OWN: &str = include_str!("phrases/own.tsv");
+
+fn len16(s: &str) -> usize {
+    s.encode_utf16().count()
+}
+
+// ---------------- keys (PhraseBook.keyJa / keyNe) ----------------
+
+static JA_SPACES: LazyLock<Regex> = LazyLock::new(|| p("[\\s\u{3000}]+"));
+static JA_END_PUNCT: LazyLock<Regex> = LazyLock::new(|| p("[。．.！!？?、,…]+$"));
+static SPACES: LazyLock<Regex> = LazyLock::new(|| p("\\s+"));
+static NE_END_PUNCT: LazyLock<Regex> = LazyLock::new(|| p("[\\s।॥.?!,]+$"));
+static QUESTION_END: LazyLock<Regex> = LazyLock::new(|| p("[?？][\\s。．.！!、,…।॥]*$"));
+// a sentence marked as a question by its words is a question with or without "?"
+static JA_QUESTION_WORDS: LazyLock<Regex> = LazyLock::new(|| p("(?:か|かな|かしら)$"));
+static NE_QUESTION_WORDS: LazyLock<Regex> = LazyLock::new(|| {
+    p(
+        "(?<![\\u0900-\\u0963\\u0966-\\u097F])(?:के|कस्तो|कस्ता|कस्ती|कहाँ|कहां|किन|कति|कसरी|कुन|कसको|कसलाई|कसले|कहिले)(?![\\u0900-\\u0963\\u0966-\\u097F])",
+    )
+});
+static ENDS_QUESTION: LazyLock<Regex> = LazyLock::new(|| p("[?？]\\s*$"));
+static JA_QUESTION_END: LazyLock<Regex> = LazyLock::new(|| p("([?？]|か[。．.]?)\\s*$"));
+
+/// The lookup key of a Japanese sentence: normalised (crate::prep::normalize),
+/// no spaces, the final punctuation left out, but a question kept apart
+/// (「痛い。」 and 「痛い」 share a key, 「痛い？」 and 「痛いですか」 get "?").
+pub fn key_ja(s: &str) -> String {
+    let t = crate::prep::normalize(s);
+    let t = j::replace(&JA_SPACES, &t, "", 0);
+    let asks = j::is_match(&QUESTION_END, &t);
+    let mut t = j::replace(&JA_END_PUNCT, &t, "", 0);
+    if asks || j::is_match(&JA_QUESTION_WORDS, &t) {
+        t.push('?');
+    }
+    t
+}
+
+/// The lookup key of a Nepali sentence: the spelling variants Nepali writers mix
+/// freely made one (candrabindu / anusvara, long / short i and u, ZWJ / ZWNJ),
+/// spaces made one, the final punctuation left out, a question kept apart.
+pub fn key_ne(s: &str) -> String {
+    let t: String = j::nfc(s)
+        .chars()
+        .filter(|&c| c != '\u{200C}' && c != '\u{200D}')
+        .map(|c| match c {
+            '|' => '।',
+            'ँ' => 'ं',
+            'ी' => 'ि',
+            'ू' => 'ु',
+            'ई' => 'इ',
+            'ऊ' => 'उ',
+            c => c,
+        })
+        .collect();
+    let t = j::trim(&j::replace(&SPACES, &t, " ", 0)).to_string();
+    let asks = j::is_match(&QUESTION_END, &t);
+    let mut t = j::replace(&NE_END_PUNCT, &t, "", 0);
+    if asks || j::is_match(&NE_QUESTION_WORDS, &t) {
+        t.push('?');
+    }
+    t
+}
+
+/// A question asked with only the question mark gets an entry only if the entry
+/// asks too ("ठिक छ?" must not be answered with the statement 大丈夫です).
+fn question_guard(input: &str, value: &str, value_is_ne: bool) -> Option<String> {
+    if !j::is_match(&ENDS_QUESTION, input) {
+        return Some(value.to_string());
+    }
+    let asks = if value_is_ne {
+        j::is_match(&ENDS_QUESTION, value)
+    } else {
+        j::is_match(&JA_QUESTION_END, value)
+    };
+    asks.then(|| value.to_string())
+}
+
+// ---------------- the phrase book (PhraseBook) ----------------
+
+/// One accepted line as written.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Pair {
+    pub ja: String,
+    pub ne: String,
+    pub ja_to_ne_only: bool,
+    pub ne_to_ja_only: bool,
+}
+
+#[derive(Default)]
+pub struct PhraseBook {
+    ja_ne: HashMap<String, String>,
+    ne_ja: HashMap<String, String>,
+    ambiguous_ne: HashSet<String>,
+    /// Nepali key -> Japanese key of ja>ne lines, kept only to tell ambiguity
+    one_way_ja: HashMap<String, String>,
+    pairs: Vec<Pair>,
+    ja_share: Mutex<HashMap<String, f64>>,
+    examples: OnceLock<Arc<ExampleBank>>,
+    fallback: Option<Arc<PhraseBook>>,
+}
+
+impl PhraseBook {
+    /// The book asked for sentences this one has no entry for.
+    pub fn with_fallback(mut self, f: Arc<PhraseBook>) -> Self {
+        self.fallback = Some(f);
+        self.examples = OnceLock::new();
+        self
+    }
+
+    pub fn add(&mut self, ja: &str, ne: &str, ja_to_ne_only: bool, ne_to_ja_only: bool) {
+        if ja_to_ne_only && ne_to_ja_only {
+            return;
+        }
+        let (kj, kn) = (key_ja(ja), key_ne(ne));
+        if kj.is_empty() || kn.is_empty() {
+            return;
+        }
+        let (ja, ne) = (j::trim(ja).to_string(), j::trim(ne).to_string());
+        self.pairs.push(Pair {
+            ja: ja.clone(),
+            ne: ne.clone(),
+            ja_to_ne_only,
+            ne_to_ja_only,
+        });
+        self.examples = OnceLock::new();
+        self.ja_share
+            .get_mut()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
+        if !ne_to_ja_only {
+            self.ja_ne.entry(kj.clone()).or_insert(ne);
+        }
+        if self.ambiguous_ne.contains(&kn) {
+            return;
+        }
+        // a ja>ne line is not read back itself, but it still counts as a second
+        // Japanese reading of its Nepali: either order, the Nepali is then ambiguous
+        let other = match self.ne_ja.get(&kn) {
+            Some(v) => Some(key_ja(v)),
+            None => self.one_way_ja.get(&kn).cloned(),
+        };
+        if other.is_some_and(|o| o != kj) {
+            self.ne_ja.remove(&kn);
+            self.one_way_ja.remove(&kn);
+            self.ambiguous_ne.insert(kn);
+            return;
+        }
+        if ja_to_ne_only {
+            self.one_way_ja.entry(kn).or_insert(kj);
+        } else {
+            self.ne_ja.entry(kn).or_insert(ja);
+        }
+    }
+
+    /// The Japanese entries of this book (not its fallback's).
+    pub fn len(&self) -> usize {
+        self.ja_ne.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.ja_ne.is_empty()
+    }
+
+    /// This book's lines as written (not its fallback's).
+    pub fn pairs(&self) -> &[Pair] {
+        &self.pairs
+    }
+
+    /// Share of this book's lines whose Japanese contains `term` (0..1).
+    pub fn ja_share(&self, term: &str) -> f64 {
+        if term.is_empty() || self.pairs.is_empty() {
+            return 0.0;
+        }
+        let mut cache = self.ja_share.lock().unwrap_or_else(|e| e.into_inner());
+        *cache.entry(term.to_string()).or_insert_with(|| {
+            let n = self.pairs.iter().filter(|p| p.ja.contains(term)).count();
+            n as f64 / self.pairs.len() as f64
+        })
+    }
+
+    /// This book's lines (then the fallback's) as an example bank, built on first use.
+    pub fn examples(&self) -> Arc<ExampleBank> {
+        self.examples
+            .get_or_init(|| {
+                let mut b = ExampleBank::default();
+                let mut book = Some(self);
+                while let Some(p) = book {
+                    for e in &p.pairs {
+                        b.add(&e.ja, &e.ne, e.ja_to_ne_only, e.ne_to_ja_only);
+                    }
+                    book = p.fallback.as_deref();
+                }
+                Arc::new(b)
+            })
+            .clone()
+    }
+
+    pub fn lookup_ja_ne(&self, ja: &str) -> Option<String> {
+        if let Some(v) = self.ja_ne.get(&key_ja(ja)) {
+            return question_guard(ja, v, true);
+        }
+        self.fallback.as_ref()?.lookup_ja_ne(ja)
+    }
+
+    pub fn lookup_ne_ja(&self, ne: &str) -> Option<String> {
+        let kn = key_ne(ne);
+        if let Some(v) = self.ne_ja.get(&kn) {
+            return question_guard(ne, v, false);
+        }
+        // a Nepali this book knows but does not read back (ambiguous or ja>ne) is not
+        // handed to the fallback
+        if self.ambiguous_ne.contains(&kn) || self.one_way_ja.contains_key(&kn) {
+            return None;
+        }
+        self.fallback.as_ref()?.lookup_ne_ja(ne)
+    }
+
+    /// A book of the phrase lines of `text` (see `parse`).
+    pub fn from_text(text: &str) -> (PhraseBook, Parsed) {
+        let parsed = parse(text);
+        let mut b = PhraseBook::default();
+        for e in &parsed.entries {
+            b.add(&e.source, &e.target, e.ja_to_ne_only, e.ne_to_ja_only);
+        }
+        (b, parsed)
+    }
+
+    /// The built-in phrases with MPtranslation's own lines asked first.
+    pub fn builtin() -> Arc<PhraseBook> {
+        static BOOK: LazyLock<Arc<PhraseBook>> = LazyLock::new(|| {
+            let (builtin, _) = PhraseBook::from_text(BUILTIN);
+            let (own, _) = PhraseBook::from_text(OWN);
+            Arc::new(own.with_fallback(Arc::new(builtin)))
+        });
+        BOOK.clone()
+    }
+}
+
+// ---------------- phrase lines (UserDictionary, kind "phrases") ----------------
+
+pub const MAX_ENTRIES: usize = 50_000;
+pub const MAX_FIELD_CHARS: usize = 400;
+
+/// One phrase line: Japanese, Nepali, and the one direction it is for, if any.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Entry {
+    pub source: String,
+    pub target: String,
+    pub ja_to_ne_only: bool,
+    pub ne_to_ja_only: bool,
+}
+
+impl Entry {
+    /// a ne>ja line is keyed by its Nepali, so it may share its Japanese with a
+    /// two-way line
+    fn key(&self) -> String {
+        if self.ne_to_ja_only {
+            format!("ne\u{0}{}", self.target)
+        } else {
+            self.source.clone()
+        }
+    }
+}
+
+/// What reading a phrase file gave: only counts are shown or logged.
+#[derive(Default, Debug)]
+pub struct Parsed {
+    pub entries: Vec<Entry>,
+    pub rejected: usize,
+    pub duplicates: usize,
+    /// the first line names another kind of jane dictionary (#!jane ja-ne-terms ...)
+    pub other_kind: bool,
+}
+
+fn java_is_iso_control(c: char) -> bool {
+    matches!(c, '\u{0}'..='\u{1F}' | '\u{7F}'..='\u{9F}')
+}
+
+fn clean(s: &str) -> Option<String> {
+    let t = j::trim(&j::nfc(s)).to_string();
+    if t.is_empty() || len16(&t) > MAX_FIELD_CHARS || t.chars().any(java_is_iso_control) {
+        return None;
+    }
+    Some(t)
+}
+
+fn has_devanagari(s: &str) -> bool {
+    s.chars().any(|c| ('\u{0900}'..='\u{097F}').contains(&c))
+}
+
+/// UserDictionary.entry for a phrase line: japanese TAB nepali [TAB ja>ne|ne>ja].
+fn entry(line: &str) -> Option<Entry> {
+    let c: Vec<&str> = line.split('\t').collect();
+    if c.len() < 2 || c.len() > 3 {
+        return None;
+    }
+    let (a, b) = (clean(c[0])?, clean(c[1])?);
+    let (mut ja_ne_only, mut ne_ja_only) = (false, false);
+    if c.len() == 3 {
+        let flag = j::trim(c[2]);
+        if !(flag.is_empty() || flag == "ja>ne" || flag == "ne>ja") {
+            return None;
+        }
+        ja_ne_only = flag == "ja>ne";
+        ne_ja_only = flag == "ne>ja";
+    }
+    // the Japanese side must not be Devanagari and the Nepali side must be
+    // (catches swapped columns)
+    if has_devanagari(&a) || !has_devanagari(&b) {
+        return None;
+    }
+    Some(Entry {
+        source: a,
+        target: b,
+        ja_to_ne_only: ja_ne_only,
+        ne_to_ja_only: ne_ja_only,
+    })
+}
+
+/// The kind a `#!jane` first line names, or None when the line is no header.
+fn header_kind(first: &str) -> Option<String> {
+    let l = j::trim(first.strip_prefix('\u{FEFF}').unwrap_or(first));
+    l.strip_prefix("#!jane ").map(|h| j::trim(h).to_string())
+}
+
+/// The phrase lines of a file in the Android app's format (`#!jane phrases`
+/// first; lines starting with # are comments). The header may be left out; a
+/// file whose header names another kind gives nothing. A later line with the
+/// same Japanese (or, ne>ja, the same Nepali) is a duplicate and left out.
+pub fn parse(text: &str) -> Parsed {
+    let mut out = Parsed::default();
+    let mut lines = text.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l));
+    let mut first = lines.next();
+    if let Some(kind) = first.and_then(header_kind) {
+        if kind != "phrases" {
+            out.other_kind = true;
+            return out;
+        }
+        first = None;
+    }
+    let mut seen = HashSet::new();
+    for line in first.into_iter().chain(lines) {
+        if j::trim(line).is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let Some(e) = entry(line) else {
+            out.rejected += 1;
+            continue;
+        };
+        if !seen.insert(e.key()) {
+            out.duplicates += 1;
+            continue;
+        }
+        if out.entries.len() >= MAX_ENTRIES {
+            out.rejected += 1;
+            continue;
+        }
+        out.entries.push(e);
+    }
+    out
+}
+
+// ---------------- examples (ExampleBank) ----------------
+
+/// A character bigram of a key, in UTF-16 units as Java counts them (a key of
+/// one unit is its own gram).
+type Gram = (u16, Option<u16>);
+
+fn grams(key: &str) -> Vec<Gram> {
+    let u: Vec<u16> = key.encode_utf16().collect();
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for w in u.windows(2) {
+        let g = (w[0], Some(w[1]));
+        if seen.insert(g) {
+            out.push(g);
+        }
+    }
+    if out.is_empty() && !u.is_empty() {
+        out.push((u[0], None));
+    }
+    out
+}
+
+#[derive(Default)]
+struct Side {
+    /// (source, target, source key)
+    list: Vec<(String, String, String)>,
+    index: HashMap<Gram, Vec<usize>>,
+    sizes: Vec<usize>,
+}
+
+impl Side {
+    fn add(&mut self, key: String, source: &str, target: &str) {
+        let g = grams(&key);
+        if g.is_empty() {
+            return;
+        }
+        let id = self.list.len();
+        self.list
+            .push((source.to_string(), target.to_string(), key));
+        self.sizes.push(g.len());
+        for x in g {
+            self.index.entry(x).or_default().push(id);
+        }
+    }
+}
+
+/// Translated example sentences looked up by similarity: the closest ones are
+/// given to the model after the conversation, so a sentence the phrase book does
+/// not hold word for word is still translated with the wording and terms of a
+/// close one. A character-bigram index scored with the Dice coefficient.
+#[derive(Default)]
+pub struct ExampleBank {
+    ja: Side,
+    ne: Side,
+}
+
+/// Inputs shorter than this (key, UTF-16 units) get no examples: a short utterance
+/// (えっ, どうぞ) shares a bigram or two with unrelated examples, and they led the
+/// model astray.
+pub const MIN_KEY_CHARS: usize = 8;
+
+impl ExampleBank {
+    pub fn len(&self) -> usize {
+        self.ja.list.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.ja.list.is_empty()
+    }
+
+    /// A pair for both directions, or for one (the ja>ne / ne>ja lines).
+    pub fn add(&mut self, ja: &str, ne: &str, ja_to_ne_only: bool, ne_to_ja_only: bool) {
+        let (ja, ne) = (j::trim(ja), j::trim(ne));
+        if ja.is_empty() || ne.is_empty() {
+            return;
+        }
+        if !ne_to_ja_only {
+            self.ja.add(key_ja(ja), ja, ne);
+        }
+        if !ja_to_ne_only {
+            self.ne.add(key_ne(ne), ne, ja);
+        }
+    }
+
+    /// Up to `k` examples (source, target) for `text` in direction `src` ("ja" or
+    /// "ne"), most similar first, each at least `min` similar; the input itself and
+    /// a second copy of one sentence are left out. Equally similar ones in the
+    /// order the book has them (the user's lines first).
+    pub fn similar(&self, text: &str, src: &str, k: usize, min: f64) -> Vec<(String, String)> {
+        let ja = src == "ja";
+        let key = if ja { key_ja(text) } else { key_ne(text) };
+        if len16(&key) < MIN_KEY_CHARS || k == 0 {
+            return Vec::new();
+        }
+        let side = if ja { &self.ja } else { &self.ne };
+        let q = grams(&key);
+        let mut hits: HashMap<usize, usize> = HashMap::new();
+        for g in &q {
+            let Some(ids) = side.index.get(g) else {
+                continue;
+            };
+            // a bigram in most entries (です) says nothing
+            if ids.len() > side.list.len() / 4 + 50 {
+                continue;
+            }
+            for &id in ids {
+                *hits.entry(id).or_insert(0) += 1;
+            }
+        }
+        let mut scored: Vec<(f64, usize)> = hits
+            .into_iter()
+            .map(|(id, h)| (2.0 * h as f64 / (q.len() + side.sizes[id]) as f64, id))
+            .filter(|&(d, _)| d >= min)
+            .collect();
+        scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        let mut out = Vec::new();
+        let mut seen = HashSet::new();
+        for (_, id) in scored {
+            let (s, t, pk) = &side.list[id];
+            if *pk == key || !seen.insert(pk.as_str()) {
+                continue;
+            }
+            out.push((s.clone(), t.clone()));
+            if out.len() >= k {
+                break;
+            }
+        }
+        out
+    }
+}
+
+// ---------------- Japanese -> Vietnamese (ViPhrases) ----------------
+
+/// Whole-sentence Japanese -> Vietnamese phrases, under the phrase book's key.
+#[derive(Default)]
+pub struct ViPhrases {
+    ja_vi: HashMap<String, String>,
+    pub duplicates: usize,
+}
+
+impl ViPhrases {
+    /// Lines "japanese TAB vietnamese"; # comments and blank lines left out; of two
+    /// equal keys the first is kept.
+    pub fn load(text: &str) -> ViPhrases {
+        let mut v = ViPhrases::default();
+        for line in text.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)) {
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let Some(tab) = line.find('\t').filter(|&t| t > 0) else {
+                continue;
+            };
+            let ja = j::trim(&line[..tab]);
+            let mut vi = j::trim(&line[tab + 1..]);
+            if let Some(t2) = vi.find('\t') {
+                vi = j::trim(&vi[..t2]);
+            }
+            if ja.is_empty() || vi.is_empty() {
+                continue;
+            }
+            match v.ja_vi.entry(key_ja(ja)) {
+                std::collections::hash_map::Entry::Vacant(e) => {
+                    e.insert(vi.to_string());
+                }
+                std::collections::hash_map::Entry::Occupied(_) => v.duplicates += 1,
+            }
+        }
+        v
+    }
+
+    pub fn lookup_ja_vi(&self, ja: &str) -> Option<&str> {
+        if j::trim(ja).is_empty() {
+            return None;
+        }
+        self.ja_vi.get(&key_ja(ja)).map(String::as_str)
+    }
+
+    pub fn len(&self) -> usize {
+        self.ja_vi.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.ja_vi.is_empty()
+    }
+}
+
+#[cfg(test)]
+mod tests;

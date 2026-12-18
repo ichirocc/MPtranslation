@@ -12,6 +12,7 @@ pub mod check;
 pub mod fbank;
 pub mod glossary;
 pub mod nn;
+pub mod phrases;
 pub mod plamo;
 pub mod platform;
 pub mod post;

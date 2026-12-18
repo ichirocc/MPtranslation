@@ -6,11 +6,13 @@
 //! on its own thread pool.
 
 use crate::glossary::{Glossary, Term};
+use crate::phrases::{PhraseBook, ViPhrases};
 use crate::retry;
 use crate::text_util;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub const HISTORY_TTL: Duration = Duration::from_secs(180);
@@ -19,6 +21,11 @@ const MAX_PROMPT_TOKENS: usize = 1200;
 const HARD_PROMPT_LIMIT: usize = 1280;
 const MAX_GEN: usize = 384;
 const MAX_HISTORY: usize = 3;
+/// Examples given after the conversation: at most this many, at least this similar
+/// (Dice on character bigrams): the Android app's setting (ja -> ne chrF++ up on all
+/// three of its test sets, 2026-11-28).
+const MAX_EXAMPLES: usize = 3;
+const MIN_EXAMPLE_SIMILARITY: f64 = 0.3;
 /// Tokens per pass when a history is computed ahead of time (`warm`): about
 /// as fast per token as one long pass; a pass given up halfway (warming
 /// gives way between layers) loses at most this many.
@@ -69,6 +76,8 @@ struct Cand {
     hist_start: usize,
     /// the prompt had the glossary
     with_terms: bool,
+    /// the prompt had example sentences from the phrase book
+    with_examples: bool,
     score: i32,
     issues: String,
     /// how it was made (TranslateOutcome::steps)
@@ -114,7 +123,17 @@ pub struct Translator {
     /// the model (RefCell: generation needs it mutably while history is borrowed)
     plamo: RefCell<crate::plamo::Plamo>,
     history: HashMap<String, Vec<HistTurn>>,
+    /// Short Vietnamese phrases (ja <-> vi)
     phrasebook: HashMap<&'static str, HashMap<&'static str, &'static str>>,
+    /// Japanese <-> Nepali sentences answered without the model, also the examples
+    /// (crate::phrases): the user's phrases.tsv, then the built-in ones
+    phrases: Arc<PhraseBook>,
+    /// Japanese -> Vietnamese sentences (the user's phrases_ja_vi.tsv)
+    vi_phrases: ViPhrases,
+    /// similar phrase-book sentences given to the model as examples
+    examples: bool,
+    /// whole sentences answered from the phrase books
+    phrase_answers: bool,
     glossary: Glossary,
     /// Conversation generation the history belongs to (None before the first translation).
     hist_gen: Option<u64>,
@@ -135,6 +154,10 @@ impl Translator {
             plamo: RefCell::new(p),
             history: HashMap::new(),
             phrasebook: phrasebook(),
+            phrases: PhraseBook::builtin(),
+            vi_phrases: ViPhrases::default(),
+            examples: true,
+            phrase_answers: true,
             glossary: Glossary::default(),
             hist_gen: None,
             last_question: None,
@@ -144,9 +167,59 @@ impl Translator {
         Some(t)
     }
 
-    /// Facility glossary files next to the models.
+    /// Facility glossary and phrase files next to the models.
     pub fn load_user_glossary(&mut self, dir: &Path) {
         self.glossary.load_user(dir);
+        self.load_user_phrases(dir);
+    }
+
+    /// The facility's phrases.tsv (Japanese TAB Nepali [TAB ja>ne|ne>ja], the Android
+    /// app's `#!jane phrases` file), asked before the built-in phrases, and its
+    /// phrases_ja_vi.tsv (Japanese TAB Vietnamese). Missing files are fine; a file over
+    /// 8 MiB is not read. Returns the lines taken from each.
+    pub fn load_user_phrases(&mut self, dir: &Path) -> (usize, usize) {
+        const MAX_BYTES: u64 = 8 * 1024 * 1024;
+        let read = |name: &str| {
+            let path = dir.join(name);
+            let small = std::fs::metadata(&path).is_ok_and(|m| m.len() <= MAX_BYTES);
+            small
+                .then(|| std::fs::read(&path).ok())
+                .flatten()
+                .map(|b| String::from_utf8_lossy(&b).into_owned())
+        };
+        let (user, n) = match read("phrases.tsv") {
+            Some(text) => {
+                let (book, parsed) = PhraseBook::from_text(&text);
+                (book, parsed.entries.len())
+            }
+            None => (PhraseBook::default(), 0),
+        };
+        self.phrases = Arc::new(user.with_fallback(PhraseBook::builtin()));
+        self.vi_phrases = read("phrases_ja_vi.tsv")
+            .map(|t| ViPhrases::load(&t))
+            .unwrap_or_default();
+        (n, self.vi_phrases.len())
+    }
+
+    /// The short-phrase table (Vietnamese): an input asking with only "?" gets an
+    /// entry only when the entry asks too.
+    fn short_phrase(&self, pair: &str, text: &str, src: &str) -> Option<String> {
+        let book = self.phrasebook.get(pair)?;
+        let nkey = text_util::normalize_key(text, src == "vi");
+        let (key, val) = book.get_key_value(nkey.as_str())?;
+        (!text_util::ends_with_question(text) || text_util::phrase_key_is_question(key, src))
+            .then(|| val.to_string())
+    }
+
+    /// Similar phrase-book sentences as examples for the model (on by default).
+    pub fn set_examples(&mut self, on: bool) {
+        self.examples = on;
+    }
+
+    /// Whole sentences answered from the phrase books (on by default; off for tests
+    /// of the model on phrase-book sentences).
+    pub fn set_phrase_answers(&mut self, on: bool) {
+        self.phrase_answers = on;
     }
 
     /// Replaces the LoRA adapter; an empty path removes it (the old one stays
@@ -243,39 +316,50 @@ impl Translator {
         // はい -> हजुर would lose what it answers.
         let written_out = answered.as_ref().is_some_and(|a| *a != text);
 
-        if let Some(book) = self.phrasebook.get(pair.as_str()).filter(|_| !written_out) {
-            let nkey = text_util::normalize_key(&text, src == "vi");
-            let asks = text_util::ends_with_question(&text);
-            if let Some((key, val)) = book.get_key_value(nkey.as_str()) {
-                // "ठिक छ?" (is it OK?) must not get the answer "大丈夫です。".
-                if !asks || text_util::phrase_key_is_question(key, src) {
-                    let out = match (src_code, dst_code) {
-                        ("ja", "ne") => crate::post::finish_ne(val, &text),
-                        (_, "ja") => crate::post::finish_ja(val),
-                        _ => text_util::sanitize_care_output(val, dst),
-                    };
-                    if valid() {
-                        if dst_code == "ja" {
-                            // a question from the phrasebook is a question too
-                            self.last_question =
-                                crate::prep::is_question_ja(&out).then(|| (out.clone(), now));
-                        }
-                        let hist = self.history.entry(pair).or_default();
-                        prune(hist, now);
-                        hist.push(HistTurn {
-                            input: text.clone(),
-                            output: out.clone(),
-                            ts: now,
-                        });
-                        if hist.len() > MAX_HISTORY {
-                            hist.remove(0);
-                        }
+        // A whole sentence in a phrase book is answered from there (crate::phrases: the
+        // keys ignore the final punctuation, not whether it asks).
+        let hit = if written_out || !self.phrase_answers {
+            None
+        } else {
+            match (src_code, dst_code) {
+                ("ja", "ne") => self.phrases.lookup_ja_ne(&text),
+                ("ne", "ja") => self.phrases.lookup_ne_ja(&text),
+                _ => self.short_phrase(&pair, &text, src).or_else(|| {
+                    ((src_code, dst_code) == ("ja", "vi"))
+                        .then(|| self.vi_phrases.lookup_ja_vi(&text).map(str::to_string))
+                        .flatten()
+                }),
+            }
+        };
+        if let Some(val) = hit {
+            let out = match (src_code, dst_code) {
+                ("ja", "ne") => crate::post::finish_ne(&val, &text),
+                (_, "ja") => crate::post::finish_ja(&val),
+                _ => text_util::sanitize_care_output(&val, dst),
+            };
+            // nothing left after the finishing: the model translates it
+            if !out.is_empty() {
+                if valid() {
+                    if dst_code == "ja" {
+                        // a question from the phrasebook is a question too
+                        self.last_question =
+                            crate::prep::is_question_ja(&out).then(|| (out.clone(), now));
                     }
-                    res.text = out;
-                    res.input = text;
-                    res.steps = "phrase".to_string();
-                    return res;
+                    let hist = self.history.entry(pair).or_default();
+                    prune(hist, now);
+                    hist.push(HistTurn {
+                        input: text.clone(),
+                        output: out.clone(),
+                        ts: now,
+                    });
+                    if hist.len() > MAX_HISTORY {
+                        hist.remove(0);
+                    }
                 }
+                res.text = out;
+                res.input = text;
+                res.steps = "phrase".to_string();
+                return res;
             }
         }
         if !valid() {
@@ -327,6 +411,26 @@ impl Translator {
         // The steps of the Android app's PlamoTranslator (crate::retry) after the first
         // translation are for ja <-> ne: a sentence dropped, the wrong person, a past lost.
         let ja_ne = matches!((src_code, dst_code), ("ja", "ne") | ("ne", "ja"));
+        // Phrase-book sentences like the input, given to the model as earlier turns after
+        // the conversation (the closest last, next to the input): a sentence the book
+        // does not hold word for word is translated with the wording of a close one.
+        let ex: Vec<HistTurn> = if ja_ne && self.examples {
+            let mut v: Vec<HistTurn> = self
+                .phrases
+                .examples()
+                .similar(&text, src_code, MAX_EXAMPLES, MIN_EXAMPLE_SIMILARITY)
+                .into_iter()
+                .map(|(input, output)| HistTurn {
+                    input,
+                    output,
+                    ts: now,
+                })
+                .collect();
+            v.reverse();
+            v
+        } else {
+            Vec::new()
+        };
         let mut err = TransErr::None;
         // One candidate: the model's finished translation of `input`, with or without the
         // conversation and the glossary; a prompt over the limit is made once more without
@@ -335,18 +439,21 @@ impl Translator {
                     input: &str,
                     with_hist: bool,
                     with_terms: bool,
+                    with_ex: bool,
                     c: &mut Cand,
                     err: &mut TransErr|
          -> bool {
             let t: &[Term] = if with_terms { &terms } else { &[] };
+            let e: &[HistTurn] = if with_ex { &ex } else { &[] };
             let mut ok = me.generate(
-                input, &hist, src_code, dst_code, dst, t, with_hist, c, err, valid,
+                input, &hist, e, src_code, dst_code, dst, t, with_hist, c, err, valid,
             );
             if !ok && *err == TransErr::InputTooLong && !t.is_empty() && valid() {
                 *err = TransErr::None;
                 ok = me.generate(
                     input,
                     &hist,
+                    e,
                     src_code,
                     dst_code,
                     dst,
@@ -359,12 +466,13 @@ impl Translator {
             }
             if ok {
                 let base = if c.used_hist { "history" } else { "plain" };
+                let examples = if c.with_examples { "+examples" } else { "" };
                 let bare = if !terms.is_empty() && !c.with_terms {
                     "+noterms"
                 } else {
                     ""
                 };
-                c.label = format!("{base}{bare}{}", c.label);
+                c.label = format!("{base}{examples}{bare}{}", c.label);
             }
             ok
         };
@@ -399,6 +507,7 @@ impl Translator {
                 if !me.generate_raw(
                     sentence,
                     &hist,
+                    if c.with_examples { &ex } else { &[] },
                     src_code,
                     dst_code,
                     t,
@@ -437,7 +546,7 @@ impl Translator {
             }
             let mut bare = Cand::default();
             let mut e = TransErr::None;
-            if !cand(me, &text, c.used_hist, false, &mut bare, &mut e) {
+            if !cand(me, &text, c.used_hist, false, false, &mut bare, &mut e) {
                 return c;
             }
             check(&mut bare);
@@ -450,7 +559,7 @@ impl Translator {
 
         res.input = text.clone();
         let mut best = Cand::default();
-        if !cand(self, &text, true, true, &mut best, &mut err) {
+        if !cand(self, &text, true, true, true, &mut best, &mut err) {
             res.err = err;
             return res;
         }
@@ -458,7 +567,7 @@ impl Translator {
             // A glossary hint can start the model on an endless or an empty answer: once
             // more without it.
             let mut bare = Cand::default();
-            if !cand(self, &text, true, false, &mut bare, &mut err) {
+            if !cand(self, &text, true, false, true, &mut bare, &mut err) {
                 res.err = err;
                 return res;
             }
@@ -491,7 +600,7 @@ impl Translator {
         }
         if copied || first.is_some() {
             let mut plain = Cand::default();
-            if cand(self, &text, false, true, &mut plain, &mut err) {
+            if cand(self, &text, false, true, true, &mut plain, &mut err) {
                 check(&mut plain);
                 plain = by_sentence(self, plain);
                 plain = loops_bare(self, plain);
@@ -524,7 +633,7 @@ impl Translator {
                 let mut c = Cand::default();
                 let mut e = TransErr::None;
                 if explicit != text
-                    && cand(self, &explicit, false, true, &mut c, &mut e)
+                    && cand(self, &explicit, false, true, false, &mut c, &mut e)
                     && !c.out.is_empty()
                     && !retry::contradicts(who, &c.out)
                 {
@@ -546,7 +655,15 @@ impl Translator {
             // only when the tense is then right.
             let mut c = Cand::default();
             let mut e = TransErr::None;
-            if cand(self, &format!("मैले {text}"), false, true, &mut c, &mut e) {
+            if cand(
+                self,
+                &format!("मैले {text}"),
+                false,
+                true,
+                false,
+                &mut c,
+                &mut e,
+            ) {
                 let out = crate::post::finish_ja(&retry::strip_leading_watashi(&c.out));
                 if !out.is_empty() && !retry::tense_lost(&text, &out) {
                     c.out = text_util::sanitize_care_output(&out, dst);
@@ -607,11 +724,13 @@ impl Translator {
     ///   <|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>ne<|plamo:msg|>TRANSLATION
     /// with earlier pairs as history and an empty final output. Only our markup
     /// is parsed for special tokens; SOURCE/TRANSLATION are raw text.
+    #[allow(clippy::too_many_arguments)]
     fn build_tokens(
         &self,
         text: &str,
         hist: &[HistTurn],
         start: usize,
+        ex: &[HistTurn],
         src: &str,
         dst: &str,
         terms: &[Term],
@@ -629,6 +748,10 @@ impl Translator {
         let out_tag =
             format!("<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>{dst}{form}<|plamo:msg|>");
         let mut ok = self.push_history(&mut t, hist, start, src, dst);
+        // the examples after the conversation, the closest last: they are picked for each
+        // input, so placed first they would change the prompt right after its header and
+        // the conversation's cached prefix would be lost on every turn
+        ok &= self.push_turns(&mut t, ex, src, dst);
         if !terms.is_empty() {
             ok &= self.tokenize(&mut t, "<|plamo:tag|>glossary", false, true);
             for g in terms {
@@ -660,16 +783,23 @@ impl Translator {
         src: &str,
         dst: &str,
     ) -> bool {
-        let in_tag = format!("<|plamo:tag|>input<|plamo:key|>lang<|plamo:val|>{src}<|plamo:msg|>");
-        let out_tag =
-            format!("<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>{dst}<|plamo:msg|>");
-        let mut ok = self.tokenize(
+        let ok = self.tokenize(
             t,
             "<|plamo:tag|>dataset<|plamo:msg|>translation",
             true,
             true,
         );
-        for h in &hist[start..] {
+        ok & self.push_turns(t, &hist[start..], src, dst)
+    }
+
+    /// Earlier turns or examples, each its source and translation, as the prompt
+    /// has them.
+    fn push_turns(&self, t: &mut Vec<i32>, turns: &[HistTurn], src: &str, dst: &str) -> bool {
+        let in_tag = format!("<|plamo:tag|>input<|plamo:key|>lang<|plamo:val|>{src}<|plamo:msg|>");
+        let out_tag =
+            format!("<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>{dst}<|plamo:msg|>");
+        let mut ok = true;
+        for h in turns {
             ok &= self.tokenize(t, &in_tag, false, true);
             ok &= self.tokenize(t, &h.input, false, false);
             ok &= self.tokenize(t, &out_tag, false, true);
@@ -734,6 +864,7 @@ impl Translator {
         &self,
         text: &str,
         hist: &[HistTurn],
+        ex: &[HistTurn],
         src: &str,
         dst_code: &str,
         dst: &str,
@@ -743,7 +874,9 @@ impl Translator {
         err: &mut TransErr,
         valid: &dyn Fn() -> bool,
     ) -> bool {
-        if !self.generate_raw(text, hist, src, dst_code, terms, with_hist, c, err, valid) {
+        if !self.generate_raw(
+            text, hist, ex, src, dst_code, terms, with_hist, c, err, valid,
+        ) {
             return false;
         }
         c.out = self.finish(text, &c.out, src, dst_code, dst);
@@ -751,12 +884,14 @@ impl Translator {
     }
 
     /// The model's text for `text` (trimmed, not finished). With `with_hist` the
-    /// prompt has as many of the latest turns as fit.
+    /// prompt has as many of the latest turns as fit; the examples `ex` follow them
+    /// (left out when even without the turns the prompt would be too long).
     #[allow(clippy::too_many_arguments)]
     fn generate_raw(
         &self,
         text: &str,
         hist: &[HistTurn],
+        ex: &[HistTurn],
         src: &str,
         dst_code: &str,
         terms: &[Term],
@@ -771,17 +906,26 @@ impl Translator {
             l.reset_sampler();
         }
         let mut start = if with_hist { 0 } else { hist.len() };
-        let mut tokens = self.build_tokens(text, hist, start, src, dst_code, terms);
+        let mut ex = ex;
+        let mut tokens = self.build_tokens(text, hist, start, ex, src, dst_code, terms);
         while let Some(t) = &tokens {
-            if t.len() <= MAX_PROMPT_TOKENS || start >= hist.len() {
+            if t.len() <= MAX_PROMPT_TOKENS {
                 break;
             }
-            start += 1;
-            tokens = self.build_tokens(text, hist, start, src, dst_code, terms);
+            // the oldest turn first, the examples once no turn is left
+            if start < hist.len() {
+                start += 1;
+            } else if !ex.is_empty() {
+                ex = &[];
+            } else {
+                break;
+            }
+            tokens = self.build_tokens(text, hist, start, ex, src, dst_code, terms);
         }
         c.used_hist = start < hist.len();
         c.hist_start = start;
         c.with_terms = !terms.is_empty();
+        c.with_examples = !ex.is_empty();
         let Some(tokens) = tokens else {
             *err = TransErr::DecodeError;
             return false;
@@ -907,37 +1051,11 @@ fn lang_code(c: &str) -> &'static str {
     }
 }
 
+/// Short Vietnamese phrases; Japanese <-> Nepali ones are in crate::phrases
+/// (own.tsv and builtin.tsv).
 fn phrasebook() -> HashMap<&'static str, HashMap<&'static str, &'static str>> {
     let mk = |v: &[(&'static str, &'static str)]| v.iter().copied().collect::<HashMap<_, _>>();
     let mut m = HashMap::new();
-    m.insert(
-        "ja->ne",
-        mk(&[
-            ("こんにちは", "नमस्ते।"),
-            ("おはようございます", "शुभ बिहानी।"),
-            ("ありがとうございます", "धन्यवाद।"),
-            ("ありがとう", "धन्यवाद।"),
-            ("はい", "हजुर।"),
-            ("いいえ", "होइन।"),
-            ("うん", "अँ।"),
-            ("大丈夫ですか", "ठिक हुनुहुन्छ?"),
-            ("痛いですか", "दुखेको छ?"),
-            ("お水", "पानी।"),
-            ("トイレ", "शौचालय।"),
-        ]),
-    );
-    m.insert(
-        "ne->ja",
-        mk(&[
-            ("नमस्ते", "こんにちは。"),
-            ("धन्यवाद", "ありがとうございます。"),
-            ("हजुर", "はい。"),
-            ("होइन", "いいえ。"),
-            ("ठिक छ", "大丈夫です。"),
-            ("दुखेको छ", "痛いです。"),
-            ("पानी", "お水。"),
-        ]),
-    );
     m.insert(
         "ja->vi",
         mk(&[
