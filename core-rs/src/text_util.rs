@@ -52,16 +52,14 @@ pub fn phrase_key_is_question(key: &str, src: &str) -> bool {
     src == "ja" && key.ends_with('か')
 }
 
-/// Caregiving wording fixes on model output. Only whole, known forms are
-/// rewritten, so inflected words are never cut and nothing is doubled.
+/// Caregiving wording fixes on model output that hold whatever the source
+/// says (the ones tied to a Japanese expression, आँखा मिलाउनु -> आँखा जुधाउनु for
+/// 目を合わせ ..., are `post::care_fix`). Only whole, known forms are rewritten,
+/// so inflected words are never cut and nothing is doubled.
 pub fn sanitize_care_output(out: &str, dst: &str) -> String {
     let mut s = out.to_string();
     let fixes: &[(&str, &str)] = match dst {
         "ne" => &[
-            // "आँखा मिलाउनु" (to match eyes) reads oddly; say "look into the eyes".
-            ("आँखा मिलाउनुहोस्", "आँखामा हेर्नुहोस्"),
-            ("आँखा मिलाएर", "आँखामा हेरेर"),
-            ("आँखा मिलाउँदै", "आँखामा हेर्दै"),
             // "मान्छे" (guy) for the person being cared for -> "व्यक्ति" (person).
             ("हेरचाह पाउने मान्छे", "हेरचाह पाउने व्यक्ति"),
             ("सेवा पाउने मान्छे", "सेवा पाउने व्यक्ति"),
@@ -487,15 +485,11 @@ mod tests {
 
     #[test]
     fn care_wording() {
+        // आँखा मिलाउनु is the owner's table's (post::care_fix, only for 目を合わせ ...)
         assert_eq!(
             sanitize_care_output("आँखा मिलाउनुहोस्।", "ne"),
-            "आँखामा हेर्नुहोस्।"
+            "आँखा मिलाउनुहोस्।"
         );
-        assert_eq!(
-            sanitize_care_output("आँखा मिलाएर बोल्नुहोस्।", "ne"),
-            "आँखामा हेरेर बोल्नुहोस्।"
-        );
-        assert_eq!(sanitize_care_output("आँखा मिलाउने", "ne"), "आँखा मिलाउने");
         assert_eq!(
             sanitize_care_output("हेरचाह पाउने मान्छे", "ne"),
             "हेरचाह पाउने व्यक्ति"

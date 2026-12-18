@@ -231,7 +231,11 @@ impl Translator {
             if let Some((key, val)) = book.get_key_value(nkey.as_str()) {
                 // "ठिक छ?" (is it OK?) must not get the answer "大丈夫です。".
                 if !asks || text_util::phrase_key_is_question(key, src) {
-                    let out = text_util::sanitize_care_output(val, dst);
+                    let out = match (src_code, dst_code) {
+                        ("ja", "ne") => crate::post::finish_ne(val, &text),
+                        (_, "ja") => crate::post::finish_ja(val),
+                        _ => text_util::sanitize_care_output(val, dst),
+                    };
                     if valid() {
                         if dst_code == "ja" {
                             // a question from the phrasebook is a question too
@@ -264,13 +268,27 @@ impl Translator {
             prune(h, now);
             h.clone()
         };
+        // What was said (the history keeps it, and the final check reads it).
+        let said = text.clone();
         // Japanese: the answer written out, older and dialect forms in today's Japanese
         // (お出でだ, ぶちゃる, ガン見 ...), subjectless set phrases with their subject
-        // (手が離せない, お待たせしました).
-        let text = if src_code == "ja" {
-            crate::prep::ja_model_input(answered.as_deref().unwrap_or(&text), None)
-        } else {
-            text
+        // (手が離せない, お待たせしました). Nepali: a call at the start (दिदी, / ए बाबु,)
+        // taken off (the model wrote दाइ as お父さん) and given back as すみません、 / ねえ、;
+        // के हेर्ने? asked as "what should I look at" (के हेर्नुपर्छ?).
+        let mut call = None;
+        let text = match src_code {
+            "ja" => crate::prep::ja_model_input(answered.as_deref().unwrap_or(&text), None),
+            "ne" => {
+                let q = match crate::prep::ne_call(&text) {
+                    Some((rest, c)) => {
+                        call = Some(c);
+                        rest.to_string()
+                    }
+                    None => text,
+                };
+                crate::prep::deliberative(&q)
+            }
+            _ => text,
         };
         // 「2錠飲んでください」 lost its noun in Nepali (२ वटा लिनुहोस्, "take 2"):
         // the model input names the tablets (錠剤を2錠飲んでください -> २ वटा चक्की ...).
@@ -360,6 +378,14 @@ impl Translator {
                 return res;
             }
         }
+        if let Some(call) = call.filter(|c| !best.out.is_empty() && !best.out.starts_with(c)) {
+            best.out = format!("{call}{}", best.out);
+            if let (Some(v), true) = (validate, best.score >= 0) {
+                let r = v(&said, src_code, &best.out, dst_code);
+                best.score = r.score.max(-1);
+                best.issues = r.issues;
+            }
+        }
         if best.score > 0 {
             res.issues = best.issues.clone();
         }
@@ -380,7 +406,7 @@ impl Translator {
         if valid() {
             let h = self.history.entry(pair).or_default();
             h.push(HistTurn {
-                input: text,
+                input: if src_code == "ne" { said } else { text },
                 output: best.out,
                 ts: Instant::now(),
             });
@@ -577,11 +603,16 @@ impl Translator {
         }
         let s = text_util::strip_invalid_utf8(&out);
         let s = s.trim_matches(['\n', '\r', ' ', '\t']);
-        c.out = text_util::sanitize_care_output(s, dst);
-        if (src, dst_code) == ("ja", "ne") {
-            // है for a Japanese ね the model dropped; Japanese honorifics copied as sounds (-सान) as जी
-            c.out = crate::prep::ne_particles(text, &c.out);
-        }
+        // The Android app's finishing (crate::post). Nepali: spacing, the danda, Hindi words,
+        // है for a Japanese ね, honorifics as जी, the care-training wording. Japanese: no
+        // spaces, list marks or looped clauses; a 彼 guessed for उहाँ dropped.
+        c.out = match (src, dst_code) {
+            ("ja", "ne") => crate::post::finish_ne_output(text, s),
+            ("ne", "ja") => crate::post::finish_ja_from_ne(s, text),
+            (_, "ja") => crate::post::finish_ja(s),
+            _ => s.to_string(),
+        };
+        c.out = text_util::sanitize_care_output(&c.out, dst);
         true
     }
 }

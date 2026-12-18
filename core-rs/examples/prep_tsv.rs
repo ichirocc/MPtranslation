@@ -1,16 +1,21 @@
-//! Runs the input preparation (`magi_core::prep`) over a TSV file and prints
-//! each line TAB the result, so that a run can be diffed against the Android
-//! app's JaNormalizer / JaAnswer / JaIdioms on the same lines.
+//! Runs the input preparation (`magi_core::prep`) and the output finishing
+//! (`magi_core::post`) over a TSV file and prints each line TAB the result, so
+//! that a run can be diffed against the Android app's JaNormalizer / JaAnswer /
+//! JaIdioms / JaNeTranslator / NePostEditor / NeWordFix / CareRegister on the
+//! same lines.
 //!
 //!     prep_tsv <in.tsv> <out.tsv>
 //!
 //! Input lines: kind TAB argument(s). Kinds: `norm`, `modern`, `idioms`,
 //! `declines`, `hindi`, `last`, `isq`, `nein` (text); `clarify` (question,
 //! answer); `particles` (Japanese, Nepali); `model` (question or "", text).
+//! Output finishing: `fja`, `strip`, `collapse`, `edit`, `p2d`, `wfix`, `delib`,
+//! `voc` (text); `fjane` (Japanese, Nepali source); `fne`, `half` (Nepali,
+//! Japanese source); `care`, `neout` (Japanese source, Nepali).
 //! Lines are run on every core; the output keeps the input order.
 use std::io::Write;
 
-use magi_core::prep;
+use magi_core::{post, prep};
 
 fn run(line: &str) -> String {
     let c: Vec<&str> = line.split('\t').collect();
@@ -35,6 +40,22 @@ fn run(line: &str) -> String {
             }
         }
         "nein" => prep::ne_model_input(arg(1)),
+        "fja" => post::finish_ja(arg(1)),
+        "fjane" => post::finish_ja_from_ne(arg(1), arg(2)),
+        "fne" => post::finish_ne(arg(1), arg(2)),
+        "half" => post::half_hour(arg(1), arg(2)),
+        "edit" => post::ne_edit(arg(1)),
+        "p2d" => post::period_to_danda(arg(1)),
+        "wfix" => post::ne_word_fix(arg(1)),
+        "care" => post::care_fix(arg(1), arg(2)),
+        "neout" => post::finish_ne_output(arg(1), arg(2)),
+        "strip" => post::strip_list_marker(arg(1)).to_string(),
+        "collapse" => post::collapse_ja(arg(1)),
+        "delib" => prep::deliberative(arg(1)),
+        "voc" => match prep::ne_call(arg(1)) {
+            Some((rest, call)) => format!("{rest}|{call}"),
+            None => "-".to_string(),
+        },
         _ => "?".to_string(),
     };
     format!("{line}\t{r}")

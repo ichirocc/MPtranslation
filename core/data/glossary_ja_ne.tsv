@@ -604,7 +604,8 @@ ADL	दैनिक जीवनका क्रियाकलाप
 おじいちゃん	हजुरबुबा
 高齢	वृद्ध (उमेर धेरै भएको)
 食べてもらう	खुवाउने (खान लगाउने)
-# magi.346: care verbs the LoRA eval missed (substring hints; とかす alone left out: 溶かす)
+# --- care verbs (magi.346, missed by the LoRA eval; substring hints, とかす alone left out as 溶かす) ---
+# magi.379: a topic section of its own (AsrTopicTerms); it was read as part of the magi.304 section above
 髪をとかす	कपाल कोर्ने
 髪をとかし	कपाल कोर्ने
 髪の毛をとかし	कपाल कोर्ने
@@ -613,7 +614,8 @@ ADL	दैनिक जीवनका क्रियाकलाप
 羽織ら	ओढाउने (लुगा माथिबाट लगाइदिने)
 驚かせ	तर्साउने
 驚かす	तर्साउने
-# magi.347: cooking words mistranslated on the device (12-16 log, §72)
+# --- cooking words (magi.347, mistranslated on the device, 12-16 log §72) ---
+# magi.379: a topic section of its own, as the medicine forms below (magi.377)
 こしょう	मरिच
 胡椒	मरिच
 コショウ	मरिच
@@ -654,3 +656,11 @@ ADL	दैनिक जीवनका क्रियाकलाप
 市役所	नगरपालिका कार्यालय
 役場	स्थानीय सरकारी कार्यालय
 郵便局	हुलाक कार्यालय
+# --- care vitals (magi.388, user-supplied list; added only where missing) ---
+SpO2	अक्सिजनको मात्रा (SpO2)
+とろみ剤	थिकनर
+おむつ交換	डाइपर फेर्ने
+平熱	सामान्य तापक्रम
+巡視	राउन्ड (जाँच)
+処方薬	प्रेस्क्रिप्शन औषधि
+軟膏	मलम

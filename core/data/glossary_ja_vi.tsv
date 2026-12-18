@@ -384,3 +384,12 @@ JR飯田線	tuyến tàu JR Iida
 市役所	tòa thị chính
 役場	văn phòng chính quyền địa phương
 郵便局	bưu điện
+# --- care vitals (magi.388, user-supplied list; added only where missing) ---
+SpO2	SpO2 (độ bão hòa oxy)
+検温	đo thân nhiệt
+車いす	xe lăn
+排泄	bài tiết
+おむつ交換	thay tã
+むせ	sặc
+離床	rời giường
+処方薬	thuốc kê đơn

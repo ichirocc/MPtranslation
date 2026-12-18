@@ -1,8 +1,8 @@
 //! The input preparation on whole translations: `translator_prep <model> [threads]`.
 //! Runs one scripted ja <-> ne conversation and prints, for each turn, what was
 //! said, what the model read (the short answer written out from the question
-//! just asked, dialect and slang in today's Japanese, Hindi words in Nepali)
-//! and the translation.
+//! just asked, dialect and slang in today's Japanese, Hindi words in Nepali, a
+//! call at the start taken off) and the finished translation.
 use magi_core::translator::{Translator, Verdict};
 use std::time::Instant;
 
@@ -20,6 +20,13 @@ const TURNS: &[(&str, &str, &str)] = &[
     ("ne", "ja", "के यो प्रयोग गर्न सकिन्छ?"),
     ("ja", "ne", "いいです。"),
     ("ja", "ne", "あー、今日はえらいわ。"),
+    // the output finishing and the Nepali call (crate::post, prep::ne_call / deliberative)
+    ("ne", "ja", "दिदी, यो कहाँ राख्ने?"),
+    ("ne", "ja", "ए बाबु, खाना खायौ?"),
+    ("ne", "ja", "के हेर्ने?"),
+    ("ja", "ne", "10時半にお風呂に入りましょう。"),
+    ("ja", "ne", "目を合わせて話してくださいね。"),
+    ("ja", "ne", "ケアを受ける人を大切にしてください。"),
 ];
 
 fn main() {
