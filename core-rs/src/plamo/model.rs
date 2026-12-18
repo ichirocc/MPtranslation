@@ -41,6 +41,9 @@ struct Layer {
     swa: bool,
 }
 
+/// Column blocks of the gated activation per token (tasks for the team).
+const ACT_SPLIT: usize = 4;
+
 /// A LoRA pair for one weight: y += scale * B (A x).
 pub struct LoraPair {
     a: Vec<f32>, // r x k
@@ -522,11 +525,17 @@ impl Model {
             let qkv = &*qkv;
             let w = l.qkv.n; // nh*hd + 2*hd
             let cs_all: &[f32] = if l.swa { cs_swa } else { cs_full };
-            // queries and the key of each token: norm, rotation, f16 rounding
-            let prep = |i: usize, qi: &mut [f32], ki: &mut [f32]| {
+            // queries and the key of each token: norm, rotation, f16 rounding;
+            // one task per (token, head) and per token's key (a generated token
+            // alone still has 17 of them)
+            let (qp, kp) = (Parts::new(q), Parts::new(kn));
+            self.team.for_chunks(t * (nh + 1), &|idx| {
+                let (i, hh) = (idx / (nh + 1), idx % (nh + 1));
                 let row = &qkv[i * w..(i + 1) * w];
                 let cs = &cs_all[i * hd..(i + 1) * hd];
-                for (hh, qh) in qi.chunks_mut(hd).enumerate() {
+                if hh < nh {
+                    // SAFETY: task (i, hh) owns query head hh of token i.
+                    let qh = unsafe { qp.range((i * nh + hh) * hd, hd) };
                     qh.copy_from_slice(&row[hh * hd..(hh + 1) * hd]);
                     self.rms(qh, &l.q_norm);
                     rotate(qh, cs);
@@ -534,15 +543,13 @@ impl Model {
                     for v in qh.iter_mut() {
                         *v = quant::round_f16(*v);
                     }
+                } else {
+                    // SAFETY: task (i, nh) owns the key of token i.
+                    let ki = unsafe { kp.range(i * hd, hd) };
+                    ki.copy_from_slice(&row[nh * hd..nh * hd + hd]);
+                    self.rms(ki, &l.k_norm);
+                    rotate(ki, cs);
                 }
-                ki.copy_from_slice(&row[nh * hd..nh * hd + hd]);
-                self.rms(ki, &l.k_norm);
-                rotate(ki, cs);
-            };
-            let (qp, kp) = (Parts::new(q), Parts::new(kn));
-            self.team.for_chunks(t, &|i| {
-                // SAFETY: token i owns its queries and its key.
-                unsafe { prep(i, qp.range(i * nh * hd, nh * hd), kp.range(i * hd, hd)) }
             });
             let kvl = &mut cache.kv[li];
             for i in 0..t {
@@ -587,13 +594,18 @@ impl Model {
             let f = self.n_ff;
             let up = &*up;
             let actp = Parts::new(act);
-            self.team.for_chunks(t, &|i| {
-                // SAFETY: token i owns its activations.
-                let a = unsafe { actp.range(i * f, f) };
+            // gate x up in column blocks, so that a generated token alone is
+            // shared out too
+            let cb = f.div_ceil(ACT_SPLIT);
+            self.team.for_chunks(t * ACT_SPLIT, &|idx| {
+                let (i, c) = (idx / ACT_SPLIT, idx % ACT_SPLIT);
+                let (j0, j1) = ((c * cb).min(f), ((c + 1) * cb).min(f));
+                // SAFETY: task (i, c) owns columns j0..j1 of token i.
+                let a = unsafe { actp.range(i * f + j0, j1 - j0) };
                 let u = &up[i * 2 * f..(i + 1) * 2 * f];
-                for j in 0..f {
+                for (j, aj) in (j0..j1).zip(a.iter_mut()) {
                     let g = u[j];
-                    a[j] = g / (1.0 + (-g).exp()) * u[f + j];
+                    *aj = g / (1.0 + (-g).exp()) * u[f + j];
                 }
             });
             self.matmul(&l.down, act, t, qs, d);
