@@ -135,7 +135,7 @@ fn java_parity() {
         }
         n += 1;
     }
-    assert!(n >= 150);
+    assert!(n >= 240);
     assert!(
         bad.is_empty(),
         "{} mismatches:\n{}",
@@ -249,4 +249,76 @@ fn parallel() {
     for h in hs {
         h.join().unwrap();
     }
+}
+
+/// Rules synced from the Android app's checker after 2026-11-30 (numbers with a
+/// sign, decimal lakh, ordinals and repeats; month names; "cannot" = difficult;
+/// eye drops; a loop only beyond the source's own repeats; loose term match).
+#[test]
+fn android_sync_rules() {
+    use super::numbers::of;
+    let n = |s: &str| of(s).join(" ");
+    assert_eq!(n("१.५ लाख येन"), "150000");
+    assert_eq!(n("०.५ सय"), "50");
+    assert_eq!(n("1.25 सय"), "125");
+    assert_eq!(n("1.234 सय"), "123.4");
+    assert_eq!(n("1234567890123 लाख"), "1234567890123");
+    assert_eq!(n("12345678901.5 करोड"), "123456789015000000");
+    assert_eq!(n("तापक्रम −५ डिग्री"), "-5");
+    assert_eq!(n("५-१० जना"), "5 10");
+    assert_eq!(n("COVID-19"), "19");
+    assert_eq!(n("-००७ / 00.5"), "-7 0.5");
+    assert_eq!(n("दुईवटा दुईवटा लिनुहोस्"), "2");
+    assert_eq!(n("एक-एक"), "1");
+    assert_eq!(n("दोस्रो तला, तेस्रो वर्ष, चौथो पटक"), "2 3 4");
+    assert_eq!(n("साढे २ बजे"), "2 30");
+    assert_eq!(n("तीनवटा, दसजना, चारै जना"), "3 10 4");
+    assert_eq!(n("एकै जना"), "");
+    assert_eq!(
+        super::traps::ja_repeats("洗いづらい、洗いづらい、洗いづらい。"),
+        3
+    );
+    assert_eq!(super::traps::ja_repeats("こんにちは"), 1);
+    assert_eq!(super::traps::ja_repeats("𠮷野𠮷野"), 2);
+    assert!(contains_term_loose("व्हीलचियरमा बस्नुहोस्।", "ह्वीलचियर"));
+    assert!(contains_term_loose("पक्का गर्नेछु।", "पक्का गर्नु"));
+    assert!(contains_term_loose("सारेर राख्नुहोस्", "सार्नु"));
+    assert!(!contains_term_loose("अनुसार गर्नुहोस्", "सार्नु"));
+    assert!(!contains_term_loose("", "नु"));
+    assert_eq!(
+        issues(&jn("12月5日に来ます。", "डिसेम्बर ५ मा आउँछु।")),
+        "soft NUMBER_ORDER_CHANGED;"
+    );
+    assert_eq!(
+        issues(&jn("都合がつけられない。", "समय मिलाउन गाह्रो छ।")),
+        ""
+    );
+    assert!(has(
+        &jn("目薬をさしてください。", "औषधि खानुहोस्।"),
+        Kind::CARE_WORD_SWAPPED,
+        true
+    ));
+    assert_eq!(
+        issues(&jn(
+            "洗いづらい、洗いづらい、洗いづらい。",
+            "धुन गाह्रो, धुन गाह्रो, धुन गाह्रो।"
+        )),
+        ""
+    );
+    assert!(has(
+        &jn(
+            "洗いづらい、洗いづらい、洗いづらい。",
+            "धुन गाह्रो, धुन गाह्रो, धुन गाह्रो, धुन गाह्रो।"
+        ),
+        Kind::REPETITION,
+        true
+    ));
+    assert_eq!(
+        issues(&validate_ja_to_ne(
+            "確認します。",
+            "हेर्छु।",
+            &["पक्का गर्नु".to_string()]
+        )),
+        "HARD TERM_MISSING(पक्का गर्नु);"
+    );
 }

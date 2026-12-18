@@ -71,9 +71,16 @@ re!(JA_BREAK, "休憩");
 re!(JA_DAY_OFF, "休み|休暇|有給");
 re!(NE_DAY_OFF, "बिदा");
 
+// 目薬 / 点眼 (eye drops): the Nepali must say "eye" (आँखा) and not an
+// oral-medicine verb (目薬を一つずつしてください -> आईडिप ... लिनुहोस्, read as swallowing)
+re!(JA_EYE_DROPS, "目薬|点眼");
+re!(NE_EYE, "आँखा|आंखा");
+re!(NE_ORAL, "खानुहोस्|पिउनुहोस्|निल्नुहोस्|लिनुहोस्");
+
 pub fn care_word_swapped(ja: &str, ne: &str) -> bool {
     (m(&JA_ITCH, ja) && !m(&JA_PAIN, ja) && m(&NE_PAIN, ne) && !m(&NE_ITCH, ne))
         || (m(&JA_CAUSATIVE, ja) && m(&NE_SELF_EAT, ne) && !m(&NE_CAUSATIVE, ne))
+        || (m(&JA_EYE_DROPS, ja) && (!m(&NE_EYE, ne) || m(&NE_ORAL, ne)))
         || (m(&JA_BREAK, ja) && !m(&JA_DAY_OFF, ja) && m(&NE_DAY_OFF, ne))
 }
 
@@ -274,4 +281,58 @@ pub fn ne_loop(ne: &str) -> Option<String> {
         }
     }
     None
+}
+
+/// `ne_loop` unless the Japanese says the phrase as often: 洗いづらい、洗いづらい、
+/// 洗いづらい -> the same Nepali three times is the translation, not a loop;
+/// more times in the Nepali than in the Japanese stays a loop.
+pub fn ne_loop_beyond(ja: &str, ne: &str) -> Option<String> {
+    let lp = ne_loop(ne)?;
+    (ne_runs(ne, &lp) > ja_repeats(ja)).then_some(lp)
+}
+
+/// How many times in a row the words of `group` (from `ne_loop`) stand in the
+/// Nepali, at most.
+fn ne_runs(ne: &str, group: &str) -> usize {
+    let w: Vec<&str> = j::split(ne, &NE_LOOP_SPLIT)
+        .into_iter()
+        .filter(|x| !x.is_empty())
+        .collect();
+    let g: Vec<&str> = group.split(' ').collect();
+    let n = g.len();
+    let mut best = 0;
+    let mut i = 0;
+    while i + n <= w.len() {
+        let mut k = 0;
+        while i + (k + 1) * n <= w.len() && w[i + k * n..i + (k + 1) * n] == *g {
+            k += 1;
+        }
+        best = best.max(k);
+        i += 1;
+    }
+    best
+}
+
+re!(JA_GAP, "[\\s、。,.!?！？・…ー〜~「」『』]*");
+
+/// The most times one phrase (2+ characters) is said in a row in the Japanese,
+/// punctuation between them allowed; 1 = none. Counted in UTF-16 units, as Java does.
+pub fn ja_repeats(ja: &str) -> usize {
+    let t: Vec<u16> = j::replace(&JA_GAP, ja, "", 0).encode_utf16().collect();
+    let mut best = 1;
+    let mut len = 2;
+    while len * 2 <= t.len() {
+        let mut i = 0;
+        while i + 2 * len <= t.len() {
+            let g = &t[i..i + len];
+            let mut k = 1;
+            while t[i + k * len..].starts_with(g) {
+                k += 1;
+            }
+            best = best.max(k);
+            i += 1;
+        }
+        len += 1;
+    }
+    best
 }

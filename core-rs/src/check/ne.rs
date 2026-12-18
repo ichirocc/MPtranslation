@@ -6,7 +6,7 @@ use fancy_regex::Regex;
 use std::sync::LazyLock;
 
 static NEG_WORD: LazyLock<Regex> = LazyLock::new(|| {
-    p("(छैन|छैनन्|छैनौं|होइन|होइनन्|हुँदैन|हुन्न|दैन|दैनन्|दैनौं|दैनौ|दिनँ|दिनौं|हुन्नँ|न्नँ)[ँं]?(?:थ्यो|थे|थिन्|थ्यौं)?$")
+    p("(छैन|छैनन्|छैनौं|छैनौ|होइन|होइनन्|हुँदैन|हुन्न|दैन|दैनन्|दैनौं|दैनौ|दिनँ|दिनौं|दिनौ|हुन्नँ|न्नँ)[ँं]?(?:थ्यो|थे|थिन्|थ्यौं)?$")
 });
 static NEG_NN: LazyLock<Regex> = LazyLock::new(|| p("[\\u093E-\\u094C\\u0901\\u0902]न्नँ?$"));
 const NN_NOT_NEGATION: &[&str] = &[
@@ -23,6 +23,8 @@ const NN_NOT_NEGATION: &[&str] = &[
 ];
 static TAG_QUESTION: LazyLock<Regex> =
     LazyLock::new(|| p("[,،]?\\s*(?:होइन|हैन)\\s*(?:र|त|नि)?\\s*[?？]"));
+static CONFIRM_QUESTION: LazyLock<Regex> =
+    LazyLock::new(|| p("त\\s+छैन\\s*(?:नि|र)?\\s*[?？]|(?:थिएन|छैन)\\s*र\\s*[?？]"));
 static ALTERNATIVE: LazyLock<Regex> = LazyLock::new(|| p("(\\S+)\\s+कि\\s+\\S+"));
 static NEG_PAST: LazyLock<Regex> =
     LazyLock::new(|| p("(?:[एइ]न|ेन|िनँ|िनन्|िनौं|िनौ)(?:ँ|न्|ौं|ौँ|ौ)?(?:छ)?$"));
@@ -46,11 +48,14 @@ const NEG_PAST_NOT: &[&str] = &[
     "भेन",
     "सुमिमासेन",
     "ब्योउइन",
+    "ब्योइन",
 ];
 static NEG_PREFIX: LazyLock<Regex> = LazyLock::new(|| p("^न(?:[क-ह]|[अआइईउऊएऐओऔ])"));
 const NOT_NEGATION: &[&str] = &[
     "नमस्ते",
     "नमस्कार",
+    "नर्भस",
+    "नली",
     "नयाँ",
     "नजिक",
     "नदी",
@@ -114,9 +119,12 @@ fn word(alt: &str) -> Regex {
 static WH: LazyLock<Vec<(Wh, Regex)>> = LazyLock::new(|| {
     let (l, r) = (ne_l(), ne_r());
     vec![
-        (Wh::Quantity, p(&format!("{l}कति(?!पय)\\S*"))),
+        (Wh::Quantity, p(&format!("{l}कति(?!पय|खेर|\\s*बेला)\\S*"))),
         (Wh::Why, p(&format!("{l}किन{r}"))),
-        (Wh::Where, p(&format!("{l}कह[ाँां]{{2}}\\S*"))),
+        (
+            Wh::Where,
+            p(&format!("{l}कह[ाँां]{{2}}(?!\\s*हुनु[।!?]?$)\\S*")),
+        ),
         (Wh::When, p(&format!("{l}कहिले(?!काहीं|काहीँ|काहिँ|काहिं){r}"))),
         (Wh::How, p(&format!("{l}कसरी{r}"))),
         (Wh::Who, p(&format!("{l}(?:कसले|कसलाई|कसको|कसका|कसकी){r}"))),
@@ -131,16 +139,17 @@ static WH_COVER: LazyLock<Vec<(Wh, Regex)>> = LazyLock::new(|| {
         (Wh::Who, word("को|कसले|कसको|कसलाई|कोसँग|कोही")),
         (Wh::Where, word("कहाँ\\S*|कता\\S*|कुन ठाउँ\\S*")),
         (Wh::When, word("कहिले\\S*|कुन दिन\\S*|कति बेला|कति बजे|कतिखेर\\S*|कुन बेला\\S*")),
-        (Wh::Why, word("किन")),
+        (Wh::Why, word("किन|कारण\\S*|कसरी")),
         (Wh::How, word("कसरी|के गर\\S*")),
         (Wh::Which, word("कुन\\S*|कुनचाहिँ|कुनचाहिं|कि\\s.+\\sकि|कति\\S*|कस्तो\\S*|कता\\S*|कहाँ\\S*|के|\\S+\\sकि\\s.+[?？]")),
     ]
 });
 
-static OBLIGATION: LazyLock<Regex> =
-    LazyLock::new(|| p("(पर्छ|पर्छन्|पर्ने|पर्यो|पर्‍यो|पर्थ्यो|पर्दछ|पर्नेछ|पर्नुहुन्छ|नुपर|चाहिन्छ|अनिवार्य)"));
+static OBLIGATION: LazyLock<Regex> = LazyLock::new(|| {
+    p("(पर्दो|न\\S+[िीइई]\\s+हुँदैन|पर्छ|पर्छन्|पर्ने|पर्यो|पर्‍यो|पर्थ्यो|पर्दछ|पर्नेछ|पर्नुहुन्छ|नुपर|चाहिन्छ|अनिवार्य)")
+});
 static REQUEST: LazyLock<Regex> = LazyLock::new(|| {
-    p(&format!("(नुहोस्|नुस्|नुहोला|होस्|देऊ|देउ|दिनु|कृपया|अनुरोध|सक्नुहुन्छ|नुहुन्छ\\s*(?:कि\\s*)?\\?|सक्छौ|(?<=[{NE_CH}])ऊ(?![{NE_CH}])|(?<=[{NE_CH}])ओ(?![{NE_CH}]))"))
+    p(&format!("(नुहोस्|नुस्|नुहोला|होस्|देऊ|देउ|दिनु|कृपया|अनुरोध|सक्नुहुन्छ|नुहुन्छ\\s*(?:कि\\s*)?\\?|सक्छौ|दिन्छौ|दिन्छ्यौ|(?:पाउँछु|सक्छु)\\s*कि|मिल्छ\\s*\\?|(?:ौं|ौँ|औं|औँ)(?=\\s*(?:है|न|कि)?\\s*[।?!]?\\s*$)|(?<=[{NE_CH}])ऊ(?![{NE_CH}])|(?<=[{NE_CH}])ओ(?![{NE_CH}]))"))
 });
 static CONJECTURE: LazyLock<Regex> = LazyLock::new(|| {
     p(&format!(
@@ -160,7 +169,13 @@ static RUPEE: LazyLock<Regex> = LazyLock::new(|| {
         ne_l()
     ))
 });
-static YEN: LazyLock<Regex> = LazyLock::new(|| p(&format!("{}(येन|जापानी येन){}", ne_l(), ne_r())));
+static YEN: LazyLock<Regex> = LazyLock::new(|| {
+    p(&format!(
+        "{}(येन|जापानी येन)(?:को|का|की|मा|ले|लाई|सम्म|भन्दा|बाट|जति)?{}",
+        ne_l(),
+        ne_r()
+    ))
+});
 static DOLLAR: LazyLock<Regex> = LazyLock::new(|| p(&format!("{}डलर", ne_l())));
 static PLACE_P: LazyLock<Vec<(&'static str, Vec<Regex>)>> = LazyLock::new(|| {
     PLACES
@@ -175,16 +190,26 @@ static PLACE_P: LazyLock<Vec<(&'static str, Vec<Regex>)>> = LazyLock::new(|| {
         .collect()
 });
 
+static DOUBLE_NEG: LazyLock<Regex> = LazyLock::new(|| p("नभई(?:कन)?\\s+नहुने"));
+static FREELY: LazyLock<Regex> =
+    LazyLock::new(|| p("(?:स[ङं]कोच|सङ्कोच)\\s*नमानी(?:कन)?|नहिचकिचाई(?:कन)?|नरोकी(?:कन)?"));
+
 fn loan_ending(w: &str) -> bool {
     w.ends_with("ाइन") || w.ends_with("ामेन") || w.ends_with("ासेन") || w == "किनौँ" || w == "किनौं"
 }
 
 pub fn has_negation(ne: &str) -> bool {
     let t = j::replace(&TAG_QUESTION, &j::nfc(ne), "", 0);
+    let t = j::replace(&CONFIRM_QUESTION, &t, "", 0);
     let t = ALTERNATIVE.replace_all(&t, "$1").replace("काम नलाग्ने", "");
+    let t = j::replace(&DOUBLE_NEG, &t, "", 0);
+    let t = j::replace(&FREELY, &t, "", 0);
     for m in WORD.find_iter(&t).flatten() {
         let w = m.as_str();
         if w == "दिन" {
+            continue;
+        }
+        if w.starts_with('न') && w.ends_with("न्जेल") {
             continue;
         }
         let len = w.chars().count();

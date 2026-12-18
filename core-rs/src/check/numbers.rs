@@ -3,14 +3,23 @@ use super::jregex::{self as j, group, p};
 use fancy_regex::Regex;
 use std::sync::LazyLock;
 
-static NUMBER: LazyLock<Regex> = LazyLock::new(|| p("\\d+(?:\\.\\d+)?"));
+static NUMBER: LazyLock<Regex> =
+    LazyLock::new(|| p("(?:(?<![0-9A-Za-z\\u0900-\\u0963\\u0966-\\u097F])-)?\\d+(?:\\.\\d+)?"));
 static NE_NUMBER_WORD: LazyLock<Regex> = LazyLock::new(|| {
-    p("(?<![\\u0900-\\u0963\\u0966-\\u097F])(उन्नाइस|पन्ध्र|पच्चीस|सत्तरी|बाह्र|तेह्र|सोह्र|चालीस|नब्बे|पाँच|एघार|अठार|पचास|साठी|दुई|तीन|चार|सात|चौध|बीस|तीस|असी|एक्लै|(?<![-‑])एक(?!\\s*(?:छिन|पटक|चोटि|चोटी|गाँस|किसिम|प्रकार|दम|साथ|-|‑))|आठ|नौ|दश|दस)(?![\\u0900-\\u0963\\u0966-\\u097F])")
+    p("(?<![\\u0900-\\u0963\\u0966-\\u097F])(उन्नाइस|पन्ध्र|पच्चीस|सत्तरी|बाह्र|तेह्र|सोह्र|चालीस|नब्बे|पाँच|एघार|अठार|पचास|साठी|दुई|तीन|चार|सात|चौध|बीस|तीस|असी|एक्लै|(?<![-‑])एक(?!\\s*(?:छिन|पटक|चोटि|चोटी|गाँस|किसिम|प्रकार|दम|साथ|-|‑))|आठ|नौ|दश|दस)(?=(?:(?<!एक)ै)?(?:वटा|ओटा|जना)?(?![\\u0900-\\u0963\\u0966-\\u097F]))")
 });
-static NE_MULTIPLIED: LazyLock<Regex> =
-    LazyLock::new(|| p("(\\d+)\\s*(सय|हजार|लाख|करोड)(?![\\u0900-\\u0963\\u0966-\\u097F])"));
+static NE_REPEATED: LazyLock<Regex> = LazyLock::new(|| {
+    p("(?<![\\u0900-\\u0963\\u0966-\\u097F])((उन्नाइस|पन्ध्र|पच्चीस|सत्तरी|बाह्र|तेह्र|सोह्र|चालीस|नब्बे|पाँच|एघार|अठार|पचास|साठी|दुई|तीन|चार|सात|चौध|बीस|तीस|असी|एक्लै|एक|आठ|नौ|दश|दस)(?:वटा|ओटा)?)[\\s\\-‑]+\\1(?![\\u0900-\\u0963\\u0966-\\u097F])")
+});
+static NE_HALF_PAST: LazyLock<Regex> = LazyLock::new(|| p("साढे\\s*(\\d+)\\s*(?=बजे)"));
+static NE_ORDINAL: LazyLock<Regex> = LazyLock::new(|| {
+    p("(?<![\\u0900-\\u0963\\u0966-\\u097F])(दोस्रो|तेस्रो|चौथो)(?![\\u0900-\\u0963\\u0966-\\u097F])")
+});
+static NE_MULTIPLIED: LazyLock<Regex> = LazyLock::new(|| {
+    p("(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(सय|हजार|लाख|करोड)(?![\\u0900-\\u0963\\u0966-\\u097F])")
+});
 static THOUSANDS: LazyLock<Regex> = LazyLock::new(|| p("(?<=\\d),(?=\\d{3})"));
-static LEADING_ZEROS: LazyLock<Regex> = LazyLock::new(|| p("^0+(?=\\d)"));
+static LEADING_ZEROS: LazyLock<Regex> = LazyLock::new(|| p("^(-?)0+(?=\\d)"));
 
 const NE_WORDS: [(&str, &str); 28] = [
     ("एक", "1"),
@@ -43,7 +52,11 @@ const NE_WORDS: [(&str, &str); 28] = [
     ("नब्बे", "90"),
 ];
 
-/// Numbers as canonical ASCII strings ("1,000" / "१,०००" -> "1000", decimals kept).
+/// Numbers as canonical ASCII strings: full-width (NFKC) and Devanagari digits
+/// become ASCII, thousands separators go ("1,000" / "१,०००" -> "1000"),
+/// decimals and a minus sign stay ("2.5", "-5"), and Nepali number words,
+/// ordinals and multipliers are read as numbers (तीनवटा = 3, दोस्रो = 2,
+/// १.५ लाख = 150000, साढे २ बजे = 2 30).
 pub fn of(s: &str) -> Vec<String> {
     let t = j::nfkc(s);
     let ascii: String = t
@@ -51,12 +64,25 @@ pub fn of(s: &str) -> Vec<String> {
         .map(|c| {
             if ('\u{0966}'..='\u{096F}').contains(&c) {
                 char::from(b'0' + (c as u32 - 0x0966) as u8)
+            } else if c == '\u{2212}' {
+                '-'
             } else {
                 c
             }
         })
         .collect();
     let a = j::replace(&THOUSANDS, &ascii, "", 0);
+    // दुईवटा दुईवटा, एक-एक (= 2個ずつ, 一つずつ): one number
+    let a = j::replace_all_with(&NE_REPEATED, &a, |c| group(c, 1).to_string());
+    // दोस्रो वर्ष = 2年目, दोस्रो तला = 2階
+    let a = j::replace_all_with(&NE_ORDINAL, &a, |c| {
+        match group(c, 1) {
+            "दोस्रो" => "2",
+            "तेस्रो" => "3",
+            _ => "4",
+        }
+        .to_string()
+    });
     let a = j::replace_all_with(&NE_NUMBER_WORD, &a, |c| {
         let w = group(c, 1);
         NE_WORDS
@@ -65,25 +91,46 @@ pub fn of(s: &str) -> Vec<String> {
             .map(|(_, v)| v.to_string())
             .unwrap_or_default()
     });
+    // साढे दुई बजे = 2時半 (2:30)
+    let a = j::replace_all_with(&NE_HALF_PAST, &a, |c| format!("{} 30 ", group(c, 1)));
     let a = j::replace_all_with(&NE_MULTIPLIED, &a, |c| {
         let d = group(c, 1);
-        if d.len() > 12 {
+        // up to 12 digits before the point are multiplied; a longer run stays as written
+        if d.split('.').next().unwrap_or("").len() > 12 {
             return c.get(0).unwrap().as_str().to_string();
         }
-        let b: u128 = d.parse().unwrap_or(0);
-        let mult: u128 = match group(c, 2) {
-            "सय" => 100,
-            "हजार" => 1000,
-            "लाख" => 100_000,
-            _ => 10_000_000,
+        let zeros = match group(c, 2) {
+            "सय" => 2,
+            "हजार" => 3,
+            "लाख" => 5,
+            _ => 7,
         };
-        (b * mult).to_string()
+        shift_point(d, zeros)
     });
     NUMBER
         .find_iter(&a)
         .flatten()
-        .map(|m| j::replace(&LEADING_ZEROS, m.as_str(), "", 1))
+        .map(|m| LEADING_ZEROS.replace(m.as_str(), "$1").into_owned())
         .collect()
+}
+
+/// `digits` (ASCII, at most one point) times 10^`zeros`, exactly, written as
+/// BigDecimal.stripTrailingZeros().toPlainString() writes it.
+fn shift_point(digits: &str, zeros: usize) -> String {
+    let (int, frac) = digits.split_once('.').unwrap_or((digits, ""));
+    let mut whole = String::from(int);
+    let moved: String = frac.chars().take(zeros).collect();
+    whole.push_str(&moved);
+    whole.extend(std::iter::repeat_n('0', zeros - moved.chars().count()));
+    let rest = frac.chars().skip(zeros).collect::<String>();
+    let whole = whole.trim_start_matches('0');
+    let whole = if whole.is_empty() { "0" } else { whole };
+    let rest = rest.trim_end_matches('0');
+    if rest.is_empty() {
+        whole.to_string()
+    } else {
+        format!("{whole}.{rest}")
+    }
 }
 
 const DIGITS: &str = "〇一二三四五六七八九";
