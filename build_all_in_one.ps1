@@ -130,7 +130,7 @@ Write-Host "[4/6] Bundling models from '$ModelsDir'..."
 $destModels = "dist/MagiTranslator/models"
 New-Item -ItemType Directory -Path $destModels -Force | Out-Null
 if ($modelsFull) {
-    $allowedExt = @(".gguf", ".onnx", ".onnx_data", ".data", ".bin", ".txt", ".json", ".model", ".vocab")
+    $allowedExt = @(".gguf", ".onnx", ".onnx_data", ".data", ".bin", ".txt", ".json", ".model", ".vocab", ".zip")
     Get-ChildItem -Path $modelsFull -Recurse -File | Where-Object {
         ($allowedExt -contains $_.Extension.ToLowerInvariant()) -or $_.Name.ToLowerInvariant().EndsWith(".onnx.data")
     } | ForEach-Object {
@@ -169,7 +169,7 @@ if ($iscc) {
     $modelNote = if ($hasModels) {
         "モデル同梱版です。インストール後はインターネット接続なしで使えます。"
     } else {
-        "モデルは同梱していません。初回起動時に自動ダウンロードします（約2.8GB、インターネット接続が必要）。"
+        "モデルは同梱していません。初回起動時に自動ダウンロードします（約2.5GB、インターネット接続が必要）。"
     }
     $spanNote = if ($setupFiles.Count -gt 1) {
         "`r`n※ .exe と .bin ファイルは必ず同じフォルダに置いてから .exe を実行してください。"

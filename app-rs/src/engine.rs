@@ -153,6 +153,7 @@ pub fn init(p: &CorePaths, refine: bool) -> i32 {
         Some(cs(&p.p_enc)),
         Some(cs(&p.p_dec)),
         Some(cs(&p.p_vocab)),
+        p.nepali.as_deref().map(cs),
         p.w_enc.as_deref().map(cs),
         p.w_dec.as_deref().map(cs),
         p.w_vocab.as_deref().map(cs),
@@ -170,9 +171,10 @@ pub fn init(p: &CorePaths, refine: bool) -> i32 {
         parakeet_enc_path: ptr(2),
         parakeet_dec_path: ptr(3),
         parakeet_vocab_path: ptr(4),
-        whisper_enc_path: ptr(5),
-        whisper_dec_path: ptr(6),
-        whisper_vocab_path: ptr(7),
+        nepali_path: ptr(5),
+        whisper_enc_path: ptr(6),
+        whisper_dec_path: ptr(7),
+        whisper_vocab_path: ptr(8),
         max_threads: 0,
         max_utterance_ms: 12000,
         vad_silence_ms: 1000,
@@ -183,8 +185,15 @@ pub fn init(p: &CorePaths, refine: bool) -> i32 {
 pub fn shutdown() {
     core::magi_shutdown();
 }
+pub fn has_nepali() -> bool {
+    core::magi_has_nepali() == 1
+}
 pub fn has_whisper() -> bool {
     core::magi_has_whisper() == 1
+}
+/// Whether the partner's language can be recognised with the models loaded.
+pub fn hears(lang: &str) -> bool {
+    has_whisper() || (lang == "ne" && has_nepali())
 }
 pub fn has_whisper_unsupported() -> bool {
     core::magi_has_whisper_unsupported() == 1

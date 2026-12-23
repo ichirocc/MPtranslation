@@ -399,6 +399,9 @@ pub struct QWeight {
     /// stored value + c = weight - zero point
     c: i32,
     pub scale: f32,
+    /// one scale per column (filled up to whole panels), when the export has
+    /// them; empty: `scale` for every column
+    scales: Vec<f32>,
     pub bias: Option<Vec<f32>>,
 }
 
@@ -466,8 +469,17 @@ impl QWeight {
             colsum,
             c: if signed { -zp } else { 128 - zp },
             scale,
+            scales: Vec::new(),
             bias,
         }
+    }
+
+    /// The same weights with a scale of its own for every column.
+    pub fn with_scales(mut self, scales: &[f32]) -> QWeight {
+        assert_eq!(scales.len(), self.n, "one scale per column");
+        self.scales = scales.to_vec();
+        self.scales.resize(self.n.div_ceil(NR) * NR, 0.0);
+        self
     }
 
     /// Packs a row-major K x N matrix (MatMulInteger's B).
@@ -513,7 +525,7 @@ impl QWeight {
     }
 }
 
-/// out[r][col] = sum_k (a - za) * (w - zw) * (a.scale * w.scale) + bias[col],
+/// out[r][col] = sum_k (a - za) * (w - zw) * (a.scale * w.scale[col]) + bias[col],
 /// for every row r of `a`; `out` is [a.m][w.n] row-major.
 pub fn matmul(team: &Team, a: &QAct, w: &QWeight, out: &mut [f32]) {
     matmul_cols(team, a, w, 0, w.n, out, w.n);
@@ -563,10 +575,21 @@ pub fn matmul_cols(
                 *z = zp.wrapping_mul(w.colsum[p * NR + j]);
             }
         };
+        let mut scol = [0f32; NR];
+        let scols = |scol: &mut [f32; NR], sa: f32, p: usize| {
+            if w.scales.is_empty() {
+                scol.fill(sa * w.scale);
+            } else {
+                for (s, &ws) in scol.iter_mut().zip(&w.scales[p * NR..]) {
+                    *s = sa * ws;
+                }
+            }
+        };
         for p in q0..q1 {
             let cols = (c1 - p * NR).min(NR);
             if !per_row {
                 zcols(&mut zcol, a.zp, p);
+                scols(&mut scol, a.scale, p);
             }
             let bias = w.bias.as_ref().map(|b| &b[p * NR..p * NR + cols]);
             let mut r = r0;
@@ -578,12 +601,13 @@ pub fn matmul_cols(
                     let (sa, za) = a.params(row);
                     if per_row {
                         zcols(&mut zcol, za, p);
+                        scols(&mut scol, sa, p);
                     }
                     let base =
                         w.c.wrapping_mul(a.rowsum[row].wrapping_sub((w.k as i32).wrapping_mul(za)));
                     // SAFETY: the columns of panel p in this row belong to this task only
                     let o = unsafe { po.range(row * ldo + p * NR - c0, cols) };
-                    epilogue(accr, &zcol, base, sa * w.scale, bias, o);
+                    epilogue(accr, &zcol, base, &scol, bias, o);
                 }
                 r += rows;
             }
@@ -591,7 +615,7 @@ pub fn matmul_cols(
     });
 }
 
-/// out[j] = (acc[j] - zcol[j] + base) as f32 * s + bias[j] for the valid
+/// out[j] = (acc[j] - zcol[j] + base) as f32 * s[j] + bias[j] for the valid
 /// columns. The sum is the exact integer of the zero-point-corrected
 /// product (it fits in i32, so wrapping arithmetic gives it).
 #[inline]
@@ -599,7 +623,7 @@ fn epilogue(
     acc: &[i32; NR],
     zcol: &[i32; NR],
     base: i32,
-    s: f32,
+    s: &[f32; NR],
     bias: Option<&[f32]>,
     out: &mut [f32],
 ) {
@@ -610,7 +634,7 @@ fn epilogue(
     }
     for (j, o) in out.iter_mut().enumerate() {
         let exact = acc[j].wrapping_sub(zcol[j]).wrapping_add(base);
-        let mut y = exact as f32 * s;
+        let mut y = exact as f32 * s[j];
         if let Some(b) = bias {
             y += b[j];
         }
@@ -624,7 +648,7 @@ unsafe fn epilogue_avx2(
     acc: &[i32; NR],
     zcol: &[i32; NR],
     base: i32,
-    s: f32,
+    s: &[f32; NR],
     bias: Option<&[f32]>,
     out: &mut [f32],
 ) {
@@ -632,8 +656,8 @@ unsafe fn epilogue_avx2(
     let w = out.len() as i32;
     let lane = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
     let bv = _mm256_set1_epi32(base);
-    let sv = _mm256_set1_ps(s);
     for h in 0..2 {
+        let sv = _mm256_loadu_ps(s.as_ptr().add(8 * h));
         let m = _mm256_cmpgt_epi32(_mm256_set1_epi32(w - 8 * h as i32), lane);
         let d = _mm256_loadu_si256(acc.as_ptr().add(8 * h) as *const __m256i);
         let z = _mm256_loadu_si256(zcol.as_ptr().add(8 * h) as *const __m256i);
@@ -866,6 +890,43 @@ mod tests {
         assert_eq!(quant_one(0.0, s, z), z as u8);
         // all-positive input: zero point 0
         assert_eq!(quant_params(0.5, 2.0).1, 0);
+    }
+
+    /// A scale per column gives column by column the numbers of a product
+    /// with that one scale.
+    #[test]
+    fn a_scale_for_every_column() {
+        let team = Team::new(2, "qgemm-columns").unwrap();
+        let mut g = Lcg(13);
+        let (m, k, n) = (6usize, 50usize, 37usize);
+        let x: Vec<f32> = (0..m * k).map(|_| g.f() * 2.0).collect();
+        let w: Vec<u8> = (0..k * n).map(|_| g.next() as u8).collect();
+        let bias: Vec<f32> = (0..n).map(|_| g.f()).collect();
+        let scales: Vec<f32> = (0..n).map(|c| 0.001 * (c + 1) as f32).collect();
+        let one = |kern, s| QWeight::from_kn(&team, kern, &w, k, n, true, 0, s, Some(bias.clone()));
+        for kern in available() {
+            for rows in [false, true] {
+                let mut qa = QAct::new(kern);
+                if rows {
+                    qa.quantize_rows(&team, &x, m, k);
+                } else {
+                    qa.quantize(&team, &x, m, k);
+                }
+                let mut got = vec![0f32; m * n];
+                matmul(&team, &qa, &one(kern, 9.0).with_scales(&scales), &mut got);
+                let mut want = vec![0f32; m * n];
+                for (c, &s) in scales.iter().enumerate() {
+                    matmul(&team, &qa, &one(kern, s), &mut want);
+                    for r in 0..m {
+                        assert_eq!(
+                            got[r * n + c],
+                            want[r * n + c],
+                            "{kern:?} row {r} column {c}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     /// Exact products for every kernel, both weight types, odd sizes.

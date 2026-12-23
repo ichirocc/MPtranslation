@@ -74,13 +74,14 @@ pub struct QSpec {
     pub dims: Vec<i64>,
     pub signed: bool,
     pub zp: i32,
-    pub scale: f32,
+    /// one scale for the whole weight, or one per output column
+    pub scale: Vec<f32>,
     /// the float bias added after the product, if any
     pub bias: Option<Vec<f32>>,
 }
 
 pub struct Model {
-    map: memmap2::Mmap,
+    map: std::sync::Arc<memmap2::Mmap>,
     /// initializers and Constant outputs
     tensors: HashMap<String, Tensor>,
     pub nodes: Vec<Node>,
@@ -259,15 +260,30 @@ fn parse_node(b: &[u8], s: usize, e: usize) -> R<Node> {
     Ok(n)
 }
 
+/// A file mapped for reading.
+pub(super) fn map_file(path: &str) -> R<std::sync::Arc<memmap2::Mmap>> {
+    let f = std::fs::File::open(path).map_err(|e| format!("{path}: {e}"))?;
+    // SAFETY: the file is opened read-only; models are not rewritten while the app runs
+    // (a changed file is a corrupt download, which every read here bounds-checks).
+    let map = unsafe { memmap2::Mmap::map(&f) }.map_err(|e| format!("{path}: {e}"))?;
+    Ok(std::sync::Arc::new(map))
+}
+
 impl Model {
     pub fn open(path: &str) -> R<Model> {
-        let f = std::fs::File::open(path).map_err(|e| format!("{path}: {e}"))?;
-        // SAFETY: the file is opened read-only; models are not rewritten while the app runs
-        // (a changed file is a corrupt download, which every read here bounds-checks).
-        let map = unsafe { memmap2::Mmap::map(&f) }.map_err(|e| format!("{path}: {e}"))?;
+        let map = map_file(path)?;
+        let all = 0..map.len();
+        Self::read(map, all)
+    }
+
+    /// The model stored in `at`, a byte range of a mapped file.
+    pub(super) fn read(map: std::sync::Arc<memmap2::Mmap>, at: Range<usize>) -> R<Model> {
         let b: &[u8] = &map;
+        if at.start > at.end || at.end > b.len() {
+            return Err("model outside its file".into());
+        }
         let mut graph = None;
-        let mut p = Pb::new(b, 0, b.len());
+        let mut p = Pb::new(b, at.start, at.end);
         while let Some((f, v)) = p.next()? {
             if let (7, Val::Bytes(s, e)) = (f, v) {
                 graph = Some((s, e));
@@ -393,7 +409,8 @@ impl Model {
         }
     }
 
-    /// A one-element uint8/int8 zero point, as i32.
+    /// A uint8/int8 zero point, as i32: one element, or one per output
+    /// column when all of them are the same.
     pub fn zero_point(&self, name: &str) -> R<(i32, bool)> {
         let t = self.tensor(name)?;
         let signed = match t.dtype {
@@ -401,16 +418,14 @@ impl Model {
             INT8 => true,
             d => return Err(format!("{name}: zero point of type {d}")),
         };
-        let v = if t.raw.is_some() {
-            match self.raw(name)? {
-                [x] => *x,
-                _ => return Err(format!("{name}: not a scalar")),
-            }
+        let all: Vec<u8> = if t.raw.is_some() {
+            self.raw(name)?.to_vec()
         } else {
-            match t.ints.as_slice() {
-                [x] => *x as u8,
-                _ => return Err(format!("{name}: not a scalar")),
-            }
+            t.ints.iter().map(|&x| x as u8).collect()
+        };
+        let v = match all.split_first() {
+            Some((x, rest)) if rest.iter().all(|y| y == x) => *x,
+            _ => return Err(format!("{name}: not one zero point")),
         };
         Ok((if signed { v as i8 as i32 } else { v as i32 }, signed))
     }
@@ -498,7 +513,7 @@ impl Model {
             dims: t.dims.clone(),
             signed,
             zp,
-            scale: self.scalar_f32(&format!("{base}_scale"))?,
+            scale: self.f32s(&format!("{base}_scale"))?,
             bias: self.bias_after(&n.outputs[0])?,
         })
     }
@@ -585,8 +600,8 @@ mod tests {
         assert_eq!(m.i64s("c").unwrap(), vec![-1]);
         let q = m.qweight("mm").unwrap();
         assert_eq!(
-            (q.signed, q.zp, q.scale, q.dims.clone()),
-            (true, 0, 0.5, vec![2, 3])
+            (q.signed, q.zp, q.scale.clone(), q.dims.clone()),
+            (true, 0, vec![0.5], vec![2, 3])
         );
         assert!(q.bias.is_none());
         drop(m);

@@ -1,5 +1,6 @@
 //! Speech recognition in Rust: Parakeet TDT (Japanese) with the context
-//! refine N-best, and Whisper (Nepali, Vietnamese). The networks
+//! refine N-best, IndicConformer (Nepali, nepali.rs), and Whisper
+//! (Vietnamese; Nepali too while the Nepali model is not there). The networks
 //! (nn::parakeet, nn::whisper) run on the engine's own thread team.
 //!
 //! Threading: the models sit behind one mutex (the ASR worker is their only
@@ -9,6 +10,7 @@
 //! the decoders between steps.
 
 use crate::fbank;
+use crate::nepali::Nepali;
 use crate::nn::{parakeet, qgemm, whisper};
 use crate::refine::{self, Candidate, ContextItem, Scorer};
 use crate::team::Team;
@@ -27,9 +29,12 @@ pub struct AsrResult {
     pub refined: bool,
     /// extra decoding time spent on N-best + re-ranking
     pub refine_ms: f64,
-    /// Whisper: mean log probability of the text tokens
+    /// Nepali model and Whisper: mean log probability of the text tokens
     pub avg_logprob: f32,
     pub n_tokens: usize,
+    /// Nepali model and Whisper: confident enough for the text's translation
+    /// to serve as context
+    pub sure: bool,
     /// Whisper: probability of <|nospeech|> at the first step
     pub no_speech_prob: f32,
 }
@@ -204,6 +209,7 @@ struct Models {
     parakeet_dec: Option<parakeet::Decoder>,
     parakeet_vocab: Vec<String>,
     parakeet_blank: usize,
+    nepali: Option<Nepali>,
     whisper_enc: Option<whisper::Encoder>,
     whisper_dec: Option<whisper::Decoder>,
     whisper_vocab: Vec<String>,
@@ -220,6 +226,7 @@ pub struct AsrEngine {
     /// Cancel flag of the transcription in progress; request_abort() raises it.
     active: Mutex<Option<Arc<AtomicBool>>>,
     abort: AtomicBool,
+    has_nepali: AtomicBool,
     has_whisper: AtomicBool,
     whisper_unsupported: AtomicBool,
 }
@@ -231,6 +238,7 @@ impl Default for AsrEngine {
             lexicon: Mutex::new(refine::default_lexicon()),
             active: Mutex::new(None),
             abort: AtomicBool::new(false),
+            has_nepali: AtomicBool::new(false),
             has_whisper: AtomicBool::new(false),
             whisper_unsupported: AtomicBool::new(false),
         }
@@ -373,17 +381,22 @@ impl Greedy<'_> {
 /// Mean log probability below which Whisper's text is dropped (OpenAI's
 /// logprob_threshold). Real ne/vi speech in tests stays above -0.5.
 const WHISPER_MIN_LOGPROB: f32 = -1.0;
+/// Mean log probability from which a text is trusted (AsrResult::sure).
+/// Nepali model: of texts below it, about half the letters are wrong.
+const WHISPER_SURE: f32 = -0.7;
+const NEPALI_SURE: f32 = -0.5;
 
 impl AsrEngine {
-    /// Loads the models (Whisper only when its three paths are given) and
-    /// starts the engine's `threads` (1-4) threads. False when Parakeet
-    /// cannot be loaded.
+    /// Loads the models (the Nepali model and Whisper only when their paths
+    /// are given) and starts the engine's `threads` (1-4) threads. False when
+    /// Parakeet cannot be loaded.
     #[allow(clippy::too_many_arguments)]
     pub fn init(
         &self,
         p_enc: &str,
         p_dec: &str,
         p_vocab: &str,
+        ne_zip: &str,
         w_enc: &str,
         w_dec: &str,
         w_vocab: &str,
@@ -392,6 +405,7 @@ impl AsrEngine {
         let mut m = lock(&self.models);
         self.abort.store(false, Ordering::SeqCst);
         *m = Models::default();
+        self.has_nepali.store(false, Ordering::SeqCst);
         self.has_whisper.store(false, Ordering::SeqCst);
         self.whisper_unsupported.store(false, Ordering::SeqCst);
         // Words of the previous model folder's care_lexicon_ja.txt do not carry over.
@@ -443,12 +457,19 @@ impl AsrEngine {
         let Some(team) = m.team.as_ref() else {
             return false;
         };
-        // The four model files load at once: each is read and checked on its
-        // own thread, and their weights' repacking takes turns on the team.
+        // The model files load at once: each is read and checked on its own
+        // thread, and their weights' repacking takes turns on the team.
         let kernel = qgemm::kernel();
         let (pe, pd) = (m.parakeet_enc_path.as_str(), m.parakeet_dec_path.as_str());
-        let (pk, wh) = std::thread::scope(|s| {
+        let (pk, ne, wh) = std::thread::scope(|s| {
             let named = |n: &str| std::thread::Builder::new().name(n.into());
+            let ne = (!ne_zip.is_empty())
+                .then(|| {
+                    named("magi-load-ne")
+                        .spawn_scoped(s, || Nepali::load(ne_zip, team, kernel))
+                        .ok()
+                })
+                .flatten();
             let we = want_whisper
                 .then(|| {
                     named("magi-load-w-enc")
@@ -468,11 +489,14 @@ impl AsrEngine {
                 .ok();
             let pk_enc = parakeet::Encoder::load(pe, team, kernel);
             let pk = (pk_enc, joined(pdh));
-            (pk, want_whisper.then(|| (joined(we), joined(wd))))
+            let wh = want_whisper.then(|| (joined(we), joined(wd)));
+            (pk, joined(ne), wh)
         });
         if !Self::accept_parakeet(&mut m, pk.0, pk.1) {
             return false;
         }
+        m.nepali = ne.ok();
+        self.has_nepali.store(m.nepali.is_some(), Ordering::SeqCst);
         if let Some((e, d)) = wh {
             self.accept_whisper(&mut m, e, d, w_enc, w_dec);
         }
@@ -535,8 +559,15 @@ impl AsrEngine {
         }
     }
 
+    pub fn has_nepali(&self) -> bool {
+        self.has_nepali.load(Ordering::SeqCst)
+    }
     pub fn has_whisper(&self) -> bool {
         self.has_whisper.load(Ordering::SeqCst)
+    }
+    /// Whether speech in `lang` can be recognised with the models loaded.
+    pub fn hears(&self, lang: &str) -> bool {
+        lang == "ja" || self.has_whisper() || (lang == "ne" && self.has_nepali())
     }
     pub fn whisper_unsupported(&self) -> bool {
         self.whisper_unsupported.load(Ordering::SeqCst)
@@ -606,8 +637,10 @@ impl AsrEngine {
         if self.abort.load(Ordering::SeqCst) {
             return r;
         }
-        // Whisper writes video-outro phrases for noise (voice.rs); no voice, no recognition.
-        if lang != "ja" && !crate::voice::has_voice(pcm) {
+        // Whisper writes video-outro phrases for noise (voice.rs); no voice, no
+        // recognition. The other two write nothing for noise by themselves.
+        let own_model = lang == "ja" || (lang == "ne" && self.has_nepali());
+        if !own_model && !crate::voice::has_voice(pcm) {
             return r;
         }
         let mut m = lock(&self.models);
@@ -626,6 +659,8 @@ impl AsrEngine {
                     let lexicon = lock(&self.lexicon).clone();
                     self.run_parakeet(&m, &flag, pcm, ja_refine, ctx, &lexicon, &mut r)
                 }
+            } else if let (Some(ne), "ne") = (&m.nepali, lang) {
+                self.run_nepali(&m, ne, &flag, pcm, &mut r)
             } else if m.whisper_enc.is_some() && m.whisper_dec.is_some() {
                 self.run_whisper(&m, &flag, pcm, lang, &mut r)
             } else {
@@ -946,6 +981,24 @@ impl AsrEngine {
         Ok(())
     }
 
+    fn run_nepali(
+        &self,
+        m: &Models,
+        model: &Nepali,
+        flag: &AtomicBool,
+        pcm: &[f32],
+        res: &mut AsrResult,
+    ) -> Result<(), Abort> {
+        let team = m.team.as_ref().ok_or(Abort)?;
+        let cancel = || self.cancelled(flag);
+        let heard = model.hear(team, pcm, &cancel).map_err(|_| Abort)?;
+        res.sure = heard.n_tokens > 0 && heard.avg_logprob >= NEPALI_SURE;
+        res.avg_logprob = heard.avg_logprob;
+        res.n_tokens = heard.n_tokens;
+        res.text = heard.text;
+        Ok(())
+    }
+
     fn run_whisper(
         &self,
         m: &Models,
@@ -1051,6 +1104,7 @@ impl AsrEngine {
         }
         if lp_n > 0 {
             res.avg_logprob = avg;
+            res.sure = avg >= WHISPER_SURE;
         }
         res.n_tokens = lp_n;
         res.text = text;

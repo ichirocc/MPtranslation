@@ -11,13 +11,15 @@ use std::sync::LazyLock;
 
 pub const GROUP_TRANSLATION: &str = "translation";
 pub const GROUP_ASR_JA: &str = "asr-ja";
+pub const GROUP_ASR_NE: &str = "asr-ne";
 pub const GROUP_WHISPER: &str = "whisper";
-pub const ALL_GROUPS: [&str; 3] = [GROUP_TRANSLATION, GROUP_ASR_JA, GROUP_WHISPER];
+pub const ALL_GROUPS: [&str; 4] = [GROUP_TRANSLATION, GROUP_ASR_JA, GROUP_ASR_NE, GROUP_WHISPER];
 
 pub const PLAMO: &str = "plamo-3-translate-0.8b-Q4_K_M.gguf";
 pub const P_ENC: &str = "encoder.int8.onnx";
 pub const P_DEC: &str = "decoder_joint.int8.onnx";
 pub const P_VOCAB: &str = "tokens.txt";
+pub const NEPALI: &str = "Parakeet_ne_v1.zip";
 pub const W_ENC: &str = "Whisper_encoder.onnx";
 pub const W_DEC: &str = "Whisper_decoder.onnx";
 pub const W_VOCAB: &str = "whisper_tokens.txt";
@@ -74,6 +76,7 @@ pub fn total_bytes(files: &[ModelFile]) -> u64 {
 /// What ModelManager.Validate returned.
 pub struct ModelCheck {
     pub is_ready: bool,
+    pub has_nepali: bool,
     pub has_whisper: bool,
     pub missing_override_lora: bool,
     pub missing_required: Vec<&'static str>,
@@ -87,6 +90,7 @@ pub struct CorePaths {
     pub p_enc: String,
     pub p_dec: String,
     pub p_vocab: String,
+    pub nepali: Option<String>,
     pub w_enc: Option<String>,
     pub w_dec: Option<String>,
     pub w_vocab: Option<String>,
@@ -125,11 +129,13 @@ pub fn validate(dir: &Path, override_lora: Option<&str>, lora_disabled: bool) ->
             missing.push(name);
         }
     }
+    let has_nepali = at_least(&dir.join(NEPALI), 10 * MB);
     let has_whisper = at_least(&dir.join(W_ENC), MB)
         && at_least(&dir.join(W_DEC), MB)
         && at_least(&dir.join(W_VOCAB), 1024);
     ModelCheck {
         is_ready: missing.is_empty(),
+        has_nepali,
         has_whisper,
         missing_override_lora,
         missing_required: missing,
@@ -139,6 +145,7 @@ pub fn validate(dir: &Path, override_lora: Option<&str>, lora_disabled: bool) ->
             p_enc: s(P_ENC),
             p_dec: s(P_DEC),
             p_vocab: s(P_VOCAB),
+            nepali: has_nepali.then(|| s(NEPALI)),
             w_enc: has_whisper.then(|| s(W_ENC)),
             w_dec: has_whisper.then(|| s(W_DEC)),
             w_vocab: has_whisper.then(|| s(W_VOCAB)),
@@ -502,7 +509,7 @@ mod tests {
         for g in ALL_GROUPS {
             assert!(MANIFEST.files.iter().any(|f| f.group == g));
         }
-        for n in [W_ENC, W_DEC, PLAMO, P_ENC, P_DEC, P_VOCAB] {
+        for n in [W_ENC, W_DEC, PLAMO, P_ENC, P_DEC, P_VOCAB, NEPALI] {
             assert!(MANIFEST.files.iter().any(|f| f.target == n), "{n}");
         }
         for (n, _) in OBSOLETE {
@@ -562,7 +569,8 @@ mod tests {
         let d = std::env::temp_dir().join(format!("magi_models_{}", std::process::id()));
         fs::create_dir_all(&d).unwrap();
         let c = validate(&d, Some("/no/such.gguf"), false);
-        assert!(!c.is_ready && !c.has_whisper && c.missing_override_lora);
+        assert!(!c.is_ready && c.missing_override_lora);
+        assert!(!c.has_whisper && !c.has_nepali && c.paths.nepali.is_none());
         assert_eq!(c.missing_required.len(), 4);
         assert_eq!(missing_files(&d, &ALL_GROUPS).len(), MANIFEST.files.len());
         fs::write(d.join("whisper_vocab.json"), "{\"a\":1,\"A\":0}").unwrap();

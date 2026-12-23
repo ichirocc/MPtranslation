@@ -38,6 +38,15 @@
       "license": "CC-BY-4.0 (nvidia/parakeet-tdt_ctc-0.6b-ja)"
     },
     {
+      "group": "asr-ne",
+      "required": false,
+      "target": "Parakeet_ne_v1.zip",
+      "url": "https://github.com/ichirocc/ColabMagi/releases/download/parakeet-ne-v1/Parakeet_ne_v1.zip",
+      "size": 153119219,
+      "sha256": "66650a6e8fc15df7d203032879a91eac3b156472f1a5f1346783422f7f9eec5d",
+      "license": "MIT (ai4bharat/indicconformer_stt_ne_hybrid_rnnt_large, trained further in ichirocc/ColabMagi)"
+    },
+    {
       "group": "whisper",
       "required": false,
       "target": "Whisper_encoder.onnx",
