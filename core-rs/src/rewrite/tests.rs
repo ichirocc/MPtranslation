@@ -111,6 +111,8 @@ fn java_parity() {
         let c: Vec<&str> = line.split('\t').collect();
         let got = match c[0] {
             "phr" => ja_input(c[1]),
+            "spell" => ne_spelling(c[1]),
+            "punct" => ne_punctuation(c[1]),
             "nenum" => ne_numbers(c[1]),
             "nereq" => ne_input(c[1]),
             "viin" => vi_input(c[1]),

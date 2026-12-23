@@ -8,9 +8,9 @@ use std::sync::LazyLock;
 
 const RULES: &str = include_str!("../rules/source_words.tsv");
 
-type Rules = Vec<(Regex, &'static str)>;
+pub type Rules = Vec<(Regex, &'static str)>;
 
-fn rules(lang: &str) -> Rules {
+pub fn rules(lang: &str) -> Rules {
     tables::lines(RULES)
         .filter_map(|l| {
             let c: Vec<&str> = l.split('\t').collect();
@@ -21,6 +21,8 @@ fn rules(lang: &str) -> Rules {
 
 static JA: LazyLock<Rules> = LazyLock::new(|| rules("ja"));
 static NE: LazyLock<Rules> = LazyLock::new(|| rules("ne"));
+/// the words of the south and the centre in the standard ones (ViDialect: hổng -> không)
+static VI_DIALECT: LazyLock<Rules> = LazyLock::new(|| rules("vi-dialect"));
 static VI: LazyLock<Rules> = LazyLock::new(|| rules("vi"));
 
 pub fn ja(t: &str) -> String {
@@ -32,7 +34,7 @@ pub fn ne(t: &str) -> String {
 }
 
 pub fn vi(t: &str) -> String {
-    apply(&VI, t)
+    apply(&VI, &apply(&VI_DIALECT, t))
 }
 
 fn apply(rules: &Rules, t: &str) -> String {

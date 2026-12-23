@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * (see tools/android/sync_rules.sh). The tables are read by reflection, so nothing is copied by hand.
  */
 public final class DumpRules {
-    private static final String[] CLASSES = {"HintWords", "JaNumberPhrases", "JaRequests", "NeRequests", "NeNumberNormalizer",
+    private static final String[] CLASSES = {"HintWords", "JaNumberPhrases", "JaRequests", "NeRequests", "NeNumberNormalizer", "NeSpelling", "NePunctuation",
             "ViNormalizer", "ViRequests"};
 
     private static String esc(String s) { return s.replace("\t", "\\t").replace("\n", "\\n"); }
@@ -63,6 +63,10 @@ public final class DumpRules {
         for (String lang : new String[]{"JA", "NE", "VI"})
             for (Object[] r : (Object[][]) open(jane("SourceWords"), lang).get(null))
                 out.add(lang.toLowerCase() + "\t" + regex((Pattern) r[0]) + "\t" + esc((String) r[1]));
+        // the dialects of Vietnamese, and Nepali spellings that depend on the words beside them
+        for (String[] t : new String[][]{{"vi-dialect", "ViDialect", "RULES"}, {"ne-spelling", "NeSpelling", "SENTENCE"}})
+            for (Object[] r : (Object[][]) open(jane(t[1]), t[2]).get(null))
+                out.add(t[0] + "\t" + regex((Pattern) r[0]) + "\t" + esc((String) r[1]));
         write(dir, "source_words.tsv", out);
 
         out.add(head);
@@ -70,6 +74,8 @@ public final class DumpRules {
         for (String name : CLASSES)
             for (Field f : jane(name).getDeclaredFields()) {
                 if (!Modifier.isStatic(f.getModifiers())) continue;
+                // read from ne_spelling.tsv
+                if (name.equals("NeSpelling") && (f.getName().equals("TABLE") || f.getName().equals("ALONE"))) continue;
                 f.setAccessible(true);
                 Object v = f.get(null);
                 String line = null;

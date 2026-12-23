@@ -1,6 +1,6 @@
 //! Set expressions the translation model misreads, and hints for the words it does not
 //! know: the Android app's JaNumberPhrases, JaRequests, NeRequests, SourceWords,
-//! NeNumberNormalizer, ViNormalizer, ViRequests, CountingNumbers, FixedTerms, HintSkip
+//! NeSpelling, NePunctuation, NeNumberNormalizer, ViDialect, ViNormalizer, ViRequests, CountingNumbers, FixedTerms, HintSkip
 //! and HintWords (package jane).
 //!
 //! What the model reads is written anew with the same meaning (8時10分前 -> 7時50分, सत्तरी
@@ -12,6 +12,7 @@
 pub mod counting;
 pub mod hints;
 mod ne_numbers;
+mod ne_spelling;
 mod num;
 mod requests;
 mod source_words;
@@ -20,6 +21,7 @@ mod vi_numbers;
 mod vi_requests;
 
 pub use ne_numbers::normalize as ne_numbers;
+pub use ne_spelling::{restore as ne_punctuation, usual as ne_spelling};
 pub use requests::{ja as ja_requests, ne as ne_requests};
 pub use source_words::{ja as ja_words, ne as ne_words, vi as vi_words};
 pub use vi_requests::rewrite as vi_requests;
@@ -63,6 +65,13 @@ pub fn ja_input(ja: &str) -> String {
             j::group(c, 0).to_string()
         }
     })
+}
+
+/// PlamoTranslator.written: Nepali as the model knows it, in the usual spelling (हिड्ने ->
+/// हिँड्ने, तपाई -> तपाईं) and with the final mark, which the speech recognition leaves out
+/// (a question came out as a statement).
+pub fn ne_written(ne: &str) -> String {
+    ne_punctuation(&ne_spelling(ne))
 }
 
 /// Nepali requests that were read as something past, and misread words

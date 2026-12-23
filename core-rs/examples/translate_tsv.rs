@@ -4,7 +4,7 @@
 //! the translation TAB the hard issue kinds TAB milliseconds TAB how it was
 //! made. `plain`: Japanese output without the polite form; `noex`: no phrase-book
 //! examples in the prompt; `nophrase`: no sentence answered from a phrase book;
-//! `rules=none` or `rules=ja,ne,vi,nenum,fixed,words,skip`: only these rules of
+//! `rules=none` or `rules=ja,ne,vi,written,nenum,fixed,words,skip`: only these rules of
 //! crate::rewrite.
 use magi_core::translator::{Rules, Translator, Verdict};
 use std::io::Write;
@@ -30,6 +30,7 @@ fn main() {
             ja_input: on("ja"),
             ne_input: on("ne"),
             vi_input: on("vi"),
+            ne_written: on("written"),
             ne_numbers: on("nenum"),
             fixed_terms: on("fixed"),
             hint_words: on("words"),

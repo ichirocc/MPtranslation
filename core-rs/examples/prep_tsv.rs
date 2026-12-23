@@ -16,7 +16,7 @@
 //! `dropj` / `dropn` (source, output); `loop` (text, source repeats); `copied`,
 //! `rls` (input, output, then turns as source TAB translation); `fjane` (Japanese, Nepali source); `fne`, `half` (Nepali,
 //! Japanese source); `care`, `neout` (Japanese source, Nepali).
-//! Rules shared with the Android app (crate::rewrite): `phr` (Japanese), `nenum`,
+//! Rules shared with the Android app (crate::rewrite): `phr` (Japanese), `spell`, `punct`, `nenum`,
 //! `nereq` (Nepali), `viin` (Vietnamese), `count` (Japanese), `hint` (language from,
 //! to, text; its parts `fixed`, `words`), `neg` (Japanese, Nepali),
 //! `keyja` (Japanese); compared by tools/android/Parity.java.
@@ -66,6 +66,8 @@ fn run(line: &str) -> String {
     let r = match c[0] {
         "phr" => rewrite::ja_input(arg(1)),
         "nenum" => rewrite::ne_numbers(arg(1)),
+        "spell" => rewrite::ne_spelling(arg(1)),
+        "punct" => rewrite::ne_punctuation(arg(1)),
         "nereq" => rewrite::ne_input(arg(1)),
         "viin" => rewrite::vi_input(arg(1)),
         "count" => rewrite::counting::to_ne(arg(1)).unwrap_or("-".to_string()),
