@@ -13,6 +13,8 @@ public final class Parity {
         switch (c[0]) {
             case "phr": return JaNumberPhrases.apply(c[1]);
             case "nenum": return NeNumberNormalizer.normalize(c[1]);
+            case "spell": return NeSpelling.usual(c[1]);
+            case "punct": return NePunctuation.restore(c[1]);
             case "nereq": return SourceWords.ne(NeRequests.rewrite(c[1]));
             case "viin": return ViNormalizer.normalize(c[1]);
             case "count": return orDash(CountingNumbers.toNe(c[1]));

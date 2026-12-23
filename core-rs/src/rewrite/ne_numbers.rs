@@ -9,6 +9,7 @@ use super::num::Num;
 use super::tables;
 use crate::check::jregex as j;
 use crate::retry::java_is_whitespace;
+use fancy_regex::Regex;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
@@ -27,6 +28,9 @@ struct Tables {
     first_person: HashSet<&'static str>,
     medicine: HashSet<&'static str>,
     point: HashSet<&'static str>,
+    /// several hundred, about a hundred: not one hundred and ...
+    many: HashSet<&'static str>,
+    ending_on: Regex,
 }
 
 static T: LazyLock<Tables> = LazyLock::new(|| {
@@ -46,6 +50,8 @@ static T: LazyLock<Tables> = LazyLock::new(|| {
         first_person: words("FIRST_PERSON"),
         medicine: words("MEDICINE"),
         point: words("POINT"),
+        many: words("MANY"),
+        ending_on: tables::pattern(&n("ENDING_ON")),
     }
 });
 
@@ -55,6 +61,9 @@ const SCALES: [(&str, i64); 4] = [
     ("हजार", 1000),
     ("सय", 100),
 ];
+/// Keeps an ending written on the last word of a number (2 हजार 11मा, 2 हजार 5 सयको) apart
+/// while the number is read.
+const HAIR: char = '\u{200A}';
 const QUARTER: Num = Num { m: 25, s: 2 };
 
 fn all_digits(t: &str) -> bool {
@@ -157,7 +166,7 @@ struct Run {
 impl Run {
     fn new(text: &str) -> Run {
         // Devanagari digits in ASCII, zero-width joiners left out
-        let s: Vec<char> = text
+        let digits: String = text
             .chars()
             .filter(|c| !matches!(c, '\u{200C}' | '\u{200D}'))
             .map(|c| match c {
@@ -165,6 +174,11 @@ impl Run {
                 c => c,
             })
             .collect();
+        let s: Vec<char> = j::replace_all_with(&T.ending_on, &digits, |c| {
+            format!("{}{HAIR}", j::group(c, 0))
+        })
+        .chars()
+        .collect();
         let word = |c: char| {
             c.is_ascii_digit()
                 || (('\u{0900}'..='\u{097F}').contains(&c) && !matches!(c, '\u{0964}' | '\u{0965}'))
@@ -300,11 +314,50 @@ impl Run {
         }
     }
 
+    /// सय 18: one hundred and eighteen with एक left out (speech recognition writes what is
+    /// said), and its last word; not सय 2 सय (one or two hundred).
+    fn lone_hundred(&self, k: usize) -> Option<(i64, usize)> {
+        let n = self.at(k + 1);
+        let ok = self.tok.get(k).is_some_and(|t| t == "सय")
+            && n.len() <= 2
+            && all_digits(n)
+            && scale(self.at(k + 2)) == 0
+            && !self.counted(k);
+        ok.then(|| n.parse().ok())
+            .flatten()
+            .map(|n: i64| (100 + n, k + 1))
+    }
+
+    /// हजार 5 सय: one thousand five hundred, said without एक and read as 500.
+    fn lone_thousand(&self, k: usize) -> Option<(i64, usize)> {
+        if self.tok[k] != "हजार" || self.counted(k) {
+            return None;
+        }
+        let (rest, end) = self.small(k + 1)?;
+        (rest >= 100 && scale(self.at(end + 1)) == 0).then_some((1000 + rest, end))
+    }
+
+    /// The scale word k has its number, or केही, करिब, in front of it.
+    fn counted(&self, k: usize) -> bool {
+        if k == 0 || !self.joined[k] {
+            return false;
+        }
+        let b = self.tok[k - 1].as_str();
+        number(b).is_some()
+            || half_word(b).is_some()
+            || fraction_quarters(b) != 0
+            || scale(b) > 0
+            || T.many.contains(b)
+    }
+
     /// The value of a whole number of at most three digits from word k (एक सय चालीस = 140) and
     /// its last word.
     fn small(&self, k: usize) -> Option<(i64, usize)> {
         if k >= self.tok.len() || (k > 0 && !self.joined[k]) {
             return None;
+        }
+        if let Some(lone) = self.lone_hundred(k) {
+            return Some(lone);
         }
         let t = self.tok[k].as_str();
         let plain = number(t);
@@ -448,6 +501,10 @@ impl Run {
                 Big::Left(end) => at.max(end),
                 Big::None => at,
             };
+        }
+        if let Some((v, end)) = self.lone_hundred(k).or_else(|| self.lone_thousand(k)) {
+            self.put(k, end, v.to_string());
+            return end;
         }
         if number(&t).is_none() && attached(&t).is_none() {
             return k;
@@ -626,7 +683,7 @@ impl Run {
             k += 1;
         }
         out.extend(&self.s[pos..]);
-        out
+        out.replace(HAIR, "")
     }
 }
 

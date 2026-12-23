@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator 4f3df1ee; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator ea963a57; do not edit by hand.
 # way	term	translation	the hint stays when this is in the text
 ja>ne	誤嚥	खाना वा पानी श्वासनलीमा जानु	
 ja>ne	とろみ	खाना बाक्लो बनाउने (थिकनर)	
@@ -19,6 +19,8 @@ ja>ne	じっと	चुपचाप	じっと(?!し|見|みつめ)
 ja>ne	気持ち悪い	वाकवाकी लाग्ने	
 ja>ne	検温	शरीरको तापक्रम नाप्ने	
 ja>ne	シーティング	बसाइ मिलाउने हेरचाह (सिटिङ)	
+ja>ne	ごしたい	थाकेको	(?<![過す])ごしたい
+ja>vi	ごしたい	mệt	(?<![過す])ごしたい
 ja>vi	とろみ	độ sệt	
 ja>vi	インフルエンザ	cúm mùa	
 ja>vi	夜勤明け	ngày tan ca đêm	

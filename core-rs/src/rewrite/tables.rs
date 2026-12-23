@@ -30,8 +30,13 @@ fn value(name: &str, kind: &str) -> &'static str {
     }
 }
 
+/// A pattern as written, to build another one around it.
+pub fn text(name: &str) -> &'static str {
+    value(name, "p")
+}
+
 pub fn pattern(name: &str) -> Regex {
-    j::p(value(name, "p"))
+    j::p(text(name))
 }
 
 pub fn list(name: &str) -> Vec<&'static str> {

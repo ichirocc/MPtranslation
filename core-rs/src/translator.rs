@@ -64,6 +64,8 @@ pub struct Rules {
     pub ne_input: bool,
     /// Vietnamese weekdays, numbers, requests written anew
     pub vi_input: bool,
+    /// Nepali in the usual spelling and with the final mark the speech recognition leaves out
+    pub ne_written: bool,
     /// Nepali number words in digits
     pub ne_numbers: bool,
     /// hints for fixed expressions (明後日 -> पर्सि)
@@ -79,6 +81,7 @@ impl Rules {
         ja_input: false,
         ne_input: false,
         vi_input: false,
+        ne_written: false,
         ne_numbers: false,
         fixed_terms: false,
         hint_words: false,
@@ -92,6 +95,7 @@ impl Default for Rules {
             ja_input: true,
             ne_input: true,
             vi_input: true,
+            ne_written: true,
             ne_numbers: true,
             fixed_terms: true,
             hint_words: true,
@@ -368,16 +372,25 @@ impl Translator {
             "ne" => (crate::prep::ne_model_input(&text), None),
             _ => (text, None),
         };
-        // Nepali number words in digits (सत्तरी -> 70, सवा दुई बजे -> 2:15 बजे): the phrase
-        // book, the glossary, the model and the checks read this text; the phrase book is
-        // looked up as said first (an entry may be written with the number words).
-        let (text, as_said) = if src_code == "ne" && self.rules.ne_numbers {
-            let digits = crate::rewrite::ne_numbers(&text);
-            let said = (digits != text).then_some(text);
-            (digits, said)
-        } else {
-            (text, None)
-        };
+        // Nepali in the usual spelling, with its question mark or danda (the speech
+        // recognition writes neither), and number words in digits (सत्तरी -> 70, सवा दुई
+        // बजे -> 2:15 बजे): the phrase book, the glossary, the model and the checks read this
+        // text; the phrase book is looked up as said first (an entry may be written with
+        // the number words).
+        let mut as_said: Vec<String> = Vec::new();
+        let mut text = text;
+        if src_code == "ne" {
+            use crate::rewrite::{ne_numbers, ne_written};
+            for (on, rule) in [
+                (self.rules.ne_written, ne_written as fn(&str) -> String),
+                (self.rules.ne_numbers, ne_numbers),
+            ] {
+                let next = if on { rule(&text) } else { text.clone() };
+                if next != text {
+                    as_said.push(std::mem::replace(&mut text, next));
+                }
+            }
+        }
         // An answer written out from the question goes to the model: the phrasebook's bare
         // はい -> हजुर would lose what it answers.
         let written_out = answered.as_ref().is_some_and(|a| *a != text);
@@ -390,8 +403,8 @@ impl Translator {
             match (src_code, dst_code) {
                 ("ja", "ne") => self.phrases.lookup_ja_ne(&text),
                 ("ne", "ja") => as_said
-                    .as_deref()
-                    .and_then(|t| self.phrases.lookup_ne_ja(t))
+                    .iter()
+                    .find_map(|t| self.phrases.lookup_ne_ja(t))
                     .or_else(|| self.phrases.lookup_ne_ja(&text)),
                 _ => self.short_phrase(&pair, &text, src).or_else(|| {
                     ((src_code, dst_code) == ("ja", "vi"))

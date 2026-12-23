@@ -1,15 +1,9 @@
 #!jane phrases
 # MPtranslation's own phrases, asked before the built-in ones (builtin.tsv) and after the
-# user's phrases.tsv. Japanese -> Nepali lines only where the built-in file has none;
-# Nepali -> Japanese lines for the short replies the model is not needed for.
-大丈夫ですか	ठिक हुनुहुन्छ?	ja>ne
-痛いですか	दुखेको छ?	ja>ne
-お水	पानी।	ja>ne
-トイレ	शौचालय।	ja>ne
+# user's phrases.tsv: Nepali -> Japanese lines for the short replies the model is not needed for.
 こんにちは。	नमस्ते।	ne>ja
 ありがとうございます。	धन्यवाद।	ne>ja
 はい。	हजुर।	ne>ja
 いいえ。	होइन।	ne>ja
 大丈夫です。	ठिक छ।	ne>ja
 痛いです。	दुखेको छ।	ne>ja
-お水。	पानी।	ne>ja
