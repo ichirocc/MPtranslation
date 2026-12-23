@@ -19,6 +19,9 @@
 //!     Parakeet decoder: frame projections (proj.f32), then greedy TDT
 //!     steps; writes the joint outputs of every step (joint.f32) and the
 //!     tokens (tokens.txt).
+//! nn_check nepali ZIP LIST
+//!     The Nepali model on the WAV (or .f32) files named in LIST. Prints for
+//!     each one: FILE TAB TEXT TAB AVG_LOGPROB TAB VOICE(0|1) TAB MILLISECONDS.
 use magi_core::nn::{parakeet, qgemm, whisper};
 use magi_core::team::Team;
 use std::io::Write;
@@ -333,6 +336,26 @@ fn main() {
             let s: Vec<String> = toks.iter().map(|t| t.to_string()).collect();
             std::fs::write(format!("{out}/tokens.txt"), s.join(" ")).unwrap();
             println!("{}", s.join(" "));
+        }
+        "nepali" => {
+            let t = Instant::now();
+            let ne = magi_core::nepali::Nepali::load(&a[2], &team, kernel).unwrap();
+            eprintln!("load {:.0} ms", t.elapsed().as_secs_f64() * 1e3);
+            for wav in std::fs::read_to_string(&a[3]).unwrap().lines() {
+                let x = match wav.ends_with(".f32") {
+                    true => read_f32(wav),
+                    false => read_wav(wav),
+                };
+                let t = Instant::now();
+                let h = ne.hear(&team, &x, &never).unwrap();
+                println!(
+                    "{wav}\t{}\t{:.4}\t{}\t{:.0}",
+                    h.text,
+                    h.avg_logprob,
+                    magi_core::voice::has_voice(&x) as i32,
+                    t.elapsed().as_secs_f64() * 1e3
+                );
+            }
         }
         "bench" => {
             // timings of the encoder's parts at Whisper's sizes

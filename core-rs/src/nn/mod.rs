@@ -1,11 +1,13 @@
-//! Pure-Rust inference of the speech models (Parakeet TDT and Whisper),
-//! with the int8 weights of their ONNX exports and the team's threads.
+//! Pure-Rust inference of the speech models (Parakeet TDT, IndicConformer
+//! and Whisper), with the int8 weights of their ONNX exports and the team's
+//! threads.
 
 pub mod onnx;
 pub mod ops;
 pub mod parakeet;
 pub mod qgemm;
 pub mod whisper;
+pub mod zip;
 
 use crate::team::Parts;
 use crate::team::Team;
@@ -37,14 +39,20 @@ pub(crate) fn load_q(
     let s = m.qweight(node)?;
     let raw = m.raw(&s.name)?;
     let d: Vec<usize> = s.dims.iter().map(|&x| x.max(0) as usize).collect();
-    Ok(match d.as_slice() {
-        [k, n] => QWeight::from_kn(team, kernel, raw, *k, *n, s.signed, s.zp, s.scale, s.bias),
+    let scale = s.scale.first().copied().unwrap_or(1.0);
+    let w = match d.as_slice() {
+        [k, n] => QWeight::from_kn(team, kernel, raw, *k, *n, s.signed, s.zp, scale, s.bias),
         [cout, rest @ ..] if !rest.is_empty() => {
             let k: usize = rest.iter().product();
-            QWeight::from_nk(team, kernel, raw, k, *cout, s.signed, s.zp, s.scale, s.bias)
+            QWeight::from_nk(team, kernel, raw, k, *cout, s.signed, s.zp, scale, s.bias)
         }
         _ => return Err(format!("{node}: weight dims {:?}", s.dims)),
-    })
+    };
+    match s.scale.len() {
+        1 => Ok(w),
+        n if n == w.n => Ok(w.with_scales(&s.scale)),
+        n => Err(format!("{node}: {n} scales for {} columns", w.n)),
+    }
 }
 
 /// x += y over the team.

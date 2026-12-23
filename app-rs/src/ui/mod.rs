@@ -93,6 +93,9 @@ pub struct App {
     min_valid_id: i64,
     last_latency: String,
     download_cancel: Option<Arc<AtomicBool>>,
+    /// The user chose Whisper for Nepali rather than downloading the Nepali
+    /// model: not asked again until the next start.
+    keep_whisper_for_ne: bool,
     /// the folder the running init uses and what Validate said
     init_dir: PathBuf,
     init_check: Option<models::ModelCheck>,
@@ -363,6 +366,23 @@ impl App {
         set_text(self.c.text_dir, &t);
     }
 
+    /// What the partner's microphone still needs, as its tooltip.
+    fn update_mic_tip(&self) {
+        let tip = if engine::hears(&self.target_lang) {
+            String::new()
+        } else if self.target_lang == "ne" {
+            format!("ネパール語の音声入力には {} が必要です", models::NEPALI)
+        } else {
+            format!(
+                "ベトナム語の音声入力には {}、{} と {} が必要です",
+                models::W_ENC,
+                models::W_DEC,
+                models::W_VOCAB
+            )
+        };
+        self.set_tip(self.c.mic_target, &tip);
+    }
+
     fn set_mic_highlight(&mut self, active: &'static str) {
         self.active_mic = active;
         unsafe {
@@ -572,8 +592,9 @@ impl App {
         if self.smoke && id == self.smoke_id {
             let ok = !tr.trim().is_empty() && pair != "queue_drop";
             smoke_report(&format!(
-                "{} ja->vi whisper={} {} => {}",
+                "{} ja->vi nepali={} whisper={} {} => {}",
                 if ok { "OK" } else { "FAIL" },
+                engine::has_nepali() as i32,
                 engine::has_whisper() as i32,
                 src,
                 tr
@@ -758,6 +779,7 @@ impl App {
             self.finish_init(false);
             return None;
         }
+        let nepali_ok = engine::has_nepali();
         let whisper_ok = engine::has_whisper();
         let whisper_unsupported = engine::has_whisper_unsupported();
         let lora_err = engine::has_lora_error();
@@ -771,19 +793,16 @@ impl App {
             self.settings.save();
         }
         self.update_lora_button(if lora_err { None } else { lora.as_deref() });
-        self.set_tip(
-            self.c.mic_target,
-            if whisper_ok {
-                ""
-            } else {
-                "相手音声入力には Whisper_encoder.onnx、Whisper_decoder.onnx と whisper_tokens.txt が必要です"
-            },
-        );
+        self.update_mic_tip();
+        let nepali_failed = check.as_ref().is_some_and(|c| c.has_nepali) && !nepali_ok;
         let has_whisper_files = check.as_ref().is_some_and(|c| c.has_whisper);
         let st = if lora_err {
             "準備完了 (LoRA読込失敗・解除済み)"
         } else if check.as_ref().is_some_and(|c| c.missing_override_lora) {
             "準備完了 (旧LoRA不在)"
+        } else if nepali_failed {
+            log(&format!("{} could not be loaded", models::NEPALI));
+            "準備完了 (ネパール語の音声モデル読込失敗)"
         } else if whisper_unsupported || (has_whisper_files && !whisper_ok) {
             "準備完了 (Whisper非対応)"
         } else if self.settings.model_dir_fallback_used {
@@ -794,7 +813,14 @@ impl App {
         };
         self.status(st);
         if self.smoke {
-            // --smoke: whisper must load when its files are there, then translate one sentence.
+            // --smoke: the partner's speech models must load when their files
+            // are there, then translate one sentence.
+            if nepali_failed {
+                smoke_report("FAIL Nepali model present but not loaded");
+                self.exit_code = 3;
+                self.close();
+                return None;
+            }
             if has_whisper_files && !whisper_ok {
                 smoke_report(&format!(
                     "FAIL whisper files present but not loaded (unsupported={whisper_unsupported})"
@@ -923,18 +949,30 @@ impl App {
         if !self.engine_ready {
             return None;
         }
-        if !engine::has_whisper() {
-            // The staff microphone may still be on: leave its highlight as it is.
-            self.status("相手音声にはWhisperモデルが必要です");
+        let nepali = self.target_lang == "ne";
+        let hears = engine::hears(&self.target_lang);
+        if !hears || (nepali && !engine::has_nepali() && !self.keep_whisper_for_ne) {
+            let group = if nepali {
+                models::GROUP_ASR_NE
+            } else {
+                models::GROUP_WHISPER
+            };
             let dir = PathBuf::from(&self.settings.model_dir);
-            let to_get = models::missing_files(&dir, &[models::GROUP_WHISPER]);
-            if to_get.is_empty() {
+            let to_get = models::missing_files(&dir, &[group]);
+            if !hears {
+                // The staff microphone may still be on: leave its highlight as it is.
+                self.status("相手の音声認識モデルが必要です");
+            }
+            if !to_get.is_empty() {
+                return Some(Ask::SpeechDownload {
+                    dir,
+                    group,
+                    bytes: models::total_bytes(&to_get),
+                });
+            }
+            if !hears {
                 return None; // files present but not loadable: keep the message
             }
-            return Some(Ask::WhisperDownload {
-                dir,
-                bytes: models::total_bytes(&to_get),
-            });
         }
         if engine::start_listening(&self.target_lang, "ja") == 0 {
             self.set_mic_highlight("target");
@@ -1083,16 +1121,17 @@ impl App {
         if !self.engine_ready {
             return;
         }
+        self.update_mic_tip();
         if self.active_mic == "ja" {
             if engine::start_listening("ja", &self.target_lang) != 0 {
                 self.set_mic_highlight("none");
                 self.status("マイク開始失敗（接続・権限を確認）");
             }
         } else if self.active_mic == "target" {
-            if !engine::has_whisper() {
+            if !engine::hears(&self.target_lang) {
                 engine::stop_listening();
                 self.set_mic_highlight("none");
-                self.status("相手音声にはWhisperモデルが必要です");
+                self.status("相手の音声認識モデルが必要です");
             } else if engine::start_listening(&self.target_lang, "ja") != 0 {
                 self.set_mic_highlight("none");
                 self.status("マイク開始失敗（接続・権限を確認）");
@@ -1188,8 +1227,10 @@ enum Ask {
         missing: Vec<String>,
         to_get: Vec<ModelFile>,
     },
-    WhisperDownload {
+    /// the model for the partner's speech (`group`) is not there
+    SpeechDownload {
         dir: PathBuf,
+        group: &'static str,
         bytes: u64,
     },
 }
@@ -1248,16 +1289,40 @@ fn run_ask(hwnd: HWND, mut ask: Option<Ask>) {
                     None
                 }
             }
-            Ask::WhisperDownload { dir, bytes } => {
-                let q = format!("相手の音声入力に使う Whisper モデルを自動ダウンロードしますか？（約 {:.1} GB）", bytes as f64 / 1e9);
+            Ask::SpeechDownload { dir, group, bytes } => {
+                let nepali = group == models::GROUP_ASR_NE;
+                // With Whisper there, Nepali works without the download, less accurately.
+                let instead = nepali && engine::has_whisper();
+                let q = format!(
+                    "{}の音声入力に使うモデルを自動ダウンロードしますか？（約 {:.2} GB）{}",
+                    if nepali {
+                        "ネパール語"
+                    } else {
+                        "ベトナム語"
+                    },
+                    bytes as f64 / 1e9,
+                    if instead {
+                        "\n\n「いいえ」: 今回は Whisper で聞き取ります（正確さは下がります）"
+                    } else {
+                        ""
+                    }
+                );
                 if message_box(hwnd, &q, MB_YESNO | MB_ICONQUESTION) == IDYES {
                     with_app(|a| {
                         if !a.initializing && !a.lora_busy && !a.closing {
-                            a.begin_download(dir, vec![models::GROUP_WHISPER]);
+                            a.begin_download(dir, vec![group]);
                         }
                     });
+                    None
+                } else if instead {
+                    with_app(|a| {
+                        a.keep_whisper_for_ne = true;
+                        a.mic_target()
+                    })
+                    .flatten()
+                } else {
+                    None
                 }
-                None
             }
         };
     }
@@ -1857,6 +1922,7 @@ pub fn run(smoke: bool) -> i32 {
             closing: false,
             min_valid_id: 0,
             last_latency: String::new(),
+            keep_whisper_for_ne: false,
             download_cancel: None,
             init_dir: PathBuf::new(),
             init_check: None,
