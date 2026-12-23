@@ -42,6 +42,29 @@ static NE_QUESTION_WORDS: LazyLock<Regex> = LazyLock::new(|| {
 static ENDS_QUESTION: LazyLock<Regex> = LazyLock::new(|| p("[?？]\\s*$"));
 static JA_QUESTION_END: LazyLock<Regex> = LazyLock::new(|| p("([?？]|か[。．.]?)\\s*$"));
 
+/// One phrase in the spellings speech recognition writes (お疲れさまです / お疲れ様です), and
+/// with or without the softening ね, よ after a request (見てくださいね); for the key only.
+/// 寒いですね keeps its ね: 寒いです is "I am cold".
+static JA_SPELLINGS: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
+    [
+        ("お?(?:疲れ|つかれ)(?:さま|さん|様)", "お疲れ様"),
+        ("ご?苦労(?:さま|さん|様)", "ご苦労様"),
+        ("ご愁傷(?:さま|さん|様)", "ご愁傷様"),
+        ("下さ(?=い|っ)", "くださ"),
+        ("(?<=気を)付(?=け)", "つ"),
+        ("(?<=お)じゃま(?=し|いた)", "邪魔"),
+        ("有り?難う", "ありがとう"),
+        ("御座い", "ござい"),
+        ("宜しく", "よろしく"),
+        ("致し(?=ま|て)", "いたし"),
+        ("出来(?=ま|る|た|な)", "でき"),
+        ("(?<=ください|ましょう)(?:よね|ね|よ)ー?$", ""),
+    ]
+    .into_iter()
+    .map(|(r, with)| (p(r), with))
+    .collect()
+});
+
 /// The lookup key of a Japanese sentence: normalised (crate::prep::normalize),
 /// no spaces, the final punctuation left out, but a question kept apart
 /// (「痛い。」 and 「痛い」 share a key, 「痛い？」 and 「痛いですか」 get "?").
@@ -50,6 +73,9 @@ pub fn key_ja(s: &str) -> String {
     let t = j::replace(&JA_SPACES, &t, "", 0);
     let asks = j::is_match(&QUESTION_END, &t);
     let mut t = j::replace(&JA_END_PUNCT, &t, "", 0);
+    for (r, with) in JA_SPELLINGS.iter() {
+        t = j::replace(r, &t, with, 0);
+    }
     if asks || j::is_match(&JA_QUESTION_WORDS, &t) {
         t.push('?');
     }

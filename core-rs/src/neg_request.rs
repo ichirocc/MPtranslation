@@ -3,9 +3,11 @@
 //!
 //! The meaning check (crate::check) only asks whether the Nepali has some negation;
 //! a translation made with phrase-book examples could turn 飲ませないでください into
-//! "give it" while another word kept a न, and pass. This check is the Windows app's
-//! own (not in the Android app): it decides only whether a translation made with
-//! examples is made once more without them.
+//! "give it" while another word kept a न, and pass. This check decides whether a
+//! translation made with examples is made once more without them, and `repair` mends
+//! the forms of a lost or doubled negation that can be mended safely. The Android app
+//! has the same (jane.NegRequest).
+use crate::check::jregex as j;
 use fancy_regex::Regex;
 use std::sync::LazyLock;
 
@@ -83,7 +85,32 @@ static NE_PARTICLE_REQUEST: LazyLock<Regex> = LazyLock::new(|| {
 /// won't you"; with and without examples alike): when the Japanese asks not to and
 /// the Nepali does not, a final request with that particle is made the negative
 /// request (माफी नमाग्नुहोस्, नछुनुहोस्). None when there is nothing to change.
+///
+/// Two negations (झ्याल नखोल्नु हुँदैन "you must not not open"), and "need not" (यहाँ खानु
+/// नपर्छ) are made the plain negative request too (`plain`).
 pub fn repair(ja: &str, ne: &str) -> Option<String> {
+    if !ja_asks_not_to(ja) && !is_match(&JA_SO_AS_NOT, ja) {
+        return None;
+    }
+    let (j, n) = (sentences(ja), sentences(ne));
+    let mut b = String::with_capacity(ne.len() + 8);
+    for (i, s) in n.iter().enumerate() {
+        // sentence by sentence; when their numbers differ, only the last beside the last
+        let beside = if j.len() == n.len() {
+            Some(j[i])
+        } else if i + 1 == n.len() {
+            j.last().copied()
+        } else {
+            None
+        };
+        match beside {
+            Some(k) => b.push_str(&plain(k, s)),
+            None => b.push_str(s),
+        }
+    }
+    if b != ne {
+        return Some(b);
+    }
     if !lost(ja, ne) {
         return None;
     }
@@ -91,6 +118,117 @@ pub fn repair(ja: &str, ne: &str) -> Option<String> {
     let (all, stem, end) = (caps.get(0)?, caps.get(1)?.as_str(), caps.get(2)?.as_str());
     let out = format!("{}न{stem}नुहोस्{end}", &ne[..all.start()]);
     (!lost(ja, &out)).then_some(out)
+}
+
+/// The request closes the sentence: what the last Nepali verb answers to (not
+/// 食べないでと言われました).
+static JA_NOT_TO_END: LazyLock<Regex> = LazyLock::new(|| {
+    j::p(
+        r"(?:ないで(?:ください|下さい|くれ|ほしい|欲しい|(?:もらえ|いただけ|頂け)\S{0,5})?|ないように(?:して(?:おいて)?(?:ください|下さい|くれ|ほしい|欲しい)?|お願い(?:します|いたします|致します)?)|(?<!なく)(?<!ない)(?:ては|では|ちゃ|じゃ)(?:いけない|いけません|だめ|ダメ|駄目)(?:なん)?)(?:です|だ|から|よ|ね|な)*$",
+    )
+});
+
+/// The last verb and a second negation, "need not", or नगर्नुहोस् beside another verb
+/// (नखोल्नु हुँदैन, खानु नपर्छ, उठ्नु नगर्नुहोस्).
+static NE_NOT_NOT: LazyLock<Regex> = LazyLock::new(|| {
+    j::p(
+        r"(?:^|(?<=\s))([\u0900-\u0963]+)नु\s?(?:कृपया\s)?(हुँदैन|हुदैन|हुन्न|नहुन्छ|नहुनुहोस्|नहोस्|नपर्छ|नपर्नुहोस्|नगर्नुहोस्|नगर्नुहोला|नगर्नु)(?=(?:\s+(?:है|न|नि|कृपया))?\s*$)",
+    )
+});
+
+/// नबन्द गर्नु: the noun before गर्नु carries the negation.
+static NE_LAST_WORD: LazyLock<Regex> = LazyLock::new(|| j::p(r"([\u0900-\u0963]+)(\s+)$"));
+
+/// नबन्द गर्नुहोस्, नबन्द नगर्नुहोस्: the one negation belongs to गर्नु.
+static NE_NOT_NOUN: LazyLock<Regex> = LazyLock::new(|| {
+    j::p(
+        r"(?:^|(?<=\s))न(बन्द|सुरु|शुरु|प्रयोग|काम|कुरा|फोन|चिन्ता|हतार|ढिलो|गल्ती|सफा)(\s+)न?(गर्नु(?:होस्|होला|स्))(?=(?:\s+(?:है|न|नि|कृपया))?\s*$)",
+    )
+});
+
+static SENTENCE: LazyLock<Regex> = LazyLock::new(|| j::p(r"[^。！!？?।\n]*[。！!？?।\n]*\s*"));
+
+/// 〜ないようにしてください: only for a second negation in the Nepali; 転ばないように気をつけて is no
+/// such request.
+static JA_SO_AS_NOT: LazyLock<Regex> = LazyLock::new(|| j::p("ないように(?:して|お願い)"));
+
+fn sentences(text: &str) -> Vec<&str> {
+    SENTENCE
+        .find_iter(text)
+        .flatten()
+        .map(|m| m.as_str())
+        .filter(|s| !j::trim(s).is_empty())
+        .collect()
+}
+
+fn java_space(c: char) -> bool {
+    matches!(c, ' ' | '\t'..='\r')
+}
+
+/// झ्याल नखोल्नु हुँदैन -> झ्याल नखोल्नुहोस्, ढोका नबन्द गर्नु नहुन्छ -> ढोका बन्द नगर्नुहोस्, यहाँ खानु
+/// नपर्छ -> यहाँ नखानुहोस्; one negation (खानु हुँदैन, चिन्ता नगर्नुहोस्) stays, only नहुन्छ is
+/// written हुँदैन.
+fn plain(ja: &str, ne: &str) -> String {
+    let ja = ja.trim_end_matches(|c| "。！!".contains(c) || java_space(c));
+    if !is_match(&JA_NOT_TO_END, ja) {
+        return ne.to_string();
+    }
+    let end = ne.trim_end_matches(|c| "।?？!！.".contains(c) || java_space(c));
+    let stop = &ne[end.len()..];
+    let caps = NE_NOT_NOT.captures(end).ok().flatten();
+    let Some((c, all, second)) = caps.as_ref().and_then(|c| Some((c, c.get(0)?, c.get(2)?))) else {
+        return j::replace_java(&NE_NOT_NOUN, end, "$1$2न$3", 1) + stop;
+    };
+    let mut before = end[..all.start()].to_string();
+    let verb = j::group(c, 1);
+    let after = format!("{}{stop}", &end[all.end()..]);
+    let not_ok = second.as_str() == "नहुन्छ";
+    let must_not = second.as_str().starts_with("हु") || not_ok;
+    let one = if not_ok {
+        format!("{}हुँदैन{after}", &end[..second.start()])
+    } else {
+        ne.to_string()
+    };
+    if verb == "गर्" {
+        let noun = NE_LAST_WORD
+            .captures(before.as_str())
+            .ok()
+            .flatten()
+            .and_then(|n| {
+                let word = j::group(&n, 1);
+                negated(word).then(|| {
+                    let bare = word.strip_prefix('न').unwrap_or(word);
+                    format!(
+                        "{}{bare}{}",
+                        &before[..n.get(0).unwrap().start()],
+                        j::group(&n, 2)
+                    )
+                })
+            });
+        match noun {
+            Some(b) => before = b,
+            None if must_not => return one,
+            None => {}
+        }
+        return format!("{before}नगर्नुहोस्{after}");
+    }
+    if negated(verb) {
+        return format!("{before}{verb}नुहोस्{after}");
+    }
+    if must_not {
+        one
+    } else {
+        format!("{before}न{verb}नुहोस्{after}")
+    }
+}
+
+/// न and a letter (नखोल्, नबन्द), as the checker reads it; नष्ट (destroyed) is a word of its
+/// own, निकाल् has no negation.
+fn negated(word: &str) -> bool {
+    word.chars().count() > 2
+        && word.starts_with('न')
+        && !word.starts_with("नष्ट")
+        && crate::check::ne::has_negation(word)
 }
 
 /// The Japanese asks not to do something and the Nepali does not.
@@ -168,6 +306,27 @@ mod tests {
             r("無理にあげないでください", "जबरजस्ती दिनुहोला न").as_deref(),
             Some("जबरजस्ती नदिनुहोस्")
         );
+        // two negations, "need not", a negated noun
+        for (ja, ne, fixed) in [
+            (
+                "窓を開けないでください。",
+                "झ्याल नखोल्नु हुँदैन।",
+                "झ्याल नखोल्नुहोस्।",
+            ),
+            (
+                "ドアを閉めないでください。",
+                "ढोका नबन्द गर्नु नहुन्छ।",
+                "ढोका बन्द नगर्नुहोस्।",
+            ),
+            (
+                "ここで食べないでください。",
+                "यहाँ खानु नपर्छ।",
+                "यहाँ नखानुहोस्।",
+            ),
+        ] {
+            assert_eq!(r(ja, ne).as_deref(), Some(fixed));
+        }
+        assert_eq!(r("ここで食べないでください。", "यहाँ खानु हुँदैन।"), None);
         // the request is kept, or the Japanese does not ask not to
         assert_eq!(r("触らないでね。", "नछुनुहोस् है।"), None);
         assert_eq!(r("食べてね。", "खानुहोस् न।"), None);

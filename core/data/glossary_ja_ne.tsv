@@ -565,7 +565,7 @@ ADL	दैनिक जीवनका क्रियाकलाप
 耳掃除	कान सफा गर्ने
 保湿クリーム	मोइस्चराइजिङ क्रिम
 乳液	लोसन
-くし	काइँयो
+櫛	काइँयो
 ドライヤー	हेयर ड्रायर
 タオル	तौलिया
 寝巻き	राति लगाउने लुगा
@@ -664,3 +664,35 @@ SpO2	अक्सिजनको मात्रा (SpO2)
 巡視	राउन्ड (जाँच)
 処方薬	प्रेस्क्रिप्शन औषधि
 軟膏	मलम
+# --- magi.395: お尻 was translated as पिठ्युँ (back) three times (device 12-19); चाक as in the correct turns ---
+お尻	चाक
+おしり	चाक
+# magi.395: 体位変換の「向く」 was translated as हेर्नु (look) and आउने बेला (when coming); फर्कनु (turn) as in the correct turns
+向いてください	फर्कनुहोस्
+向きます	फर्कनुहुन्छ
+# --- magi.399 (device 12-19 13:19-13:27): care words PLaMo got wrong ---
+万歳	दुवै हात माथि
+バンザイ	दुवै हात माथि
+直します	मिलाउँछु
+なおします	मिलाउँछु
+直してます	मिलाउँदैछु
+背抜き	पिठ्युँको दबाब हटाउने
+圧抜き	दबाब हटाउने
+グレー	खरानी रङ
+# --- magi.400 (owner's list of 12-19): ---
+# きれい of a wiped body part is clean (सफा), not beautiful (राम्री)
+きれいになりました	सफा भयो
+綺麗になりました	सफा भयो
+# できました (done) as completion, not "you did"
+できました	सकियो
+# 今度は (next) as अब, not आउने बेला (when coming)
+今度は	अब
+今度	अब
+# 洗います (wash) of the body
+洗います	धुन्छु
+# --- magi.426: everyday words the care-trained model mistranslated (device 12-21: 管理会社 -> बिरामी, キー -> बटन); hints only, to drop once training covers them ---
+管理会社	व्यवस्थापन कम्पनी
+スペアキー	अतिरिक्त चाबी
+合鍵	अतिरिक्त चाबी
+鍵	चाबी
+カギ	चाबी

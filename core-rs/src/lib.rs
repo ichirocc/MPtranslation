@@ -20,6 +20,7 @@ pub mod post;
 pub mod prep;
 pub mod refine;
 pub mod retry;
+pub mod rewrite;
 pub mod ring;
 pub mod runtime;
 pub mod script;

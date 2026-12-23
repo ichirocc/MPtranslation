@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 static NUMBER: LazyLock<Regex> =
     LazyLock::new(|| p("(?:(?<![0-9A-Za-z\\u0900-\\u0963\\u0966-\\u097F])-)?\\d+(?:\\.\\d+)?"));
 static NE_NUMBER_WORD: LazyLock<Regex> = LazyLock::new(|| {
-    p("(?<![\\u0900-\\u0963\\u0966-\\u097F])(उन्नाइस|पन्ध्र|पच्चीस|सत्तरी|बाह्र|तेह्र|सोह्र|चालीस|नब्बे|पाँच|एघार|अठार|पचास|साठी|दुई|तीन|चार|सात|चौध|बीस|तीस|असी|एक्लै|(?<![-‑])एक(?!\\s*(?:छिन|पटक|चोटि|चोटी|गाँस|किसिम|प्रकार|दम|साथ|-|‑))|आठ|नौ|दश|दस)(?=(?:(?<!एक)ै)?(?:वटा|ओटा|जना)?(?![\\u0900-\\u0963\\u0966-\\u097F]))")
+    p("(?<![\\u0900-\\u0963\\u0966-\\u097F])(उन्नाइस|पन्ध्र|पच्चीस|सत्तरी|बाह्र|तेह्र|सोह्र|चालीस|नब्बे|पाँच|एघार|अठार|पचास|साठी|दुई|तीन|चार|सात|चौध|बीस|तीस|असी|एक्लै|(?<![-‑])एक(?!\\s*(?:छिन|पटक|चोटि|चोटी|गाँस|किसिम|प्रकार|दम|साथ|-|‑))|आठ|नौ|दश|दस)(?=(?:(?<!एक)ै)?(?:वटा|ओटा|जना|एस)?(?![\\u0900-\\u0963\\u0966-\\u097F]))")
 });
 static NE_REPEATED: LazyLock<Regex> = LazyLock::new(|| {
     p("(?<![\\u0900-\\u0963\\u0966-\\u097F])((उन्नाइस|पन्ध्र|पच्चीस|सत्तरी|बाह्र|तेह्र|सोह्र|चालीस|नब्बे|पाँच|एघार|अठार|पचास|साठी|दुई|तीन|चार|सात|चौध|बीस|तीस|असी|एक्लै|एक|आठ|नौ|दश|दस)(?:वटा|ओटा)?)[\\s\\-‑]+\\1(?![\\u0900-\\u0963\\u0966-\\u097F])")
@@ -17,6 +17,11 @@ static NE_ORDINAL: LazyLock<Regex> = LazyLock::new(|| {
 });
 static NE_MULTIPLIED: LazyLock<Regex> = LazyLock::new(|| {
     p("(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(सय|हजार|लाख|करोड)(?![\\u0900-\\u0963\\u0966-\\u097F])")
+});
+/// A minus said in words before a number is its sign (माइनस ५ डिग्री = -5度); ऋण also
+/// means "loan", so only before degrees.
+static NE_MINUS: LazyLock<Regex> = LazyLock::new(|| {
+    p("(?<![\\u0900-\\u0963\\u0966-\\u097F])(?:माइनस|शून्यभन्दा\\s*तल(?:को)?|ऋण(?=\\s*\\d+(?:\\.\\d+)?\\s*डिग्री))\\s*(?=\\d)")
 });
 static THOUSANDS: LazyLock<Regex> = LazyLock::new(|| p("(?<=\\d),(?=\\d{3})"));
 static LEADING_ZEROS: LazyLock<Regex> = LazyLock::new(|| p("^(-?)0+(?=\\d)"));
@@ -91,6 +96,8 @@ pub fn of(s: &str) -> Vec<String> {
             .map(|(_, v)| v.to_string())
             .unwrap_or_default()
     });
+    // माइनस पाँच = -5 (the number word is a digit now)
+    let a = j::replace(&NE_MINUS, &a, " -", 0);
     // साढे दुई बजे = 2時半 (2:30)
     let a = j::replace_all_with(&NE_HALF_PAST, &a, |c| format!("{} 30 ", group(c, 1)));
     let a = j::replace_all_with(&NE_MULTIPLIED, &a, |c| {

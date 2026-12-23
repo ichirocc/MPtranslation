@@ -247,3 +247,113 @@ ne-ja	-००७	007番の部屋です。	HARD NUMBER_LOST(-7);soft NUMBER_ADDED
 ne-ja	00.5	気温は-5度です。	HARD NUMBER_LOST(0.5);soft NUMBER_ADDED(-5);
 ne-ja	मलाई खुवाउनुहोस्।	食べさせてください。	
 ja-ne	食べさせてください。	मलाई खुवाउनुहोस्।	
+ne-ja	माइनस पाँच डिग्री	直角にしてください。	HARD NUMBER_LOST(-5);
+ja-ne	鶏肉を食べます。	कहाँबाट धुवाँ आयो जाँच गर्नुहोस्।	
+ja-ne	火元を確認してください。	६ महिना भयो।	soft NUMBER_ADDED(6);HARD REQUEST_LOST;
+ne-ja	९० डिग्री	火元を確認してください。	HARD NUMBER_LOST(90);
+ja-ne	先々週行きました。	माइनस पाँच डिग्री	soft NUMBER_ADDED(-5);HARD PAST_LOST;
+ne-ja	होइन, म आज जान्नँ।	いやいや、今日は行きます。	HARD NEGATION_LOST;
+ja-ne	丸飲みしてください。	९० डिग्री	soft NUMBER_ADDED(90);HARD REQUEST_LOST;
+ja-ne	何人分もあります。	९० डिग्री	soft NUMBER_ADDED(90);
+ja-ne	いやいや、行きます。	चिकेन खान्छु	
+ja-ne	半年になります。	भात छैन र?	
+ja-ne	半年になります。	६ महिना भयो।	soft NUMBER_ADDED(6);
+ne-ja	माइनस पाँच डिग्री	半年になります。	HARD NUMBER_LOST(-5);
+ja-ne	先々週行きました。	होइन, म जान्छु।	soft NEGATION_ADDED;HARD PAST_LOST;
+ja-ne	直角にしてください。	दुई हप्ता अगाडि	soft NUMBER_ADDED(2);HARD REQUEST_LOST;
+ne-ja	होइन, म जान्छु।	半年になります。	HARD NEGATION_LOST;
+ne-ja	शून्यभन्दा तल ५	何人分もあります。	HARD NUMBER_LOST(-5);
+ja-ne	いやいや、行きます。	भात छैन र?	
+ja-ne	直角にしてください。	चिकेन खान्छु	HARD REQUEST_LOST;
+ja-ne	マイナス5度です。	६ महिना भयो।	HARD NUMBER_LOST(5);soft NUMBER_ADDED(6);
+ja-ne	火元を確認してください。	भात छैन र?	HARD REQUEST_LOST;
+ja-ne	火元を確認してください。	दुई हप्ता अगाडि	soft NUMBER_ADDED(2);HARD REQUEST_LOST;
+ne-ja	शून्यभन्दा तल ५	よだれが出ます。	HARD NUMBER_LOST(-5);
+ja-ne	いやいや、行きます。	होइन, म जान्छु।	soft NEGATION_ADDED;
+ja-ne	火元を確認してください。	नचपाई निल्नुहोस्	soft NEGATION_ADDED;
+ja-ne	直角にしてください。	होइन, म जान्छु।	soft NEGATION_ADDED;HARD REQUEST_LOST;
+ne-ja	नचपाई निल्नुहोस्	半年になります。	HARD NEGATION_LOST;
+ne-ja	९० डिग्री	いやいや、行きます。	HARD NUMBER_LOST(90);
+ne-ja	६ महिना भयो।	鶏肉を食べます。	HARD NUMBER_LOST(6);
+ne-ja	होइन, म जान्छु।	何人分もあります。	HARD NEGATION_LOST;
+ja-ne	よだれが出ます。	९० डिग्री	soft NUMBER_ADDED(90);
+ja-ne	丸飲みしてください。	६ महिना भयो।	soft NUMBER_ADDED(6);HARD REQUEST_LOST;
+ja-ne	直角にしてください。	कहाँबाट धुवाँ आयो जाँच गर्नुहोस्।	
+ja-ne	マイナス5度です。	९० डिग्री	HARD NUMBER_LOST(5);soft NUMBER_ADDED(90);
+ne-ja	भात छैन र?	火元を確認してください。	
+ja-ne	よだれが出ます。	शून्यभन्दा तल ५	soft NUMBER_ADDED(-5);
+ja-ne	マイナス5度です。	माइनस पाँच डिग्री	HARD NUMBER_LOST(5);soft NUMBER_ADDED(-5);
+ja-ne	よだれが出ます。	६ महिना भयो।	soft NUMBER_ADDED(6);
+ne-ja	शून्यभन्दा तल ५	昨日本屋に行きました。	HARD NUMBER_LOST(-5);
+ja-ne	火元を確認してください。	९० डिग्री	soft NUMBER_ADDED(90);HARD REQUEST_LOST;
+ja-ne	丸飲みしてください。	साढे ६ महिना भयो।	soft NUMBER_ADDED(6);HARD REQUEST_LOST;
+ne-ja	चिकेन खान्छु	直角にしてください。	
+ja-ne	鶏肉を食べます。	नचपाई निल्नुहोस्	soft NEGATION_ADDED;
+ja-ne	直角にしてください。	६ महिना भयो।	soft NUMBER_ADDED(6);HARD REQUEST_LOST;
+ne-ja	दुई हप्ता अगाडि	昨日本屋に行きました。	HARD NUMBER_LOST(2);
+ne-ja	भात छैन र?	何人分もあります。	
+ja-ne	よだれが出ます。	भात छैन र?	
+ja-ne	昨日本屋に行きました。	चिकेन खान्छु	
+ja-ne	火元を確認してください。	चिकेन खान्छु	HARD REQUEST_LOST;
+ja-ne	マイナス5度です。	कहाँबाट धुवाँ आयो जाँच गर्नुहोस्।	HARD NUMBER_LOST(5);
+ja-ne	何人分もあります。	नचपाई निल्नुहोस्	soft NEGATION_ADDED;
+ne-ja	दुई हप्ता अगाडि	マイナス5度です。	HARD NUMBER_LOST(2);soft NUMBER_ADDED(5);
+ja-ne	半年になります。	चिकेन खान्छु	
+ne-ja	नचपाई निल्नुहोस्	何人分もあります。	HARD NEGATION_LOST;
+ja-ne	マイナス5度です。	भात छैन र?	HARD NUMBER_LOST(5);
+ja-ne	いやいや、行きます。	शून्यभन्दा तल ५	soft NUMBER_ADDED(-5);
+ne-ja	कहाँबाट धुवाँ आयो जाँच गर्नुहोस्।	マイナス5度です。	soft NUMBER_ADDED(5);
+ja-ne	丸飲みしてください。	भात छैन र?	HARD REQUEST_LOST;
+ne-ja	दुई हप्ता अगाडि	何人分もあります。	HARD NUMBER_LOST(2);
+ne-ja	चिकेन खान्छु	鶏肉を食べます。	
+ne-ja	माइनस पाँच डिग्री	先々週行きました。	HARD NUMBER_LOST(-5);
+ja-ne	いやいや、行きます。	९० डिग्री	soft NUMBER_ADDED(90);
+ja-ne	鶏肉を食べます。	चिकेन खान्छु	
+ja-ne	鶏肉を食べます。	होइन, म जान्छु।	soft NEGATION_ADDED;
+ne-ja	६ महिना भयो।	先々週行きました。	HARD NUMBER_LOST(6);
+ne-ja	नचपाई निल्नुहोस्	丸飲みしてください。	
+ja-ne	丸飲みしてください。	नचपाई निल्नुहोस्	soft NEGATION_ADDED;
+ja-ne	鶏肉を食べます。	९० डिग्री	soft NUMBER_ADDED(90);
+ja-ne	鶏肉を食べます。	भात छैन र?	
+ne-ja	दुई हप्ता अगाडि	直角にしてください。	HARD NUMBER_LOST(2);
+ja-ne	火元を確認してください。	साढे ६ महिना भयो।	soft NUMBER_ADDED(6);HARD REQUEST_LOST;
+ja-ne	昨日本屋に行きました。	माइनस पाँच डिग्री	soft NUMBER_ADDED(-5);HARD PAST_LOST;
+ne-ja	चिकेन खान्छु	火元を確認してください。	
+ja-ne	よだれが出ます。	साढे ६ महिना भयो।	soft NUMBER_ADDED(6);
+ne-ja	कहाँबाट धुवाँ आयो जाँच गर्नुहोस्।	直角にしてください。	
+ne-ja	दुई हप्ता अगाडि	半年になります。	HARD NUMBER_LOST(2);
+ja-ne	何人分もあります。	चिकेन खान्छु	
+ne-ja	नचपाई ननिल्नुहोस्।	丸飲みしてください。	HARD NEGATION_LOST;
+ne-ja	९० डिग्री	よだれが出ます。	HARD NUMBER_LOST(90);
+ja-ne	鶏肉を食べます。	साढे ६ महिना भयो।	soft NUMBER_ADDED(6);
+ne-ja	होइन, म जान्छु।	丸飲みしてください。	HARD NEGATION_LOST;
+ne-ja	कहाँबाट धुवाँ आयो जाँच गर्नुहोस्।	いやいや、行きます。	
+ne-ja	साढे ६ महिना भयो।	いやいや、行きます。	HARD NUMBER_LOST(6);
+ne-ja	नचपाई निल्नुहोस्	先々週行きました。	HARD NEGATION_LOST;
+ja-ne	先々週行きました。	६ महिना भयो।	soft NUMBER_ADDED(6);
+ne-ja	माइनस पाँच डिग्री	何人分もあります。	HARD NUMBER_LOST(-5);
+ja-ne	昨日本屋に行きました。	दुई हप्ता अगाडि	soft NUMBER_ADDED(2);HARD PAST_LOST;
+ne-ja	शून्यभन्दा तल ५	マイナス5度です。	HARD NUMBER_LOST(-5);soft NUMBER_ADDED(5);
+ja-ne	直角にしてください。	नचपाई निल्नुहोस्	soft NEGATION_ADDED;
+ne-ja	होइन, म जान्छु।	昨日本屋に行きました。	HARD NEGATION_LOST;
+ne-ja	साढे ६ महिना भयो।	丸飲みしてください。	HARD NUMBER_LOST(6);
+ja-ne	マイナス5度です。	साढे ६ महिना भयो।	HARD NUMBER_LOST(5);soft NUMBER_ADDED(6);
+ne-ja	चिकेन खान्छु	先々週行きました。	
+ne-ja	६ महिना भयो।	何人分もあります。	HARD NUMBER_LOST(6);
+ja-ne	直角にしてください。	साढे ६ महिना भयो।	soft NUMBER_ADDED(6);HARD REQUEST_LOST;
+ne-ja	६ महिना भयो।	火元を確認してください。	HARD NUMBER_LOST(6);
+ja-ne	昨日本屋に行きました。	नचपाई निल्नुहोस्	soft NEGATION_ADDED;HARD PAST_LOST;
+ne-ja	शून्यभन्दा तल ५	先々週行きました。	HARD NUMBER_LOST(-5);
+ja-ne	半年になります。	माइनस पाँच डिग्री	soft NUMBER_ADDED(-5);
+ja-ne	マイナス5度です。	होइन, म जान्छु।	HARD NUMBER_LOST(5);soft NEGATION_ADDED;
+ja-ne	マイナス5度です。	शून्यभन्दा तल ५	HARD NUMBER_LOST(5);soft NUMBER_ADDED(-5);
+ne-ja	चिकेन खान्छु	丸飲みしてください。	
+ja-ne	半年です。	साढे  ६ महिना भयो।	soft NUMBER_ADDED(6);
+ne-ja	माइनस पाँच डिग्री	よだれが出ます。	HARD NUMBER_LOST(-5);
+ja-ne	火元を確認してください。	होइन, म जान्छु।	soft NEGATION_ADDED;HARD REQUEST_LOST;
+ne-ja	नचपाई निल्नुहोस्	マイナス5度です。	soft NUMBER_ADDED(5);HARD NEGATION_LOST;
+ne-ja	भात छैन र?	よだれが出ます。	
+ne-ja	चिकेन खान्छु	いやいや、行きます。	
+ne-ja	दुई हप्ता अगाडि	丸飲みしてください。	HARD NUMBER_LOST(2);
+ne-ja	माइनस पाँच डिग्री	鶏肉を食べます。	HARD NUMBER_LOST(-5);
+ja-ne	いやいや、行きます。	कहाँबाट धुवाँ आयो जाँच गर्नुहोस्।	

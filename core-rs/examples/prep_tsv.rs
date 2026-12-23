@@ -16,10 +16,14 @@
 //! `dropj` / `dropn` (source, output); `loop` (text, source repeats); `copied`,
 //! `rls` (input, output, then turns as source TAB translation); `fjane` (Japanese, Nepali source); `fne`, `half` (Nepali,
 //! Japanese source); `care`, `neout` (Japanese source, Nepali).
+//! Rules shared with the Android app (crate::rewrite): `phr` (Japanese), `nenum`,
+//! `nereq` (Nepali), `viin` (Vietnamese), `count` (Japanese), `hint` (language from,
+//! to, text; its parts `fixed`, `words`), `neg` (Japanese, Nepali),
+//! `keyja` (Japanese); compared by tools/android/Parity.java.
 //! Lines are run on every core; the output keeps the input order.
 use std::io::Write;
 
-use magi_core::{post, prep, retry};
+use magi_core::{neg_request, phrases, post, prep, retry, rewrite};
 
 fn person(s: &str) -> Option<retry::Person> {
     match s {
@@ -48,10 +52,31 @@ fn turns<'a>(c: &[&'a str]) -> Vec<(&'a str, &'a str)> {
         .collect()
 }
 
+fn terms(t: Vec<magi_core::glossary::Term>) -> String {
+    let t: Vec<String> = t
+        .iter()
+        .map(|t| format!("{}={}", t.source, t.target))
+        .collect();
+    t.join("|")
+}
+
 fn run(line: &str) -> String {
     let c: Vec<&str> = line.split('\t').collect();
     let arg = |i: usize| c.get(i).copied().unwrap_or("");
     let r = match c[0] {
+        "phr" => rewrite::ja_input(arg(1)),
+        "nenum" => rewrite::ne_numbers(arg(1)),
+        "nereq" => rewrite::ne_input(arg(1)),
+        "viin" => rewrite::vi_input(arg(1)),
+        "count" => rewrite::counting::to_ne(arg(1)).unwrap_or("-".to_string()),
+        "hint" => {
+            let t = rewrite::hints::fixed(arg(1), arg(2), arg(3), Vec::new());
+            terms(rewrite::hints::everyday(arg(1), arg(2), arg(3), t))
+        }
+        "fixed" => terms(rewrite::hints::fixed(arg(1), arg(2), arg(3), Vec::new())),
+        "words" => terms(rewrite::hints::everyday(arg(1), arg(2), arg(3), Vec::new())),
+        "neg" => neg_request::repair(arg(1), arg(2)).unwrap_or("-".to_string()),
+        "keyja" => phrases::key_ja(arg(1)),
         "norm" => prep::normalize(arg(1)),
         "modern" => prep::modernize(arg(1)),
         "idioms" => prep::rewrite(arg(1)),

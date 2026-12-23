@@ -1,10 +1,12 @@
 //! Translates every line of a TSV file on its own (no history), for A/B runs:
-//! `translate_tsv <model> <in.tsv> <out.tsv> [threads] [plain] [noex] [nophrase]`.
+//! `translate_tsv <model> <in.tsv> <out.tsv> [threads] [plain] [noex] [nophrase] [rules=...]`.
 //! Input lines: src TAB dst TAB text [TAB anything]. Output: the input line TAB
 //! the translation TAB the hard issue kinds TAB milliseconds TAB how it was
 //! made. `plain`: Japanese output without the polite form; `noex`: no phrase-book
-//! examples in the prompt; `nophrase`: no sentence answered from a phrase book.
-use magi_core::translator::{Translator, Verdict};
+//! examples in the prompt; `nophrase`: no sentence answered from a phrase book;
+//! `rules=none` or `rules=ja,ne,vi,nenum,fixed,words,skip`: only these rules of
+//! crate::rewrite.
+use magi_core::translator::{Rules, Translator, Verdict};
 use std::io::Write;
 use std::time::Instant;
 
@@ -22,6 +24,18 @@ fn main() {
     tr.set_polite(!opt("plain"));
     tr.set_examples(!opt("noex"));
     tr.set_phrase_answers(!opt("nophrase"));
+    if let Some(list) = a.iter().skip(5).find_map(|x| x.strip_prefix("rules=")) {
+        let on = |r: &str| list.split(',').any(|x| x == r);
+        tr.set_rules(Rules {
+            ja_input: on("ja"),
+            ne_input: on("ne"),
+            vi_input: on("vi"),
+            ne_numbers: on("nenum"),
+            fixed_terms: on("fixed"),
+            hint_words: on("words"),
+            hint_skip: on("skip"),
+        });
+    }
     tr.sync_history(1);
     let check = |src: &str, sl: &str, out: &str, dl: &str| -> Verdict {
         let (score, issues) = magi_core::check::score(src, sl, out, dl);
