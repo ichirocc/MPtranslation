@@ -54,6 +54,52 @@ impl TransErr {
     }
 }
 
+/// The rules of `crate::rewrite` in use, each measured on this app's model
+/// (docs/android_sync.md). `translate_tsv` switches them one by one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Rules {
+    /// Japanese set expressions written anew for the model (8時10分前 -> 7時50分)
+    pub ja_input: bool,
+    /// Nepali requests and misread words written anew
+    pub ne_input: bool,
+    /// Vietnamese weekdays, numbers, requests written anew
+    pub vi_input: bool,
+    /// Nepali number words in digits
+    pub ne_numbers: bool,
+    /// hints for fixed expressions (明後日 -> पर्सि)
+    pub fixed_terms: bool,
+    /// hints for everyday words (絆創膏 -> प्लास्टर)
+    pub hint_words: bool,
+    /// glossary entries left out (chosen on the Android app's model)
+    pub hint_skip: bool,
+}
+
+impl Rules {
+    pub const NONE: Rules = Rules {
+        ja_input: false,
+        ne_input: false,
+        vi_input: false,
+        ne_numbers: false,
+        fixed_terms: false,
+        hint_words: false,
+        hint_skip: false,
+    };
+}
+
+impl Default for Rules {
+    fn default() -> Rules {
+        Rules {
+            ja_input: true,
+            ne_input: true,
+            vi_input: true,
+            ne_numbers: true,
+            fixed_terms: true,
+            hint_words: true,
+            hint_skip: false,
+        }
+    }
+}
+
 /// Result of a validator call: 0 = no hard issue, larger = worse, -1 = not checked.
 pub struct Verdict {
     pub score: i32,
@@ -111,7 +157,7 @@ pub struct TranslateOutcome {
     /// 37.2度): what the translation's numbers are compared with.
     pub input: String,
     /// How the kept translation was made, for logs and tests (the Android app's candidate
-    /// labels): `phrase` (the phrasebook, no model), `history` / `plain` (with or without
+    /// labels): `phrase` (the phrasebook, no model), `counting` (numbers counted aloud), `history` / `plain` (with or without
     /// the conversation), `+noterms`
     /// (without the glossary), `+looped` (the loop guard stopped it), `+by-sentence`,
     /// `subject` (the subject written out); `copied>` in front: the first translation gave
@@ -141,6 +187,8 @@ pub struct Translator {
     /// answer (はい, 結構です ...) to it is written out before translation. Used up
     /// by the next Japanese utterance (the Android app's lastQuestionJa).
     last_question: Option<(String, Instant)>,
+    /// input rewriting and word hints (crate::rewrite)
+    rules: Rules,
     /// Japanese output in the polite style (default on, as the Android app's setPolite)
     polite: bool,
 }
@@ -161,6 +209,7 @@ impl Translator {
             glossary: Glossary::default(),
             hist_gen: None,
             last_question: None,
+            rules: Rules::default(),
             polite: true,
         };
         t.glossary.load_builtin();
@@ -222,6 +271,11 @@ impl Translator {
     /// of the model on phrase-book sentences).
     pub fn set_phrase_answers(&mut self, on: bool) {
         self.phrase_answers = on;
+    }
+
+    /// Which rewriting and hint rules are used (for measurements).
+    pub fn set_rules(&mut self, rules: Rules) {
+        self.rules = rules;
     }
 
     /// Replaces the LoRA adapter; an empty path removes it (the old one stays
@@ -314,6 +368,16 @@ impl Translator {
             "ne" => (crate::prep::ne_model_input(&text), None),
             _ => (text, None),
         };
+        // Nepali number words in digits (सत्तरी -> 70, सवा दुई बजे -> 2:15 बजे): the phrase
+        // book, the glossary, the model and the checks read this text; the phrase book is
+        // looked up as said first (an entry may be written with the number words).
+        let (text, as_said) = if src_code == "ne" && self.rules.ne_numbers {
+            let digits = crate::rewrite::ne_numbers(&text);
+            let said = (digits != text).then_some(text);
+            (digits, said)
+        } else {
+            (text, None)
+        };
         // An answer written out from the question goes to the model: the phrasebook's bare
         // はい -> हजुर would lose what it answers.
         let written_out = answered.as_ref().is_some_and(|a| *a != text);
@@ -325,7 +389,10 @@ impl Translator {
         } else {
             match (src_code, dst_code) {
                 ("ja", "ne") => self.phrases.lookup_ja_ne(&text),
-                ("ne", "ja") => self.phrases.lookup_ne_ja(&text),
+                ("ne", "ja") => as_said
+                    .as_deref()
+                    .and_then(|t| self.phrases.lookup_ne_ja(t))
+                    .or_else(|| self.phrases.lookup_ne_ja(&text)),
                 _ => self.short_phrase(&pair, &text, src).or_else(|| {
                     ((src_code, dst_code) == ("ja", "vi"))
                         .then(|| self.vi_phrases.lookup_ja_vi(&text).map(str::to_string))
@@ -333,7 +400,18 @@ impl Translator {
                 }),
             }
         };
-        if let Some(val) = hit {
+        // Counting aloud (十五十六十七) in digits, not by the model, which lost and added numbers.
+        let counted = match (hit.is_none() && !written_out, src_code, dst_code) {
+            (true, "ja", "ne") => crate::rewrite::counting::to_ne(&text),
+            (true, "ja", "vi") => crate::rewrite::counting::to_vi(&text),
+            _ => None,
+        };
+        let step = if counted.is_some() {
+            "counting"
+        } else {
+            "phrase"
+        };
+        if let Some(val) = hit.or(counted) {
             let out = match (src_code, dst_code) {
                 ("ja", "ne") => crate::post::finish_ne(&val, &text),
                 (_, "ja") => crate::post::finish_ja(&val),
@@ -360,7 +438,7 @@ impl Translator {
                 }
                 res.text = out;
                 res.input = text;
-                res.steps = "phrase".to_string();
+                res.steps = step.to_string();
                 return res;
             }
         }
@@ -382,7 +460,16 @@ impl Translator {
         // के हेर्ने? asked as "what should I look at" (के हेर्नुपर्छ?).
         let mut call = None;
         let text = match src_code {
-            "ja" => crate::prep::ja_model_input(answered.as_deref().unwrap_or(&text), None),
+            "ja" => {
+                let t = crate::prep::ja_model_input(answered.as_deref().unwrap_or(&text), None);
+                if self.rules.ja_input {
+                    // 8時10分前 -> 7時50分, 〜てもらっていい？ -> 〜てもらえますか？
+                    crate::rewrite::ja_input(&t)
+                } else {
+                    t
+                }
+            }
+            "vi" if self.rules.vi_input => crate::rewrite::vi_input(&text),
             "ne" => {
                 let q = match crate::prep::ne_call(&text) {
                     Some((rest, c)) => {
@@ -391,7 +478,13 @@ impl Translator {
                     }
                     None => text,
                 };
-                crate::prep::deliberative(&q)
+                let q = crate::prep::deliberative(&q);
+                if self.rules.ne_input {
+                    // खोलिदिनु पर्‍यो "please open" was read as something past
+                    crate::rewrite::ne_input(&q)
+                } else {
+                    q
+                }
             }
             _ => text,
         };
@@ -408,6 +501,21 @@ impl Translator {
             ("ne", "ja") => self.glossary.terms_ne_ja(&text),
             ("ja", "vi") => self.glossary.terms_ja_vi(&text),
             _ => Vec::new(),
+        };
+        // Fixed expressions and everyday words the model does not know (crate::rewrite::hints)
+        let terms = {
+            use crate::rewrite::hints;
+            let mut t = terms;
+            if self.rules.hint_skip {
+                t = hints::skip(src_code, dst_code, &text, t);
+            }
+            if self.rules.fixed_terms {
+                t = hints::fixed(src_code, dst_code, &text, t);
+            }
+            if self.rules.hint_words {
+                t = hints::everyday(src_code, dst_code, &text, t);
+            }
+            t
         };
 
         // The steps of the Android app's PlamoTranslator (crate::retry) after the first

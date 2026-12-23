@@ -329,6 +329,10 @@ pub fn ja_repeats(ja: &str) -> usize {
             while t[i + k * len..].starts_with(g) {
                 k += 1;
             }
+            // the last copy cut short by one character (触らないよ twice, then 触らない) counts
+            if k >= 2 && len > 2 && t[i + k * len..].starts_with(&g[..len - 1]) {
+                k += 1;
+            }
             best = best.max(k);
             i += 1;
         }

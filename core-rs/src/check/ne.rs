@@ -23,8 +23,9 @@ const NN_NOT_NEGATION: &[&str] = &[
 ];
 static TAG_QUESTION: LazyLock<Regex> =
     LazyLock::new(|| p("[,،]?\\s*(?:होइन|हैन)\\s*(?:र|त|नि)?\\s*[?？]"));
-static CONFIRM_QUESTION: LazyLock<Regex> =
-    LazyLock::new(|| p("त\\s+छैन\\s*(?:नि|र)?\\s*[?？]|(?:थिएन|छैन)\\s*र\\s*[?？]"));
+static CONFIRM_QUESTION: LazyLock<Regex> = LazyLock::new(|| {
+    p("(?<![\\u0900-\\u0963\\u0966-\\u097F])त\\s+छैन\\s*(?:नि|र)?\\s*[?？]|(?:थिएन|छैन)\\s*र\\s*[?？]")
+});
 static ALTERNATIVE: LazyLock<Regex> = LazyLock::new(|| p("(\\S+)\\s+कि\\s+\\S+"));
 static NEG_PAST: LazyLock<Regex> =
     LazyLock::new(|| p("(?:[एइ]न|ेन|िनँ|िनन्|िनौं|िनौ)(?:ँ|न्|ौं|ौँ|ौ)?(?:छ)?$"));
@@ -46,9 +47,11 @@ const NEG_PAST_NOT: &[&str] = &[
     "हेन",
     "क्रेन",
     "भेन",
+    "चिकेन",
     "सुमिमासेन",
     "ब्योउइन",
     "ब्योइन",
+    "किन्डरगार्टेन",
 ];
 static NEG_PREFIX: LazyLock<Regex> = LazyLock::new(|| p("^न(?:[क-ह]|[अआइईउऊएऐओऔ])"));
 const NOT_NEGATION: &[&str] = &[
@@ -106,6 +109,7 @@ const NOT_NEGATION: &[&str] = &[
     "नक्कल",
     "नवशिशु",
     "नङ",
+    "नलिहाड",
 ];
 static WORD: LazyLock<Regex> = LazyLock::new(|| p("[\\u0900-\\u0963\\u0966-\\u097F]+"));
 pub(super) static QUESTION: LazyLock<Regex> = LazyLock::new(|| {
@@ -149,7 +153,7 @@ static OBLIGATION: LazyLock<Regex> = LazyLock::new(|| {
     p("(पर्दो|न\\S+[िीइई]\\s+हुँदैन|पर्छ|पर्छन्|पर्ने|पर्यो|पर्‍यो|पर्थ्यो|पर्दछ|पर्नेछ|पर्नुहुन्छ|नुपर|चाहिन्छ|अनिवार्य)")
 });
 static REQUEST: LazyLock<Regex> = LazyLock::new(|| {
-    p(&format!("(नुहोस्|नुस्|नुहोला|होस्|देऊ|देउ|दिनु|कृपया|अनुरोध|सक्नुहुन्छ|नुहुन्छ\\s*(?:कि\\s*)?\\?|सक्छौ|दिन्छौ|दिन्छ्यौ|(?:पाउँछु|सक्छु)\\s*कि|मिल्छ\\s*\\?|(?:ौं|ौँ|औं|औँ)(?=\\s*(?:है|न|कि)?\\s*[।?!]?\\s*$)|(?<=[{NE_CH}])ऊ(?![{NE_CH}])|(?<=[{NE_CH}])ओ(?![{NE_CH}]))"))
+    p(&format!("(नुहोस्|नुस्|नुहोला|होस्|देऊ|देउ|दिनु|कृपया|अनुरोध|सक्नुहुन्छ|नुहुन्छ\\s*(?:कि\\s*)?\\?|सक्छौ|दिन्छौ|दिन्छ्यौ|(?:(?<=[्उ])|(?<=खा|ला|दि|लि|हु|धु|रु|छु))नू(?=(?:[ \\t\\n\\u000B\\f\\r\\u00A0\\u3000]+(?:न|है|ल))?[ \\t\\n\\u000B\\f\\r\\u00A0\\u3000]*[।!]?[ \\t\\n\\u000B\\f\\r\\u00A0\\u3000]*\\z)|(?:पाउँछु|सक्छु)\\s*कि|मिल्छ\\s*\\?|(?:ौं|ौँ|औं|औँ)(?=\\s*(?:है|न|कि)?\\s*[।?!]?\\s*$)|(?<=[{NE_CH}])ऊ(?![{NE_CH}])|(?<=[{NE_CH}])ओ(?![{NE_CH}]))"))
 });
 static CONJECTURE: LazyLock<Regex> = LazyLock::new(|| {
     p(&format!(
@@ -159,9 +163,9 @@ static CONJECTURE: LazyLock<Regex> = LazyLock::new(|| {
 static PERMISSION: LazyLock<Regex> =
     LazyLock::new(|| p("(हुन्छ|सकिन्छ|सक्नुहुन्छ|सक्छ|ठीक|ठिक|अनुमति|पाइन्छ|पर्दैन|मिल्छ)"));
 static PAST: LazyLock<Regex> = LazyLock::new(|| {
-    word("\\S*(?:थियो|थिए|थिइन्|थिएँ|थियौं|ेँ|ें|यौं|यौँ|थ्यो|यो|एको|एका|एकी|भयो|भएको|सक्यो|सके|इन्|इनँ|इनौं|ए|एँ|एन|एनन्|ेन|ेनन्|ेको|ेका|ेकी|्यो|‍यो)")
+    word("\\S*(?:थियो|थिए|थिइन्|थिएँ|थियौं|ेँ|ें|यौं|यौँ|थ्यो|यो|एको|एका|एकी|भयो|भएको|सक्यो|सके|इन्|इनँ|इनौं|(?<!द)िनँ|(?<!द)िनन्|(?<!द)िनौं|(?<!द)िनौँ|ए|एँ|एन|एनन्|ेन|ेनन्|ेको|ेका|ेकी|्यो|‍यो)")
 });
-const PAST_NOT: &[&str] = &["यो", "त्यो", "जो", "उनको"];
+const PAST_NOT: &[&str] = &["यो", "त्यो", "जो", "उनको", "दिनँ", "दिनौं", "दिनौँ"];
 
 static RUPEE: LazyLock<Regex> = LazyLock::new(|| {
     p(&format!(
@@ -191,8 +195,9 @@ static PLACE_P: LazyLock<Vec<(&'static str, Vec<Regex>)>> = LazyLock::new(|| {
 });
 
 static DOUBLE_NEG: LazyLock<Regex> = LazyLock::new(|| p("नभई(?:कन)?\\s+नहुने"));
-static FREELY: LazyLock<Regex> =
-    LazyLock::new(|| p("(?:स[ङं]कोच|सङ्कोच)\\s*नमानी(?:कन)?|नहिचकिचाई(?:कन)?|नरोकी(?:कन)?"));
+static FREELY: LazyLock<Regex> = LazyLock::new(|| {
+    p("(?:स[ङं]कोच|सङ्कोच)\\s*नमानी(?:कन)?|नहिचकिचाई(?:कन)?|(?<!जबरजस्ती )नरोकी(?:कन)?")
+});
 
 fn loan_ending(w: &str) -> bool {
     w.ends_with("ाइन") || w.ends_with("ामेन") || w.ends_with("ासेन") || w == "किनौँ" || w == "किनौं"

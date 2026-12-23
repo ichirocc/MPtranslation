@@ -1,0 +1,102 @@
+# Written by tools/android/DumpRules.java from MagiTranslator 4f3df1ee; do not edit by hand.
+# name	kind (p: pattern, w: words, m: key => value)	value(s)
+HintWords.VI_NOT_BEFORE	m	bằng kéo => nhạc|đàn|vĩ|dài|lưới|xe	cởi tất => cả|bật|nhiên|yếu	mang tất => cả|bật|nhiên|yếu	mang xe lăn đến => phòng|tầng|khu|sảnh|cửa|nhà|giường	măng => tô|sét|sông	người sử dụng => thuốc|nó|biện pháp|những|chiếc|xe|ma túy|mạng|điện thoại|internet|sản phẩm|phần mềm|ứng dụng|thực hiện|duy nhất	tháo tất => cả|bật|nhiên|yếu	đem xe lăn đến => phòng|tầng|khu|sảnh|cửa|nhà|giường	đi tất => cả|bật|nhiên|yếu
+HintWords.VI_NOT_AFTER	m	người sử dụng => mọi|nhiều|triệu|ngàn|nghìn|trăm|tỷ lệ|tỉ lệ|số	ướt => ẩm|mít|khàn|khăn
+HintWords.NE_NOT_BEFORE	m	कामी => -	घण्टी => \s*थिच	घन्टी => \s*थिच	छुट => कारा	राउन्ड => \s*(?:चरण|मा\s+सार)
+HintWords.HAN	p	\p{IsHan}
+HintWords.HIRAGANA_WORD	p	[\u3041-\u309F]+
+HintWords.KATAKANA	p	[\u30A1-\u30FAー]
+JaNumberPhrases.WORDS	m	翌々日|翌翌日 => 2日後	再来週 => 2週間後	先々週|先先週 => 2週間前	再来月 => 2か月後	先々月|先先月 => 2か月前	再来年 => 2年後	おととし|一昨年 => 2年前	(?<![0-9０-９])[1１一]日おき => 2日ごと	隔日で|隔日に => 2日ごとに	隔日 => 2日ごと	(?<=月の?)ついたち(?=[にのはがでまか、。]|$) => 1日	(?<=月の?)ふつか(?=[にのはがでまか、。]|$) => 2日	(?<=月の?)みっか(?=[にのはがでまか、。]|$) => 3日	(?<=月の?)よっか(?=[にのはがでまか、。]|$) => 4日	(?<=月の?)むいか(?=[にのはがでまか、。]|$) => 6日	(?<=月の?)ようか(?=[にのはがでまか、。]|$) => 8日	(?<=月の?)とおか(?=[にのはがでまか、。]|$) => 10日	(?<=月の?)はつか(?=[にのはがでまか、。]|$) => 20日
+JaNumberPhrases.BEFORE	p	(?<![0-9])([0-9]{1,2})時の?([0-9]{1,2})分前(?!後)
+JaNumberPhrases.SHARE	p	(?<![0-9])([0-9]{1,2})分の([0-9]{1,2})(?![0-9])(?!セット|回|本|錠|秒|個|枚|杯|粒|包|日|人|時|種|袋|件|歩|キロ|km|kg|mg|ml|cm)
+JaRequests.MAY	p	(?<=[てで])もらって(?:も)?(?:いい|良い|よい|よろしい|構わない|かまわない)(?:(?:(?:です|でしょう)?か(?:ね|な|なあ|なぁ)?|かしら)?(?=[？?])|(?:(?:です|でしょう)か(?:ね|な)?|か(?:な|なあ|なぁ)|かしら)(?=[。！!？?、\s…]|$))
+JaRequests.WANT	p	(?<!が[^、。]{0,20})(?<!(?:治っ|直っ|なっ|降っ|止ま|止まっ|減っ|増え|終わっ|下がっ|上がっ|効い|晴れ|続い|届い|見つかっ|決まっ|始まっ|乾い|冷め)て|[止や]んで)(?<=[てで])(?:ほしい|欲しい)(?:ん|の)(?:だ|です)(?:けど|けれど|けれども|が)(?:さ|ね)?(?=[。！!？?、\s…]|$)
+JaRequests.HAND	p	(?<=タオル|おしぼり|ティッシュ|ちり紙|ふきん|布巾|お茶|コーヒー|コップ|湯のみ|湯呑み|箸|スプーン|フォーク|お皿|茶碗|お椀|リモコン|杖|塩|砂糖|醤油|しょうゆ|ソース|ドレッシング|はさみ|ハサミ|ペン|鉛筆|消しゴム|新聞|雑誌|書類|携帯|スマホ|かばん|カバン|鞄|バッグ|傘|鍵|カギ|財布|体温計|血圧計|洗面器|バケツ|歯ブラシ|石けん|石鹸|シャンプー|ブラシ|爪切り|懐中電灯|充電器|それ|あれ)を?取って(?=(?:ください|下さい|くれ|もら|いただ|頂|ちょうだい|頂戴|ほしい|欲しい|[ねよ]?(?=[。！!？?、\s…]|$)))
+JaRequests.OTHER	p	(?:先生|医師|医者|息子|娘|家族|父|母|妻|夫|主人|旦那|兄|弟|姉|妹|孫|子ども|子供|(?:この|その|あの|うちの|男の|女の)子|友達|友人|知人|ヘルパー|看護師|介護士|職員|店員|駅員|社員|スタッフ|ボランティア|ケアマネ|リーダー|業者|担当者?|新人|上司|部下|同僚|警察|彼|彼女|彼ら|あいつ|みんな|皆|全員|本人|誰か|だれか|人|(?:人|子|子ども|子供|さん|生徒|学生)(?:たち|達)|さん|くん|君|ちゃん|様|さま)(?:に|から|が)(?!.*(?:伝え|言っ|電話し|連絡し|知らせ|渡し|届け|返し|見せ|頼ん)[てで](?:もら|ほし|欲し))
+JaRequests.UNSURE	p	^[^。！!？?]*(?:無理|むり|だめ|ダメ|駄目|難し|むずかし|厳し)
+JaRequests.CLAUSE	p	(?<=[。！!？?、\s])
+NeRequests.ASKS	p	(?<=[\u093F\u0907])(?<!परि|भइ|लागि|आइ)(?:दिनु\s*पर(?:\u094D\u200D?|\u200D\u094D)यो(?!\s*\?|\s+(?:कि|होला)(?![\u0900-\u0963\u0966-\u097F\u200D]))|(?:दिनुभए|(?<!खाइ|पिइ|सुति|निदाइ|उठि|बसि|गइ|जाइ|बोलि|मानि|बुझि|हाँसि|नुहाइ|हिँडि|हिडि)दिए)(?:\s+(?:राम्रो|असल|बेस|सजिलो))?\s+(?:हुन्थ्यो|हुने\s+थियो))(?![\u0900-\u0963\u0966-\u097F\u200D])
+NeRequests.CAN	p	(?<=[\u093F\u0907])दिनु?\s*मिल्(?:छ|ला)(?:\s+(?:कि|होला))?(?=\s*\?)|(?<=[\u093F\u0907])दिनु?\s*मिल्छ\s+(?:कि|होला)(?![\u0900-\u0963\u0966-\u097F\u200D])
+NeRequests.REGRET	p	(?<![\u0900-\u0963\u0966-\u097F\u200D])(?:तर|भनेर|भनी|भन्ने|भनेको|थिएँ|थिएं|थिए|थियो|थियौँ|थियौं|थिइन्?|थिएन|थिएनन्)(?![\u0900-\u0963\u0966-\u097F\u200D])
+NeRequests.AGENT	p	(?<![\u0900-\u0963\u0966-\u097F\u200D])(?!(?:तपाईँ|तपाईं|तपाईँहरू|तपाईंहरू|तपाई|हजुर|हजुरहरू|तिमी)ले)[\u0900-\u0963\u0966-\u097F\u200D]{1,20}ले(?![\u0900-\u0963\u0966-\u097F\u200D])
+NeRequests.PAST	p	(?<![\u0900-\u0963\u0966-\u097F\u200D])(?:हिजो|हिजै|अस्ति|पोहोर|परार|अघि|अगि|पहिले|त्यति ?बेला|त्यो\s+(?:दिन|बेला|रात)|भर्खर)[\u0900-\u0963\u0966-\u097F\u200D]*|(?<![\u0900-\u0963\u0966-\u097F\u200D])गत(?![\u0900-\u0963\u0966-\u097F\u200D])
+NeRequests.FOR_SOMEBODY	p	(?<![\u0900-\u0963\u0966-\u097F\u200D])(?!(?:मलाई|हामीलाई|हामीहरूलाई|हामीहरुलाई)(?![\u0900-\u0963\u0966-\u097F\u200D]))[\u0900-\u0963\u0966-\u097F\u200D]{1,20}लाई(?![\u0900-\u0963\u0966-\u097F\u200D])(?!.*(?:बोलाइ|हेरि|भनि|पर्खि|कुरि|सोधि|देखाइ|पठाइ|बताइ|गरि)दि)
+NeRequests.NEEDS	p	(?<=[\u093F\u0907])दिनु\s*पर(?:\u094D\u200D?|\u200D\u094D)यो(?![\u0900-\u0963\u0966-\u097F\u200D])
+NeRequests.SENTENCE	p	(?<=[।?!\n])
+NeRequests.VERBS	m	आए => आए आउन आउँदा	उठाए => उठाए उठाउन उठाउँदा	उठे => उठे उठ्न उठ्दा	काटे => काटे काट्न काट्दा	किने => किने किन्न किन्दा	खाए => खाए खान खाँदा	खिचे => खिचे खिच्न खिच्दा	खोले => खोले खोल्न खोल्दा	गए => गए जान जाँदा	गरे => गरे गर्न गर्दा	चलाए => चलाए चलाउन चलाउँदा	छोडे => छोडे छोड्न छोड्दा	जोडे => जोडे जोड्न जोड्दा	दिए => दिए दिन दिँदा	धोए => धोए धुन धुँदा	निभाए => निभाए निभाउन निभाउँदा	निस्के => निस्के निस्कन निस्कँदा	नुहाए => नुहाए नुहाउन नुहाउँदा	पकाए => पकाए पकाउन पकाउँदा	पठाए => पठाए पठाउन पठाउँदा	पसे => पसे पस्न पस्दा	पिए => पिए पिउन पिउँदा	पुछे => पुछे पुछ्न पुछ्दा	फर्के => फर्के फर्कन फर्कँदा	फाले => फाले फाल्न फाल्दा	फुकाले => फुकाले फुकाल्न फुकाल्दा	फेरे => फेरे फेर्न फेर्दा	बसे => बसे बस्न बस्दा	बाले => बाले बाल्न बाल्दा	बोलाए => बोलाए बोलाउन बोलाउँदा	राखे => राखे राख्न राख्दा	लगाए => लगाए लगाउन लगाउँदा	लगे => लगे लैजान लैजाँदा	लिए => लिए लिन लिँदा	ल्याए => ल्याए ल्याउन ल्याउँदा	समाए => समाए समाउन समाउँदा	सारे => सारे सार्न सार्दा	सिकाए => सिकाए सिकाउन सिकाउँदा	सुते => सुते सुत्न सुत्दा	सुनाए => सुनाए सुनाउन सुनाउँदा	सोधे => सोधे सोध्न सोध्दा	हिँडे => हिँडे हिँड्न हिँड्दा	हेरे => हेरे हेर्न हेर्दा
+NeRequests.MAY	p	(?<![\u0900-\u0963\u0966-\u097F\u200D])(सिकाए|लिए|निस्के|खाए|फाले|सोधे|आए|सारे|पठाए|गरे|नुहाए|खोले|हेरे|छोडे|सुनाए|खिचे|उठे|समाए|काटे|बसे|बोलाए|फर्के|गए|निभाए|पसे|फेरे|लगे|लगाए|बाले|धोए|हिँडे|किने|पुछे|राखे|चलाए|पकाए|दिए|उठाए|ल्याए|सुते|पिए|जोडे|फुकाले)\s+हुन्छ(?=\s*(?:\?|कि(?![\u0900-\u0963\u0966-\u097F\u200D])|होला))
+NeRequests.WHEN	p	(?<![\u0900-\u0963\u0966-\u097F\u200D])(?:कहिले|कति\s+बजे)(?![\u0900-\u0963\u0966-\u097F\u200D])
+NeRequests.WHAT	p	(?<![\u0900-\u0963\u0966-\u097F\u200D])के(?![\u0900-\u0963\u0966-\u097F\u200D])
+NeRequests.WHERE	p	(?<![\u0900-\u0963\u0966-\u097F\u200D])(?:कहाँ|कता|कसरी|कसलाई|कसको|कससँग|कुन|कति|केमा|केले|किन|मैले\s+के|हामीले\s+के)(?![\u0900-\u0963\u0966-\u097F\u200D])
+NeRequests.WANTED	p	(?<![\u0900-\u0963\u0966-\u097F\u200D])चाहियो(?=\s*(?:[।?!]|$))
+NeNumberNormalizer.WORDS	m	एघार => 11	बाह्र => 12	तेह्र => 13	चौध => 14	पन्ध्र => 15	सोह्र => 16	सत्र => 17	अठार => 18	उन्नाइस => 19	उन्नाईस => 19	बिस => 20	बीस => 20	एक्काइस => 21	एक्काईस => 21	बाइस => 22	बाईस => 22	तेइस => 23	तेईस => 23	चौबीस => 24	पच्चीस => 25	छब्बीस => 26	सत्ताइस => 27	सत्ताईस => 27	अट्ठाइस => 28	अठ्ठाइस => 28	अठ्ठाईस => 28	अट्ठाईस => 28	उनन्तीस => 29	तीस => 30	एकतीस => 31	बत्तीस => 32	तेत्तीस => 33	चौँतीस => 34	चौंतीस => 34	पैँतीस => 35	पैंतीस => 35	छत्तीस => 36	सैँतीस => 37	सैंतीस => 37	अठतीस => 38	अड्तीस => 38	उनन्चालीस => 39	चालिस => 40	चालीस => 40	एकचालीस => 41	बयालीस => 42	त्रिचालीस => 43	चवालीस => 44	पैँतालीस => 45	पैंतालिस => 45	पैंतालीस => 45	छयालीस => 46	सतचालीस => 47	अठचालीस => 48	उनन्चास => 49	पचास => 50	एकाउन्न => 51	बाउन्न => 52	त्रिपन्न => 53	चउन्न => 54	पचपन्न => 55	छपन्न => 56	सन्ताउन्न => 57	अन्ठाउन्न => 58	उनन्साठी => 59	साठी => 60	साठ्ठी => 60	एकसट्ठी => 61	बयसट्ठी => 62	त्रिसट्ठी => 63	चौँसट्ठी => 64	चौंसट्ठी => 64	पैँसट्ठी => 65	पैंसट्ठी => 65	छयसट्ठी => 66	सतसट्ठी => 67	अठसट्ठी => 68	उनन्सत्तरी => 69	सत्तरी => 70	एकहत्तर => 71	बहत्तर => 72	त्रिहत्तर => 73	चौहत्तर => 74	पचहत्तर => 75	छयहत्तर => 76	सतहत्तर => 77	अठहत्तर => 78	उनासी => 79	असी => 80	अस्सी => 80	एकासी => 81	बयासी => 82	त्रियासी => 83	चौरासी => 84	पचासी => 85	छयासी => 86	सतासी => 87	अठासी => 88	उनान्नब्बे => 89	नब्बे => 90	एकान्नब्बे => 91	बयान्नब्बे => 92	त्रियान्नब्बे => 93	चौरान्नब्बे => 94	पन्चानब्बे => 95	छयान्नब्बे => 96	सन्तान्नब्बे => 97	अन्ठान्नब्बे => 98	उनान्सय => 99
+NeNumberNormalizer.SMALL	m	एक => 1	दुई => 2	तीन => 3	चार => 4	पाँच => 5	छ => 6	सात => 7	आठ => 8	नौ => 9	दस => 10	दश => 10
+NeNumberNormalizer.NUM	m	अट्ठाइस => 28	अट्ठाईस => 28	अठचालीस => 48	अठतीस => 38	अठसट्ठी => 68	अठहत्तर => 78	अठार => 18	अठासी => 88	अठ्ठाइस => 28	अठ्ठाईस => 28	अड्तीस => 38	अन्ठाउन्न => 58	अन्ठान्नब्बे => 98	असी => 80	अस्सी => 80	आठ => 8	उनन्चालीस => 39	उनन्चास => 49	उनन्तीस => 29	उनन्सत्तरी => 69	उनन्साठी => 59	उनान्नब्बे => 89	उनान्सय => 99	उनासी => 79	उन्नाइस => 19	उन्नाईस => 19	एक => 1	एकचालीस => 41	एकतीस => 31	एकसट्ठी => 61	एकहत्तर => 71	एकाउन्न => 51	एकान्नब्बे => 91	एकासी => 81	एक्काइस => 21	एक्काईस => 21	एघार => 11	चउन्न => 54	चवालीस => 44	चार => 4	चालिस => 40	चालीस => 40	चौँतीस => 34	चौँसट्ठी => 64	चौंतीस => 34	चौंसट्ठी => 64	चौध => 14	चौबीस => 24	चौरान्नब्बे => 94	चौरासी => 84	चौहत्तर => 74	छ => 6	छत्तीस => 36	छपन्न => 56	छब्बीस => 26	छयसट्ठी => 66	छयहत्तर => 76	छयान्नब्बे => 96	छयालीस => 46	छयासी => 86	तीन => 3	तीस => 30	तेइस => 23	तेईस => 23	तेत्तीस => 33	तेह्र => 13	त्रिचालीस => 43	त्रिपन्न => 53	त्रियान्नब्बे => 93	त्रियासी => 83	त्रिसट्ठी => 63	त्रिहत्तर => 73	दश => 10	दस => 10	दुई => 2	नब्बे => 90	नौ => 9	पचपन्न => 55	पचहत्तर => 75	पचास => 50	पचासी => 85	पच्चीस => 25	पन्चानब्बे => 95	पन्ध्र => 15	पाँच => 5	पैँतालीस => 45	पैँतीस => 35	पैँसट्ठी => 65	पैंतालिस => 45	पैंतालीस => 45	पैंतीस => 35	पैंसट्ठी => 65	बत्तीस => 32	बयसट्ठी => 62	बयान्नब्बे => 92	बयालीस => 42	बयासी => 82	बहत्तर => 72	बाइस => 22	बाईस => 22	बाउन्न => 52	बाह्र => 12	बिस => 20	बीस => 20	सतचालीस => 47	सतसट्ठी => 67	सतहत्तर => 77	सतासी => 87	सत्तरी => 70	सत्ताइस => 27	सत्ताईस => 27	सत्र => 17	सन्ताउन्न => 57	सन्तान्नब्बे => 97	साठी => 60	साठ्ठी => 60	सात => 7	सैँतीस => 37	सैंतीस => 37	सोह्र => 16
+NeNumberNormalizer.WORD_11_99	w	अट्ठाइस	अट्ठाईस	अठचालीस	अठतीस	अठसट्ठी	अठहत्तर	अठार	अठासी	अठ्ठाइस	अठ्ठाईस	अड्तीस	अन्ठाउन्न	अन्ठान्नब्बे	असी	अस्सी	उनन्चालीस	उनन्चास	उनन्तीस	उनन्सत्तरी	उनन्साठी	उनान्नब्बे	उनान्सय	उनासी	उन्नाइस	उन्नाईस	एकचालीस	एकतीस	एकसट्ठी	एकहत्तर	एकाउन्न	एकान्नब्बे	एकासी	एक्काइस	एक्काईस	एघार	चउन्न	चवालीस	चालिस	चालीस	चौँतीस	चौँसट्ठी	चौंतीस	चौंसट्ठी	चौध	चौबीस	चौरान्नब्बे	चौरासी	चौहत्तर	छत्तीस	छपन्न	छब्बीस	छयसट्ठी	छयहत्तर	छयान्नब्बे	छयालीस	छयासी	तीस	तेइस	तेईस	तेत्तीस	तेह्र	त्रिचालीस	त्रिपन्न	त्रियान्नब्बे	त्रियासी	त्रिसट्ठी	त्रिहत्तर	नब्बे	पचपन्न	पचहत्तर	पचास	पचासी	पच्चीस	पन्चानब्बे	पन्ध्र	पैँतालीस	पैँतीस	पैँसट्ठी	पैंतालिस	पैंतालीस	पैंतीस	पैंसट्ठी	बत्तीस	बयसट्ठी	बयान्नब्बे	बयालीस	बयासी	बहत्तर	बाइस	बाईस	बाउन्न	बाह्र	बिस	बीस	सतचालीस	सतसट्ठी	सतहत्तर	सतासी	सत्तरी	सत्ताइस	सत्ताईस	सत्र	सन्ताउन्न	सन्तान्नब्बे	साठी	साठ्ठी	सैँतीस	सैंतीस	सोह्र
+NeNumberNormalizer.SCALE_WORDS	w	करोड	लाख	हजार	सय
+NeNumberNormalizer.UNITS	w	मिनेट	मिनट	घण्टा	घन्टा	घंटा	सेकेन्ड	दिन	हप्ता	वर्ष	बर्ष	साल	महिना	जना	वटा	ओटा	पटक	रुपैयाँ	रुपियाँ	बजे	किलो	ग्राम	लिटर	मिलि	मिटर	प्रतिशत	डिग्री	गते
+NeNumberNormalizer.HOURS	w	घण्टा	घन्टा	घंटा
+NeNumberNormalizer.MEASURES	w	किलो	लिटर	मिटर	ग्राम	केजी	डिग्री
+NeNumberNormalizer.PRESSURE	w	रक्तचाप	प्रेसर	बिपी	बीपी
+NeNumberNormalizer.EVERY	w	घंटामा	घण्टामा	घन्टामा	दिनमा	महिनामा	हप्तामा
+NeNumberNormalizer.NOT_EVERY	w	गत	जम्मा	त्यो	पछिल्लो	प्रत्येक	बितेको	यति	यी	यो	हर	हरेक
+NeNumberNormalizer.YOU_ENDING	w	का	की	को	बाट	मा	लाई	ले	सँग	सँगै	संग	संगै	हरु	हरुको	हरुलाई	हरुले	हरू	हरूको	हरूलाई	हरूले
+NeNumberNormalizer.ANSWER	w	अँ	ठिक	ठीक	बुझेँ	बुझें	हजुर	हुन्छ	हो
+NeNumberNormalizer.FIRST_PERSON	w	म	मलाई	मेरो	मैले	हामी	हामीलाई	हामीले	हाम्रो
+NeNumberNormalizer.MEDICINE	w	ओखती	औषधि	औषधी	गोली	दबाइ	दबाई
+NeNumberNormalizer.POINT	w	दशमलव	पोइण्ट	पोइन्ट	प्वाइन्ट
+ViNormalizer.DIGIT	m	ba => 3	bảy => 7	bẩy => 7	bốn => 4	chín => 9	hai => 2	không => 0	lăm => 5	mốt => 1	một => 1	nhăm => 5	năm => 5	sáu => 6	tám => 8	tư => 4
+ViNormalizer.SCALE	m	nghìn => 1000	ngàn => 1000	triệu => 1000000	tỉ => 1000000000	tỷ => 1000000000
+ViNormalizer.WEEKDAY	m	2 => Hai	3 => Ba	4 => Tư	5 => Năm	6 => Sáu	7 => Bảy	ba => Ba	bảy => Bảy	bẩy => Bảy	hai => Hai	năm => Năm	sáu => Sáu	tư => Tư
+ViNormalizer.BEFORE_WEEKDAY	w	chiều	cuối	cả	hay	hoặc	hôm	hẹn	khoảng	khuya	khám	là	làm	mai	mỗi	nay	ngay	nghỉ	qua	sau	sáng	trưa	trước	trực	tắm	tối	tới	từ	và	vào	đêm	đúng	đến
+ViNormalizer.COUNTED	w	bước	bữa	ca	cháu	con	cái	câu	giường	gái	hạng	liều	lần	mũi	ngày	người	phòng	số	tháng	trai	tuần	tầng	viên	xếp	điều	đứa	đứng
+ViNormalizer.AFTER_WEEKDAY	w	hàng	hằng	tuần
+ViNormalizer.KILO	w	cân	kí	ký
+ViNormalizer.AMOUNT	w	buổi	bữa	cái	cân	giờ	hôm	kg	ký	kỳ	lít	lượt	lần	mươi	nghìn	ngàn	ngày	người	phút	tiếng	triệu	trăm	tuần	viên	yên	đồng
+ViNormalizer.FIVE_OF	w	hôm	lần	ngày	phút	tiếng	tuần	viên
+ViNormalizer.YEAR	w	cuối	các	cả	giữa	hàng	hằng	mấy	mỗi	một	nhiều	những	quanh	suốt	thứ	trọn	từng	vài	đầu
+ViNormalizer.PERIOD	w	giờ	hôm	ngày	tháng	tiếng	tuần
+ViNormalizer.NOT_EVERY	w	chờ	cách	còn	cứ	gần	ho	hơn	hết	khoảng	mất	mỗi	mới	nghỉ	ngày	nằm	sau	suốt	sốt	thứ	trong	tận	tới	đau	đã	được	đợi	ốm	ở
+ViNormalizer.NOT_BETWEEN	w	chưa	chỉ	có	không	liên	liền	lần	mới	nay	nữa	qua	rồi	sau	trong	trước	tôi	tới	đã
+ViNormalizer.NOT_PER_DAY	w	ban	cuối	các	cách	cùng	cả	hàng	hôm	hằng	là	mấy	mỗi	một	nhiều	những	nửa	qua	sau	theo	trong	trước	tới	từ	từng	vài	vào	đúng	đầu	đến
+ViNormalizer.PER_DAY_VERB	w	bôi	dán	nhỏ	rửa	súc	thay	tiêm	tập	tắm	uống	xoa	xịt	ăn	đi	đo	đánh
+ViNormalizer.PER_DAY	w	buổi	bữa	cữ	gói	lần	viên
+ViNormalizer.PERSON	w	anh	bà	bác	cháu	chú	chúng	chị	con	cô	em	mình	trời	tôi	tớ	ông
+ViNormalizer.BEFORE_TOMORROW	w	hẹn	nếu	tối	tới	từ	và	đến	để
+ViNormalizer.AFTER_TOMORROW	w	ai	ca	chuyển	chụp	còn	có	cắt	cụ	dọn	giặt	gặp	gọi	gội	họp	khám	không	làm	lãnh	lại	mang	mua	mấy	mổ	mới	nghỉ	nhận	nhập	nhịn	nhớ	nội	nộp	phải	phẫu	siêu	sẽ	thay	tiêm	truyền	trả	trực	tái	tăng	tắm	uống	về	xuất	xét	ăn	đi	đón	đưa	được	đổi
+ViNormalizer.DONE	w	chưa	rồi	xong
+ViNormalizer.NOT_YET_VERB	w	buông	bôi	bước	bấm	bật	bế	bỏ	cho	chạm	chạy	cởi	cử	di	dùng	dậy	dọn	gãi	gọi	gỡ	gửi	ho	ký	làm	lên	lấy	mua	mặc	mở	ngồi	ngủ	nhai	nhấn	nhập	nhổ	nuốt	nói	nằm	ra	rút	rửa	súc	sờ	thay	tháo	thả	thở	tiêm	trả	tắm	tắt	uống	vào	về	vứt	xoay	xuất	xuống	xì	ăn	đeo	đi	đánh	đóng	đưa	động	đỡ	đứng
+ViNormalizer.NOT_YET_END	w	chờ	khi	kẻo	mà	nghe	nghen	nha	nhá	nhé	nếu	rồi	trước	vì	vội	đã	để	đợi	ạ
+ViNormalizer.DRILLED	w	bê	giếng	gỗ	lỗ	răng	sắt	tường	ván	xương	đá	đất
+ViNormalizer.HOLDER	w	anh	bà	bác	bạn	bố	cháu	chú	chị	con	cô	cụ	em	hãy	mẹ	nên	thì	ông
+ViNormalizer.NOT_TOMORROW	w	ban	chiều	cành	cây	hoa	khuya	kia	mỉa	mối	mốt	nay	ngày	pho	phó	phô	sau	sáng	sương	sớm	trưa	táng	đêm	ơi
+ViNormalizer.POLITE_END	w		nha	nhá	nhé	ạ
+ViNormalizer.LINK	w	cứ	mà	nhưng	thì	vì
+ViRequests.GIUM	p	(?<!\p{L})(?:giùm|dùm)(?!\p{L})
+ViRequests.ASKED	w	buông	báo	bóc	bóp	bôi	băng	bưng	bấm	bật	bế	bỏ	cho	chuyển	chăm	chườm	chải	chỉ	chỉnh	chờ	chụp	co	coi	cài	cõng	cất	cầm	cắm	cắt	cởi	cứu	duỗi	dán	dìu	dạy	dẫn	dắt	dịch	dọn	dời	dừng	ghi	giúp	giơ	giải	giảm	giặt	giữ	gác	gấp	gắp	gọi	gọt	gội	gửi	há	hâm	hít	hướng	hạ	hấp	hỏi	khiêng	khoá	khuấy	khám	khóa	khạc	kiểm	kéo	kê	kí	ký	lau	liên	luộc	làm	lấy	lật	mang	mua	mài	mặc	mở	nghiêng	nghỉ	ngậm	ngồi	ngừng	nhai	nhìn	nhấn	nhận	nhắc	nhắm	nhắn	nhỏ	nhổ	nuốt	nâng	nói	nấu	nắm	nằm	pha	phiên	phơi	quay	quét	rót	rút	rửa	súc	sạc	sửa	thay	theo	thái	tháo	thả	thở	thử	tiêm	tra	treo	trông	trả	tìm	tính	tăng	tập	tắm	tắt	uống	viết	vắt	vặn	vứt	xem	xoa	xoay	xách	xúc	xếp	xịt	ăn	đem	đeo	đo	đánh	đóng	đút	đưa	đẩy	đắp	đặt	để	đọc	đổ	đổi	đỡ	đợi	đứng
+ViRequests.LISTENER	w	anh	bà	bác	bạn	chú	chị	cô	cụ	ông
+ViRequests.COLLEAGUE	w	anh	bạn	chị
+ViRequests.LISTENERS	w	bác sĩ	các anh	các bác	các bạn	các chị	mọi người	y tá
+ViRequests.SPEAKER	w	cháu	con	em	mình	tôi	tớ
+ViRequests.PEOPLE	w	anh	ba	bà	bác	bé	bố	cháu	chú	chị	con	cô	cụ	em	má	mình	mẹ	tôi	ông
+ViRequests.OTHER	w	anh	bà	bác	bé	chú	chị	cô	cả	em	gái	kia	mình	nhỏ	này	nó	trai	tôi	ông	út	ấy
+ViRequests.FOR	w	dùm	giùm	giúp	hộ
+ViRequests.SOFT_END	w	nghe	nghen	nha	nhá	nhé	nào	ạ
+ViRequests.NOT_FOR	w	chiếu	gia	khẩu	lý	sinh	tống	việc	ích	đỡ
+ViRequests.BEFORE_HO	w	biện	bảo	căn	cứu	giám	phù	ủng
+ViRequests.TOLD	w	ai	chưa	chẳng	gì	hay	hả	khi	không	là	muốn	mấy	nãy	nếu	sao	sẽ	thì	thường	vừa	à	đang	đâu	đã
+ViRequests.EFFECT	w	biết	bình	bảo	bớt	cho	chúng	các	có	cơ	cải	cảm	duy	dễ	giảm	hiểu	hạ	hết	họ	học	hồi	hỗ	khoẻ	khỏe	làm	lưu	mau	mát	máu	mọi	ngăn	người	ngồi	ngủ	nhanh	nhớ	phát	phòng	phục	quên	sống	thoải	thư	thấy	tiêu	tránh	tăng	tốt	tự	vui	yên	đi	được	đỡ	đứng	ấm	ổn
+ViRequests.NOT_THING	w	bệnh	chúng	các	họ	mọi	người	nó
+ViRequests.PAST	w	chiều	hôm	sáng	tối	đêm
+ViRequests.GO_ALONG	w	chơi	theo	về	ăn	đi
+ViRequests.NOT_GO	w	cùng	hãy	hẵng	không	muốn	mà	mới	rồi
+ViRequests.TURN	w	dậy	lên	lại	ra	vào	xuống
+ViRequests.ONESELF	w	bôi	chải	chờ	co	cắt	cởi	duỗi	giơ	gác	gội	há	hít	kí	ký	lau	mặc	nghiêng	nghỉ	ngậm	ngồi	nhai	nhìn	nhắm	nhổ	nuốt	nói	nắm	nằm	quay	rửa	súc	thay	tháo	thở	thử	tập	tắm	uống	viết	xoay	ăn	đeo	đo	đánh	đợi	đứng
+ViRequests.HELP	w	báo	bóc	bóp	bôi	băng	bưng	bấm	bật	bế	bỏ	chuyển	chăm	chườm	chỉ	chỉnh	chụp	cài	cõng	cất	cầm	cắm	cắt	dán	dìu	dẫn	dắt	dịch	dọn	dời	ghi	giúp	giảm	giặt	giữ	gấp	gọi	gọt	gội	gửi	hướng	hạ	hấp	khiêng	khoá	khuấy	khám	khóa	kiểm	kéo	kê	lau	liên	luộc	làm	lấy	lật	mang	mua	mở	nhắc	nhắn	nhỏ	nâng	nấu	pha	phơi	quét	rót	rút	rửa	sạc	sửa	thay	thái	tiêm	treo	trông	tìm	tăng	tắt	vắt	vặn	vứt	xoa	xách	xúc	xếp	xịt	đem	đo	đánh	đóng	đút	đưa	đẩy	đắp	đặt	đọc	đổ	đổi	đỡ
+ViRequests.LET	w	bôi	bật	chờ	chụp	dùng	gọi	hút	kiểm	lau	mở	nghỉ	ngồi	ngủ	nói	nằm	ra	rửa	thay	thử	tắm	tắt	vào	về	đi	đo	đóng	đợi	đứng
+ViRequests.CARE	w	bôi	băng	cắt	dán	kiểm	lau	rửa	thay	tiêm	đo	đỡ
+ViRequests.DAY	w	chiều mai	chiều nay	hôm nay	ngày mai	sáng mai	sáng nay	tháng sau	trưa nay	tuần sau	tối mai	tối nay
+ViRequests.OPENING	w	hãy	làm	lòng	phép	vui	xin	ơn
+ViRequests.CHILD	w	cháu	con
+ViRequests.ELDER	w	bà	bác	chú	cô	cụ	ông
+ViRequests.TOLD_SELF	w	ai	chưa	chẳng	gì	hả	khi	là	mấy	nếu	rồi	sao	sẽ	thì	vừa	đang	đâu	đã

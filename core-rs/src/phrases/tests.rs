@@ -77,7 +77,7 @@ fn examples_close_ones_first() {
     );
     b.add("お薬を飲みましょうね。", "औषधि खाऔं है।", false, false);
     let ex = b.examples();
-    let got = ex.similar("お薬を飲みましょう", "ja", 3, 0.3);
+    let got = ex.similar("お薬を飲みましょうか", "ja", 3, 0.3);
     assert_eq!(got[0].0, "お薬を飲みましょうね");
     // one sentence once, and nothing unrelated
     assert_eq!(got.len(), 2);

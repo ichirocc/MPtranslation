@@ -139,7 +139,25 @@ static NE_ECHO: LazyLock<Regex> =
 static NE_ANSWER_NO: LazyLock<Regex> =
     LazyLock::new(|| p("^\\s*(?:होइन|हैन|अहँ|अँह|अहं)\\s*[,،।]?\\s*"));
 static JA_ANSWER_NO: LazyLock<Regex> =
-    LazyLock::new(|| p("^\\s*(?:いいえ|いえ|いや)\\s*[、,。]?\\s*"));
+    LazyLock::new(|| p("^\\s*(?:いいえ|いえ|(?:いや)+)\\s*[、,。]?\\s*"));
+/// the blanks of the Android checker's newer patterns, with NBSP and the full-width space
+const WS: &str = "[ \\t\\n\\u000B\\f\\r\\u00A0\\u3000]";
+static JA_ANSWER_IYA: LazyLock<Regex> =
+    LazyLock::new(|| p(&format!("^{WS}*(?:いや)+{WS}*[、,。]")));
+/// the "no" as an answer word of its own: a separator must follow (not होइन भने, होइन यो)
+static NE_ANSWER_NO_ALONE: LazyLock<Regex> =
+    LazyLock::new(|| p(&format!("^{WS}*(?:होइन|हैन|अहँ|अँह|अहं){WS}*[,،।]{WS}*")));
+static JA_SWALLOW_WHOLE: LazyLock<Regex> = LazyLock::new(|| p("丸[飲呑]み"));
+static NE_UNCHEWED: LazyLock<Regex> = LazyLock::new(|| p("नचपाई(?:कन)?"));
+/// साढे ६ महिना is 6.5 months, not 半年
+static NE_SIX_MONTHS: LazyLock<Regex> = LazyLock::new(|| {
+    p(&format!(
+        "(?<![0-9०-९.])(?<!(?:साढे|साढ़े|सा\\u095Dे)[ \\t\\n\\u000B\\f\\r\\u00A0\\u3000-]{{0,3}})[6६]{WS}*महिना"
+    ))
+});
+static NE_90_DEG: LazyLock<Regex> = LazyLock::new(|| p("(?<![0-9०-९.])(90|९०)\\s*डिग्री"));
+static NE_TWO_WEEKS_AGO: LazyLock<Regex> =
+    LazyLock::new(|| p("(दुई|२|2)\\s*हप्ता\\s*(अगाडि|अघि|पहिले)"));
 static JA_SCRIPT: LazyLock<Regex> = LazyLock::new(|| p("[\\u3040-\\u30FF\\u4E00-\\u9FFF]"));
 static NE_SCRIPT: LazyLock<Regex> = LazyLock::new(|| p("[\\u0900-\\u097F]"));
 static NE_YUAN: LazyLock<Regex> = LazyLock::new(|| p("युआन|युवान|चिनियाँ\\s*युआन"));
@@ -149,6 +167,54 @@ static DIR: LazyLock<Vec<Regex>> = LazyLock::new(|| {
         .map(|pl| p(&format!("[北南東西]{}", j::quote(pl[0]))))
         .collect()
 });
+
+/// A leading いや、 / いやいや、 is the "no" of a leading होइन, only when the rest of the
+/// Nepali is not negated.
+fn answer_no_kept(ne: &str, ja: &str) -> bool {
+    let rest = j::replace(&NE_ANSWER_NO_ALONE, ne, "", 1);
+    rest != ne && !ne::has_negation(&rest) && j::is_match(&JA_ANSWER_IYA, ja)
+}
+
+/// नचपाई निल्नु (swallow without chewing) = 丸飲み: the only negation of the Nepali is
+/// that adverb.
+fn swallow_whole_kept(ne: &str, ja: &str) -> bool {
+    if !j::is_match(&JA_SWALLOW_WHOLE, ja) {
+        return false;
+    }
+    let rest = j::replace(&NE_UNCHEWED, ne, "", 0);
+    rest != ne && !ne::has_negation(&rest)
+}
+
+/// Numbers the Japanese says in a word without a numeral count as kept: ६ महिना = 半年,
+/// ९० डिग्री = 直角, दुई हप्ता अगाडि = 先々週.
+fn with_word_numbers(ne: &str, ja: &str, ja_numbers: &[String]) -> Vec<String> {
+    let mut out = ja_numbers.to_vec();
+    for (word, r, n) in [
+        ("半年", &NE_SIX_MONTHS, "6"),
+        ("直角", &NE_90_DEG, "90"),
+        ("先々週", &NE_TWO_WEEKS_AGO, "2"),
+    ] {
+        if ja.contains(word) && j::is_match(r, ne) {
+            out.push(n.to_string());
+        }
+    }
+    out
+}
+
+/// A question word inside an instruction to check or report (कहाँबाट धुवाँ ... जाँच
+/// गर्नुहोस् -> 火元を確認して) is no question of its own: the Japanese may say it with a
+/// noun. Only within the question word's own sentence.
+fn ne_embedded_wh(src: &str, surface: &str) -> bool {
+    let Some(rest) = src.find(surface).map(|i| &src[i + surface.len()..]) else {
+        return false;
+    };
+    let stop = rest
+        .find(['?', '？', '।', '.', '!', '！'])
+        .unwrap_or(rest.len());
+    ["जाँच गर्नुहोस्", "जानकारी दिनुहोस्", "पक्का भइसकेको"]
+        .iter()
+        .any(|w| rest[..stop].contains(w))
+}
 
 fn ja_for_neg_cover(ne: &str, ja: &str) -> String {
     let rest = j::replace(&NE_ANSWER_NO, ne, "", 1);
@@ -255,10 +321,13 @@ pub fn validate_ne_to_ja(src: &str, out: &str) -> Vec<Issue> {
         return v;
     }
     let (s, t) = (ne::analyze(src), ja::analyze(out));
-    check_numbers(&s.numbers, &t.numbers_normalized, &mut v);
+    let kept = with_word_numbers(&s.original, &t.original, &t.numbers_normalized);
+    check_numbers(&s.numbers, &kept, &mut v);
     if s.negated
         && !t.negated
         && !j::is_match(&JA_NEG_MEANING, &ja_for_neg_cover(&s.original, &t.original))
+        && !answer_no_kept(&s.original, &t.original)
+        && !swallow_whole_kept(&s.original, &t.original)
     {
         add(&mut v, Kind::NEGATION_LOST, true, None);
     }
@@ -287,7 +356,7 @@ pub fn validate_ne_to_ja(src: &str, out: &str) -> Vec<Issue> {
 
 fn meaning_ne_to_ja(s: &LanguageIr, t: &LanguageIr, v: &mut Vec<Issue>) {
     for (c, w) in &s.wh_words {
-        if !t.wh_cover.contains(c) {
+        if !t.wh_cover.contains(c) && !ne_embedded_wh(&s.original, w) {
             add(v, Kind::QUESTION_WORD_LOST, true, Some(w));
         }
     }
