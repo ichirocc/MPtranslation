@@ -66,7 +66,6 @@ const CTX_TRANS: f32 = 0.4;
 const CTX_REFINED: f32 = 0.3;
 const CTX_MAX_ENTRIES: usize = 8;
 const CTX_MAX_CHARS: usize = 200;
-const OTHER_MIN_LOGPROB: f32 = -0.7; // Whisper confidence needed for ja_trans context
 const OTHER_MIN_CHARS: usize = 3;
 const REFINE_AUTO_OFF_MS: f64 = 1000.0; // mean extra time over the last 5 refined utterances
 const ASR_QUEUE_MAX: usize = 8;
@@ -81,6 +80,7 @@ pub struct Config {
     pub parakeet_enc_path: String,
     pub parakeet_dec_path: String,
     pub parakeet_vocab_path: String,
+    pub nepali_path: String,
     pub whisper_enc_path: String,
     pub whisper_dec_path: String,
     pub whisper_vocab_path: String,
@@ -353,6 +353,7 @@ impl Runtime {
                 &cfg.parakeet_enc_path,
                 &cfg.parakeet_dec_path,
                 &cfg.parakeet_vocab_path,
+                &cfg.nepali_path,
                 &cfg.whisper_enc_path,
                 &cfg.whisper_dec_path,
                 &cfg.whisper_vocab_path,
@@ -454,6 +455,9 @@ impl Runtime {
 
     // ---- simple setters / getters ----------------------------------------
 
+    pub fn has_nepali(&self) -> bool {
+        self.asr.has_nepali()
+    }
     pub fn has_whisper(&self) -> bool {
         self.asr.has_whisper()
     }
@@ -540,7 +544,7 @@ impl Runtime {
         if !self.initialized.load(Ordering::SeqCst) || worker() == Worker::Capture {
             return false;
         }
-        if !text_util::valid_pair(s, d) || (s != "ja" && !self.asr.has_whisper()) {
+        if !text_util::valid_pair(s, d) || !self.asr.hears(s) {
             return false;
         }
         // Two threads starting at once: the second waits here and sees the first's result.
@@ -929,9 +933,7 @@ impl Runtime {
             }
         } else {
             // Only confidently recognised speech of the other side may feed context.
-            ctx_ok = res.n_tokens > 0
-                && res.avg_logprob >= OTHER_MIN_LOGPROB
-                && text.chars().count() >= OTHER_MIN_CHARS;
+            ctx_ok = res.sure && text.chars().count() >= OTHER_MIN_CHARS;
         }
         if word_change {
             self.notify_status("ja_refined");

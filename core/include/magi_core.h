@@ -38,6 +38,7 @@ typedef struct {
     const char* parakeet_enc_path;
     const char* parakeet_dec_path;
     const char* parakeet_vocab_path;
+    const char* nepali_path;          /* Parakeet_ne_v1.zip as downloaded; NULL: Nepali speech goes to Whisper */
     const char* whisper_enc_path;
     const char* whisper_dec_path;
     const char* whisper_vocab_path;
@@ -54,6 +55,8 @@ typedef struct {
    on the capture thread, and magi_stop_listening there only asks the capture to stop.
    After magi_set_callbacks returns, a callback that was already running may still finish. */
 MAGI_API int32_t MAGI_CALL magi_init(const magi_config_t* config);
+/* 1 when the Nepali speech model / Whisper is loaded. Listening to Nepali needs either, to Vietnamese Whisper. */
+MAGI_API int32_t MAGI_CALL magi_has_nepali(void);
 MAGI_API int32_t MAGI_CALL magi_has_whisper(void);
 MAGI_API int32_t MAGI_CALL magi_has_lora_error(void);
 MAGI_API int32_t MAGI_CALL magi_has_whisper_unsupported(void);

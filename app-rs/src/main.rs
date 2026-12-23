@@ -71,7 +71,9 @@ fn download_models_cli(args: &[String]) -> i32 {
         settings::log(s);
     };
     let Some(dir) = args.first() else {
-        say("usage: MagiTranslator.exe --download-models <dir> [translation asr-ja whisper]");
+        say(
+            "usage: MagiTranslator.exe --download-models <dir> [translation asr-ja asr-ne whisper]",
+        );
         return 2;
     };
     let dir = std::path::PathBuf::from(dir);

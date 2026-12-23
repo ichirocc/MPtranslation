@@ -26,12 +26,17 @@ fn main() {
         &format!("{d}/encoder.int8.onnx"),
         &format!("{d}/decoder_joint.int8.onnx"),
         &format!("{d}/tokens.txt"),
+        &format!("{d}/Parakeet_ne_v1.zip"),
         &format!("{d}/Whisper_encoder.onnx"),
         &format!("{d}/Whisper_decoder.onnx"),
         &format!("{d}/whisper_tokens.txt"),
         4,
     );
-    eprintln!("init {ok} whisper {}", e.has_whisper());
+    eprintln!(
+        "init {ok} nepali {} whisper {}",
+        e.has_nepali(),
+        e.has_whisper()
+    );
     let refine = a[3] == "1";
     for line in std::fs::read_to_string(&a[4]).unwrap().lines() {
         let mut parts = line.split('\t');

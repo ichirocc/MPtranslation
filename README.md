@@ -16,10 +16,11 @@
 |---|---|---|---|
 | `plamo-3-translate-0.8b-Q4_K_M.gguf`（翻訳・必須） | [pfnet/plamo-3-translate-0.8b-GGUF](https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF) | 573 MB | PLaMo Community License |
 | `encoder.int8.onnx`, `decoder_joint.int8.onnx`, `tokens.txt`（日本語音声認識・必須） | [OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx](https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx)（[nvidia/parakeet-tdt_ctc-0.6b-ja](https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja) の ONNX 版） | 664 MB | CC-BY-4.0 |
-| `Whisper_encoder.onnx`, `Whisper_decoder.onnx`, `whisper_tokens.txt`（相手側音声認識・任意） | [onnx-community/whisper-large-v3-turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo)（int8） | 1.1 GB | MIT |
+| `Parakeet_ne_v1.zip`（ネパール語音声認識・任意） | [ichirocc/ColabMagi の parakeet-ne-v1](https://github.com/ichirocc/ColabMagi/releases/tag/parakeet-ne-v1)（AI4Bharat の [IndicConformer](https://github.com/AI4Bharat/IndicConformerASR) を介護の言葉で学習し直したもの。MagiTranslator〈Android 版〉と同じファイル） | 153 MB | MIT |
+| `Whisper_encoder.onnx`, `Whisper_decoder.onnx`, `whisper_tokens.txt`（ベトナム語音声認識・任意） | [onnx-community/whisper-large-v3-turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo)（int8） | 1.1 GB | MIT |
 
 - **ビルド時:** `build_all_in_one.ps1` がビルドした `MagiTranslator.exe --download-models` でモデルを取得し（3ファイルずつ並列）、インストーラ／ポータブル ZIP に同梱します。取得済みのファイルは SHA-256 で確かめて再取得せず、途中で止まった場合は続きから再開します。
-- **アプリの初回起動時:** モデルが無ければ自動ダウンロードを提案します。Whisper が無い状態で「相手」マイクを押した場合も同様です。モデルフォルダに書き込めない場合は `%LOCALAPPDATA%\MagiTranslator\models` に保存します。
+- **アプリの初回起動時:** モデルが無ければ自動ダウンロードを提案します。相手の言葉のモデル（ネパール語は `Parakeet_ne_v1.zip`、ベトナム語は Whisper）が無い状態で「相手」マイクを押した場合も同様です。ネパール語は、ダウンロードを断っても Whisper があればそれで聞き取ります。モデルフォルダに書き込めない場合は `%LOCALAPPDATA%\MagiTranslator\models` に保存します。
 - **外部ライブラリ:** VC++ ランタイムは、ビルド時に自動で取得します。Rust のライブラリ（`cpal` など）は `core-rs/Cargo.lock` で版を固定しています。ONNX Runtime と llama.cpp は使いません（下記）。
 - 3.1 以前が取得した `Whisper_decoder_with_past.onnx`（427 MB）は使わなくなりました。インストーラとアプリが、以前に取得したものだけを消します。
 
@@ -80,7 +81,7 @@ Actions の「Build MagiTranslator Windows All-in-One」を手動実行（Run wo
 - アーティファクト `MagiTranslator-Setup-Win11-x64`: セットアップ本体（容量が大きいときは `.bin` に分割）、`INSTALL.txt`（インストール手順）、`SHA256SUMS.txt`
 - アーティファクト `MagiTranslator-Portable-Win11-x64`: インストール不要のポータブル版 ZIP
 - `release_tag` に `v3.2.0` などを入れると、セットアップ一式を GitHub Release としても公開します
-- ビルドのたびに、ランナー上でサイレントインストール → `MagiTranslator.exe --smoke`（モデル読み込み・Whisper 確認・翻訳1文）→ アンインストールを自動確認します
+- ビルドのたびに、ランナー上でサイレントインストール → `MagiTranslator.exe --smoke`（モデル読み込み・ネパール語モデルと Whisper の確認・翻訳1文）→ アンインストールを自動確認します
 
 ## プログラム（すべて Rust）
 
@@ -91,7 +92,7 @@ Actions の「Build MagiTranslator Windows All-in-One」を手動実行（Run wo
 | UI スレッド | 画面の状態を1か所（`App`）で持つ。ほかのスレッドは結果をキューに入れて知らせるだけで、画面の状態には触れない |
 | 準備・ダウンロード・LoRA スレッド | モデルの確認と読み込み、ダウンロード（再開・SHA-256 確認つき）、LoRA の切り替え。終わったらキューで知らせる |
 | 録音スレッド | マイク（WASAPI / `cpal`）→ 16 kHz 変換 → 発話区間の検出。音声コールバックとの受け渡しはロックなしのリングバッファ |
-| 音声認識スレッド | Parakeet（日本語）・Whisper（ネパール語・ベトナム語）（Rust 実装、`core-rs/src/nn`）。確定した発話を優先し、途中表示は翻訳が空いているときだけ |
+| 音声認識スレッド | Parakeet（日本語）・IndicConformer（ネパール語）・Whisper（ベトナム語）（Rust 実装、`core-rs/src/nn`）。確定した発話を優先し、途中表示は翻訳が空いているときだけ |
 | 翻訳スレッド | PLaMo 3 Translate（Rust 実装、`core-rs/src/plamo`）。空いている間に、翻訳の方向ごとに次のプロンプトの先頭（会話の履歴）を計算してキャッシュに入れておく。新しい翻訳・確定した発話の認識・LoRA の切り替え・履歴の消去・終了が来たら、層の切れ目で手を止めて譲る |
 | 計算チーム | 翻訳と音声認識はそれぞれ専用のスレッドチーム（`core-rs/src/team.rs`）で行列計算を分担。待機中のスレッドは短く回ってから眠るので、細かい並列計算を次々に始められる |
 
@@ -99,8 +100,10 @@ Actions の「Build MagiTranslator Windows All-in-One」を手動実行（Run wo
 - 履歴の消去や停止は世代番号で管理し、古い会話の結果は表示しません。履歴の消去は翻訳スレッドが次の翻訳の前に行うので、翻訳チェックのコールバックの中から `magi_clear_history` を呼んでも止まりません。コールバックの中から `magi_init`・`magi_shutdown`・`magi_load_lora` を呼んだ場合は何もせずに失敗を返します。
 - コールバックはコアのロックを持たない状態で呼ぶので、コールバックの中から他の関数を呼んでも止まりません（例外は `core/include/magi_core.h` に記載）。
 - C API のどの関数でも、Rust 側のパニックは外に出しません。
-- 相手側の音声認識（Whisper large-v3-turbo）は、雑音から「Hãy subscribe cho kênh…」のような動画の締めの言葉を作ることがあります。このモデルでは「無音らしさ」の確率が使えないため、声の周期（60〜400 Hz）がほとんど無い音声は認識せず、こうした定型句や確信度の低い結果（平均対数確率 −1.0 未満）は捨てます。
-- 音声認識のネットワーク（Parakeet の Conformer エンコーダと TDT デコーダ、Whisper のエンコーダと KV キャッシュ付きデコーダ）は `core-rs/src/nn` の Rust 実装で、`.onnx` から重みだけを読みます。int8 の行列積は整数のまま正確に計算し、AVX-512 VNNI・AVX2 を実行時に選びます。ONNX Runtime は要りません。
+- ベトナム語の音声認識（Whisper large-v3-turbo）は、雑音から「Hãy subscribe cho kênh…」のような動画の締めの言葉を作ることがあります。このモデルでは「無音らしさ」の確率が使えないため、声の周期（60〜400 Hz）がほとんど無い音声は認識せず、こうした定型句や確信度の低い結果（平均対数確率 −1.0 未満）は捨てます。
+- ネパール語の音声認識（IndicConformer）は、雑音や日本語の声には何も書かないように学習してあるので、声の有無の検査を通しません（通すと、数を 1 つだけ言う短い声の 1 割が捨てられました）。句読点は書かず、数はデーヴァナーガリーの数字か数の言葉で書きます。平均対数確率が −0.5 未満の文の訳は、日本語の聞き取りの文脈に使いません。
+- 公開の本物の声 1,960 本で Android 版の基準の実装と比べると、語の誤り率は読み上げで 20.3%（Android 版 20.3%）、ふだんの会話で 42.9%（42.8%）、0〜100 の数の正答は 75.7%（76.1%）です。違いは 8 bit の計算の丸めだけです。これまでの Whisper large-v3-turbo は、同じ読み上げで 88.4% でした（AI Lab が公開した結果を同じ数え方で数えたもの）。ふだんの会話では、いまのモデルは 5 本に 1 本で何も書きません（ColabMagi で直しています）。
+- 音声認識のネットワーク（Parakeet と IndicConformer の Conformer エンコーダとトランスデューサのデコーダ、Whisper のエンコーダと KV キャッシュ付きデコーダ）は `core-rs/src/nn` の Rust 実装で、`.onnx` から重みだけを読みます（ネパール語の ZIP は、展開せずに中の `.onnx` を読みます）。int8 の行列積は整数のまま正確に計算し、AVX-512 VNNI・AVX2 を実行時に選びます。ONNX Runtime は要りません。
 - Whisper のデコーダは自分で KV キャッシュを持つので、1語ごとに前の語を計算し直しません。
 - 翻訳の履歴は方向ごとに直近 3 件です。4 件目からは一番古い履歴が押し出されるので、プロンプトの先頭が毎回変わり、履歴全体（約 170 トークン）を計算し直すことになります。これを翻訳スレッドの空き時間に済ませておくので、翻訳を待つ間に計算するのは新しい入力の分だけです。訳文は、プロンプトを一度に計算した場合とビットまで同じです。
 

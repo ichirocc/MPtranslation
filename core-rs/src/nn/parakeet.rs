@@ -1,6 +1,11 @@
 //! Parakeet TDT 0.6B (Japanese) in Rust, with the weights of the int8 ONNX
 //! exports encoder.int8.onnx (FastConformer) and decoder_joint.int8.onnx
-//! (LSTM prediction network and joint).
+//! (LSTM prediction network and joint), and IndicConformer 120M (Nepali),
+//! the same network at a smaller size, with the weights of its encoder,
+//! decoder and joint exports. What differs in the second one: the mel image
+//! is halved twice instead of three times, by two full 3x3 convolutions; the
+//! convolutions and the one LSTM layer have float weights; every column of an
+//! integer weight has its own scale.
 //!
 //! Every step follows the exported graphs: per-tensor u8 quantization of
 //! each integer product's input (exact, see qgemm), the 2-D subsampling
@@ -14,7 +19,7 @@
 //! and the LSTM state) and the joint. Every row of a batch is quantized on
 //! its own, so a batch gives the numbers of one ONNX call per row.
 
-use super::onnx::{Model, INT8, UINT8};
+use super::onnx::{Model, FLOAT, INT8, UINT8};
 use super::qgemm::{matmul, minmax_par, quant_params, quant_slice, Kernel, QAct, QWeight};
 use super::{add_par, ln_params, load_q, ops, trace, Cancel, Stop};
 use crate::team::Parts;
@@ -74,11 +79,14 @@ impl DwConv {
             .bias
             .filter(|b| b.len() == ch)
             .ok_or_else(|| format!("{node}: bias"))?;
+        let &[scale] = s.scale.as_slice() else {
+            return Err(format!("{node}: weight scale"));
+        };
         Ok(DwConv {
             ch,
             taps,
             w,
-            scale: s.scale,
+            scale,
             bias,
         })
     }
@@ -164,6 +172,141 @@ impl DwConv {
     }
 }
 
+/// Depthwise convolution over time with float weights: `taps` per channel.
+struct DwFloat {
+    ch: usize,
+    taps: usize,
+    /// [taps][ch]
+    w: Vec<f32>,
+    bias: Vec<f32>,
+}
+
+impl DwFloat {
+    fn load(m: &Model, node: &str, ch: usize) -> Result<DwFloat, String> {
+        let n = m.node(node)?;
+        let bad = || format!("{node}: not the expected depthwise convolution");
+        let [_, w, b] = n.inputs.as_slice() else {
+            return Err(bad());
+        };
+        let taps = match m.tensor(w)?.dims.as_slice() {
+            &[c, 1, k] if c == ch as i64 && k > 0 && k % 2 == 1 => k as usize,
+            _ => return Err(bad()),
+        };
+        let ok = n.op == "Conv"
+            && n.int("group", 1) == ch as i64
+            && n.ints("strides").iter().all(|&s| s == 1)
+            && n.ints("dilations").iter().all(|&d| d == 1);
+        let (raw, bias) = (m.f32s(w)?, m.f32s(b)?);
+        if !ok || bias.len() != ch {
+            return Err(bad());
+        }
+        let mut w = vec![0f32; taps * ch];
+        for (c, row) in raw.chunks_exact(taps).enumerate() {
+            for (t, &v) in row.iter().enumerate() {
+                w[t * ch + c] = v;
+            }
+        }
+        Ok(DwFloat { ch, taps, w, bias })
+    }
+
+    /// Stride 1, padded with (taps-1)/2 zeros on each side; x and out: [t][ch].
+    fn run(&self, team: &Team, x: &[f32], t: usize, out: &mut [f32]) {
+        let (c, pad) = (self.ch, (self.taps - 1) / 2);
+        let po = Parts::new(&mut out[..]);
+        const ROWS: usize = 8;
+        team.for_chunks(t.div_ceil(ROWS), &|blk| {
+            for i in blk * ROWS..((blk + 1) * ROWS).min(t) {
+                // SAFETY: row i belongs to this task only
+                let o = unsafe { po.range(i * c, c) };
+                o.copy_from_slice(&self.bias);
+                for (j, w) in self.w.chunks_exact(c).enumerate() {
+                    let Some(ti) = (i + j).checked_sub(pad).filter(|&v| v < t) else {
+                        continue;
+                    };
+                    for ((o, &xv), &wv) in o.iter_mut().zip(&x[ti * c..]).zip(w) {
+                        *o += xv * wv;
+                    }
+                }
+            }
+        });
+    }
+}
+
+/// 3x3 convolution with float weights, stride 2, padding 1, and its ReLU.
+struct Conv3 {
+    cin: usize,
+    cout: usize,
+    /// one [cin][cout] matrix for each of the nine kernel positions
+    w: Vec<f32>,
+    bias: Vec<f32>,
+}
+
+impl Conv3 {
+    fn load(m: &Model, name: &str, cin: usize) -> Result<Conv3, String> {
+        let wn = format!("{name}.w");
+        let cout = match m.tensor(&wn)?.dims.as_slice() {
+            &[9, c, n] if c == cin as i64 && n > 0 => n as usize,
+            d => return Err(format!("{wn}: dims {d:?}")),
+        };
+        let (w, bias) = (m.f32s(&wn)?, m.f32s(&format!("{name}.b"))?);
+        if bias.len() != cout {
+            return Err(format!("{name}: bias"));
+        }
+        Ok(Conv3 { cin, cout, w, bias })
+    }
+
+    /// x: [t][f][cin]; returns the output's (t, f) and fills out[t2][f2][cout].
+    fn run(
+        &self,
+        team: &Team,
+        x: &[f32],
+        t: usize,
+        f: usize,
+        out: &mut Vec<f32>,
+    ) -> (usize, usize) {
+        let (t2, f2) = (t.div_ceil(2), f.div_ceil(2));
+        let (ci, co) = (self.cin, self.cout);
+        out.clear();
+        out.resize(t2 * f2 * co, 0.0);
+        let po = Parts::new(&mut out[..]);
+        team.for_chunks(t2, &|i| {
+            // SAFETY: output row i belongs to this task only
+            let o = unsafe { po.range(i * f2 * co, f2 * co) };
+            for kh in 0..3 {
+                let Some(ti) = (2 * i + kh).checked_sub(1).filter(|&v| v < t) else {
+                    continue;
+                };
+                for kw in 0..3 {
+                    // the outputs j whose input column 2j + kw - 1 is in the image
+                    let j0 = usize::from(kw == 0);
+                    let j1 = (f + 1 - kw).div_ceil(2).min(f2);
+                    if j0 >= j1 {
+                        continue;
+                    }
+                    ops::gemm(
+                        j1 - j0,
+                        co,
+                        ci,
+                        &x[(ti * f + 2 * j0 + kw - 1) * ci..],
+                        2 * ci,
+                        &self.w[(kh * 3 + kw) * ci * co..],
+                        co,
+                        &mut o[j0 * co..],
+                        co,
+                        true,
+                    );
+                }
+            }
+            for row in o.chunks_exact_mut(co) {
+                for (v, &b) in row.iter_mut().zip(&self.bias) {
+                    *v = (*v + b).max(0.0);
+                }
+            }
+        });
+        (t2, f2)
+    }
+}
+
 /// Per-tensor quantization of `x` into `q` (DynamicQuantizeLinear); returns (scale, zero point).
 fn quantize_all(team: &Team, x: &[f32], q: &mut Vec<u8>) -> (f32, i32) {
     let (lo, hi) = minmax_par(team, x);
@@ -185,6 +328,12 @@ fn relu(team: &Team, x: &mut [f32]) {
     ops::par_chunks(team, x, &|s| s.iter_mut().for_each(|v| *v = v.max(0.0)));
 }
 
+/// The convolution module's depthwise convolution.
+enum Depthwise {
+    Int(DwConv),
+    Float(DwFloat),
+}
+
 struct Layer {
     ln_ff1: (Vec<f32>, Vec<f32>),
     ff1_up: QWeight,
@@ -201,7 +350,7 @@ struct Layer {
     out: QWeight,
     ln_conv: (Vec<f32>, Vec<f32>),
     pw1: QWeight,
-    dw: DwConv,
+    dw: Depthwise,
     pw2: QWeight,
     ln_ff2: (Vec<f32>, Vec<f32>),
     ff2_up: QWeight,
@@ -210,20 +359,42 @@ struct Layer {
     ln_out: (Vec<f32>, Vec<f32>),
 }
 
+/// How the mel image becomes the frames of the Conformer layers.
+#[allow(clippy::large_enum_variant)] // one value per model
+enum Front {
+    /// Parakeet: halved three times, integer weights (3x3, then twice
+    /// depthwise 3x3 and 1x1)
+    Eighth {
+        conv0: QWeight,
+        dw2: DwConv,
+        pw3: QWeight,
+        dw5: DwConv,
+        pw6: QWeight,
+    },
+    /// IndicConformer: halved twice, float weights (3x3 twice)
+    Quarter { conv0: Conv3, conv2: Conv3 },
+}
+
+impl Front {
+    /// Length of one side of the image after the convolutions.
+    fn halved(&self, x: usize) -> usize {
+        match self {
+            Front::Eighth { .. } => x.div_ceil(2).div_ceil(2).div_ceil(2),
+            Front::Quarter { .. } => x.div_ceil(2).div_ceil(2),
+        }
+    }
+}
+
 pub struct Encoder {
     kernel: Kernel,
-    conv0: QWeight,
-    dw2: DwConv,
-    pw3: QWeight,
-    dw5: DwConv,
-    pw6: QWeight,
+    front: Front,
     out: QWeight,
     xscale: f32,
     /// relative position table [rows][d]; row `center - 1 - r` is position r
     pos: Vec<f32>,
     center: usize,
     layers: Vec<Layer>,
-    /// subsampling channels (256)
+    /// subsampling channels
     ch: usize,
     pub n_mels: usize,
     pub d: usize,
@@ -374,41 +545,69 @@ fn rel_attention(
     });
 }
 
+/// The integer convolutions in front of Parakeet's layers, and their channels.
+fn load_eighth(m: &Model, team: &Team, kernel: Kernel) -> Result<(Front, usize), String> {
+    let pc = "/pre_encode/conv";
+    let c0 = m.node(&format!("{pc}/conv.0/Conv_quant"))?;
+    if c0.ints("kernel_shape") != [3, 3]
+        || c0.ints("strides") != [2, 2]
+        || c0.ints("pads") != [1, 1, 1, 1]
+    {
+        return Err("Parakeet encoder: unexpected first convolution".into());
+    }
+    let conv0 = load_q(m, team, kernel, &format!("{pc}/conv.0/Conv_quant"))?;
+    let ch = conv0.n;
+    if conv0.k != 9 {
+        return Err("Parakeet encoder: first convolution is not 3x3 on one channel".into());
+    }
+    let dw2 = DwConv::load(m, &format!("{pc}/conv.2/Conv_quant"), ch, &[3, 3], 2, 1)?;
+    let pw3 = load_q(m, team, kernel, &format!("{pc}/conv.3/Conv_quant"))?;
+    let dw5 = DwConv::load(m, &format!("{pc}/conv.5/Conv_quant"), ch, &[3, 3], 2, 1)?;
+    let pw6 = load_q(m, team, kernel, &format!("{pc}/conv.6/Conv_quant"))?;
+    if pw3.k != ch || pw3.n != ch || pw6.k != ch || pw6.n != ch {
+        return Err("Parakeet encoder: unexpected subsampling shapes".into());
+    }
+    let front = Front::Eighth {
+        conv0,
+        dw2,
+        pw3,
+        dw5,
+        pw6,
+    };
+    Ok((front, ch))
+}
+
+/// The two float convolutions in front of IndicConformer's layers, and their channels.
+fn load_quarter(m: &Model) -> Result<(Front, usize), String> {
+    let conv0 = Conv3::load(m, "pre_encode.conv.0", 1)?;
+    let conv2 = Conv3::load(m, "pre_encode.conv.2", conv0.cout)?;
+    let ch = conv2.cout;
+    Ok((Front::Quarter { conv0, conv2 }, ch))
+}
+
 impl Encoder {
     pub fn load(path: &str, team: &Team, kernel: Kernel) -> Result<Encoder, String> {
-        let m = Model::open(path)?;
-        let pc = "/pre_encode/conv";
-        let c0 = m.node(&format!("{pc}/conv.0/Conv_quant"))?;
-        if c0.ints("kernel_shape") != [3, 3]
-            || c0.ints("strides") != [2, 2]
-            || c0.ints("pads") != [1, 1, 1, 1]
-        {
-            return Err("Parakeet encoder: unexpected first convolution".into());
-        }
-        let conv0 = load_q(&m, team, kernel, &format!("{pc}/conv.0/Conv_quant"))?;
-        let ch = conv0.n;
-        if conv0.k != 9 {
-            return Err("Parakeet encoder: first convolution is not 3x3 on one channel".into());
-        }
-        let dw2 = DwConv::load(&m, &format!("{pc}/conv.2/Conv_quant"), ch, &[3, 3], 2, 1)?;
-        let pw3 = load_q(&m, team, kernel, &format!("{pc}/conv.3/Conv_quant"))?;
-        let dw5 = DwConv::load(&m, &format!("{pc}/conv.5/Conv_quant"), ch, &[3, 3], 2, 1)?;
-        let pw6 = load_q(&m, team, kernel, &format!("{pc}/conv.6/Conv_quant"))?;
-        let out = load_q(&m, team, kernel, "/pre_encode/out/MatMul_quant")?;
-        if pw3.k != ch || pw3.n != ch || pw6.k != ch || pw6.n != ch || out.k % ch != 0 {
-            return Err("Parakeet encoder: unexpected subsampling shapes".into());
-        }
-        // 80 mel bins, halved three times
-        if Self::frames_out(N_MELS) * ch != out.k {
+        Self::from_model(&Model::open(path)?, team, kernel)
+    }
+
+    /// Either encoder: the first convolution's weights tell which one it is.
+    pub fn from_model(m: &Model, team: &Team, kernel: Kernel) -> Result<Encoder, String> {
+        let (front, ch) = if m.has("pre_encode.conv.0.w") {
+            load_quarter(m)?
+        } else {
+            load_eighth(m, team, kernel)?
+        };
+        let out = load_q(m, team, kernel, "/pre_encode/out/MatMul_quant")?;
+        if front.halved(N_MELS) * ch != out.k {
             return Err("Parakeet encoder: mel bins".into());
         }
         let d = out.n;
-        let xscale = const_input(&m, "/pos_enc/Mul", 1)?;
+        let xscale = const_input(m, "/pos_enc/Mul", 1)?;
         let slice = m.node("/pos_enc/Slice")?;
         let table = slice.inputs.first().cloned().unwrap_or_default();
-        let center = const_int(&m, "/pos_enc/Constant_2_output_0")?;
-        if const_int(&m, "/pos_enc/Constant_3_output_0")? != center
-            || const_int(&m, "/pos_enc/Constant_4_output_0")? != 1
+        let center = const_int(m, "/pos_enc/Constant_2_output_0")?;
+        if const_int(m, "/pos_enc/Constant_3_output_0")? != center
+            || const_int(m, "/pos_enc/Constant_4_output_0")? != 1
         {
             return Err("Parakeet encoder: unexpected position slice".into());
         }
@@ -425,13 +624,19 @@ impl Encoder {
             {
                 break;
             }
-            let q = |s: &str| load_q(&m, team, kernel, &format!("{p}/{s}"));
-            let ln = |s: &str| ln_params(&m, &format!("layers.{l}.{s}"));
+            let q = |s: &str| load_q(m, team, kernel, &format!("{p}/{s}"));
+            let ln = |s: &str| ln_params(m, &format!("layers.{l}.{s}"));
+            let dw = format!("{p}/conv/depthwise_conv/Conv");
+            let dw = if m.node(&dw).is_ok() {
+                Depthwise::Float(DwFloat::load(m, &dw, d)?)
+            } else {
+                Depthwise::Int(DwConv::load(m, &format!("{dw}_quant"), d, &[9], 1, 0)?)
+            };
             let ly = Layer {
                 ln_ff1: ln("norm_feed_forward1")?,
                 ff1_up: q("feed_forward1/linear1/MatMul_quant")?,
                 ff1_down: q("feed_forward1/linear2/MatMul_quant")?,
-                ff1_scale: const_input(&m, &format!("{p}/Mul"), 1)?,
+                ff1_scale: const_input(m, &format!("{p}/Mul"), 1)?,
                 ln_att: ln("norm_self_att")?,
                 q: q("self_attn/linear_q/MatMul_quant")?,
                 k: q("self_attn/linear_k/MatMul_quant")?,
@@ -439,23 +644,16 @@ impl Encoder {
                 pos: q("self_attn/linear_pos/MatMul_quant")?,
                 bias_u: m.f32s(&format!("layers.{l}.self_attn.pos_bias_u"))?,
                 bias_v: m.f32s(&format!("layers.{l}.self_attn.pos_bias_v"))?,
-                att_div: const_input(&m, &format!("{p}/self_attn/Div"), 1)?,
+                att_div: const_input(m, &format!("{p}/self_attn/Div"), 1)?,
                 out: q("self_attn/linear_out/MatMul_quant")?,
                 ln_conv: ln("norm_conv")?,
                 pw1: q("conv/pointwise_conv1/Conv_quant")?,
-                dw: DwConv::load(
-                    &m,
-                    &format!("{p}/conv/depthwise_conv/Conv_quant"),
-                    d,
-                    &[9],
-                    1,
-                    0,
-                )?,
+                dw,
                 pw2: q("conv/pointwise_conv2/Conv_quant")?,
                 ln_ff2: ln("norm_feed_forward2")?,
                 ff2_up: q("feed_forward2/linear1/MatMul_quant")?,
                 ff2_down: q("feed_forward2/linear2/MatMul_quant")?,
-                ff2_scale: const_input(&m, &format!("{p}/Mul_1"), 1)?,
+                ff2_scale: const_input(m, &format!("{p}/Mul_1"), 1)?,
                 ln_out: ln("norm_out")?,
             };
             // every product's shape, so a different export fails here, not in a run
@@ -494,11 +692,7 @@ impl Encoder {
         }
         Ok(Encoder {
             kernel,
-            conv0,
-            dw2,
-            pw3,
-            dw5,
-            pw6,
+            front,
             out,
             xscale,
             pos,
@@ -512,13 +706,8 @@ impl Encoder {
     }
 
     /// Number of output frames for `t` input frames.
-    pub fn frames_out(t: usize) -> usize {
-        let h = |x: usize| (x - 1) / 2 + 1;
-        if t == 0 {
-            0
-        } else {
-            h(h(h(t)))
-        }
+    pub fn frames_out(&self, t: usize) -> usize {
+        self.front.halved(t)
     }
 
     /// mel: [t][n_mels] (log mel, time-major). Returns [frames_out(t)][d].
@@ -528,58 +717,79 @@ impl Encoder {
             return Err(Stop);
         }
         let t = mel.len() / nm;
-        let t3 = Self::frames_out(t);
+        let t3 = self.frames_out(t);
         // relative positions t3-1 .. -(t3-1): table rows center-t3 .. center+t3-1
         if t3 > self.center || self.center + t3 - 1 > self.pos.len() / d {
             return Err(Stop);
         }
         let mut qa = QAct::new(self.kernel);
         let mut q8 = Vec::new();
-        // conv.0: 3x3, stride 2, padding 1 on the quantized mel image [t][nm]
-        let (s0, z0) = quantize_all(team, mel, &mut q8);
-        let (t1, f1) = ((t - 1) / 2 + 1, (nm - 1) / 2 + 1);
-        {
-            let q8 = &q8;
-            qa.build(team, t1 * f1, 9, s0, z0, &|r, row| {
-                let (i, j) = (r / f1, r % f1);
-                for kh in 0..3 {
-                    for kw in 0..3 {
-                        let ti = (2 * i + kh).checked_sub(1).filter(|&v| v < t);
-                        let fj = (2 * j + kw).checked_sub(1).filter(|&v| v < nm);
-                        row[kh * 3 + kw] = match (ti, fj) {
-                            (Some(a), Some(b)) => q8[a * nm + b],
-                            _ => z0 as u8,
-                        };
-                    }
+        // the convolutions: h [t3][f3][ch]
+        let (h, f3) = match &self.front {
+            Front::Quarter { conv0, conv2 } => {
+                let (mut g, mut h) = (Vec::new(), Vec::new());
+                let (t1, f1) = conv0.run(team, mel, t, nm, &mut g);
+                if cancel() {
+                    return Err(Stop);
                 }
-            });
-        }
-        let mut h = vec![0f32; t1 * f1 * ch];
-        matmul(team, &qa, &self.conv0, &mut h);
-        relu(team, &mut h);
-        trace("pk_conv0", &h);
-        if cancel() {
-            return Err(Stop);
-        }
-        // conv.2 (depthwise, stride 2), conv.3 (1x1) + ReLU
-        let (s1, z1) = quantize_all(team, &h, &mut q8);
-        let mut g = Vec::new();
-        let (t2, f2) = self.dw2.run_2d(team, &q8, z1, s1, t1, f1, &mut g);
-        qa.quantize(team, &g, t2 * f2, ch);
-        h.clear();
-        h.resize(t2 * f2 * ch, 0.0);
-        matmul(team, &qa, &self.pw3, &mut h);
-        relu(team, &mut h);
-        trace("pk_conv3", &h);
-        // conv.5 (depthwise, stride 2), conv.6 (1x1) + ReLU
-        let (s3, z3) = quantize_all(team, &h, &mut q8);
-        let (t3b, f3) = self.dw5.run_2d(team, &q8, z3, s3, t2, f2, &mut g);
-        debug_assert_eq!(t3b, t3);
-        qa.quantize(team, &g, t3 * f3, ch);
-        h.clear();
-        h.resize(t3 * f3 * ch, 0.0);
-        matmul(team, &qa, &self.pw6, &mut h);
-        relu(team, &mut h);
+                let (_, f3) = conv2.run(team, &g, t1, f1, &mut h);
+                (h, f3)
+            }
+            Front::Eighth {
+                conv0,
+                dw2,
+                pw3,
+                dw5,
+                pw6,
+            } => {
+                // conv.0: 3x3, stride 2, padding 1 on the quantized mel image [t][nm]
+                let (s0, z0) = quantize_all(team, mel, &mut q8);
+                let (t1, f1) = ((t - 1) / 2 + 1, (nm - 1) / 2 + 1);
+                {
+                    let q8 = &q8;
+                    qa.build(team, t1 * f1, 9, s0, z0, &|r, row| {
+                        let (i, j) = (r / f1, r % f1);
+                        for kh in 0..3 {
+                            for kw in 0..3 {
+                                let ti = (2 * i + kh).checked_sub(1).filter(|&v| v < t);
+                                let fj = (2 * j + kw).checked_sub(1).filter(|&v| v < nm);
+                                row[kh * 3 + kw] = match (ti, fj) {
+                                    (Some(a), Some(b)) => q8[a * nm + b],
+                                    _ => z0 as u8,
+                                };
+                            }
+                        }
+                    });
+                }
+                let mut h = vec![0f32; t1 * f1 * ch];
+                matmul(team, &qa, conv0, &mut h);
+                relu(team, &mut h);
+                trace("pk_conv0", &h);
+                if cancel() {
+                    return Err(Stop);
+                }
+                // conv.2 (depthwise, stride 2), conv.3 (1x1) + ReLU
+                let (s1, z1) = quantize_all(team, &h, &mut q8);
+                let mut g = Vec::new();
+                let (t2, f2) = dw2.run_2d(team, &q8, z1, s1, t1, f1, &mut g);
+                qa.quantize(team, &g, t2 * f2, ch);
+                h.clear();
+                h.resize(t2 * f2 * ch, 0.0);
+                matmul(team, &qa, pw3, &mut h);
+                relu(team, &mut h);
+                trace("pk_conv3", &h);
+                // conv.5 (depthwise, stride 2), conv.6 (1x1) + ReLU
+                let (s3, z3) = quantize_all(team, &h, &mut q8);
+                let (t3b, f3) = dw5.run_2d(team, &q8, z3, s3, t2, f2, &mut g);
+                debug_assert_eq!(t3b, t3);
+                qa.quantize(team, &g, t3 * f3, ch);
+                h.clear();
+                h.resize(t3 * f3 * ch, 0.0);
+                matmul(team, &qa, pw6, &mut h);
+                relu(team, &mut h);
+                (h, f3)
+            }
+        };
         if f3 * ch != self.out.k {
             return Err(Stop);
         }
@@ -595,7 +805,7 @@ impl Encoder {
                 }
             });
         }
-        drop(g);
+        drop(h);
         let mut x = vec![0f32; t3 * d];
         matmul(team, &qa, &self.out, &mut x);
         ops::par_chunks(team, &mut x, &|s| ops::scale(s, self.xscale));
@@ -676,8 +886,13 @@ impl Encoder {
                     );
                 });
             }
-            let (su, zu) = quantize_all(team, &hb, &mut q8);
-            ly.dw.run_1d(team, &q8, zu, su, t3, &mut kb);
+            match &ly.dw {
+                Depthwise::Int(dw) => {
+                    let (su, zu) = quantize_all(team, &hb, &mut q8);
+                    dw.run_1d(team, &q8, zu, su, t3, &mut kb);
+                }
+                Depthwise::Float(dw) => dw.run(team, &hb, t3, &mut kb),
+            }
             ops::par_chunks(team, &mut kb, &|s| ops::swish(s));
             qa.quantize(team, &kb, t3, d);
             matmul(team, &qa, &ly.pw2, &mut qb);
@@ -734,12 +949,86 @@ impl Encoder {
     }
 }
 
-/// One LSTM layer of DynamicQuantizeLSTM (gates i, o, f, c).
+/// One LSTM layer (gates i, o, f, c).
 struct Lstm {
-    w: QWeight,
-    r: QWeight,
+    w: Gates,
+    r: Gates,
     /// input bias + recurrence bias, [4 * hidden]
     b: Vec<f32>,
+}
+
+/// Weights from an LSTM layer's input, or from its last output, to the gates.
+enum Gates {
+    /// DynamicQuantizeLSTM
+    Int(QWeight),
+    /// LSTM: [4 * hidden][k]
+    Float { k: usize, w: Vec<f32> },
+}
+
+impl Gates {
+    fn k(&self) -> usize {
+        match self {
+            Gates::Int(w) => w.k,
+            Gates::Float { k, .. } => *k,
+        }
+    }
+
+    /// out[r] = weights times row r of x ([n][k]), each row as its own ONNX call.
+    fn run(&self, team: &Team, qa: &mut QAct, x: &[f32], n: usize, out: &mut [f32]) {
+        match self {
+            Gates::Int(w) => {
+                qa.quantize_rows(team, x, n, w.k);
+                matmul(team, qa, w, out);
+            }
+            Gates::Float { k, w } => {
+                for (x, o) in x.chunks_exact(*k).zip(out.chunks_exact_mut(w.len() / k)) {
+                    ops::dots(x, w, o);
+                }
+            }
+        }
+    }
+}
+
+/// Input bias + recurrence bias of an LSTM node ([1][8 * hidden]).
+fn lstm_bias(m: &Model, name: &str, hidden: usize) -> Result<Vec<f32>, String> {
+    let b = m.f32s(name)?;
+    if b.len() != 8 * hidden {
+        return Err(format!("{name}: LSTM bias"));
+    }
+    let (w, r) = b.split_at(4 * hidden);
+    Ok(w.iter().zip(r).map(|(a, b)| a + b).collect())
+}
+
+/// An LSTM node with float weights.
+fn load_lstm_float(m: &Model, node: &str, hidden: usize) -> Result<Lstm, String> {
+    let n = m.node(node)?;
+    let plain = n.op == "LSTM"
+        && n.inputs.len() >= 7
+        && n.int("hidden_size", 0) == hidden as i64
+        && n.attrs.iter().all(|a| a.name == "hidden_size")
+        && n.inputs[4].is_empty()
+        && n.inputs.get(7).is_none_or(|p| p.is_empty());
+    if !plain {
+        return Err(format!("{node}: not a plain one-direction LSTM"));
+    }
+    let gates = |name: &str| -> Result<Gates, String> {
+        match m.tensor(name)?.dims.as_slice() {
+            &[1, g, k] if g == 4 * hidden as i64 && k > 0 => Ok(Gates::Float {
+                k: k as usize,
+                w: m.f32s(name)?,
+            }),
+            d => Err(format!("{node}: weight {name} {d:?}")),
+        }
+    };
+    let (w, r) = (gates(&n.inputs[1])?, gates(&n.inputs[2])?);
+    if r.k() != hidden {
+        return Err(format!("{node}: recurrence shape"));
+    }
+    Ok(Lstm {
+        w,
+        r,
+        b: lstm_bias(m, &n.inputs[3], hidden)?,
+    })
 }
 
 fn load_lstm(
@@ -786,14 +1075,14 @@ fn load_lstm(
     };
     let w = weight(1, 8, 9)?;
     let r = weight(2, 10, 11)?;
-    let bb = m.f32s(&n.inputs[3])?;
-    if r.k != hidden || bb.len() != 8 * hidden {
-        return Err(format!("{node}: recurrence or bias shape"));
+    if r.k != hidden {
+        return Err(format!("{node}: recurrence shape"));
     }
-    let b = (0..4 * hidden)
-        .map(|j| bb[j] + bb[4 * hidden + j])
-        .collect();
-    Ok(Lstm { w, r, b })
+    Ok(Lstm {
+        w: Gates::Int(w),
+        r: Gates::Int(r),
+        b: lstm_bias(m, &n.inputs[3], hidden)?,
+    })
 }
 
 /// The prediction network after one token: the joint's projection of its
@@ -809,9 +1098,8 @@ pub struct Pred {
 
 pub struct Decoder {
     kernel: Kernel,
-    emb: Vec<u8>,
-    emb_scale: f32,
-    emb_zp: i32,
+    /// [tokens][hidden]
+    emb: Vec<f32>,
     /// embedding rows (the token vocabulary with blank)
     pub tokens: usize,
     lstm: Vec<Lstm>,
@@ -821,7 +1109,7 @@ pub struct Decoder {
     pub hidden: usize,
     /// encoder frame width
     pub enc_dim: usize,
-    /// joint outputs: token logits, then duration logits
+    /// joint outputs: token logits, then duration logits (none for IndicConformer)
     pub outputs: usize,
 }
 
@@ -834,9 +1122,13 @@ impl Decoder {
         if signed || et.dtype != UINT8 || et.dims.len() != 2 {
             return Err("Parakeet decoder: embedding".into());
         }
-        let (tokens, hidden) = (et.dims[0].max(0) as usize, et.dims[1].max(0) as usize);
-        let emb = m.raw(emb_name)?.to_vec();
+        let hidden = et.dims[1].max(0) as usize;
         let emb_scale = m.scalar_f32("decoder.prediction.embed.weight_scale")?;
+        let emb = m
+            .raw(emb_name)?
+            .iter()
+            .map(|&q| (q as i32 - emb_zp) as f32 * emb_scale)
+            .collect();
         let mut lstm = Vec::new();
         for name in [
             "/decoder/dec_rnn/lstm/LSTM_quant",
@@ -852,9 +1144,47 @@ impl Decoder {
             kernel,
             "/joint/joint_net/joint_net.2/MatMul_quant",
         )?;
-        let ok = emb.len() == tokens * hidden
-            && lstm[0].w.k == hidden
-            && lstm[1].w.k == hidden
+        Self::new(kernel, emb, hidden, lstm, pred, enc, joint)
+    }
+
+    /// IndicConformer's decoder and joint (two exports).
+    pub fn from_models(
+        dec: &Model,
+        joint: &Model,
+        team: &Team,
+        kernel: Kernel,
+    ) -> Result<Decoder, String> {
+        let emb = "dec.prediction.embed.weight";
+        let hidden = match dec.tensor(emb)? {
+            t if t.dtype == FLOAT && t.dims.len() == 2 => t.dims[1].max(0) as usize,
+            _ => return Err("Parakeet decoder: embedding".into()),
+        };
+        let q = |node: &str| load_q(joint, team, kernel, node);
+        Self::new(
+            kernel,
+            dec.f32s(emb)?,
+            hidden,
+            vec![load_lstm_float(dec, "/dec_rnn/lstm/LSTM", hidden)?],
+            q("/pred/MatMul_quant")?,
+            q("/enc/MatMul_quant")?,
+            q("/joint_net/joint_net.2/MatMul_quant")?,
+        )
+    }
+
+    /// The parts, after a check that their shapes fit.
+    fn new(
+        kernel: Kernel,
+        emb: Vec<f32>,
+        hidden: usize,
+        lstm: Vec<Lstm>,
+        pred: QWeight,
+        enc: QWeight,
+        joint: QWeight,
+    ) -> Result<Decoder, String> {
+        let tokens = emb.len() / hidden.max(1);
+        let ok = hidden > 0
+            && emb.len() == tokens * hidden
+            && lstm.iter().all(|l| l.w.k() == hidden)
             && pred.k == hidden
             && pred.n == hidden
             && enc.n == hidden
@@ -869,8 +1199,6 @@ impl Decoder {
         Ok(Decoder {
             kernel,
             emb,
-            emb_scale,
-            emb_zp,
             tokens,
             lstm,
             enc_dim: enc.k,
@@ -900,10 +1228,7 @@ impl Decoder {
             if tok >= self.tokens || h.len() != nl * hd || c.len() != nl * hd {
                 return Err(Stop);
             }
-            let e = &self.emb[tok * hd..(tok + 1) * hd];
-            for (o, &q) in x[r * hd..(r + 1) * hd].iter_mut().zip(e) {
-                *o = (q as i32 - self.emb_zp) as f32 * self.emb_scale;
-            }
+            x[r * hd..(r + 1) * hd].copy_from_slice(&self.emb[tok * hd..(tok + 1) * hd]);
         }
         let mut out: Vec<Pred> = (0..n)
             .map(|_| Pred {
@@ -917,13 +1242,11 @@ impl Decoder {
         let mut gh = vec![0f32; n * 4 * hd];
         let mut hp = vec![0f32; n * hd];
         for (l, ly) in self.lstm.iter().enumerate() {
-            qa.quantize_rows(team, &x, n, hd);
-            matmul(team, &qa, &ly.w, &mut gx);
+            ly.w.run(team, &mut qa, &x, n, &mut gx);
             for (r, &(_, h, _)) in rows.iter().enumerate() {
                 hp[r * hd..(r + 1) * hd].copy_from_slice(&h[l * hd..(l + 1) * hd]);
             }
-            qa.quantize_rows(team, &hp, n, hd);
-            matmul(team, &qa, &ly.r, &mut gh);
+            ly.r.run(team, &mut qa, &hp, n, &mut gh);
             for (r, &(_, _, c)) in rows.iter().enumerate() {
                 let pre = &mut gh[r * 4 * hd..(r + 1) * 4 * hd];
                 for ((v, &a), &b) in pre

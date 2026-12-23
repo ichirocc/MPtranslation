@@ -12,6 +12,7 @@ pub mod check;
 pub mod fbank;
 pub mod glossary;
 pub mod neg_request;
+pub mod nepali;
 pub mod nn;
 pub mod phrases;
 pub mod plamo;
@@ -42,6 +43,7 @@ pub struct MagiConfig {
     pub parakeet_enc_path: *const c_char,
     pub parakeet_dec_path: *const c_char,
     pub parakeet_vocab_path: *const c_char,
+    pub nepali_path: *const c_char,
     pub whisper_enc_path: *const c_char,
     pub whisper_dec_path: *const c_char,
     pub whisper_vocab_path: *const c_char,
@@ -94,6 +96,7 @@ pub unsafe extern "C" fn magi_init(config: *const MagiConfig) -> i32 {
             parakeet_enc_path: text(c.parakeet_enc_path),
             parakeet_dec_path: text(c.parakeet_dec_path),
             parakeet_vocab_path: text(c.parakeet_vocab_path),
+            nepali_path: text(c.nepali_path),
             whisper_enc_path: text(c.whisper_enc_path),
             whisper_dec_path: text(c.whisper_dec_path),
             whisper_vocab_path: text(c.whisper_vocab_path),
@@ -107,6 +110,11 @@ pub unsafe extern "C" fn magi_init(config: *const MagiConfig) -> i32 {
             -1
         }
     })
+}
+
+#[no_mangle]
+pub extern "C" fn magi_has_nepali() -> i32 {
+    guarded(0, || rt().has_nepali() as i32)
 }
 
 #[no_mangle]

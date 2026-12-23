@@ -1,6 +1,6 @@
 # Installs the built setup silently (per-user), starts the installed app with
-# --smoke (it loads the bundled models, checks Whisper and translates one
-# sentence, then exits), and uninstalls again. Used by the GitHub Actions workflow.
+# --smoke (it loads the bundled models, checks the Nepali model and Whisper and
+# translates one sentence, then exits), and uninstalls again. Used by the GitHub Actions workflow.
 param(
     [string]$SetupDir = "dist/setup",
     [string]$InstallDir = (Join-Path ([System.IO.Path]::GetTempPath()) "MagiTranslatorSmoke")
