@@ -144,6 +144,9 @@ impl Kept {
     fn marks(&self) -> Vec<String> {
         let one = |(i, f): (usize, &crate::page::Frame)| {
             let mut m = Vec::new();
+            if f.text.is_empty() {
+                m.push("字があるのに読めませんでした。日本語を入れると訳せます".into());
+            }
             if !f.doubt.is_empty() {
                 m.push(format!("数字の形：{}", f.doubt.join("、")));
             }
@@ -1850,6 +1853,9 @@ fn picture_head(p: &crate::page::Page) -> String {
         let more = if d.len() > SHOWN { " など" } else { "" };
         let d: Vec<&str> = d.into_iter().take(SHOWN).collect();
         head += &format!("\n⚠ 数字の形を確認：{}{more}", d.join("、"));
+    }
+    if p.unread() > 0 {
+        head += &format!("\n⚠ 読めなかった所が{}か所（「画像」で確認）", p.unread());
     }
     head
 }

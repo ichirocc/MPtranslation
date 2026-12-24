@@ -45,6 +45,61 @@ impl Gray {
     }
 }
 
+impl Gray {
+    /// The paper under print and lines: what is narrower than `r` is painted over, the edge
+    /// of a coloured band stays where it is.
+    fn paper(&self, r: usize) -> Vec<f32> {
+        let px: Vec<f32> = self.px.iter().map(|&p| p as f32).collect();
+        let top = both_ways(&px, self.w, |l, out| largest(l, r, out));
+        let low: Vec<f32> = top.iter().map(|p| -p).collect();
+        let mut back = both_ways(&low, self.w, |l, out| largest(l, r, out));
+        back.iter_mut().for_each(|p| *p = -*p);
+        back
+    }
+
+    /// The paper everywhere white: each place compared with the lightest within `r`.
+    pub fn flat(&self, r: usize) -> Gray {
+        if self.px.is_empty() {
+            return self.clone();
+        }
+        let px: Vec<f32> = self.px.iter().map(|&p| p as f32).collect();
+        let paper = self.paper(r);
+        let one = |(p, b): (&f32, &f32)| (255.0 * p / b.max(1.0)).min(255.0) as u8;
+        Gray {
+            px: px.iter().zip(&paper).map(one).collect(),
+            ..*self
+        }
+    }
+
+    /// White print on a dark ground turned into dark print on white, the rest as it is: where
+    /// the ground around is nearer to the darkest place within `r` than to the lightest.
+    pub fn dark_on_light(&self, r: usize) -> Gray {
+        /// less difference than this is no print
+        const PRINT: f32 = 60.0;
+        if self.px.is_empty() {
+            return self.clone();
+        }
+        let px: Vec<f32> = self.px.iter().map(|&p| p as f32).collect();
+        let near = |px: &[f32]| both_ways(px, self.w, |l, out| largest(l, r, out));
+        let light = near(&px);
+        let dark = near(&px.iter().map(|p| 255.0 - p).collect::<Vec<_>>());
+        let ground = both_ways(&px, self.w, |l, out| mean(l, r, out));
+        let one = |i: usize| {
+            let (most, least) = (light[i], 255.0 - dark[i]);
+            let turn = most - least > PRINT && ground[i] < least + 0.4 * (most - least);
+            if turn {
+                255 - self.px[i]
+            } else {
+                self.px[i]
+            }
+        };
+        Gray {
+            px: (0..px.len()).map(one).collect(),
+            ..*self
+        }
+    }
+}
+
 /// `px` (rows of `w`) with `line` applied along every row, then along every column.
 fn both_ways(px: &[f32], w: usize, line: impl Fn(&[f32], &mut Vec<f32>)) -> Vec<f32> {
     let turned = |px: &[f32], w: usize| {
@@ -169,10 +224,13 @@ impl Page {
         let mut out = String::new();
         let mut before: Option<(usize, usize)> = None;
         for (i, f) in self.frames.iter().enumerate() {
+            if f.text.is_empty() {
+                continue;
+            }
             let tabs = match (before, f.cell) {
                 (Some((r, c)), Some((r2, c2))) if r == r2 && c2 > c => c2 - c,
                 (_, c) => {
-                    if i > 0 {
+                    if !out.is_empty() {
                         out.push('\n');
                     }
                     c.map_or(0, |c| c.1)
@@ -222,6 +280,22 @@ impl Page {
             f.text = lines.join(if f.cell.is_some() { " " } else { "\n" });
             f.doubt = broken_numbers(&f.text);
         }
+    }
+
+    /// A place with print that could not be read: an empty frame, for the user to fill in.
+    pub fn add_unread(&mut self, places: Vec<Boxed>) {
+        self.frames.extend(places.into_iter().map(|place| Frame {
+            text: String::new(),
+            parts: vec![place.clone()],
+            place,
+            cell: None,
+            doubt: Vec::new(),
+            clipped: false,
+        }));
+    }
+
+    pub fn unread(&self) -> usize {
+        self.frames.iter().filter(|f| f.text.is_empty()).count()
     }
 
     pub fn doubts(&self) -> Vec<&str> {
@@ -347,6 +421,129 @@ impl Read {
     }
 }
 
+// ---------------- print that was not read ----------------
+
+impl Read {
+    /// The words as places in a level picture, and the angle that picture is turned by.
+    pub fn levelled(&self) -> (Read, f32) {
+        let (lines, in_picture) = self.level();
+        let level = Read {
+            lines,
+            angle: 0.0,
+            ..*self
+        };
+        (level, if in_picture { 0.0 } else { self.angle })
+    }
+
+    /// Takes over the lines of a second reading that stand where nothing had been read.
+    pub fn fill(&mut self, gaps: &[Boxed], again: Read) {
+        let over = |a: &Boxed, b: &Boxed| {
+            let w = (a.x + a.w).min(b.x + b.w) - a.x.max(b.x);
+            let h = (a.y + a.h).min(b.y + b.h) - a.y.max(b.y);
+            w.max(0.0) * h.max(0.0) / (a.w * a.h).max(1.0)
+        };
+        let known: Vec<Boxed> = self.lines.iter().flatten().cloned().collect();
+        for l in again.lines {
+            let new = |w: &Boxed| {
+                gaps.iter().any(|g| over(w, g) > 0.5) && known.iter().all(|k| over(w, k) < 0.3)
+            };
+            let l: Vec<Boxed> = l.into_iter().filter(new).collect();
+            if !l.is_empty() {
+                self.lines.push(l);
+            }
+        }
+    }
+}
+
+/// The places with print that `read` does not have: ink of the height of a line, longer than
+/// one or two letters, that is no ruled line and no photo. `g`: evened print, dark on white.
+pub fn unread(g: &Gray, read: &Read) -> Vec<Boxed> {
+    /// more than this is a photo or a pattern, not print
+    const MANY: usize = 40;
+    let h = read.letter_height();
+    if h < 4.0 || g.px.is_empty() {
+        return Vec::new();
+    }
+    let mut ink: Vec<bool> = g.px.iter().map(|&p| p < 128).collect();
+    for b in read.lines.iter().flatten() {
+        let more = 0.3 * h;
+        let to = |v: f32, most: usize| (v.max(0.0) as usize).min(most);
+        for y in to(b.y - more, g.h)..to(b.y + b.h + more, g.h) {
+            let row = y * g.w;
+            ink[row + to(b.x - more, g.w)..row + to(b.x + b.w + more, g.w)].fill(false);
+        }
+    }
+    // strokes longer than a letter are lines, frames, photos
+    let long = (1.6 * h) as usize;
+    let mut stroke = vec![false; ink.len()];
+    for y in 0..g.h {
+        for (a, b) in runs(g.w, |x| ink[y * g.w + x]) {
+            if b - a > long {
+                stroke[y * g.w + a..=y * g.w + b].fill(true);
+            }
+        }
+    }
+    for x in 0..g.w {
+        for (a, b) in runs(g.h, |y| ink[y * g.w + x]) {
+            if b - a > long {
+                (a..=b).for_each(|y| stroke[y * g.w + x] = true);
+            }
+        }
+    }
+    // the rest in squares of a quarter of a letter
+    let q = ((h / 4.0) as usize).max(2);
+    let (cw, ch) = (g.w / q, g.h / q);
+    let mut count = vec![0usize; cw * ch];
+    for y in 0..ch * q {
+        for x in 0..cw * q {
+            let i = y * g.w + x;
+            count[y / q * cw + x / q] += (ink[i] && !stroke[i]) as usize;
+        }
+    }
+    let on = |i: usize| 10 * count[i] >= q * q;
+    let mut seen = vec![false; cw * ch];
+    let mut out = Vec::new();
+    for from in 0..cw * ch {
+        if seen[from] || !on(from) {
+            continue;
+        }
+        seen[from] = true;
+        let mut open = vec![from];
+        let (mut l, mut r, mut t, mut b, mut all) = (cw, 0, ch, 0, 0);
+        while let Some(i) = open.pop() {
+            let (x, y) = (i % cw, i / cw);
+            (l, r, t, b) = (l.min(x), r.max(x), t.min(y), b.max(y));
+            all += count[i];
+            // letters of a line stand up to a letter apart, lines do not touch
+            for y in y.saturating_sub(1)..(y + 2).min(ch) {
+                for x in x.saturating_sub(4)..(x + 5).min(cw) {
+                    let n = y * cw + x;
+                    if !seen[n] && on(n) {
+                        seen[n] = true;
+                        open.push(n);
+                    }
+                }
+            }
+        }
+        let place = Boxed {
+            text: String::new(),
+            x: (l * q) as f32,
+            y: (t * q) as f32,
+            w: ((r + 1 - l) * q) as f32,
+            h: ((b + 1 - t) * q) as f32,
+        };
+        let full = all as f32 / (place.w * place.h);
+        if (0.5 * h..2.3 * h).contains(&place.h) && place.w > 1.6 * h && (0.06..0.6).contains(&full)
+        {
+            out.push(place);
+        }
+    }
+    if out.len() > MANY {
+        out.clear();
+    }
+    out
+}
+
 // ---------------- ruled lines ----------------
 
 /// Runs of the numbers for which `on` holds: (first, last).
@@ -370,39 +567,94 @@ pub struct Rules {
 }
 
 pub fn rules(g: &Gray) -> Rules {
-    /// the longest dark stroke of each row or column; a speck of light does not end it
-    struct Stroke(Vec<(usize, usize, usize)>); // from, last dark, longest
-    impl Stroke {
-        fn dark(&mut self, i: usize, at: usize) {
-            let s = &mut self.0[i];
-            if at > s.1 + 3 {
-                s.0 = at;
-            }
-            s.1 = at;
-            s.2 = s.2.max(at + 1 - s.0);
-        }
+    /// the paper beside a thin line
+    const BESIDE: usize = 4;
+    if g.w <= 2 * BESIDE || g.h <= 2 * BESIDE {
+        return Rules::default();
     }
-    let mut row = Stroke(vec![(0, 0, 0); g.h]);
-    let mut col = Stroke(vec![(0, 0, 0); g.w]);
-    for (y, line) in g.px.chunks_exact(g.w.max(1)).enumerate().take(g.h) {
-        for (x, &p) in line.iter().enumerate() {
-            if p < 128 {
-                row.dark(y, x);
-                col.dark(x, y);
-            }
-        }
-    }
-    // a dark band (the title of a window) is no line
+    // wider than this is a band, not a line
     let thick = 6.max(g.h.max(g.w) / 200);
-    let lines = |s: &Stroke, whole: usize| {
-        runs(s.0.len(), |i| 2 * s.0[i].2 > whole)
+    /// The longest stroke along one row or column; a speck of light does not end it.
+    #[derive(Clone, Default)]
+    struct Stroke {
+        from: usize,
+        last: usize,
+        longest: usize,
+        color: u8,
+        /// where it was last seen as a line
+        line: usize,
+    }
+    impl Stroke {
+        fn at(&mut self, i: usize) {
+            if i > self.last + 3 {
+                self.from = i;
+            }
+            self.last = i;
+            self.longest = self.longest.max(i + 1 - self.from);
+        }
+    }
+    // `near`, `far`: the places on both sides of `p`
+    let step = |s: &mut Stroke, i: usize, p: u8, near: [u8; 2], far: [u8; 2]| {
+        let lighter = |by: [u8; 2], share: f32| (p as f32) < share * by[0].min(by[1]) as f32;
+        if lighter(near, 0.94) || p < 128 && lighter(far, 0.7) {
+            (s.color, s.line) = (p, i);
+            s.at(i);
+        } else if s.last > 0 && i <= s.line + thick + 2 && p.abs_diff(s.color) <= 12 {
+            // where another line crosses there is no paper beside it
+            s.at(i);
+        }
+    };
+    let at = |x: usize, y: usize| g.px[y * g.w + x];
+    let mut row = vec![Stroke::default(); g.h];
+    let mut col = vec![Stroke::default(); g.w];
+    // where a coloured band begins or ends: lighter above, lighter below
+    let mut edge = [vec![Stroke::default(); g.h], vec![Stroke::default(); g.h]];
+    let both = |v: usize, d: usize, most: usize| (v.saturating_sub(d), (v + d).min(most - 1));
+    for y in 0..g.h {
+        let (near, far) = (both(y, BESIDE, g.h), both(y, thick + 1, g.h));
+        let close = both(y, 2, g.h);
+        for x in 0..g.w {
+            let p = at(x, y);
+            step(
+                &mut row[y],
+                x,
+                p,
+                [at(x, near.0), at(x, near.1)],
+                [at(x, far.0), at(x, far.1)],
+            );
+            let (a, b) = (at(x, close.0) as i32, at(x, close.1) as i32);
+            if a - b > 25 {
+                edge[0][y].at(x);
+            } else if b - a > 25 {
+                edge[1][y].at(x);
+            }
+        }
+    }
+    for (x, s) in col.iter_mut().enumerate() {
+        let (near, far) = (both(x, BESIDE, g.w), both(x, thick + 1, g.w));
+        for y in 0..g.h {
+            let near = [at(near.0, y), at(near.1, y)];
+            step(s, y, at(x, y), near, [at(far.0, y), at(far.1, y)]);
+        }
+    }
+    let lines = |s: &[Stroke], whole: usize| -> Vec<f32> {
+        runs(s.len(), |i| 2 * s[i].longest > whole)
             .into_iter()
-            .filter(|r| r.1 - r.0 < thick && r.0 > 0 && r.1 + 1 < s.0.len())
+            .filter(|r| r.1 - r.0 < thick && r.0 > 0 && r.1 + 1 < s.len())
             .map(|r| (r.0 + r.1) as f32 / 2.0)
             .collect()
     };
+    let mut across = lines(&row, g.w);
+    // only in a table that has lines: the edges of a sheet on a desk are none
+    let table = across.len() >= 2;
+    for e in edge.iter().filter(|_| table).flat_map(|e| lines(e, g.w)) {
+        if across.iter().all(|a| (a - e).abs() > 1.5 * thick as f32) {
+            across.push(e);
+        }
+    }
+    across.sort_by(f32::total_cmp);
     Rules {
-        across: lines(&row, g.w),
+        across,
         down: lines(&col, g.h),
     }
 }
@@ -935,6 +1187,68 @@ mod tests {
         out.clear();
         mean(&[3.0, 0.0, 6.0], 1, &mut out);
         assert_eq!(out, [2.0, 3.0, 4.0]);
+    }
+
+    #[test]
+    fn print_that_was_not_read() {
+        let mut g = Gray {
+            w: 400,
+            h: 200,
+            px: vec![250; 400 * 200],
+        };
+        let mut fill = |x: usize, y: usize, w: usize, h: usize, c: u8| {
+            for r in y..y + h {
+                g.px[r * 400 + x..r * 400 + x + w].fill(c);
+            }
+        };
+        fill(0, 60, 400, 40, 60); // a dark band
+        fill(0, 120, 400, 2, 215); // a light line
+        fill(0, 190, 400, 2, 215);
+        fill(300, 130, 60, 50, 120); // a photo
+        let word = |fill: &mut dyn FnMut(usize, usize, usize, usize, u8), y: usize, c: u8| {
+            for k in 0..5 {
+                fill(20 + 22 * k, y, 3, 20, c);
+                fill(20 + 22 * k, y + 8, 16, 3, c);
+            }
+        };
+        word(&mut fill, 20, 30);
+        word(&mut fill, 70, 250);
+        word(&mut fill, 140, 150);
+        let b = |x: f32, y: f32| Boxed {
+            text: "a".into(),
+            x,
+            y,
+            w: 18.0,
+            h: 20.0,
+        };
+        let line = |y: f32| (0..5).map(|k| b(20.0 + 22.0 * k as f32, y)).collect();
+        let mut read = Read {
+            lines: vec![line(20.0)],
+            angle: 0.0,
+            w: 400.0,
+            h: 200.0,
+        };
+        let clear = g.dark_on_light(22).flat(22).evened(22);
+        let gaps = unread(&clear, &read);
+        let at: Vec<(f32, f32)> = gaps.iter().map(|g| (g.y, g.h)).collect();
+        assert_eq!(at, [(70.0, 20.0), (140.0, 20.0)]);
+        // the second reading: one of the two, and what is known already
+        let again = Read {
+            lines: vec![line(21.0), line(71.0)],
+            ..read.clone()
+        };
+        read.fill(&gaps, again);
+        assert_eq!(read.lines.len(), 2);
+        assert_eq!(unread(&clear, &read).len(), 1);
+        // the band ends where its colour does
+        assert_eq!(rules(&g).across, [59.5, 99.5, 120.5, 190.5]);
+
+        let mut p = compose(&read, &Rules::default());
+        let whole = p.text();
+        p.add_unread(unread(&clear, &read));
+        assert_eq!((p.text(), p.unread()), (whole.clone(), 1));
+        p.correct(p.frames.len() - 1, "入浴 中止");
+        assert_eq!((p.text(), p.unread()), (whole + "\n入浴 中止", 0));
     }
 
     #[test]

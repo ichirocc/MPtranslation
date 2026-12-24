@@ -3,7 +3,7 @@ ruled table, one with lines across only, two columns, a screen, vertical writing
 normal print. layouts.py <folder> <font.ttc> <screen font.ttc>; <name>.txt beside each picture: the least
 share (%) of characters that must be right and in order, then the text."""
 import sys
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 out, path = sys.argv[1], sys.argv[2]
 ui = sys.argv[3] if len(sys.argv) > 3 else path
@@ -96,6 +96,36 @@ def vertical():
     return im, ["".join(tiers[0]), "".join(tiers[1])]
 
 
+def bands():
+    """A record screen: coloured bands, white print on a dark one, red print, light blue lines."""
+    rows = [["時刻", "項目", "記録"], ["7:30", "検温", "36.8℃ 平熱"], ["9:00", "入浴", "中止 微熱のため"],
+            ["12:00", "食事", "主食8割 副食5割"], ["15:00", "水分", "お茶200mL"], ["18:00", "服薬", "夕食後 2錠"]]
+    ground = [(60, 90, 140), "white", (255, 236, 130), (205, 235, 205), (250, 205, 215), (190, 215, 245)]
+    ink = ["white", (40, 40, 40), (200, 30, 30), (40, 40, 40), (90, 90, 90), (40, 40, 40)]
+    f, tall, xs = font(20, ui), 44, (20, 130, 250, 600)
+    im, d = page(620, 40 + tall * len(rows), (246, 247, 249))
+    for i, r in enumerate(rows):
+        y = 20 + i * tall
+        d.rectangle([20, y, 600, y + tall], fill=ground[i])
+        for x, c in zip(xs, r):
+            d.text((x + 12, y + 9), c, font=f, fill=ink[i])
+    for i in range(len(rows) + 1):
+        d.line([(20, 20 + i * tall), (600, 20 + i * tall)], fill=(160, 190, 225), width=2)
+    for x in xs:
+        d.line([(x, 20), (x, 20 + tall * len(rows))], fill=(160, 190, 225), width=2)
+    return im, rows
+
+
+def shaded(im):
+    """The same as a photo: a shadow over the lower right half, a little out of focus."""
+    im = im.resize((im.width * 3 // 2, im.height * 3 // 2), Image.BICUBIC)
+    w, h = im.size
+    s = Image.new("L", im.size, 235)
+    ImageDraw.Draw(s).polygon([(w * 0.7, 0), (w, 0), (w, h), (w * 0.2, h)], fill=110)
+    s = s.filter(ImageFilter.GaussianBlur(25))
+    return ImageChops.multiply(im, Image.merge("RGB", (s, s, s))).filter(ImageFilter.GaussianBlur(0.7))
+
+
 LOOK = ["ロキソニン 1日3回 毎食後", "O型 0.5mg 10mL", "カリウム 夕方 タオル", "二回 ニフェジピン 口腔ケア", "長音ー 漢数字一 1回", "140/90 36.8 8:30 0.25"]
 flat = [[c.replace("\n", " ") for c in r] for r in ROWS]
 save("table", table(True), 88, flat)
@@ -105,3 +135,6 @@ save("screen", *(lambda im, t: (im, 80, t))(*screen()))
 save("vertical", *(lambda im, t: (im, 93, t))(*vertical()))
 save("look", lines(LOOK, 28), 88, LOOK)
 save("looksmall", lines(LOOK, 13), 85, LOOK)
+im, rows = bands()
+save("bands", im, 85, rows)
+save("shaded", shaded(im), 80, rows)
