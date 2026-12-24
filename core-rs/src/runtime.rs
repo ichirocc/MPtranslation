@@ -27,6 +27,7 @@
 use crate::asr::{AsrEngine, AsrResult};
 use crate::capture::{self, Capture};
 use crate::refine::{self, ContextItem};
+use crate::terms::heard;
 use crate::text_util;
 use crate::translator::{Translator, Verdict};
 use std::collections::{HashSet, VecDeque};
@@ -127,6 +128,8 @@ struct State {
     pending_partial: Option<PartialTask>,
     trans_queue: VecDeque<TransTask>,
     ja_context: VecDeque<ContextEntry>,
+    /// the last Japanese texts heard, for the care words told by what was said before
+    ja_heard: VecDeque<String>,
     next_utt_id: i64,
     /// ids up to this were cleared
     cleared_max_id: i64,
@@ -746,6 +749,7 @@ impl Runtime {
             st.pending_partial = None;
             st.trans_queue.clear();
             st.ja_context.clear();
+            st.ja_heard.clear();
             st.refine_ms.clear();
             st.refine_auto_off = false;
             m
@@ -814,6 +818,27 @@ impl Runtime {
         let mut st = lock(&self.state);
         if st.history_gen == expected_hist_gen {
             st.push_ctx(text, weight);
+        }
+    }
+
+    /// Care words heard as everyday words, by the words beside them and the texts before (terms::heard).
+    fn put_care_words_right(&self, res: &mut AsrResult, expected_hist_gen: u64) {
+        let earlier: Vec<String> = lock(&self.state).ja_heard.iter().cloned().collect();
+        let text = heard::put_right(&res.text, earlier.iter().map(String::as_str));
+        let kept = heard::remembered(&res.text);
+        if text != res.text {
+            let was = std::mem::replace(&mut res.text, text);
+            if res.original.is_empty() {
+                res.original = was;
+            }
+            res.refined = true;
+        }
+        let mut st = lock(&self.state);
+        if st.history_gen == expected_hist_gen {
+            st.ja_heard.push_back(kept);
+            while st.ja_heard.len() > heard::EARLIER {
+                st.ja_heard.pop_front();
+            }
         }
     }
 
@@ -916,7 +941,10 @@ impl Runtime {
             Vec::new()
         };
         let t0 = Instant::now();
-        let res: AsrResult = self.asr.transcribe_ex(&task.pcm, &task.src, refine, &ctx);
+        let mut res: AsrResult = self.asr.transcribe_ex(&task.pcm, &task.src, refine, &ctx);
+        if task.src == "ja" && !res.text.is_empty() {
+            self.put_care_words_right(&mut res, task.hist_gen);
+        }
         let ms = t0.elapsed().as_secs_f64() * 1000.0;
         self.asr_running.store(false, Ordering::SeqCst);
         self.asr_busy.store(false, Ordering::SeqCst);
