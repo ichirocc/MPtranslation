@@ -16,13 +16,13 @@
 |---|---|---|---|
 | `plamo-3-translate-0.8b-Q4_K_M.gguf`（翻訳・必須） | [pfnet/plamo-3-translate-0.8b-GGUF](https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF) | 573 MB | PLaMo Community License |
 | `encoder.int8.onnx`, `decoder_joint.int8.onnx`, `tokens.txt`（日本語音声認識・必須） | [OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx](https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx)（[nvidia/parakeet-tdt_ctc-0.6b-ja](https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja) の ONNX 版） | 664 MB | CC-BY-4.0 |
-| `Parakeet_ne_v1.zip`（ネパール語音声認識・任意） | [ichirocc/ColabMagi の parakeet-ne-v1](https://github.com/ichirocc/ColabMagi/releases/tag/parakeet-ne-v1)（AI4Bharat の [IndicConformer](https://github.com/AI4Bharat/IndicConformerASR) を介護の言葉で学習し直したもの。MagiTranslator〈Android 版〉と同じファイル） | 153 MB | MIT |
+| `Parakeet_ne_v2.zip`（ネパール語音声認識・任意） | [ichirocc/ColabMagi の parakeet-ne-v2](https://github.com/ichirocc/ColabMagi/releases/tag/parakeet-ne-v2)（AI4Bharat の [IndicConformer](https://github.com/AI4Bharat/IndicConformerASR) を介護の言葉、数、ふだんの会話で学習し直したもの。MagiTranslator〈Android 版〉と同じファイル） | 153 MB | MIT |
 | `Whisper_encoder.onnx`, `Whisper_decoder.onnx`, `whisper_tokens.txt`（ベトナム語音声認識・任意） | [onnx-community/whisper-large-v3-turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo)（int8） | 1.1 GB | MIT |
 
 - **ビルド時:** `build_all_in_one.ps1` がビルドした `MagiTranslator.exe --download-models` でモデルを取得し（3ファイルずつ並列）、インストーラ／ポータブル ZIP に同梱します。取得済みのファイルは SHA-256 で確かめて再取得せず、途中で止まった場合は続きから再開します。
-- **アプリの初回起動時:** モデルが無ければ自動ダウンロードを提案します。相手の言葉のモデル（ネパール語は `Parakeet_ne_v1.zip`、ベトナム語は Whisper）が無い状態で「相手」マイクを押した場合も同様です。ネパール語は、ダウンロードを断っても Whisper があればそれで聞き取ります。モデルフォルダに書き込めない場合は `%LOCALAPPDATA%\MagiTranslator\models` に保存します。
+- **アプリの初回起動時:** モデルが無ければ自動ダウンロードを提案します。相手の言葉のモデル（ネパール語は `Parakeet_ne_v2.zip`、ベトナム語は Whisper）が無い状態で「相手」マイクを押した場合も同様です。ネパール語は、ダウンロードを断っても Whisper があればそれで聞き取ります。モデルフォルダに書き込めない場合は `%LOCALAPPDATA%\MagiTranslator\models` に保存します。
 - **外部ライブラリ:** VC++ ランタイムは、ビルド時に自動で取得します。Rust のライブラリ（`cpal` など）は `core-rs/Cargo.lock` で版を固定しています。ONNX Runtime と llama.cpp は使いません（下記）。
-- 3.1 以前が取得した `Whisper_decoder_with_past.onnx`（427 MB）は使わなくなりました。インストーラとアプリが、以前に取得したものだけを消します。
+- 3.1 以前が取得した `Whisper_decoder_with_past.onnx`（427 MB）と、ネパール語の前の版 `Parakeet_ne_v1.zip`（153 MB）は使わなくなりました。インストーラとアプリが、以前に取得したものだけを消します。
 
 
 ## 文脈校正（日本語の聞き取り）

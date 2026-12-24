@@ -58,6 +58,9 @@ Type: files; Name: "{app}\*.pdb"
 ; The second Whisper decoder (with past) of 3.1 and earlier is not used any more.
 Type: files; Name: "{app}\models\Whisper_decoder_with_past.onnx"
 Type: files; Name: "{app}\models\Whisper_decoder_with_past.onnx.part"
+; The first version of the Nepali speech model (the second one has its own name).
+Type: files; Name: "{app}\models\Parakeet_ne_v1.zip"
+Type: files; Name: "{app}\models\Parakeet_ne_v1.zip.part"
 Type: filesandordirs; Name: "{app}\cs"
 Type: filesandordirs; Name: "{app}\de"
 Type: filesandordirs; Name: "{app}\es"
