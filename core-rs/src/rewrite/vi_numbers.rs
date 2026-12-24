@@ -14,6 +14,7 @@ struct Tables {
     scale: HashMap<&'static str, i64>,
     weekday: HashMap<&'static str, &'static str>,
     sets: HashMap<&'static str, HashSet<&'static str>>,
+    p: HashMap<&'static str, tables::Pat>,
 }
 
 const SETS: &[&str] = &[
@@ -41,6 +42,17 @@ const SETS: &[&str] = &[
     "NOT_TOMORROW",
     "POLITE_END",
     "LINK",
+    "BEFORE_DAY",
+    "LINK_DAY",
+    "MAKES_NOUN",
+    "BEFORE_DAY_PAIR",
+    "ONLY_THEN",
+    "BETTER_DAY",
+    "MEETS",
+    "IN_ORDER",
+    "JOINS",
+    "PART_OF_DAY",
+    "EMERGENCY",
 ];
 
 static T: LazyLock<Tables> = LazyLock::new(|| Tables {
@@ -51,7 +63,12 @@ static T: LazyLock<Tables> = LazyLock::new(|| Tables {
         .iter()
         .map(|n| (*n, tables::words(&format!("ViNormalizer.{n}"))))
         .collect(),
+    p: tables::pats("ViNormalizer"),
 });
+
+fn pat(name: &str) -> &'static tables::Pat {
+    &T.p[name]
+}
 
 fn is(set: &str, w: &str) -> bool {
     T.sets[set].contains(w)
@@ -101,6 +118,10 @@ struct Run<'a> {
     joined: Vec<bool>,
     /// the replacement of words k..=end
     repl: Vec<Option<(String, usize)>>,
+    /// up to this word: weekdays told in a row
+    run_to: usize,
+    /// up to this word: the second, the third ... told in a row
+    ordinal_to: usize,
 }
 
 impl<'a> Run<'a> {
@@ -140,6 +161,8 @@ impl<'a> Run<'a> {
             tok,
             joined,
             repl,
+            run_to: 0,
+            ordinal_to: 0,
         }
     }
 
@@ -257,8 +280,107 @@ impl<'a> Run<'a> {
         e - 1
     }
 
+    /// The word before word k-back, "" before the text.
+    fn before_at(&self, k: usize, back: usize) -> &str {
+        if k >= back {
+            self.before(k - back)
+        } else {
+            ""
+        }
+    }
+
+    /// The text from word k on, in small letters.
+    fn rest(&self, k: usize) -> String {
+        if k < self.tok.len() {
+            self.s[self.spans[k].0..]
+                .iter()
+                .collect::<String>()
+                .to_lowercase()
+        } else {
+            String::new()
+        }
+    }
+
+    fn day(&mut self, k: usize, day: &str) -> Option<usize> {
+        Some(self.put(k, k + 1, &format!("thứ {day}")))
+    }
+
+    /// "chủ nhật" at word k, after a comma, và or nothing.
+    fn sunday(&self, k: usize) -> bool {
+        let w = self.tok.len();
+        let k = if k < w && is("JOINS", &self.tok[k]) {
+            k + 1
+        } else {
+            k
+        };
+        k + 1 < w
+            && self.tok[k] == "chủ"
+            && self.tok[k + 1] == "nhật"
+            && j::trim(
+                &self.s[self.spans[k - 1].1..self.spans[k].0]
+                    .iter()
+                    .collect::<String>(),
+            )
+            .chars()
+            .count()
+                < 2
+    }
+
+    /// The last "thứ" of a run of weekdays that starts at k (thứ hai, thứ tư và thứ sáu; also
+    /// without commas), k when it stands alone.
+    fn run(&self, k: usize) -> usize {
+        let w = self.tok.len();
+        let (mut last, mut j) = (k, k);
+        loop {
+            let mut n = j + 2;
+            if n >= w {
+                return last;
+            }
+            let gap: String = self.s[self.spans[j + 1].1..self.spans[n].0]
+                .iter()
+                .collect();
+            if !matches!(j::trim(&gap), "" | "," | "-" | "/") {
+                return last;
+            }
+            if is("JOINS", &self.tok[n]) && n + 1 < w && self.joined[n + 1] {
+                n += 1;
+            }
+            if self.tok[n] != "thứ"
+                || n + 1 >= w
+                || !self.joined[n + 1]
+                || !T.weekday.contains_key(self.tok[n + 1].as_str())
+            {
+                return last;
+            }
+            last = n;
+            j = n;
+        }
+    }
+
+    /// No two of the days of a run follow each other: thứ ba, thứ năm.
+    fn apart(&self, k: usize, last: usize) -> bool {
+        let mut day = 0;
+        for j in k..=last {
+            if self.tok[j] != "thứ" {
+                continue;
+            }
+            let t = &self.tok[j + 1];
+            let d = if starts_with_digit(t) {
+                i64::from(t.as_bytes()[0] - b'0')
+            } else {
+                T.digit[t.as_str()]
+            };
+            if day > 0 && d - day < 2 {
+                return false;
+            }
+            day = d;
+        }
+        true
+    }
+
     /// vào thứ ba -> vào thứ Ba; lần thứ ba, a "thứ ba," or "thứ ba là" of a list (first,
-    /// second, third) stay.
+    /// second, third) stay. Runs of weekdays (thứ hai, thứ tư, thứ sáu) and a weekday after a
+    /// verb (con về thứ ba) are days; giai đoạn thứ hai, thứ ba is the second and third.
     fn weekday(&mut self, k: usize) -> Option<usize> {
         if self.tok[k] != "thứ" {
             return None;
@@ -267,14 +389,109 @@ impl<'a> Run<'a> {
         let (mut before, after) = (self.before(k), self.at(k + 2));
         // the first word of a sentence, or after a comma
         let listed = before.is_empty();
+        // vào ngày thứ ba, các ngày thứ hai, thứ tư
+        let b1 = self.before_at(k, 1);
+        if before == "ngày" && ((b1 == "vào" && after != "sau") || b1 == "các" || b1 == "những")
+        {
+            before = "vào";
+        }
         if listed && (self.text.contains("thứ nhất") || self.text.contains("Thứ nhất")) {
+            return None;
+        }
+        if k < self.run_to {
+            return self.day(k, day);
+        }
+        if before == "nếu" && pat("A_THING").found(self.text) {
+            return None;
+        }
+        // con về thứ hai trong lớp, chị là thứ ba trong nhà: a rank, not the day
+        if after == "trong"
+            && matches!(
+                self.at(k + 3),
+                "nhà"
+                    | "gia"
+                    | "lớp"
+                    | "trường"
+                    | "nhóm"
+                    | "đội"
+                    | "tổ"
+                    | "khối"
+                    | "số"
+                    | "danh"
+                    | "các"
+                    | "hàng"
+                    | "cuộc"
+                    | "giải"
+            )
+        {
+            return None;
+        }
+        if k < self.ordinal_to {
+            return None;
+        }
+        // Nhưng thứ hai là tốn tiền: secondly; vì thứ hai là ngày lễ: Monday. Để thứ ba ở
+        // đây: the third thing; Ai đi thứ hai? may ask for the order
+        if is("LINK", before) && after == "là" && !pat("A_DAY").matches(&self.rest(k + 3)) {
+            return None;
+        }
+        if (before == "để"
+            && matches!(
+                after,
+                "ở" | "lại" | "xuống" | "lên" | "vào" | "ra" | "trên" | "dưới" | "trong"
+            ))
+            || (before == "đi" && b1 == "ai")
+        {
+            return None;
+        }
+        let thing = pat("A_THING_AFTER").looking_at(&self.rest(k + 2))
+            && (!is("BEFORE_DAY", before) || before == "đi")
+            && !(before == "phải" && after == "mới")
+            && !(is("BETTER_DAY", before) && after == "tốt");
+        let b2 = self.before_at(k, 2);
+        let verb = !pat("FIRST_LAST").found(self.text)
+            && !thing
+            && (is("LINK_DAY", before)
+                || (before == "xong" && after.is_empty())
+                || (!is("MAKES_NOUN", b1)
+                    && ((is("BEFORE_DAY", before)
+                        && !(before == "về" && pat("RACE").found(self.text)))
+                        || (((before == "chỉ" && b1 != "địa") || before == "phải")
+                            && (is("ONLY_THEN", after) || is("PERSON", after)))
+                        || (before == "phải" && (b1 == "không" || b1 == "có"))
+                        || (before == "học" && (is("PERSON", b1) || b1 == "đi"))
+                        || (is("PERSON", before) && is("MEETS", b1))))
+                || (k > 1
+                    && self.joined[k - 1]
+                    && is("BEFORE_DAY_PAIR", &format!("{} {before}", self.tok[k - 2]))
+                    && !is("MAKES_NOUN", b2)));
+        // thứ hai, thứ tư, thứ sáu: read as "the second, the third, the sixth". After another
+        // word (giai đoạn thứ hai, thứ ba) only days that do not follow each other
+        let last = self.run(k);
+        if last > k {
+            if !listed
+                && (is("COUNTED", before)
+                    || (!verb
+                        && !is("BEFORE_WEEKDAY", before)
+                        && (is("IN_ORDER", before)
+                            || !self.apart(k, last)
+                            || (last - k < 4 && !(is("PERSON", before) && b1 == "cho")))))
+            {
+                self.ordinal_to = last + 1;
+                return None;
+            }
+            self.run_to = last + 1;
+            return self.day(k, day);
+        }
+        // Không phải thứ bảy, chủ nhật cơ is read right as it is
+        if self.sunday(k + 2) && !listed && !is("BEFORE_WEEKDAY", before) {
             return None;
         }
         // "Thứ ba, ..." goes through a list (third); after another weekday "và thứ tư," is
         // Wednesday
         let comma = matches!(self.s.get(self.spans[k + 1].1), Some(',' | ':'));
-        let paired =
-            before == "và" && k >= 3 && self.repl[k - 3].as_ref().is_some_and(|r| r.1 == k - 2);
+        let paired = is("JOINS", before)
+            && k >= 3
+            && self.repl[k - 3].as_ref().is_some_and(|r| r.1 == k - 2);
         if comma && (listed || before == "và") && !paired {
             return None;
         }
@@ -285,17 +502,30 @@ impl<'a> Run<'a> {
         if listed && after == "là" {
             return None; // "Thứ hai là ..." opens a list (secondly)
         }
-        if before == "ngày" && self.before(k - 1) == "vào" && after != "sau" {
-            before = "vào"; // vào ngày thứ ba
-        }
         if is("COUNTED", before) {
             return None;
         }
+        // 9 giờ thứ ba, not giờ thứ ba
+        let clock = before == "giờ"
+            && k > 1
+            && (starts_with_digit(&self.tok[k - 2])
+                || digit_of(&self.tok[k - 2]).is_some()
+                || self.tok[k - 2] == "mười")
+            && after != "của";
+        // thứ ba ngày 4
+        let dated = after == "ngày" && starts_with_digit(self.at(k + 3));
         // after another word only with "of the week": lần nỗ lực thứ ba này is the third
-        if !listed && !is("BEFORE_WEEKDAY", before) && !is("AFTER_WEEKDAY", after) {
+        if !listed
+            && !paired
+            && !verb
+            && !clock
+            && !dated
+            && !is("BEFORE_WEEKDAY", before)
+            && !is("AFTER_WEEKDAY", after)
+        {
             return None;
         }
-        Some(self.put(k, k + 1, &format!("thứ {day}")))
+        self.day(k, day)
     }
 
     /// nửa tiếng -> 30 phút, nửa cân -> 0,5 kg
@@ -587,6 +817,9 @@ impl<'a> Run<'a> {
         if matches!(b, "trưa" | "đêm" | "khuya") && !other {
             return Some(self.put(k, k, "ngày mai")); // read as the day after tomorrow
         }
+        if self.at(k + 2) == "ơi" {
+            return None; // Mai em ơi: she is called
+        }
         if (!first && !small) || other || is("NOT_TOMORROW", b) {
             return None;
         }
@@ -599,6 +832,15 @@ impl<'a> Run<'a> {
             && !a.is_empty()
             && (first || is("PERSON", b) || is("LINK", b))
             && (is("AFTER_TOMORROW", a) || starts_with_digit(a));
+        // Mai với mốt tôi nghỉ
+        let deed = deed
+            || ((first || small)
+                && is("JOINS", a)
+                && self.at(k + 2) == "mốt"
+                && self.at(k + 3) != "mới");
+        // Mai là thứ tư phải không? was read as the 4th of May
+        let deed = deed
+            || (a == "là" && (first || is("LINK", b)) && pat("A_DAY").matches(&self.rest(k + 2)));
         // hẹn gặp bác mai nhé
         let parting = small && is("PERSON", b) && (a.is_empty() || is("POLITE_END", a));
         if !(person || deed || parting || (small && is("BEFORE_TOMORROW", b))) {
@@ -611,16 +853,33 @@ impl<'a> Run<'a> {
     /// or "the fashion".
     fn today(&mut self, k: usize) -> Option<usize> {
         let nay = self.tok[k] == "nay";
-        if (!nay && self.tok[k] != "mốt") || !self.before(k).is_empty() {
+        if !nay && self.tok[k] != "mốt" {
             return None;
         }
-        let (a, c) = (self.at(k + 1), self.at(k + 2));
-        let after = if nay {
-            is("AFTER_TOMORROW", a)
-        } else {
-            a == "mới" && is("AFTER_TOMORROW", c)
-        };
-        if !(is("PERSON", a) || matches!(a, "ai" | "cụ") || after) {
+        let (a, b) = (self.at(k + 1), self.before(k));
+        // the newest fashion; Mốt mới về
+        if !nay
+            && (matches!(
+                a,
+                "nhất" | "này" | "đó" | "ấy" | "của" | "hơn" | "nào" | "thời"
+            ) || (a == "mới" && !is("AFTER_TOMORROW", self.at(k + 2))))
+        {
+            return None;
+        }
+        if !nay
+            && (is("PART_OF_DAY", b)
+                || (is("JOINS", b)
+                    && k > 1
+                    && self.tok[k - 2] == "mai"
+                    && !is("PERSON", self.before(k - 2)))
+                || (matches!(b, "hẹn" | "để" | "nghỉ") && is("POLITE_END", a))
+                || (b == "để" && matches!(a, "hãy" | "rồi" | "đi" | "làm")))
+        {
+            return Some(self.put(k, k, "ngày mốt"));
+        }
+        if !b.is_empty()
+            || !(is("PERSON", a) || matches!(a, "ai" | "cụ") || is("AFTER_TOMORROW", a))
+        {
             return None;
         }
         Some(self.put(k, k, if nay { "hôm nay" } else { "ngày mốt" }))
@@ -878,4 +1137,197 @@ fn counts(b: &str) -> bool {
 
 pub fn normalize(text: &str) -> String {
     Run::new(text).result()
+}
+
+fn upper_first(s: &str) -> bool {
+    s.chars().next().is_some_and(char::is_uppercase)
+}
+
+/// thứ hai tư sáu, thứ 3-5-7 -> thứ hai, thứ tư, thứ sáu (Monday, Wednesday, Friday). ngày hai
+/// tư sáu is the 24th, ba năm bảy tháng is three years and seven months.
+pub fn every_other(t: &str) -> String {
+    j::replace_all_with(pat("EVERY_OTHER").re(), t, |m| {
+        let first = if m.get(1).is_some_and(|g| upper_first(g.as_str())) {
+            "T"
+        } else {
+            "t"
+        };
+        let even = (2..=4).any(|i| m.get(i).is_some());
+        let days = if even {
+            "hứ hai, thứ tư, thứ sáu"
+        } else {
+            "hứ ba, thứ năm, thứ bảy"
+        };
+        format!("{first}{days}")
+    })
+}
+
+/// gọi một một chín -> gọi 119, phòng hai không ba -> phòng 203: digits said one by one (119
+/// was read as a quarter past nine). phòng một hai ba: three rooms, or more.
+pub fn one_by_one(t: &str) -> String {
+    static QUESTION: LazyLock<Regex> = LazyLock::new(|| j::full(r"\s*(?:\?.*|$)"));
+    let emergency = |d: &str| T.sets["EMERGENCY"].contains(d);
+    let mut b = String::new();
+    let mut from = 0;
+    for m in pat("ONE_BY_ONE").re().find_iter(t).flatten() {
+        let w: Vec<&str> = m.as_str().split(' ').collect();
+        let mut d = String::new();
+        let mut end = m.end();
+        let mut i = w.len();
+        while i > 1 {
+            let Some(x) = digit_of(&w[i - 1].to_lowercase()) else {
+                break;
+            };
+            i -= 1;
+            d.insert_str(0, &x.to_string());
+        }
+        let last = w[w.len() - 1];
+        // phòng hai một không?: a question
+        if last == "không" && d != "110" && j::is_match(&QUESTION, &t[end..]) {
+            d.pop();
+            end -= " không".len();
+        }
+        // ở phòng ba năm năm rồi: for five years
+        if last == "năm"
+            && w[w.len() - 2] != "không"
+            && !emergency(&d)
+            && !pat("GOING").found(&t[..m.start()])
+        {
+            continue;
+        }
+        let digits = d.as_bytes();
+        let rising = digits.windows(2).all(|p| p[1] == p[0] + 1);
+        if d.len() < 3
+            || rising
+            || (!d.contains('0') && !emergency(&d) && !w[0].eq_ignore_ascii_case("phòng"))
+        {
+            continue;
+        }
+        b.push_str(&t[from..m.start()]);
+        b.push_str(&w[..i].join(" "));
+        b.push(' ');
+        b.push_str(&d);
+        from = end;
+    }
+    b.push_str(&t[from..]);
+    b
+}
+
+/// Amounts told by the time of the day: Thuốc uống sáng 2, tối 1 was read as twice in the
+/// morning -> sáng 2 viên, tối 1 viên. When only the last has its unit, the others get it
+/// (Insulin sáng 10, tối 8 đơn vị was read as "at ten in the morning").
+fn amounts(t: &str) -> String {
+    static FEW: LazyLock<Regex> = LazyLock::new(|| j::full("[1-4]|một|hai|ba|bốn"));
+    let t = j::replace_java(pat("NOT_AT_NIGHT").re(), t, "$1 uống ", 0);
+    let found: Vec<_> = pat("BY_TIME").re().captures_iter(&t).flatten().collect();
+    let mut b = String::new();
+    let mut from = 0;
+    let mut i = 0;
+    while i < found.len() {
+        // (start, end, has its unit)
+        let mut run: Vec<(usize, usize, bool)> = Vec::new();
+        let mut unit: Option<&str> = None;
+        let mut few = true;
+        let mut end = found[i].get(0).unwrap().start();
+        while i < found.len() {
+            let m = &found[i];
+            let whole = m.get(0).unwrap();
+            if !run.is_empty() && !pat("AND").matches(&t[end..whole.start()]) {
+                break;
+            }
+            unit = m.get(2).map(|u| u.as_str());
+            let n = m.get(1).unwrap();
+            run.push((n.start(), n.end(), unit.is_some()));
+            few &= unit.is_none() && j::is_match(&FEW, &n.as_str().to_lowercase());
+            end = whole.end();
+            i += 1;
+        }
+        let skip = run.len() < 2
+            || match unit {
+                None => !(few && pat("MEDICINE").found(&t) && !pat("DRINK").found(&t)),
+                // Sáng 12, chiều 3 giờ tiêm 10 đơn vị: is the twelve an hour?
+                Some(u) => pat("CLOCK").matches(u) && pat("DOSE_UNIT").found(&t[end..]),
+            };
+        if skip {
+            continue;
+        }
+        for &(a, z, has) in &run {
+            let n = &t[a..z];
+            let low = n.to_lowercase();
+            let d = match digit_of(&low) {
+                Some(x) => x.to_string(),
+                None if low == "mười" => "10".to_string(),
+                None => n.to_string(),
+            };
+            b.push_str(&t[from..a]);
+            // tám đơn vị was read as 88 units a day
+            b.push_str(if d.as_str() > "4" || d.chars().count() > 1 {
+                &d
+            } else {
+                n
+            });
+            if !has {
+                b.push(' ');
+                b.push_str(unit.unwrap_or("viên"));
+            }
+            from = z;
+        }
+    }
+    b.push_str(&t[from..]);
+    let verb = if pat("INSULIN").found(&t) && !pat("INJECT").found(&t) {
+        " tiêm"
+    } else {
+        ""
+    };
+    j::replace_all_with(pat("UNITS_AT").re(), &b, |r| {
+        let buoi = if upper_first(r.get(0).unwrap().as_str()) {
+            "Buổi "
+        } else {
+            "buổi "
+        };
+        format!("{buoi}{}{verb}", j::group(r, 1).to_lowercase())
+    })
+}
+
+/// Readings and amounts: Sáng 130/80 was read as a date -> Sáng đo được 130/80, 36,4 as
+/// 36:45 -> 36,4 độ, Dưới 90 thì as "under ninety years old" -> Nếu dưới 90 thì.
+pub fn readings(t: &str) -> String {
+    let mut t = amounts(t);
+    if !pat("NO_BODY").found(&t) && !pat("NO_FEVER").found(&t) {
+        let half = j::replace_java(pat("BODY_HALF").re(), &t, "$1,5 độ", 0);
+        t = j::replace_java(pat("BODY").re(), &half, "$1 độ", 0);
+    }
+    if let Some(l) = pat("LIMIT").re().captures(&t).ok().flatten() {
+        let (g1, g2) = (l.get(1).unwrap(), l.get(2).unwrap());
+        let limit = if upper_first(g2.as_str()) {
+            "Nếu "
+        } else {
+            "nếu "
+        };
+        t = format!(
+            "{}{limit}{}{}",
+            &t[..g1.end()],
+            g2.as_str().to_lowercase(),
+            &t[g2.end()..]
+        );
+    }
+    let reading = pat("READING").re();
+    let mut all = reading.find_iter(&t).flatten();
+    let Some(first) = all.next() else {
+        return t;
+    };
+    if pat("OTHER_UNIT").found(&t) {
+        return t;
+    }
+    let named = pat("READ_THING").found(&t[..first.start()]);
+    let now = pat("READING_NOW").found(&t);
+    if named && !now && all.next().is_none() {
+        return t;
+    }
+    let t = j::replace_java(reading, &t, "$1 đo được ", 0);
+    if now {
+        j::replace_java(pat("READING_NOW").re(), &t, "$1 đo được ", 0)
+    } else {
+        t
+    }
 }

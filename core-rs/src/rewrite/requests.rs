@@ -80,6 +80,9 @@ struct Ne {
     what: Regex,
     where_: Regex,
     wanted: Regex,
+    may_do: Regex,
+    dose: Regex,
+    tell_if: Regex,
     /// बसे -> बसे बस्न बस्दा: the infinitive, and the form after "when"
     verbs: HashMap<&'static str, Vec<&'static str>>,
 }
@@ -100,6 +103,9 @@ static NE: LazyLock<Ne> = LazyLock::new(|| {
         what: p("WHAT"),
         where_: p("WHERE"),
         wanted: p("WANTED"),
+        may_do: p("MAY_DO"),
+        dose: p("DOSE"),
+        tell_if: p("TELL_IF"),
         verbs: tables::pairs("NeRequests.VERBS")
             .into_iter()
             .map(|(k, v)| (k, v.split(' ').collect()))
@@ -111,7 +117,24 @@ static NE: LazyLock<Ne> = LazyLock::new(|| {
 /// कति बजे आउँदा हुन्छ?
 fn may(r: &Ne, s: &str) -> String {
     let Some(c) = r.may.captures(s).ok().flatten() else {
-        return s.to_string();
+        // यहाँ बस्न हुन्छ। -> यहाँ बसे पनि हुन्छ।
+        let Some(d) = r.may_do.captures(s).ok().flatten() else {
+            return s.to_string();
+        };
+        if [&r.dose, &r.when, &r.where_, &r.what]
+            .iter()
+            .any(|p| j::is_match(p, s))
+        {
+            return s.to_string();
+        }
+        let all = d.get(0).unwrap();
+        return format!(
+            "{}{}{} पनि हुन्छ{}",
+            &s[..all.start()],
+            j::group(&d, 1),
+            r.verbs[j::group(&d, 2)][0],
+            &s[all.end()..]
+        );
     };
     let (Some(all), Some(v)) = (c.get(0), r.verbs.get(j::group(&c, 1))) else {
         return s.to_string();
@@ -130,7 +153,7 @@ fn may(r: &Ne, s: &str) -> String {
 
 /// NeRequests.rewrite
 pub fn ne(ne: &str) -> String {
-    if !["दिन", "दिए", "हुन्छ", "चाहियो"]
+    if !["दिन", "दिए", "हुन्छ", "चाहियो", "भन्नु"]
         .iter()
         .any(|w| ne.contains(w))
     {
@@ -153,10 +176,77 @@ pub fn ne(ne: &str) -> String {
         } else {
             s = may(r, &s);
         }
+        s = j::replace_java(&r.tell_if, &s, "$1मा", 0);
         if !j::is_match(&r.past, &s) {
             s = j::replace(&r.wanted, &s, "चाहिन्छ", 0);
         }
         out.push_str(&s);
     }
     out
+}
+
+static JA_VI: LazyLock<HashMap<&'static str, Regex>> = LazyLock::new(|| {
+    [
+        "OFFER",
+        "TOGETHER",
+        "WARNING",
+        "BATHE",
+        "FEED",
+        "MAY_TAKE_OFF",
+        "STOP_IT",
+        "YOU_MAY",
+        "SELF",
+        "REST",
+        "LATE",
+    ]
+    .iter()
+    .map(|&n| (n, tables::pattern(&format!("JaRequests.{n}"))))
+    .collect()
+});
+
+/// JaRequests.forVietnamese (Nepali reads these right): the one who acts in an offer (窓を
+/// 閉めましょうか -> 私が窓を閉めましょうか), "let us", warnings with ないと, whom to help, what
+/// one may do.
+pub fn ja_for_vi(ja: &str) -> String {
+    let r = &*JA_VI;
+    let mut t = if ja.contains("ましょ") {
+        let together = j::replace_all_with(&r["TOGETHER"], ja, |c| {
+            let g = j::group(c, 0);
+            if g.ends_with('？') || g.ends_with('?') {
+                "ましょう。"
+            } else {
+                "ましょう"
+            }
+            .to_string()
+        });
+        j::replace(&r["OFFER"], &together, "私が", 0)
+    } else {
+        ja.to_string()
+    };
+    if t.contains("ても") || t.contains("でも") {
+        t = j::replace_all_with(&r["MAY_TAKE_OFF"], &t, |c| {
+            let g = j::group(c, 0);
+            if g.ends_with('い') || g.ends_with("大丈夫") || g.ends_with('だ') {
+                "いい"
+            } else {
+                "いいですよ"
+            }
+            .to_string()
+        });
+        let stop = j::replace(&r["STOP_IT"], &t, "を中止しても", 0);
+        let late = j::replace_java(&r["LATE"], &stop, "$1来ても", 0);
+        t = j::replace_java(&r["REST"], &late, "$1かまいません", 0);
+        if !j::is_match(&r["SELF"], &t) {
+            t = j::replace(&r["YOU_MAY"], &t, "いいですよ", 0);
+        }
+    }
+    if t.contains("お願い") {
+        let bathe = j::replace(&r["BATHE"], &t, "をお風呂に入れてください", 0);
+        t = j::replace(&r["FEED"], &bathe, "の食事介助をお願い", 0);
+    }
+    if t.contains("早く") || t.contains("気を") {
+        j::replace(&r["WARNING"], &t, "なかったら", 0)
+    } else {
+        t
+    }
 }

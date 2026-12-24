@@ -11,16 +11,24 @@
 //! tools/android/sync_rules.sh; only the code that applies them is ported by hand.
 pub mod counting;
 pub mod hints;
+pub mod ja_subject;
+pub mod ne_calls;
 mod ne_numbers;
+mod ne_quotes;
 mod ne_spelling;
+mod ne_stops;
+mod ne_verb_hint;
 mod num;
+pub mod person_names;
 mod requests;
 mod source_words;
 pub mod tables;
+mod vi_capitals;
 mod vi_numbers;
 mod vi_requests;
 
 pub use ne_numbers::normalize as ne_numbers;
+pub use ne_quotes::mark as ne_quotes;
 pub use ne_spelling::{restore as ne_punctuation, usual as ne_spelling};
 pub use requests::{ja as ja_requests, ne as ne_requests};
 pub use source_words::{ja as ja_words, ne as ne_words, vi as vi_words};
@@ -43,7 +51,11 @@ static SHARE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrase
 /// JaNumberPhrases.apply: Japanese for ja -> ne and ja -> vi. Casual requests (〜てもらって
 /// いい？ -> 〜てもらえますか？), misread words, days, clock times and fractions.
 pub fn ja_input(ja: &str) -> String {
-    let mut t = ja_words(&ja_requests(ja));
+    // idioms and older words in plain Japanese: done for Nepali before this, for Vietnamese
+    // only here (顔が広い, 耳が遠い, 手が離せません)
+    let mut t = ja_words(&ja_requests(&crate::prep::rewrite(
+        &crate::prep::modernize(ja),
+    )));
     for (r, with) in PHRASES.iter() {
         t = j::replace_java(r, &t, with, 0);
     }
@@ -67,11 +79,22 @@ pub fn ja_input(ja: &str) -> String {
     })
 }
 
+/// JaNumberPhrases.forVietnamese: `ja_input`, and for Vietnamese also who acts in an offer
+/// (窓を閉めましょうか -> 私が窓を閉めましょうか), what one may do, warnings with ないと.
+pub fn ja_vi_input(ja: &str) -> String {
+    let t = ja_input(ja);
+    if t.is_empty() {
+        return t;
+    }
+    ja_subject::add(&requests::ja_for_vi(&t), None, &[])
+}
+
 /// PlamoTranslator.written: Nepali as the model knows it, in the usual spelling (हिड्ने ->
 /// हिँड्ने, तपाई -> तपाईं) and with the final mark, which the speech recognition leaves out
 /// (a question came out as a statement).
 pub fn ne_written(ne: &str) -> String {
-    ne_punctuation(&ne_spelling(ne))
+    // धन्यवाद दिदी: the person spoken to at the end is left out, as Japanese does
+    ne_punctuation(&ne_calls::without_last(&ne_spelling(ne)))
 }
 
 /// Nepali requests that were read as something past, and misread words
@@ -84,7 +107,9 @@ pub fn ne_input(ne: &str) -> String {
 /// weekdays, numbers, times. The text as given when nothing changes.
 pub fn vi_input(vi: &str) -> String {
     let nfc = j::nfc(vi);
-    let t = vi_numbers::normalize(&vi_requests(&vi_words(&nfc)));
+    let t = vi_numbers::readings(&vi_numbers::normalize(&vi_requests(&vi_words(
+        &vi_numbers::every_other(&vi_numbers::one_by_one(&vi_capitals::restore(&nfc))),
+    ))));
     if t == nfc {
         vi.to_string()
     } else {

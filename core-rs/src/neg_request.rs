@@ -90,7 +90,7 @@ static NE_PARTICLE_REQUEST: LazyLock<Regex> = LazyLock::new(|| {
 /// नपर्छ) are made the plain negative request too (`plain`).
 pub fn repair(ja: &str, ne: &str) -> Option<String> {
     if !ja_asks_not_to(ja) && !is_match(&JA_SO_AS_NOT, ja) {
-        return None;
+        return free(ja, ne);
     }
     let (j, n) = (sentences(ja), sentences(ne));
     let mut b = String::with_capacity(ne.len() + 8);
@@ -132,7 +132,7 @@ static JA_NOT_TO_END: LazyLock<Regex> = LazyLock::new(|| {
 /// (नखोल्नु हुँदैन, खानु नपर्छ, उठ्नु नगर्नुहोस्).
 static NE_NOT_NOT: LazyLock<Regex> = LazyLock::new(|| {
     j::p(
-        r"(?:^|(?<=\s))([\u0900-\u0963]+)नु\s?(?:कृपया\s)?(हुँदैन|हुदैन|हुन्न|नहुन्छ|नहुनुहोस्|नहोस्|नपर्छ|नपर्नुहोस्|नगर्नुहोस्|नगर्नुहोला|नगर्नु)(?=(?:\s+(?:है|न|नि|कृपया))?\s*$)",
+        r"(?:^|(?<=\s))([\u0900-\u0963]+)नु\s?(?:कृपया\s)?(हुँदैन|हुदैन|हुन्न|नहुन्छ|नहुनेछ|नहुनुहोस्|नहोस्|नपर्छ|नपर्नुहोस्|नगर्नुहोस्|नगर्नुहोला|नगर्नु)(?=(?:\s+(?:है|न|नि|कृपया))?\s*$)",
     )
 });
 
@@ -182,7 +182,7 @@ fn plain(ja: &str, ne: &str) -> String {
     let mut before = end[..all.start()].to_string();
     let verb = j::group(c, 1);
     let after = format!("{}{stop}", &end[all.end()..]);
-    let not_ok = second.as_str() == "नहुन्छ";
+    let not_ok = matches!(second.as_str(), "नहुन्छ" | "नहुनेछ");
     let must_not = second.as_str().starts_with("हु") || not_ok;
     let one = if not_ok {
         format!("{}हुँदैन{after}", &end[..second.start()])
@@ -224,6 +224,55 @@ fn plain(ja: &str, ne: &str) -> String {
 
 /// न and a letter (नखोल्, नबन्द), as the checker reads it; नष्ट (destroyed) is a word of its
 /// own, निकाल् has no negation.
+const FINE: &str = "(?:いい|良い|よい|かまいません|構いません|かまわない|構わない|大丈夫)(?:です|から|よ|ね|な)*[。！!\\s]*$";
+/// 〜てもいいです: you may; 〜なくてもいいです: you need not.
+static JA_MAY: LazyLock<Regex> = LazyLock::new(|| j::p(&format!("(?<!なく)[てで]も{FINE}")));
+static JA_NEED_NOT: LazyLock<Regex> = LazyLock::new(|| j::p(&format!("なくても?{FINE}")));
+static JA_FREE: LazyLock<Regex> = LazyLock::new(|| j::p(&format!("(?:なくても?|[てで]も){FINE}")));
+/// The last verb and "must not" (हुँदैन) or "need not" (पर्दैन).
+static NE_LAST_NOT: LazyLock<Regex> = LazyLock::new(|| {
+    j::p("(?:^|(?<=\\s))([\\u0900-\\u0963]+)नु\\s?(हुँदैन|हुदैन|हुन्न|नहुन्छ|पर्दैन|नपर्छ)(?=(?:\\s+(?:है|न|नि))?[।.!\\s]*$)")
+});
+/// Something else is said besides the permission: お酒はだめですが、水は飲んでもいいです. The
+/// last "must not" may belong to that, and a ban must never become a permission.
+static JA_MORE: LazyLock<Regex> = LazyLock::new(|| {
+    j::p("だめ|ダメ|駄目|いけ(?:ない|ません|なく)|な(?:らない|りません)|ないで|禁止|でき(?:ない|ません)|控え|避け|やめて(?:[、,]|くだ|下さ|おい)|以外|しか|ただ|けど|けれど|のに|でも[、,]|(?<=[ぁ-ん])が[、,\\s]|ない(?:です)?(?:[。、,]|が|し)|ません")
+});
+static NE_MORE: LazyLock<Regex> = LazyLock::new(|| {
+    j::p("(?:^|\\s)(?:तर|किनभने|बरु|नत्र)(?=\\s)|[,;।!?]|हुन्छ|सकिन्छ|सक्छ|मिल्छ|पाइन्छ|पर्छ|हुँदैन|हुन्न|पर्दैन|नुहोस्")
+});
+static NE_YES: LazyLock<Regex> =
+    LazyLock::new(|| j::p("^(?:हो|हजुर|अँ|होइन|हुन्छ|ठीक छ|ठिक छ|अहँ)[,।!]\\s*"));
+
+/// 忘れてもいいですよ: बिर्सिनु हुँदैन (you must not forget) -> बिर्सिन सक्नुहुन्छ; 全部食べなくても
+/// いいです: सबै नखानु पर्दैन, सबै खानु हुँदैन -> सबै खानु पर्दैन. None when there is nothing to
+/// change, or when more than that is said (`JA_MORE`).
+fn free(ja: &str, ne: &str) -> Option<String> {
+    let m = NE_LAST_NOT.captures(ne).ok().flatten()?;
+    let all = m.get(0)?;
+    if is_match(&JA_MORE, &j::replace(&JA_FREE, ja, "", 1))
+        || is_match(&NE_MORE, &j::replace(&NE_YES, &ne[..all.start()], "", 1))
+    {
+        return None;
+    }
+    let verb = j::group(&m, 1);
+    let second = j::group(&m, 2);
+    let need_not = second.ends_with("पर्दैन") || second.ends_with("पर्छ");
+    let (head, tail) = (&ne[..all.start()], &ne[all.end()..]);
+    if !need_not && is_match(&JA_MAY, ja) {
+        return Some(format!("{head}{verb}न सक्नुहुन्छ{tail}"));
+    }
+    if (need_not && !negated(verb)) || !is_match(&JA_NEED_NOT, ja) {
+        return None;
+    }
+    let bare = if negated(verb) {
+        verb.strip_prefix('न').unwrap_or(verb)
+    } else {
+        verb
+    };
+    Some(format!("{head}{bare}नु पर्दैन{tail}"))
+}
+
 fn negated(word: &str) -> bool {
     word.chars().count() > 2
         && word.starts_with('न')

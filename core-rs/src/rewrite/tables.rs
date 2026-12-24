@@ -64,3 +64,68 @@ pub fn numbers(name: &str) -> HashMap<&'static str, i64> {
         .map(|(k, v)| (k, v.parse().expect("number")))
         .collect()
 }
+
+/// A pattern for the three ways Java's Matcher uses it.
+pub struct Pat {
+    find: Regex,
+    at: Regex,
+    full: Regex,
+}
+
+impl Pat {
+    pub fn new(java: &str) -> Pat {
+        Pat {
+            find: j::p(java),
+            at: j::p(&format!("\\A(?:{java})")),
+            full: j::full(java),
+        }
+    }
+    /// Matcher.find()
+    pub fn found(&self, s: &str) -> bool {
+        j::is_match(&self.find, s)
+    }
+    /// Matcher.lookingAt()
+    pub fn looking_at(&self, s: &str) -> bool {
+        j::is_match(&self.at, s)
+    }
+    /// Matcher.matches()
+    pub fn matches(&self, s: &str) -> bool {
+        j::is_match(&self.full, s)
+    }
+    pub fn re(&self) -> &Regex {
+        &self.find
+    }
+    /// For lookingAt() with the groups.
+    pub fn at_start(&self) -> &Regex {
+        &self.at
+    }
+    pub fn whole(&self) -> &Regex {
+        &self.full
+    }
+}
+
+/// Every pattern of a class (`NeCalls.FIRST` ... as `FIRST`).
+pub fn pats(class: &str) -> HashMap<&'static str, Pat> {
+    let prefix = format!("{class}.");
+    BY_NAME
+        .iter()
+        .filter(|(_, (k, _))| *k == "p")
+        .filter_map(|(name, (_, v))| Some((name.strip_prefix(prefix.as_str())?, Pat::new(v))))
+        .collect()
+}
+
+/// Whether the tables have this name.
+pub fn has(name: &str) -> bool {
+    BY_NAME.contains_key(name)
+}
+
+/// Every pattern of the tables, by name (for the check that all of them compile).
+pub fn all_patterns() -> Vec<(&'static str, &'static str)> {
+    let mut v: Vec<_> = BY_NAME
+        .iter()
+        .filter(|(_, (k, _))| *k == "p")
+        .map(|(name, (_, java))| (*name, *java))
+        .collect();
+    v.sort();
+    v
+}

@@ -109,19 +109,64 @@ fn vietnamese_phrases() {
     );
     assert_eq!(v.len(), 2);
     assert_eq!(v.duplicates, 1);
-    assert_eq!(v.lookup_ja_vi("こんにちは！"), Some("Xin chào"));
-    assert_eq!(v.lookup_ja_vi("大丈夫です"), None);
+    assert_eq!(v.lookup_ja_vi("こんにちは！").as_deref(), Some("Xin chào"));
+    assert_eq!(v.lookup_ja_vi("大丈夫です").as_deref(), None);
 }
 
 #[test]
 fn vietnamese_builtin_after_the_users() {
     let b = ViPhrases::builtin();
     assert_eq!(
-        b.lookup_ja_vi("おはようございます。"),
+        b.lookup_ja_vi("おはようございます。").as_deref(),
         Some("Xin chào buổi sáng")
     );
     let v = ViPhrases::load("おはようございます\tChào anh\n").with_builtin();
-    assert_eq!(v.lookup_ja_vi("おはようございます"), Some("Chào anh"));
-    assert_eq!(v.lookup_ja_vi("こんばんは"), Some("Chào buổi tối"));
+    assert_eq!(
+        v.lookup_ja_vi("おはようございます").as_deref(),
+        Some("Chào anh")
+    );
+    assert_eq!(
+        v.lookup_ja_vi("こんばんは").as_deref(),
+        Some("Chào buổi tối")
+    );
     assert_eq!(v.duplicates, 0);
+}
+
+#[test]
+fn whole_sentence_only_lines_are_no_examples() {
+    let (b, parsed) = PhraseBook::from_text(
+        "#!jane phrases\n一緒です\tउही हो।\tja>ne=\n息子と一緒に住んでいます\tछोरासँग बस्छु।\tja>ne\n",
+    );
+    assert_eq!(parsed.rejected, 0);
+    assert_eq!(b.lookup_ja_ne("一緒です。").as_deref(), Some("उही हो।"));
+    assert_eq!(b.lookup_ne_ja("उही हो।"), None, "not read back");
+    assert_eq!(b.examples().len(), 1);
+}
+
+#[test]
+fn builtin_lines_are_all_read() {
+    let parsed = parse(BUILTIN);
+    assert_eq!((parsed.rejected, parsed.other_kind), (0, false));
+    assert!(parsed.entries.iter().any(|e| e.whole_only));
+}
+
+#[test]
+fn usual_spelling_and_greetings() {
+    let (b, _) = PhraseBook::from_text(
+        "こんばんは\tशुभ सन्ध्या।\nよろしくお願いします\tसहयोग गर्नुहोला।\nかわいいですね\tराम्रो छ है।\nお水\tपानी।\n",
+    );
+    assert_eq!(
+        b.lookup_ja_ne("可愛いですねぇ").as_deref(),
+        Some("राम्रो छ है।")
+    );
+    assert_eq!(
+        b.lookup_ja_ne("こんばんは、よろしくお願いします。")
+            .as_deref(),
+        Some("शुभ सन्ध्या। सहयोग गर्नुहोला।")
+    );
+    assert_eq!(
+        b.lookup_ja_ne("お水、よろしくお願いします"),
+        None,
+        "one request, for the model"
+    );
 }

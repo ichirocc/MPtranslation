@@ -8,8 +8,7 @@
 //!   asked (はい after 痛くないですか？), older, dialect and slang forms in
 //!   today's Japanese, subjectless set phrases with their subject.
 //! - `hindi_to_ne`: Hindi words that Nepali speech recognition wrote.
-//! - `ne_call`, `deliberative`: a call at the start of the Nepali (दिदी,)
-//!   taken off and given back in Japanese; के हेर्ने? read as "what should I".
+//! - `deliberative`: के हेर्ने? asked as "what should I look at".
 //! - `ne_particles`: है where the Japanese ends in ね, honorifics as जी.
 //!
 //! Pure functions, no models: every pattern is compiled once and shared by
@@ -64,32 +63,6 @@ pub fn ja_model_input(norm: &str, question: Option<&str>) -> String {
 /// Hindi words of the speech recognition in Nepali.
 pub fn ne_model_input(raw: &str) -> String {
     hindi_to_ne(j::trim(&j::nfc(raw).replace('|', "।")))
-}
-
-// A call at the start (ए बाबु, / दिदी,); parents and grandparents (आमा, बुबा) are left
-// in (the model gets them right), and so is a bare ए, (an exclamation, not a call)
-static NE_LEAD_VOCATIVE: LazyLock<Regex> = LazyLock::new(|| {
-    j::p(r"^\s*(ए|हे|ओए|ओइ)?\s*(बाबु|नानी|छोरा|छोरी|दिदी|दाइ|दाजु|भाइ|बहिनी)\s*[,،!]\s*")
-});
-static NE_ELDER: LazyLock<Regex> = LazyLock::new(|| j::full("दिदी|दाइ|दाजु"));
-
-/// PlamoTranslator's NE_LEAD_VOCATIVE: a call at the start is not part of the
-/// sentence (the model wrote ए बाबु as アバブ and दाइ as お父さん). Gives the text
-/// without it and the call to put in front of the translation: すみません、 to an
-/// elder colleague (दिदी, दाइ), otherwise ねえ、. None when there is no call, or
-/// nothing after it.
-pub fn ne_call(t: &str) -> Option<(&str, &'static str)> {
-    let c = NE_LEAD_VOCATIVE.captures(t).ok().flatten()?;
-    let end = c.get(0)?.end();
-    if end >= t.len() {
-        return None;
-    }
-    let call = if j::is_match(&NE_ELDER, j::group(&c, 2)) {
-        "すみません、"
-    } else {
-        "ねえ、"
-    };
-    Some((j::trim(&t[end..]), call))
 }
 
 static NE_DELIBERATIVE: LazyLock<Regex> =

@@ -92,6 +92,8 @@ pub fn fixed(src: &str, tgt: &str, text: &str, mut terms: Vec<Term>) -> Vec<Term
         }
         let target = if r.out.contains("$1") {
             r.out.replace("$1", &j::nfkc(j::group(&c, 1)))
+        } else if tgt == "ne" {
+            super::ne_verb_hint::fit(text, said, r.out)
         } else {
             r.out.to_string()
         };
@@ -385,6 +387,7 @@ pub fn everyday(src: &str, tgt: &str, text: &str, terms: Vec<Term>) -> Vec<Term>
     } else {
         t.chars().collect()
     };
+    let whole = t.clone();
     let t: Vec<char> = t.chars().collect();
     let key_text = key(src, &t.iter().collect::<String>());
     let key_chars: Vec<char> = key_text.chars().collect();
@@ -440,11 +443,17 @@ pub fn everyday(src: &str, tgt: &str, text: &str, terms: Vec<Term>) -> Vec<Term>
             from = b;
         }
         if let Some((a, b)) = first {
+            let said: String = t[a..b].iter().collect(); // as written
+            let target = if tgt == "ne" {
+                super::ne_verb_hint::fit(&whole, &said, w.target)
+            } else {
+                w.target.to_string()
+            };
             found.push((
                 a,
                 Term {
-                    source: t[a..b].iter().collect(), // as written
-                    target: w.target.to_string(),
+                    source: said,
+                    target,
                 },
             ));
         }

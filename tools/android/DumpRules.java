@@ -2,6 +2,7 @@ package nie.translator.rtranslator.jane;
 
 import java.io.PrintWriter;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -20,7 +21,7 @@ import java.util.regex.Pattern;
  */
 public final class DumpRules {
     private static final String[] CLASSES = {"HintWords", "JaNumberPhrases", "JaRequests", "NeRequests", "NeNumberNormalizer", "NeSpelling", "NePunctuation",
-            "ViNormalizer", "ViRequests"};
+            "ViNormalizer", "ViRequests", "NeCalls", "NeQuotes", "NeStops", "NeVerbHint", "JaSubject", "ViCapitals", "PersonNames", "PhraseBook", "JaNormalizer", "JaIdioms"};
 
     private static String esc(String s) { return s.replace("\t", "\\t").replace("\n", "\\n"); }
 
@@ -97,6 +98,11 @@ public final class DumpRules {
                 }
                 if (line != null) out.add(name + "." + f.getName() + "\t" + line);
             }
+        // the patterns ViCapitals builds from the names of people
+        Method names = jane("ViCapitals").getDeclaredMethod("names");
+        names.setAccessible(true);
+        Pattern[] built = (Pattern[]) names.invoke(null);
+        for (int i = 0; i < built.length; i++) out.add("ViCapitals.NAMES" + i + "\tp\t" + regex(built[i]));
         write(dir, "tables.tsv", out);
     }
 

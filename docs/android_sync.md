@@ -1,6 +1,6 @@
 # Android 版（MagiTranslator）との同期
 
-最後の同期：2026-12-23、Android 版 `ea963a57`（magi.441）。その前は `4f3df1ee`（magi.440）、`39546333`（magi.393）。
+最後の同期：2026-12-24、Android 版 `2d56c926`（magi.453）。その前は `ea963a57`（magi.441）、 `4f3df1ee`（magi.440）、`39546333`（magi.393）。
 
 ## 手順
 
@@ -10,6 +10,10 @@
 4. 同じ行を Java（`tools/android/Parity.java`）と Rust（`prep_tsv`・`check_tsv`）に通し、差がないことを確かめる
 5. モデルに渡す文が変わる規則は、この版のモデルで測ってから入れる（`tools/eval/rules.py`）。Android 版のモデルは介護用に調整済みで、この版は公開モデルのまま
 
+`Parity.java` は、定型文帳を引く種類（`book`・`vibook`）を使うときだけ `-Dassets=<MagiTranslator>/app/src/main/assets/jane` が要ります。`sync_rules.sh` は人名の表（`person_names.tsv`）も写します。
+
+Java と Rust の正規表現の違いは `core-rs/src/check/jregex.rs` で吸収します。写したパターンがすべて読めることは、試験 `every_pattern_compiles`・`every_copied_pattern_compiles` が確かめます。
+
 ## この版に入れていないもの
 
 | Android 版 | 理由 |
@@ -18,6 +22,7 @@
 | NumberRepair・JaBelowZero・CountingNumbers.followNe | Android 版でも既定でオフ |
 | 長い発話を先に 1 文ずつ訳す（longTurn） | スマホの待ち時間のための変更。この版では未測定 |
 | 聞き取った音からの用語の直し（sound_repair、`asr_sound_*`） | 音声認識側の変更。未検討 |
+| magi.454 以降（訳し直しを重大な問題 1 つのときだけにする、など） | 次の同期で取り込む |
 | 画面・設定・端末の処理 | Android 専用 |
 
 ## この版から Android 版へ

@@ -75,7 +75,7 @@ hint	ja	ne	店員さん|店員	店員さん=पसलको कर्मचा�
 hint	ja	ne	後ろから体をつかまれたり服を脱がされたりすれば	かまれた=टोक्यो
 hint	ja	ne	忘れないでください。	忘れないでください=नबिर्सनुहोस्
 hint	ja	ne	息切れ=सास फुल्ने	息切れ=सास फुल्ने
-hint	ja	ne	手すりにつかまって	つかまって=समात्नु
+hint	ja	ne	手すりにつかまって	つかまって=समातेर
 hint	ja	ne	手すりにつかまって、ゆっくり立ちます。	つかまって=समातेर
 hint	ja	ne	手をついて転んだときは、手首や肩の腫れ・変形を左右比べて見てね。	手首=नाडी
 hint	ja	ne	手首	手首=नाडी
@@ -138,7 +138,7 @@ hint	ja	vi	ちょっと待って、そこはまだ動かさないで。	まだ=l
 hint	ja	vi	ねじ回し|ネジ回し|プラスドライバー|マイナスドライバー	ねじ回し=tua vít|ネジ回し=tua vít|プラスドライバー=tua vít|マイナスドライバー=tua vít
 hint	ja	vi	のどに詰まった=घाँटीमा अड्कियो	のどに詰まった=mắc ở cổ họng
 hint	ja	vi	のどに詰まったときは背中を強くたたいてください	のどに詰まった=mắc ở cổ họng
-hint	ja	vi	また、トイレットペーパーや洗剤など、日用品のほとんどをスーパーで買うことができます。	トイレットペーパー=giấy vệ sinh
+hint	ja	vi	また、トイレットペーパーや洗剤など、日用品のほとんどをスーパーで買うことができます。	トイレットペーパー=giấy vệ sinh|洗剤=nước tẩy rửa
 hint	ja	vi	もし利用者様の言葉が聞き取れなかった時は、どう言えばいいですか？	利用者様=người được chăm sóc
 hint	ja	vi	もやし=भटमासको टुसा しらみ=जुम्रा ねんざ=मर्केको चोट	しらみ=chấy
 hint	ja	vi	れんこん	れんこん=củ sen
@@ -861,10 +861,10 @@ nenum	एक सय ५ जना आए।	105 जना आए।
 nenum	म एक सय ५ बजे	म 105 बजे
 nenum	केही लाख 2 सयको	केही लाख 200को
 nenum	आधा लाख 1 सय 5वटा	आधा लाख 105वटा
-nenum	साढे हजार 2 सयवटा	साढे हजार 200वटा
+nenum	साढे हजार 2 सयवटा	साढे हजार 200 वटा
 nenum	म एक हजार पाँच जना आए।	म 1005 जना आए।
 nenum	2 एक सय पाँच	2 105
-nenum	करिब हजार 5 सयवटा	करिब हजार 500वटा
+nenum	करिब हजार 5 सयवटा	करिब हजार 500 वटा
 nenum	साढे एक सय 5 सय 20 हजार	साढे एक सय 5 सय 20000
 nenum	2 हजार सय 5 सय 20वटा	2 हजार सय 520वटा
 nenum	साढे हजार सय 1 सय 5	साढे हजार सय 105
@@ -885,7 +885,7 @@ nenum	एक सय 123	100 123
 nenum	करिब 2 हजार ५ बजे	करिब 2005 बजे
 nenum	दुई 2 हजार 1 सय 5वटा	दुई 2105वटा
 nenum	करिब 2 हजार 11मावटा	करिब 2011मावटा
-nenum	एक सय 5 सयको बजे	105 सयको बजे
+nenum	एक सय 5 सयको बजे	एक सय 5 सयको बजे
 nenum	म एक सय 11मावटा	म 111मावटा
 viin	Tôi nằm xuống được hổng ạ?	Tôi nằm xuống được không ạ?
 viin	Nhịp thở của bà hơi lẹ.	Nhịp thở của bà hơi nhanh.
@@ -947,3 +947,611 @@ viin	Có thể đổi hàng được hông?	Có thể đổi hàng được khô
 viin	Cảm ơn vì đã dành thời gian cho tui	Cảm ơn vì đã dành thời gian cho tôi
 viin	Hôm nay bà đi được hai nghìn hông trăm năm mươi bước.	Hôm nay bà đi được 2000 hông trăm 50 bước.
 viin	Cảm ơn vì đã giúp đỡ tui	Cảm ơn vì đã giúp đỡ tôi
+jasubj	人間嫌いではありません。	私は人間嫌いではありません。
+jasubj	その映画は見たことがあります。	私はその映画は見たことがあります。
+jasubj	家で寝ています。そちらは？	家で寝ています。
+jasubj	納豆はわりと好きです。	私は納豆はわりと好きです。
+jasubj	お風呂はわりと好きなんですよ。	私はお風呂はわりと好きなんですよ。
+jasubj	お風呂は嫌いじゃないんですよ。	私はお風呂は嫌いじゃないんですよ。
+jasubj	朝起きるのが苦手なんですよ。	私は朝起きるのが苦手なんですよ。
+jasubj	この仕事は嫌いではありません。	私はこの仕事は嫌いではありません。
+jasubj	元気です！ちなみにそちらは？	元気です！
+jasubj	牛のたんが好きです。	私は牛のたんが好きです。
+jasubj	負けず嫌いじゃないです。	私は負けず嫌いじゃないです。
+jasubj	朝起きるのが苦手です。	私は朝起きるのが苦手です。
+jasubj	どちらも飲みますよ。でもご飯の時はお茶が好きです。	どちらも飲みますよ。でも私はご飯の時はお茶が好きです。
+jasubj	お酒は苦手なんです。	私はお酒は苦手なんです。
+jasubj	この仕事はわりと好きです。	私はこの仕事はわりと好きです。
+jasubj	日本酒が好きです。	私は日本酒が好きです。
+jasubj	家で寝ています！ちなみに、そちらは？	家で寝ています！
+jasubj	野球が好きでした。	私は野球が好きでした。
+jasubj	そうだなぁ、よく食べるし、散歩も大好きだよ。	そうだなぁ、私はよく食べるし、散歩も大好きだよ。
+jasubj	朝が苦手です。	私は朝が苦手です。
+jasubj	タコが好きです。	私はタコが好きです。
+jasubj	海外に行ったことがあります。	私は海外に行ったことがあります。
+jasubj	いやー苦手です。	いやー私は苦手です。
+jasubj	ベトナムごはんが好き	私はベトナムごはんが好き
+jasubj	犬が好きです。	私は犬が好きです。
+jasubj	昔は嫌いではありませんでした。	私は昔は嫌いではありませんでした。
+jasubj	食わず嫌いではないです。	私は食わず嫌いではないです。
+jasubj	元気です。あなたは？	元気です。
+jasubj	家で寝ています。あなたは？	家で寝ています。
+jasubj	野菜はわりと好きです。	私は野菜はわりと好きです。
+jasubj	ですよね～焼き魚が大好きです。	ですよね～私は焼き魚が大好きです。
+jasubj	京都は行ったことがある。	私は京都は行ったことがある。
+jasubj	元気です！ちなみにあなたは？	元気です！
+jasubj	あら、その歌は聞いたことがありますよ。	あら、私はその歌は聞いたことがありますよ。
+jasubj	そうですよね、お酒は苦手です。	そうですよね、私はお酒は苦手です。
+jasubj	昔はわりと好きでした。	私は昔はわりと好きでした。
+jasubj	苦いものは苦手です。	私は苦いものは苦手です。
+jasubj	甘いものが好きです。	私は甘いものが好きです。
+jasubj	海外に行ったことがありません。	私は海外に行ったことがありません。
+jasubj	朝は苦手なんですよ。	私は朝は苦手なんですよ。
+jasubj	अधिकारी सर=アディカリさん	अधिकारी सर=アディカリさん
+jasubj	失礼します	失礼します
+jasubj	どうしようか。	どうしようか。
+jasubj	噛むと歯が痛いです。	噛むと歯が痛いです。
+jasubj	転びそうにな=झन्डै लडेँ	転びそうにな=झन्डै लडेँ
+jasubj	水が少ないです。	水が少ないです。
+jasubj	うがい	うがい
+jasubj	sốt ruột=落ち着かない	sốt ruột=落ち着かない
+javi	首になった	解雇になった
+javi	頭がガンガン痛い	頭がひどく痛い
+javi	どうぞお上がりください。	どうぞお入りください。
+javi	日に焼けました。	日焼けしました。
+javi	お風呂は嫌いじゃないんですよ。	私はお風呂はわりと好きなんですよ。
+javi	身体がうごかない	身体が動かない
+javi	おととし	2年前
+javi	隔日でリハビリをします。	2日ごとにリハビリをします。
+javi	うごかない -> 動かない	動かない -> 動かない
+javi	もうご覧になったとは思うんですが、この映画が大好きです。	もうご覧になったとは思うんですが、私はこの映画が大好きです。
+javi	立つと目が回ります。	立つとめまいがします。
+javi	触らないでほしいんですけど。	触らないでください。
+javi	犬にかまれました。	犬に噛まれました。
+javi	先々週から	2週間前から
+javi	看護婦さんを、やとって頂戴	看護婦さんを、やとってください
+javi	田中さんの食事をお願いします。	田中さんの食事介助をお願いします。
+javi	忘れちゃった。	忘れてしまった。
+javi	休んでもいいですよ。	休んでもかまいませんよ。
+javi	リハビリをやめてもかまいません。	リハビリを中止してもいいですよ。
+javi	ですよね！また行きたいです。	そうですよね！また行きたいです。
+javi	マジでうざい	本当にうっとうしい
+javi	お腹がゆるいです。	便がゆるいです。
+javi	食べ物の好き嫌いはありますか？	嫌いな食べ物はありますか？
+javi	薬を間違えて渡してしまいました。	間違った薬を渡してしまいました。
+javi	立ち上がりますよ。せーの。	立ち上がりましょう。せーの。
+javi	家で寝ています！ちなみに、そちらは？	家で寝ています！ちなみに、あなたは？
+javi	田中さんのトイレをお願いします。	田中さんをトイレに連れていってください。
+javi	今日はさん歩に行きたい	今日は散歩に行きたい
+javi	お待たせしました。	待たせてごめんなさい。
+javi	こっちでやっとくよ！	こっちでやっておくよ！
+javi	膝がガクガクします。	膝が震えます。
+javi	海外に行ったことがありません。	私は海外に行ったことがありません。
+javi	それで持ちますか？	それで大丈夫ですか？
+javi	そうずら。	そうでしょう。
+javi	窓を閉めましょうか。	私が窓を閉めましょうか。
+javi	熱があるので、3時に上がります。	熱があるので、3時に帰ります。
+javi	slang: テンパる	slang: 焦る
+javi	お皿を下げますね。	お皿を片付けますね。
+javi	野球が好きでした。	私は野球が好きでした。
+javi	食べられないものはありません。	何でも食べられます。
+javi	風がさやさやと	風がさやさやと
+javi	またいたずら？	またいたずら？
+javi	オビナタさん、かみじょうさん	オビナタさん、かみじょうさん
+javi	私は時々泳ぎます。	私は時々泳ぎます。
+javi	スニータ・シュレスタさんの当番です。	スニータ・シュレスタさんの当番です。
+javi	日焼けして黒くなりました。	日焼けして黒くなりました。
+javi	十一時は空いています。	十一時は空いています。
+javi	手を消毒=हात स्यानिटाइजरले सफा गर्नु	手を消毒=हात स्यानिटाइजरले सफा गर्नु
+names	ja	ne	名前はプラカシュです。	プラカシュ=प्रकाश
+names	ja	ne	アシャさんを呼んでください。	アシャ=आशा
+names	ja	ne	आशा दिदी=アシャさん	アシャ=आशा
+names	ja	ne	ラムさんが来ました。	ラム=राम
+names	ja	ne	सागर=サガルさん	サガル=सागर
+names	ja	ne	スニータ・シュレスタさんの当番です。	スニータ・シュレスタ=सुनीता श्रेष्ठ
+names	ja	ne	ラムさんがカトマンズから来ました。	ラム=राम
+names	ja	ne	अधिकारी सर=アディカリさん	アディカリ=अधिकारी
+names	ja	ne	सीता=シタさん	シタ=सीता
+names	ja	ne	ラムさんは三人でネパール語を話した。価格は500円。	ラム=राम
+names	ja	ne	タパさん、	タパ=थापा
+names	ja	ne	सुनिता=スニタさん	スニタ=सुनीता
+names	ja	ne	माया=マヤさん	マヤ=माया
+names	ja	ne	सुनिता श्रेष्ठ जी=スニタ・シュレスタさん	スニタ・シュレスタ=सुनीता श्रेष्ठ
+names	ja	ne	प्रकाश=プラカシュさん	プラカシュ=प्रकाश
+names	ja	ne	[TRANSLITERATE:राजिさんが来ます。, KEEP:ラジさんが来ます。, NOUN:ラジが来ます。]	ラジ=राज
+names	ja	ne	रवि=ラビさん	ラビ=रवि
+names	ja	ne	タパさん	タパ=थापा
+names	ja	ne	ラジさんが来ます。	ラジ=राज
+names	ja	ne	थापा सर=タパさん	タパ=थापा
+names	ja	ne	सोनी=ソニさん	ソニ=सोनी
+names	ja	ne	घिमिरे=ギミレさん	ギミレ=घिमिरे
+names	ja	ne	ラムさんがカトマンズから来た。	ラム=राम
+names	ja	ne	アシャさん、	アシャ=आशा
+names	ja	ne	タパさんはお休みです。	タパ=थापा
+names	ja	ne	ラジさんとサトウ様とラジさん	ラジ=राज
+names	ja	ne	神対応だね	
+names	ja	ne	この方は元先生です。	
+names	ja	ne	フルタさんの移乗をしてください	
+names	ja	ne	ネパールの首都ネパールシティ。	
+names	ja	ne	体温計です。	
+names	ja	ne	idiom: 手が離せない	
+names	ja	ne	いいえ	
+names	ja	ne	二人で移動を行います。	
+names	ja	vi	ガーさんを呼んでください。	ガー=Nga
+names	ja	vi	ゴーさんの当番です。	ゴー=Ngô
+names	ja	vi	chị Hà=ハーさん	ハー=Hà
+names	ja	vi	Mai=マイさん	マイ=Mai
+names	ja	vi	担当のナムです。	ナム=Nam
+names	ja	vi	ラムさんは三人でネパール語を話した。価格は500円。	ラム=Lâm
+names	ja	vi	ラムさんが来ました。	ラム=Lâm
+names	ja	vi	trực=当直 Chị Hiền=ヒエンさん	ヒエン=Hiền
+names	ja	vi	anh Nam=ナムさん	ナム=Nam
+names	ja	vi	ラムさんがカトマンズから来ました。	ラム=Lâm
+names	ja	vi	ラムさんがカトマンズから来た。	ラム=Lâm
+names	ja	vi	Anh Bình=ビンさん	ビン=Bình
+names	ja	vi	グエンさんはハノイ出身です	グエン=Nguyễn
+names	ja	vi	Chị Nga=ガーさん	ガー=Nga
+names	ja	vi	いとう	
+names	ja	vi	हाई=あくび	
+names	ja	vi	かまれて=bị mèo cắn	
+names	ja	vi	最近、眠りが浅いです。	
+names	ja	vi	かみいな→上伊那、上伊→X	
+names	ja	vi	1987年(昭和62年)4月1日 東京都交通局(東京都交通局)の駅として開業	
+names	ja	vi	仲間が残りを拾いました。	
+names	ja	vi	部屋番号は606号室です。	
+names	ne	ja	सुनिताले भन्नुभयो।	सुनिता=スニタさん
+names	ne	ja	दिपकले बिदा मागेको छ।	दिपक=ディパク
+names	ne	ja	बिशालले औषधि खानुभयो।	बिशाल=ビシャルさん
+names	ne	ja	म カトマンズमा बस्छु। सीता ネパールबाट आएकी हुन्।	सीता=シタ
+names	ne	ja	[राम बहादुर]	राम=ラム
+names	ne	ja	डा. शर्मा आउनुभयो।	शर्मा=シャルマさん
+names	ne	ja	राम काठमाडौँबाट आए।	राम=ラム
+names	ne	ja	सीता=シタさん	सीता=シタ
+names	ne	ja	रवि=ラビ	रवि=ラビ
+names	ne	ja	मेरो नाम आशा हो।	आशा=アシャ
+names	ne	ja	घिमिरेले भन्नुभयो।	घिमिरे=ギミレさん
+names	ne	ja	सीता नदीमा नुहाउनुभयो।	सीता=シタさん
+names	ne	ja	आशा दिदी को ड्युटी छ	आशा दिदी=アシャさん
+names	ne	ja	रामさんがカトマンズから来ました。	राम=ラム
+names	ne	ja	राम	राम=ラム
+names	ne	ja	सीता नेपाल बाट आएकी हुन्।	सीता=シタ
+names	ne	ja	राम 	राम=ラム
+names	ne	ja	सीताले भात खाइन।	सीता=シタ
+names	ne	ja	सुनिता=スニタ	सुनिता=スニタ
+names	ne	ja	बिजय सरलाई बोलाउनुहोस्	बिजय सर=ビジャイさん
+names	ne	ja	सुनिता श्रेष्ठ जी=スニタ・シュレスタさん	सुनिता श्रेष्ठ जी=スニタ・シュレスタさん
+names	ne	ja	प्रकाशले औषधि खानुभयो।	प्रकाश=プラカシュさん
+names	ne	ja	अधिकारी सर आउनुभयो।	अधिकारी सर=アディカリさん
+names	ne	ja	आसालाई फोन गर्नुहोस्	आसा=アシャさん
+names	ne	ja	अधिकारी सर=アディカリさん	अधिकारी सर=アディカリさん
+names	ne	ja	आसालाई फोन गर्नुहोस्।	आसा=アシャさん
+names	ne	ja	बिकास आज आउनुहुन्छ	बिकास=ビカスさん
+names	ne	ja	आशा दिदी=アシャさん	आशा दिदी=アシャさん
+names	ne	ja	आशा दिदी को ड्युटी छ।	आशा दिदी=アシャさん
+names	ne	ja	थापा सर=タパさん	थापा सर=タパさん
+names	ne	ja	माया आज आउनुहुन्न।	माया=マヤさん
+names	ne	ja	सीता नेपालबाट आएकी हुन्।	सीता=シタ
+names	ne	ja	शितल दिदीको ड्युटी।	शितल दिदी=シタルさん
+names	ne	ja	सोनी टिभी हेर्दै हुनुहुन्छ।	सोनी=ソニさん
+names	ne	ja	सोनी=ソニさん	सोनी=ソニ
+names	ne	ja	आशा दिदी यो कहाँ राख्ने?	आशा दिदी=アシャさん
+names	ne	ja	म काठमाडौँमा बस्छु। सीता नेपालबाट आएकी हुन्।	सीता=シタ
+names	ne	ja	रवि=ラビさん	रवि=ラビ
+names	ne	ja	スニータ・シュレスタ=सुनीता श्रेष्ठ	सुनीता श्रेष्ठ=スニタ・シュレスタ
+names	ne	ja	मेरो थर राई हो।	राई=ライ
+names	ne	ja	3 तकनीकको -> तरिकाको (練習: अभ्यास kept)	
+names	ne	ja	अढाई बजेसम्म	
+names	ne	ja	खाना नखानुहोस्।	
+names	ne	ja	हजुरको चिनी बढी छ।	
+names	ne	ja	पर्सि=あさって	
+names	ne	ja	औषधि खान बिर्सनुभएको छ कि जाँच गरेँ।	
+names	ne	ja	होइन यो मेरो झोला।	
+names	ne	ja	झोला चाहिन्छ?	
+names	vi	ja	Chị Thanh Mai ở đâu?	Chị Thanh Mai=タイン・マイさん
+names	vi	ja	Nhờ anh Hùng đưa bác xuống nhà ăn	anh Hùng=フンさん
+names	vi	ja	Chị Thu đang dọn bàn	Chị Thu=トゥーさん
+names	vi	ja	Em nhờ chị Ngọc trông bà một chút	chị Ngọc=ゴックさん
+names	vi	ja	Chiều nay bác Quang tắm lúc ba giờ	bác Quang=クアンさん
+names	vi	ja	Mai ơi, giúp chị với.	Mai=マイさん
+names	vi	ja	Em tên Nga.	Nga=ガー
+names	vi	ja	Em gọi anh Nam rồi mà anh ấy chưa đến	anh Nam=ナムさん
+names	vi	ja	Nhờ cô Bích Hồng đưa bác về phòng	cô Bích Hồng=ビック・ホンさん
+names	vi	ja	Gọi anh Hùng đến đây.	anh Hùng=フンさん
+names	vi	ja	Chị Mai đến rồi.	Chị Mai=マイさん
+names	vi	ja	Anh Dũng cũng bị sốt	Anh Dũng=ズンさん
+names	vi	ja	Anh Thái đang nấu cơm	Anh Thái=タイさん
+names	vi	ja	Anh Long đang ở phòng tắm	Anh Long=ロンさん
+names	vi	ja	Nhờ chị Hà ký giúp.	chị Hà=ハーさん
+names	vi	ja	Chị Hiền đang trực.	Chị Hiền=ヒエンさん
+names	vi	ja	Cô Mai và mốt mới.	Cô Mai=マイさん
+names	vi	ja	Chào chị, tôi là Nam.	Nam=ナム
+names	vi	ja	Chị Lan quê ở Bắc Ninh	Chị Lan=ランさん
+names	vi	ja	Tên em là Như	Như=ニュー
+names	vi	ja	Anh Tuấn với chị Linh trực đêm nay	Anh Tuấn=トゥアンさん|chị Linh=リンさん
+names	vi	ja	Chị Lan xuống bếp rồi	Chị Lan=ランさん
+names	vi	ja	Anh Bình thường đến muộn.	Anh Bình=ビンさん
+names	vi	ja	Bác Nam đang ngủ	Bác Nam=ナムさん
+names	vi	ja	Chị Mai ơi, bác gọi chị kìa	Chị Mai=マイさん
+names	vi	ja	Chị Hoa cho bác uống thuốc rồi	Chị Hoa=ホアさん
+names	vi	ja	Hai anh Nam, Hùng nghỉ.	anh Nam=ナムさん
+names	vi	ja	Chị Mai Anh ơi, giúp em với.	Chị Mai Anh=マイ・アインさん
+names	vi	ja	Chị Thúy Hồng lên lầu rồi	Chị Thúy Hồng=トゥイ・ホンさん
+names	vi	ja	Hôm qua cô Yến có đến thăm bà không	cô Yến=イエンさん
+names	vi	ja	Chị Hạnh đau lưng nên nghỉ	Chị Hạnh=ハインさん
+names	vi	ja	Chị Trang bị ngã ở cầu thang	Chị Trang=チャンさん
+names	vi	ja	Anh Bình vừa về nhà	Anh Bình=ビンさん
+names	vi	ja	Chị Vân nói bà ăn được một nửa	Chị Vân=ヴァンさん
+names	vi	ja	Chị Nga hôm nay nghỉ.	Chị Nga=ガーさん
+names	vi	ja	Chị Hiền đang trực	Chị Hiền=ヒエンさん
+names	vi	ja	Em tên là Mai.	Mai=マイ
+names	vi	ja	Chị Mai đang thay tã cho bà	Chị Mai=マイさん
+names	vi	ja	Mai em gặp chị Thảo	chị Thảo=タオさん
+names	vi	ja	Em Mai đi làm chưa?	Em Mai=マイさん
+names	vi	ja	Chị lại đây hai lần.	
+names	vi	ja	Trước ăn 1 viên, sau ăn 2 viên.	
+names	vi	ja	Đừng đứng dậy lúc này để tôi đỡ.	
+names	vi	ja	Đặt gối giúp giảm đau.	
+names	vi	ja	Cháu lại đây rồi ạ.	
+names	vi	ja	Con cả ngày không ăn.	
+names	vi	ja	Hẹn khám thứ ba lúc 3 giờ.	
+names	vi	ja	Đang làm gì vậy?	
+necall	दिदी अक्सिजन सकियो छिटो ल्याउनुहोस्	すみません、|अक्सिजन सकियो छिटो ल्याउनुहोस्
+necall	दाइ मेरो टाउको दुख्यो।	すみません、|मेरो टाउको दुख्यो।
+necall	म्याम बुबाको ज्वरो 38 डिग्री छ।	すみません、|बुबाको ज्वरो 38 डिग्री छ।
+necall	दाइ बस आयो हिँड्नुहोस्	すみません、|बस आयो हिँड्नुहोस्
+necall	दिदी सातो सानको ज्वरो 38 डिग्री छ।	すみません、|सातो सानको ज्वरो 38 डिग्री छ।
+necall	आमा म आएँ।	お母さん、|म आएँ।
+necall	बाबु	ねえ、|
+necall	दिदी, to an elder colleague: すみません、	すみません、|to an elder colleague: すみません、
+necall	डाक्टर मेरो टाउको दुख्यो।	先生、|मेरो टाउको दुख्यो।
+necall	दिदी तानाका सान म घर जान्छु भन्नुहुन्छ	すみません、|तानाका सान म घर जान्छु भन्नुहुन्छ
+necall	दिदी, खाना खानुभयो?	すみません、|खाना खानुभयो?
+necall	छोरा बिना बाँच्न सक्दिनँ।	ねえ、|बिना बाँच्न सक्दिनँ।
+necall	दिदी म आउँछु भनेर उहाँलाई भन्नुहोस्।	すみません、|म आउँछु भनेर उहाँलाई भन्नुहोस्।
+necall	भाइ, यता आऊ।	ねえ、|यता आऊ।
+necall	हुन्छ, आमा।	お母さん、|हुन्छ।
+necall	दिदी म घर जान्छु।	すみません、|म घर जान्छु।
+necall	दिदी बिरामी लड्नुभयो छिटो आउनुहोस्।	すみません、|बिरामी लड्नुभयो छिटो आउनुहोस्।
+necall	आशा दिदी।	アシャさん、|
+necall	डाक्टर बिरामी लड्नुभयो।	先生、|बिरामी लड्नुभयो।
+necall	आशा दिदी यो कहाँ राख्ने?	アシャさん、|यो कहाँ राख्ने?
+necall	ए बाबु, is a call: ねえ、	ねえ、|is a call: ねえ、
+necall	दिदी!	すみません、|
+necall	दाइ, यो कहाँ राख्ने?	すみません、|यो कहाँ राख्ने?
+necall	ए बाबु, यहाँ आऊ।	ねえ、|यहाँ आऊ।
+necall	दिदी बिरामी लड्नुभयो छिटो आउनुहोस्	すみません、|बिरामी लड्नुभयो छिटो आउनुहोस्
+necall	सर के गर्ने?	すみません、|के गर्ने?
+necall	बहिनी	ねえ、|
+necall	थापा सर, तपाईंको फोन आयो।	タパさん、|तपाईंको फोन आयो।
+necall	दाइ तानाका सानलाई चक्कर लाग्यो छिटो आउनुहोस्	すみません、|तानाका सानलाई चक्कर लाग्यो छिटो आउनुहोस्
+necall	दिदी तानाका सानले खाना खानुभएन।	すみません、|तानाका सानले खाना खानुभएन।
+necall	भाइ यता आऊ।	ねえ、|यता आऊ।
+necall	ए बाबु, खाना खाइस्?	ねえ、|खाना खाइस्?
+necall	दिदी शौचालय कहाँ छ?	すみません、|शौचालय कहाँ छ?
+necall	दिदी मैले औषधि खाएँ।	すみません、|मैले औषधि खाएँ।
+necall	को लड्नुभयो	|को लड्नुभयो
+necall	म ३ बजे आउँछु।	|म ३ बजे आउँछु।
+necall	कामी-इनामा हिउँ पर्छ।	|कामी-इनामा हिउँ पर्छ।
+necall	बिहान पूजा गर्छु।	|बिहान पूजा गर्छु।
+necall	हिजो किन्डरगार्टेन गएको थिएँ।	|हिजो किन्डरगार्टेन गएको थिएँ।
+necall	दुई देश लडे।	|दुई देश लडे।
+necall	आँखामा आशु छ	|आँखामा आशु छ
+necall	पौने तीन बजे खाना।	|पौने तीन बजे खाना।
+nelast	मलाई थाहा छैन, म्याम।	मलाई थाहा छैन।
+nelast	म कहिले काँही भूल्छु सर	म कहिले काँही भूल्छु
+nelast	काम भयो भाइ।	काम भयो।
+nelast	तपाईंलाई थाहा थियो बाबु?	तपाईंलाई थाहा थियो?
+nelast	मोबाइल हरायो भाइ।	मोबाइल हरायो।
+nelast	सकियो भाइ।	सकियो।
+nelast	आज को आउनुभएको छ दिदी	आज को आउनुभएको छ
+nelast	म जान्छु है दाइ।	म जान्छु है।
+nelast	पैसा आयो भाइ।	पैसा आयो।
+nelast	धेरै दुख्यो नानी।	धेरै दुख्यो।
+nelast	बिरामीले खायो भाइ।	बिरामीले खायो।
+nelast	बस आयो भाइ।	बस आयो।
+nelast	मैले सबै काम सकेँ सर।	मैले सबै काम सकेँ।
+nelast	पानी पिउन चाहनुहुन्छ सर	पानी पिउन चाहनुहुन्छ
+nelast	औषधि खायो, बाबु।	औषधि खायो।
+nelast	खाना खायो दाइ।	खाना खायो।
+nelast	यो कहाँ राख्ने सर?	यो कहाँ राख्ने?
+nelast	धन्यवाद दिदी।	धन्यवाद।
+nelast	काम सकियो दिदी	काम सकियो
+nelast	यहाँ नखानुहोस्।	यहाँ नखानुहोस्।
+nelast	एक छिन पर्खनुहोस्।	एक छिन पर्खनुहोस्।
+nelast	बिहान 5 जना, राति 7 जना कर्मचारी हुन्छन्।	बिहान 5 जना, राति 7 जना कर्मचारी हुन्छन्।
+nelast	केनइचि	केनइचि
+nelast	खाना रुच्दैन।	खाना रुच्दैन।
+nelast	350मा पुग्यो।	350मा पुग्यो।
+nelast	ज्वरो	ज्वरो
+nelast	खानुहोस् के	खानुहोस् के
+nequote	तानाका सान म घर जान्छु भन्नुहुन्छ।	तानाका सान "म घर जान्छु" भन्दै हुनुहुन्छ।
+nequote	दिदीले मलाई म आउँदिन भन्नुभयो	दिदीले मलाई "म आउँदिन" भन्नुभयो
+nequote	तानाका सान म घर जान्छु भन्नुहुन्छ	तानाका सान "म घर जान्छु" भन्दै हुनुहुन्छ
+nequote	बिरामीले म औषधि खाँदिन भन्नुभयो	बिरामीले "म औषधि खाँदिन" भन्नुभयो
+nequote	तानाका सान मेरो छोरा कहाँ छ सोध्नुभयो	तानाका सानले "मेरो छोरा कहाँ छ?" भनेर सोध्नुभयो
+nequote	सातो सान पानी दिनुहोस् भन्नुहुन्छ	सातो सान "पानी दिनुहोस्" भन्दै हुनुहुन्छ
+nequote	सर म आउँदिन भन्नुभयो	सरले "म आउँदिन" भन्नुभयो
+nequote	तानाका सानले आज नुहाउँदिन भन्नुभयो	तानाका सानले "म आज नुहाउँदिन" भन्नुभयो
+nequote	दिदी तानाका सान म घर जान्छु भन्नुहुन्छ	दिदी "तानाका सान म घर जान्छु" भन्दै हुनुहुन्छ
+nequote	आमा मलाई खाना मन छैन भन्नुहुन्छ	आमा "मलाई खाना मन छैन" भन्दै हुनुहुन्छ
+nequote	आमा म घर जान्छु भन्नुहुन्छ।	आमा "म घर जान्छु" भन्दै हुनुहुन्छ।
+nequote	डाक्टरले भोलि आउनु भन्नुभयो	डाक्टरले "भोलि आउनु" भन्नुभयो
+nequote	बिरामीले मलाई नर्सले पिट्यो भन्नुभयो	बिरामीले "मलाई नर्सले पिट्यो" भन्नुभयो
+nequote	म्यानेजरले म जान्छु भन्नुभयो	म्यानेजरले "म जान्छु" भन्नुभयो
+nequote	बुबाले मेरो चस्मा कहाँ छ भन्नुभयो	बुबाले "मेरो चस्मा कहाँ छ?" भन्नुभयो
+nequote	यी चिजहरु कहाँ राखौँ	यी चिजहरु कहाँ राखौँ
+nequote	औषधि खान बिर्सनुभएको छ कि जाँच गरेँ।	औषधि खान बिर्सनुभएको छ कि जाँच गरेँ।
+nequote	यसको मूल्य रु. १०० हो.	यसको मूल्य रु. १०० हो.
+nequote	मेरो रक्तचापमा समस्या छ।	मेरो रक्तचापमा समस्या छ।
+nequote	200 रुपैयाँ	200 रुपैयाँ
+nequote	बिहान र बेलुका हिँड्नुहोस्।	बिहान र बेलुका हिँड्नुहोस्।
+nequote	कुताडा	कुताडा
+nequote	सार्नु not in अनुसार (a word start only)	सार्नु not in अनुसार (a word start only)
+punct	-सानले -> जीले	-सानले -> जीले।
+punct	एक दिन बिराएर=1日おき	एक दिन बिराएर=1日おき।
+punct	कम्पनीに行きます。	कम्पनीに行きます。।
+punct	उहाँले औषधि नदिऊँ भन्नुभयो	उहाँले औषधि नदिऊँ भन्नुभयो।
+punct	सन्देश पठाउने व्यक्ति	सन्देश पठाउने व्यक्ति।
+punct	洗濯=लुगा धुनु	洗濯=लुगा धुनु।
+punct	आज को आउनुभएको छ दिदी	आज को आउनुभएको छ दिदी।
+punct	かまれました=टोक्यो	かまれました=टोक्यो।
+punct	<|plamo:tag|>input<|plamo:key|>lang<|plamo:val|>ne<|plamo:msg|>धन्यवाद	<|plamo:tag|>input<|plamo:key|>lang<|plamo:val|>ne<|plamo:msg|>धन्यवाद।
+punct	निधार	निधार।
+punct	हजुर बुझें	हजुर बुझें।
+punct	हेरचाह गराउन नमान्नु	हेरचाह गराउन नमान्नु।
+punct	かまれた=टोकेको	かまれた=टोकेको।
+punct	सवा दस घण्टा	सवा दस घण्टा।
+punct	अढाई किलो	अढाई किलो।
+punct	そうなんですよ=हो नि	そうなんですよ=हो नि।
+punct	7:30 बजे	7:30 बजे।
+punct	टोकेर=かまれて	टोकेर=かまれて।
+punct	के तपाईं आउनुहुन्छ	के तपाईं आउनुहुन्छ?
+punct	तापक्रम 37.5 डिग्री	तापक्रम 37.5 डिग्री।
+punct	3:15 बजे	3:15 बजे।
+punct	reverse injection with case markers and ँ/ं variant	reverse injection with case markers and ँ/ं variant।
+punct	सुगर 200 छ पछि हेर्छु	सुगर 200 छ। पछि हेर्छु।
+punct	वि.सं. kept	वि.सं. kept।
+punct	ついたまま=बलिरहेको	ついたまま=बलिरहेको।
+punct	2.25 किलो घट्यो	2.25 किलो घट्यो।
+punct	IR ne: नेपालबाट -> ネパール	IR ne: नेपालबाट -> ネパール।
+punct	राम्रो छ नि	राम्रो छ नि।
+punct	निद्रा लाग्ने औषधि=睡眠薬	निद्रा लाग्ने औषधि=睡眠薬।
+punct	日焼け止め=सनस्क्रिन	日焼け止め=सनस्क्रिन।
+punct	सिस्ट=嚢胞	सिस्ट=嚢胞।
+punct	拾い=टिपेँ	拾い=टिपेँ।
+punct	सुनिता=スニタさん	सुनिता=スニタさん।
+punct	कोठा दुई शून्य छमा	कोठा दुई शून्य छमा।
+punct	सुगर दुई सय छ पछि हेर्छु	सुगर दुई सय छ। पछि हेर्छु।
+punct	होस गर्नुस् है	होस गर्नुस् है।
+punct	सयौँ मान्छे	सयौँ मान्छे।
+punct	टोकियोでरात्रि ड्युटीです。	टोकियोでरात्रि ड्युटीです。।
+punct	हाँडे रोग	हाँडे रोग।
+punct	डेढ बजे	डेढ बजे।
+punct	म यो गर्न सक्दिनँ, अर्कोलाई भन्नुहोस्।	म यो गर्न सक्दिनँ, अर्कोलाई भन्नुहोस्।
+punct	को आज राति सुत्नुहुन्न?	को आज राति सुत्नुहुन्न?
+punct	पोल्ने चिया नदिनुहोस्।	पोल्ने चिया नदिनुहोस्।
+punct	ओछ्यान तातो भएपछि इलेक्ट्रिक कम्बल चलाउनुहोस्।	ओछ्यान तातो भएपछि इलेक्ट्रिक कम्बल चलाउनुहोस्।
+punct	निद्रा लाग्ने औषधि दिनुहोस्।	निद्रा लाग्ने औषधि दिनुहोस्।
+punct	उहाँहरू कहिले आउँछन्?	उहाँहरू कहिले आउँछन्?
+punct	धेरै समय भयो भेट नभएको।	धेरै समय भयो भेट नभएको।
+punct	पूरा अनुवाद भयो।	पूरा अनुवाद भयो।
+viin	Coi chừng bà ngã.	Cẩn thận kẻo bà ngã.
+viin	Bà làm gì đó?	Đang làm gì vậy?
+viin	Phòng ba một hai.	Phòng 312.
+viin	Cho đường vào trà đi.	Hãy cho đường vào trà đi.
+viin	Giúp tôi một tay với.	Hãy giúp tôi một tay.
+viin	Đừng la bà.	Đừng mắng bà.
+viin	Bác ơi, dậy thôi.	Bác ơi, chúng ta dậy nhé.
+viin	Phát mỗi người hai mươi mốt cái.	Phát mỗi người 21 cái.
+viin	Tôi bận thứ năm.	Tôi bận thứ Năm.
+viin	Bà đi ngoài kia, nhanh lên.	Bà đi ra ngoài kia, nhanh lên.
+viin	Đếm đến ba mươi.	Đếm đến 30.
+viin	Tên em là như	Tên em là Như
+viin	Bác hết muốn ăn cơm rồi.	Bác không muốn ăn cơm nữa.
+viin	Sốt 39 độ hai ngày rồi.	Sốt 39 độ, đã hai ngày rồi.
+viin	Người nhật bản rất lịch sự	Người Nhật Bản rất lịch sự
+viin	Nếu thứ ba mưa thì ở nhà.	Nếu thứ Ba mưa thì ở nhà.
+viin	Dạ chị ơi!	Dạ!
+viin	Bác có bỏ đường không ạ?	Bác muốn thêm đường không ạ?
+viin	Cháu đến ngay ạ.	Cháu sẽ đến ngay ạ.
+viin	Đi ngoài đấy mà xem.	Đi ra ngoài đấy mà xem.
+viin	Bác bị phỏng tay.	Bác bị bỏng tay.
+viin	Hông có sốt.	Không có sốt.
+viin	Chiều mốt con gái bà đến.	Chiều ngày mốt con gái bà đến.
+viin	Bà nằm xuống giường nghỉ ạ.	Bà hãy nằm xuống giường nghỉ ạ.
+viin	Em muốn đi đà lạt	Em muốn đi Đà Lạt
+viin	Insulin sáng 10, tối 8 đơn vị.	Insulin buổi sáng tiêm 10 đơn vị, buổi tối tiêm 8 đơn vị.
+viin	Bác khỏe hông ạ?	Bác khỏe không ạ?
+viin	Tắt đài đi.	Hãy tắt đài đi.
+viin	Chiều nay 36,4, tối 37,9.	Chiều nay 36,4 độ, tối 37,9 độ.
+viin	Bác khoan đứng dậy đã, đợi cháu một chút.	Bác đừng đứng dậy lúc này, đợi cháu một chút.
+viin	Sáng nay 97, bây giờ 92.	Sáng nay đo được 97, bây giờ đo được 92.
+viin	Giúp ông với.	Hãy giúp ông.
+viin	Lâu rồi bà không ngủ ngon.	Từ lâu bà không ngủ ngon.
+viin	Em nhờ chị ngọc trông bà một chút	Em nhờ chị Ngọc trông bà một chút
+viin	Con trai tôi mai đến.	Con trai tôi ngày mai đến.
+viin	Em ơi, lấy giúp chị cái khăn.	Em ơi, hãy lấy cái khăn.
+viin	Cô mang giày cỡ mấy?	Cô đi giày cỡ mấy?
+viin	Coi chừng té nghe bác.	Cẩn thận kẻo ngã.
+viin	Bà năm nay sáu tám tuổi.	Bà năm nay 68 tuổi.
+viin	Anh lại đây một chút.	Anh hãy đến đây một chút.
+viin	Ông sụt hai cân rưỡi.	Ông sụt 2,5 kg.
+viin	Mai mới về.	Ngày mai mới về.
+viin	Hôm nay làm gì ạ?	Hôm nay chúng ta làm gì ạ?
+viin	Gọi y tá đi.	Hãy gọi y tá đi.
+viin	Sáng mốt lấy máu nhé.	Sáng ngày mốt lấy máu nhé.
+viin	Vì thứ ba rảnh hơn nên hẹn thứ ba.	Vì thứ Ba rảnh hơn nên hẹn thứ Ba.
+viin	Em học thứ hai với thứ năm.	Em học thứ Hai với thứ Năm.
+viin	Con mời bà ăn cơm.	Bà hãy ăn cơm.
+viin	Lâu rồi không ra ngoài.	Từ lâu không ra ngoài.
+viin	Mở cửa sổ hộ cái.	Hãy mở cửa sổ.
+viin	Chị thúy hồng lên lầu rồi	Chị Thúy Hồng lên lầu rồi
+viin	Lâu rồi bà không gặp con trai.	Từ lâu bà không gặp con trai.
+viin	Bà chưa được tắm đâu ạ.	Bà chưa được phép tắm đâu ạ.
+viin	Bà vô nhà đi.	Bà vào nhà đi.
+viin	Tôi hổng biết.	Tôi không biết.
+viin	Cho bà uống thuốc sáng hai, trưa một, tối hai.	Cho bà uống thuốc sáng hai viên, trưa một viên, tối hai viên.
+viin	Bà tập thứ hai thứ tư thứ sáu.	Bà tập thứ Hai thứ Tư thứ Sáu.
+viin	Bà mặc áo ấm vào kẻo lạnh.	Bà hãy mặc áo ấm vào kẻo lạnh.
+viin	Chị bị bể nước ối rồi.	Chị bị vỡ nước ối rồi.
+viin	Chị hoa cho bác uống thuốc rồi	Chị Hoa cho bác uống thuốc rồi
+viin	Bao lâu rồi bà chưa tắm?	Bà không tắm bao lâu rồi?
+viin	Tên em là quế	Tên em là Quế
+viin	Bác nuốt chưa ạ?	Bác đã nuốt xong chưa ạ?
+viin	Chị hiền đang trực	Chị Hiền đang trực
+viin	Thứ hai, tư, sáu em nghỉ.	Thứ Hai, thứ Tư, thứ Sáu em nghỉ.
+viin	Bà đi tất vào cho ấm.	Bà hãy đi tất vào cho ấm.
+viin	Em ở bắc giang	Em ở Bắc Giang
+viin	Phải thứ sáu mới đúng.	Phải thứ Sáu mới đúng.
+viin	Chỉ thứ sáu mới có bác sĩ.	Chỉ thứ Sáu mới có bác sĩ.
+viin	Em phụ chị nhé.	Em sẽ giúp chị nhé.
+viin	Bác cúi xuống ạ.	Bác hãy cúi xuống ạ.
+viin	Mai 8 giờ tôi đến.	Ngày mai 8 giờ tôi đến.
+viin	Ông từng làm việc ở nam phi	Ông từng làm việc ở Nam Phi
+viin	Má phải của tôi bị đau.	Gò má phải của tôi bị đau.
+viin	Sáng 7, tối 6 giờ ăn cơm.	Sáng 7 giờ, tối 6 giờ ăn cơm.
+viin	Con gái tôi học ở hoa kỳ	Con gái tôi học ở Hoa Kỳ
+viin	Bà mới ngủ thôi.	Bà vừa mới ngủ.
+viin	Chị hồng đang ngủ	Chị Hồng đang ngủ
+viin	Bà bị té rồi.	Bà bị ngã rồi.
+viin	Sao vậy?	Có chuyện gì vậy?
+viin	Gia đình em ở hải phòng	Gia đình em ở Hải Phòng
+viin	Đổi sang thứ tư được không?	Đổi sang thứ Tư được không?
+viin	Anh long đang ở phòng tắm	Anh Long đang ở phòng tắm
+viin	Nghỉ thứ bảy, chủ nhật.	Nghỉ thứ Bảy, chủ nhật.
+viin	Trưa qua ông ăn cháo.	Trưa hôm qua ông ăn cháo.
+viin	Chị Mai Anh ơi, giúp em với.	Chị Mai Anh ơi, hãy giúp em.
+viin	Bà muốn đi ngoài đó với cháu.	Bà muốn đi ra ngoài đó với cháu.
+viin	Chiều mốt mới có kết quả.	Chiều ngày mốt mới có kết quả.
+viin	Để em phụ cho.	Em sẽ giúp cho.
+viin	Anh dũng cũng bị sốt	Anh Dũng cũng bị sốt
+viin	Uống liên tục trong năm ngày.	Uống liên tục trong 5 ngày.
+viin	Tôi nhỏ mắt ngày 3 lần.	Tôi nhỏ mắt mỗi ngày 3 lần.
+viin	Tôi nghỉ thứ hai, thứ ba.	Tôi nghỉ thứ Hai, thứ Ba.
+viin	Buổi đi dạo chuyển sang thứ ba.	Buổi đi dạo chuyển sang thứ Ba.
+viin	Lấy hộ chiếu đi.	Hãy lấy hộ chiếu đi.
+viin	Số hai không ba mươi lăm.	Số hai không 35.
+viin	Cho tôi về nhà.	Tôi về nhà được không ạ?
+viin	Bà vô căn phòng này.	Bà vào căn phòng này.
+viin	Ông đi ngoài đó chơi đi.	Ông đi ra ngoài đó chơi đi.
+viin	Bà bị mắc xương cá.	Bà bị hóc xương cá.
+viin	Tôi quê ở nghệ an	Tôi quê ở Nghệ An
+viin	Bác ăn thêm cơm không ạ?	Bác muốn ăn thêm cơm không ạ?
+viin	Mở tivi lên đi.	Hãy mở tivi lên đi.
+viin	Chị ơi, giúp em với.	Chị ơi, hãy giúp em.
+viin	Lấy ở trên kệ đi.	Hãy lấy ở trên kệ đi.
+viin	Bác đi từ từ thôi.	Bác hãy đi chậm thôi.
+viin	Chị mai ơi, bác gọi chị kìa	Chị Mai ơi, bác gọi chị kìa
+viin	Kiếm giúp tôi cái kính.	Hãy tìm cái kính.
+viin	Phòng một không hai.	Phòng 102.
+viin	Bác ngủ chưa?	Bác đã ngủ chưa?
+viin	Tôi nhớ ngoại tôi lắm.	Tôi nhớ bà ngoại tôi lắm.
+viin	Con ơi, giúp ông với.	Con ơi, hãy giúp tôi.
+viin	Tắm thứ 3-5-7 hàng tuần.	Tắm thứ Ba, thứ Năm, thứ Bảy hàng tuần.
+viin	Cháu đến ngay đây.	Cháu sẽ đến ngay.
+viin	Ba tôi bị cao huyết áp.	Bố tôi bị cao huyết áp.
+viin	Anh hai tôi làm thợ điện.	Anh trai tôi làm thợ điện.
+viin	Phải thứ năm mới xong.	Phải thứ Năm mới xong.
+viin	Kêu y tá đi.	Hãy gọi y tá đi.
+viin	Mai là thứ tư phải không?	Ngày mai là thứ Tư phải không?
+viin	Hẹn gặp chị mai	Hẹn gặp chị ngày mai
+viin	Rờ trán coi có nóng hông.	Sờ trán coi có nóng không.
+viin	Bà tập vào thứ hai, thứ tư, thứ sáu.	Bà tập vào thứ Hai, thứ Tư, thứ Sáu.
+viin	Nhà em ở cần thơ	Nhà em ở Cần Thơ
+viin	Giường hai không ba bấm chuông.	Giường 203 bấm chuông.
+viin	Tuần sau mới mở cửa.	Tuần sau sẽ mở cửa.
+viin	Mai em nghỉ.	Ngày mai em nghỉ.
+viin	Em lỡ tay làm rơi.	Em lỡ làm rơi.
+viin	Ly bể rồi.	Ly vỡ rồi.
+viin	Chị ấy sống ở sài gòn	Chị ấy sống ở Sài Gòn
+viin	Bỏ lá thư này vào hòm thư giúp tôi.	Hãy bỏ lá thư này vào hòm thư.
+viin	Tôi đi máy bay từ hồ chí minh	Tôi đi máy bay từ Hồ Chí Minh
+viin	Bác xích ra một chút.	Bác hãy nhích ra một chút.
+viin	Để mai em làm.	Ngày mai tôi sẽ làm.
+viin	Tôi đã sống ở nhật bản ba năm	Tôi đã sống ở Nhật Bản ba năm
+viin	Bà bị rớt xuống giường.	Bà bị rơi xuống giường.
+viin	Thiệt hông?	Thật không?
+viin	Chắc thứ ba tốt hơn.	Chắc thứ Ba tốt hơn.
+viin	Ông ăn gì chưa?	Ông đã ăn chưa?
+viin	Đau có nhiều không ạ?	Đau nhiều không ạ?
+viin	Bà bị sao vậy?	Có chuyện gì vậy?
+viin	Tôi vô công ty rồi.	Tôi vào công ty rồi.
+viin	Em gọi anh nam rồi mà anh ấy chưa đến	Em gọi anh Nam rồi mà anh ấy chưa đến
+viin	Ngày mốt mới có thuốc.	Ngày mốt sẽ có thuốc.
+viin	Chị lan quê ở bắc ninh	Chị Lan quê ở Bắc Ninh
+viin	Mấy giờ bác ăn?	Mấy giờ thì bác ăn?
+viin	Cháu lại đây bà bảo.	Cháu hãy đến đây, bà có chuyện muốn nói.
+viin	Chị thu đang dọn bàn	Chị Thu đang dọn bàn
+viin	Bà ba ngày chưa đi ngoài.	Ba ngày rồi bà chưa đi ngoài.
+viin	Hôm nay trời nắng, chị mai mới về	Hôm nay trời nắng, chị ngày mai sẽ về
+viin	Bác sĩ có đến hông?	Bác sĩ có đến không?
+viin	Bác hết đau chưa?	Bác đã hết đau chưa?
+viin	Thuốc huyết áp sáng 1, tối 2 viên.	Thuốc huyết áp sáng 1 viên, tối 2 viên.
+viin	Nhờ anh lấy giùm em cái khăn.	Anh hãy lấy cái khăn.
+viin	2 giờ kém 10	1 giờ 50
+viin	Ông đi ngoài trời lạnh lắm.	Ông đi ra ngoài trời lạnh lắm.
+viin	Dưới 90 thì gọi bác sĩ.	Nếu dưới 90 thì gọi bác sĩ.
+viin	Con gái tôi mai mới về.	Con gái tôi ngày mai sẽ về.
+viin	Mai là cuối tuần.	Ngày mai là cuối tuần.
+viin	Con gái bác sống ở mỹ	Con gái bác sống ở Mỹ
+viin	Nhờ chị lấy khăn.	Chị hãy lấy khăn.
+viin	Anh ấy là người trung quốc	Anh ấy là người Trung Quốc
+viin	Chồng tôi đang ở đài loan	Chồng tôi đang ở Đài Loan
+viin	Bỏ đường cát vào trà đi.	Hãy cho đường vào trà đi.
+viin	Xíu nữa tôi qua.	Lát nữa tôi qua.
+viin	1 giờ kém 5 phút	12 giờ 55
+viin	Con trai bà đã lâu không đến.	Từ lâu con trai bà không đến.
+viin	Mần răng chừ?	Làm sao bây giờ?
+viin	Thứ ba ngày 4 tháng 2 đi khám.	Thứ Ba ngày 4 tháng 2 đi khám.
+viin	Nhờ cô bích hồng đưa bác về phòng	Nhờ cô Bích Hồng đưa bác về phòng
+viin	Kiểm tra lại giúp em xem có sốt không.	Hãy kiểm tra lại xem có sốt không.
+viin	Cháu đi ngoài đó làm gì?	Cháu đi ra ngoài đó làm gì?
+viin	Pha trà cho ông đi.	Hãy pha trà cho ông đi.
+viin	8 giờ rưỡi thứ hai có họp.	8 giờ rưỡi thứ Hai có họp.
+viin	Bà ngủ hổng được.	Bà ngủ không được.
+viin	Thôi khỏi.	Không cần đâu.
+viin	Thứ ba năm sau.	Thứ Ba năm sau.
+viin	Đêm qua 330, đã tiêm insulin.	Đêm qua đo được 330, đã tiêm insulin.
+viin	Em nghỉ mai với mốt.	Em nghỉ ngày mai với ngày mốt.
+viin	Bao lâu rồi chú không gặp cháu nhỉ?	Chú không gặp cháu bao lâu rồi nhỉ?
+viin	Ngày uống 3 lần, sau bữa ăn.	Mỗi ngày uống 3 lần, sau bữa ăn.
+viin	Anh nói tiếng nhật giỏi quá	Anh nói tiếng Nhật giỏi quá
+viin	Chị trực thứ hai, thứ năm.	Chị trực thứ Hai, thứ Năm.
+viin	Để mai tính nhé.	Để ngày mai tính nhé.
+viin	Cho em về sớm hôm nay nhé.	Hôm nay tôi về sớm được không ạ?
+viin	Em học tiếng trung	Em học tiếng Trung
+viin	Ngồi cạnh bà nào.	Ngồi cạnh bà nhé.
+viin	Tính tiền giúp tôi.	Hãy tính tiền.
+viin	Chị lan xuống bếp rồi	Chị Lan xuống bếp rồi
+viin	Bác có muốn uống nước không?	Bác muốn uống nước không?
+viin	Sốt 39 độ hai đêm liền.	Sốt 39 độ, đã hai đêm liền.
+viin	Em tắt đèn nhé.	Em sẽ tắt đèn nhé.
+viin	Thuốc này 2 ngày uống một lần.	Thuốc này cứ 2 ngày uống một lần.
+viin	Cẩn thận kẹt tay.	Cẩn thận kẻo kẹp tay.
+viin	Má ơi, con về rồi.	Mẹ ơi, con về rồi.
+viin	Chắc thứ tư mới có kết quả.	Chắc thứ Tư mới có kết quả.
+viin	Chừng nào bà về?	Khi nào bà về?
+viin	Bạn tôi ở đà nẵng	Bạn tôi ở Đà Nẵng
+viin	Về phòng ba năm năm.	Về phòng 355.
+viin	Các ngày hai, tư, sáu có tắm.	Các ngày thứ Hai, thứ Tư, thứ Sáu có tắm.
+viin	Mở cửa sổ được ạ.	Mở cửa sổ cũng được ạ.
+viin	Bà dùng viên đặt chưa ạ?	Bà đã dùng viên đặt chưa ạ?
+viin	Tháng sau tôi về việt nam	Tháng sau tôi về Việt Nam
+viin	Má tôi già rồi.	Mẹ tôi già rồi.
+viin	Hẹn gặp chị thứ tư.	Hẹn gặp chị thứ Tư.
+viin	Đến muộn được nhé.	Đến muộn cũng được nhé.
+viin	Mấy ngày rồi bác chưa đi ngoài ạ?	Bác không đi ngoài mấy ngày rồi ạ?
+viin	Em sinh ra ở hà nội	Em sinh ra ở Hà Nội
+viin	Anh bình vừa về nhà	Anh Bình vừa về nhà
+viin	Không phải thứ ba mà là thứ tư.	Không phải thứ Ba mà là thứ Tư.
+viin	Lấy đường giúp tôi.	Hãy lấy đường.
+viin	Mai đi khám nhé.	Ngày mai đi khám nhé.
+viin	Con vô lại đây.	Con vào lại đây.
+viin	Em không được nghỉ hôm nay.	Em không được nghỉ hôm nay.
+viin	Bác khỏi rồi.	Bác khỏi rồi.
+viin	Bà cần thuốc đặt hậu môn không ạ?	Bà cần thuốc đặt hậu môn không ạ?
+viin	Bà lấy khăn đi đâu ạ?	Bà lấy khăn đi đâu ạ?
+viin	Chuyến về thứ hai lúc 9 giờ.	Chuyến về thứ hai lúc 9 giờ.
+viin	Mời bác, đây là thuốc của bác.	Mời bác, đây là thuốc của bác.
+viin	Bác đau hông?	Bác đau hông?
+viin	Nhà của ông ở đây.	Nhà của ông ở đây.

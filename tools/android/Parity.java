@@ -25,8 +25,24 @@ public final class Parity {
                     b.append(b.length() == 0 ? "" : "|").append(t.source).append('=').append(t.target);
                 return b.toString();
             }
+            case "modern": return JaNormalizer.modernize(c[1]);
+            case "idioms": return JaIdioms.rewrite(c[1]);
+            case "javi": return JaNumberPhrases.forVietnamese(c[1]);
+            case "necall": { String[] r = NeCalls.split(c[1]); return r[0] + "|" + r[1]; }
+            case "nelast": return NeCalls.withoutLast(c[1]);
+            case "nequote": return NeQuotes.mark(c[1]);
+            case "jasubj": return JaSubject.add(JaSubject.withoutBack(c[1]), null, null);
+            case "names": {
+                StringBuilder b = new StringBuilder();
+                for (Glossary.Term t : PersonNames.add(c[1], c[2], c[3], new ArrayList<>()))
+                    b.append(b.length() == 0 ? "" : "|").append(t.source).append('=').append(t.target);
+                return b.toString();
+            }
             case "jarep": return String.valueOf(nie.translator.rtranslator.jane.ir.Traps.jaRepeats(c[1]));
             case "keyja": return PhraseBook.keyJa(c[1]);
+            case "pkey": return PhraseBook.phraseKey(c[1]);
+            case "book": return orDash(Books.JA_NE.lookupJaNe(c[1]));
+            case "vibook": return orDash(Books.JA_VI.lookupJaVi(c[1]));
             case "ja-ne": return issues(TranslationValidator.validateJaToNe(c[1], c[2], new ArrayList<>()));
             case "ne-ja": return issues(TranslationValidator.validateNeToJa(c[1], c[2]));
             default: return "?";
@@ -37,6 +53,22 @@ public final class Parity {
         StringBuilder b = new StringBuilder();
         for (TranslationValidator.Issue i : v) b.append(i).append(';');
         return b.toString();
+    }
+
+    /** the built-in phrase books of the app (-Dassets=app/src/main/assets/jane) */
+    private static final class Books {
+        static final PhraseBook JA_NE = new PhraseBook();
+        static final ViPhrases JA_VI;
+        static {
+            try {
+                String dir = System.getProperty("assets");
+                UserDictionary.Parsed p = UserDictionary.parse(Files.newBufferedReader(Paths.get(dir, "phrases_builtin.tsv"), StandardCharsets.UTF_8));
+                for (UserDictionary.Entry e : p.entries) JA_NE.add(e.source, e.target, e.jaToNeOnly, e.neToJaOnly, !e.wholeOnly);
+                JA_VI = ViPhrases.load(Files.newBufferedReader(Paths.get(dir, "phrases_ja_vi.tsv"), StandardCharsets.UTF_8));
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
     }
 
     private static String orDash(String s) { return s == null ? "-" : s; }

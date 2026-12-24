@@ -32,7 +32,8 @@ static HAS_SUBJECT: LazyLock<Regex> = LazyLock::new(|| p("[はが]"));
 static NOT_SELF: LazyLock<Regex> =
     LazyLock::new(|| p("ください|下さい|ましょう|ませんか|[か？?][。]?$|て[ねよ]?[。！!]?$"));
 // an object before 見て is something watched (テレビを見ています), not a person watched over
-static WATCHED_OBJECT: LazyLock<Regex> = LazyLock::new(|| p("を見て"));
+static WATCHED_OBJECT: LazyLock<Regex> =
+    LazyLock::new(|| crate::rewrite::tables::pattern("JaIdioms.WATCHED_OBJECT"));
 
 /// JaIdioms.rewrite
 pub fn rewrite(ja: &str) -> String {

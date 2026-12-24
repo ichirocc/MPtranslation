@@ -144,8 +144,22 @@ pub fn restore(ne: &str) -> String {
     if t.is_empty() || j::is_match(&P.has_end, t) || !t.chars().any(devanagari) {
         return ne.to_string();
     }
-    let asks = !j::is_match(&P.order, t)
-        && (j::is_match(&P.yes_no, t)
-            || (j::is_match(&P.question, t) && !j::is_match(&P.embedded, t)));
-    format!("{t}{}", if asks { "?" } else { "।" })
+    // whoever writes marks has set the stops
+    if j::is_match(&MARK, t) {
+        return end(t);
+    }
+    super::ne_stops::split(t)
+        .iter()
+        .map(|s| end(s))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+static MARK: LazyLock<Regex> = LazyLock::new(|| tables::pattern("NePunctuation.MARK"));
+
+fn end(s: &str) -> String {
+    let asks = !j::is_match(&P.order, s)
+        && (j::is_match(&P.yes_no, s)
+            || (j::is_match(&P.question, s) && !j::is_match(&P.embedded, s)));
+    format!("{s}{}", if asks { "?" } else { "।" })
 }

@@ -10,7 +10,7 @@
 //! `declines`, `hindi`, `last`, `isq`, `nein` (text); `clarify` (question,
 //! answer); `particles` (Japanese, Nepali); `model` (question or "", text).
 //! Output finishing: `fja`, `strip`, `collapse`, `edit`, `p2d`, `wfix`, `delib`,
-//! `voc`, `note` (text); the retries (crate::retry): `jperson`, `rov`,
+//! `note` (text); the retries (crate::retry): `jperson`, `rov`,
 //! `watashi`, `fpp`, `maxtok`, `jarep`, `sentj`, `sentn` (text); `jsubj` (Japanese,
 //! person); `contra` (person, Nepali); `tlost` (Nepali, Japanese); `dice` (a, b);
 //! `dropj` / `dropn` (source, output); `loop` (text, source repeats); `copied`,
@@ -73,12 +73,40 @@ fn run(line: &str) -> String {
         "count" => rewrite::counting::to_ne(arg(1)).unwrap_or("-".to_string()),
         "hint" => {
             let t = rewrite::hints::fixed(arg(1), arg(2), arg(3), Vec::new());
+            let t = rewrite::person_names::add(arg(1), arg(2), arg(3), t);
             terms(rewrite::hints::everyday(arg(1), arg(2), arg(3), t))
         }
+        "names" => terms(rewrite::person_names::add(
+            arg(1),
+            arg(2),
+            arg(3),
+            Vec::new(),
+        )),
+        "javi" => rewrite::ja_vi_input(arg(1)),
+        "necall" => {
+            let (call, rest) = rewrite::ne_calls::split(arg(1));
+            format!("{call}|{rest}")
+        }
+        "nelast" => rewrite::ne_calls::without_last(arg(1)),
+        "nequote" => rewrite::ne_quotes(arg(1)),
+        "jasubj" => rewrite::ja_subject::add(&rewrite::ja_subject::without_back(arg(1)), None, &[]),
         "fixed" => terms(rewrite::hints::fixed(arg(1), arg(2), arg(3), Vec::new())),
         "words" => terms(rewrite::hints::everyday(arg(1), arg(2), arg(3), Vec::new())),
         "neg" => neg_request::repair(arg(1), arg(2)).unwrap_or("-".to_string()),
         "keyja" => phrases::key_ja(arg(1)),
+        "pkey" => phrases::phrase_key(arg(1)),
+        "book" => {
+            static BOOK: std::sync::LazyLock<phrases::PhraseBook> =
+                std::sync::LazyLock::new(|| {
+                    phrases::PhraseBook::from_text(include_str!("../src/phrases/builtin.tsv")).0
+                });
+            BOOK.lookup_ja_ne(arg(1)).unwrap_or("-".to_string())
+        }
+        "vibook" => {
+            static VI: std::sync::LazyLock<phrases::ViPhrases> =
+                std::sync::LazyLock::new(phrases::ViPhrases::builtin);
+            VI.lookup_ja_vi(arg(1)).unwrap_or("-".to_string())
+        }
         "norm" => prep::normalize(arg(1)),
         "modern" => prep::modernize(arg(1)),
         "idioms" => prep::rewrite(arg(1)),
@@ -134,10 +162,6 @@ fn run(line: &str) -> String {
         },
         "maxtok" => retry::max_tokens(arg(1)).to_string(),
         "jarep" => magi_core::check::traps::ja_repeats(arg(1)).to_string(),
-        "voc" => match prep::ne_call(arg(1)) {
-            Some((rest, call)) => format!("{rest}|{call}"),
-            None => "-".to_string(),
-        },
         _ => "?".to_string(),
     };
     format!("{line}\t{r}")

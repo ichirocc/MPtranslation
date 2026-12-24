@@ -15,6 +15,8 @@ pub fn p(java: &str) -> Regex {
 pub fn convert(java: &str) -> String {
     let mut sb = String::with_capacity(java.len() + 16);
     let mut in_class = false;
+    // where each group opens in the output, and whether it is a look-around
+    let mut open: Vec<(usize, bool)> = Vec::new();
     let mut it = java.chars().peekable();
     while let Some(c) = it.next() {
         if c == '\\' {
@@ -70,6 +72,26 @@ pub fn convert(java: &str) -> String {
             in_class = true;
         } else if c == ']' && in_class {
             in_class = false;
+        } else if c == '(' && !in_class {
+            let look = it.peek() == Some(&'?') && {
+                let rest: String = it.clone().take(3).collect();
+                rest.starts_with("?=")
+                    || rest.starts_with("?!")
+                    || rest.starts_with("?<=")
+                    || rest.starts_with("?<!")
+            };
+            open.push((sb.len(), look));
+        } else if c == ')' && !in_class {
+            // Java takes `(?=x)?` (an optional look-around: it always matches); the Rust crate
+            // does not: written as (?:(?=x)|)
+            if let Some((at, true)) = open.pop() {
+                if matches!(it.peek(), Some('?' | '*')) {
+                    it.next();
+                    sb.insert_str(at, "(?:");
+                    sb.push_str(")|)");
+                    continue;
+                }
+            }
         } else if c == '$' && !in_class {
             sb.push_str(r"(?=\n?\z)");
             continue;

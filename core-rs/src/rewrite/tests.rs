@@ -8,6 +8,29 @@ fn every_pattern_compiles() {
     assert_eq!(ne_input("दिन। दिए। हुन्छ। चाहियो।"), "दिन। दिए। हुन्छ। चाहिन्छ।");
 }
 
+/// A pattern of the Android app that the regex engine here cannot read would stop the
+/// translator when it is first used: every one of tables.tsv is compiled in its three uses
+/// (those of the other rule files: `every_pattern_compiles`).
+#[test]
+fn every_copied_pattern_compiles() {
+    let all = tables::all_patterns();
+    assert!(all.len() > 250, "{}", all.len());
+    for (name, java) in all {
+        let p = std::panic::catch_unwind(|| tables::Pat::new(java));
+        assert!(p.is_ok(), "{name} does not compile: {java}");
+        // the engine also fails while matching when a pattern is too much for it
+        let p = p.unwrap();
+        for s in [
+            "",
+            "thứ hai, thứ tư",
+            "दिदी, यो के हो?",
+            "こんばんは、よろしくお願いします",
+        ] {
+            assert!(p.re().is_match(s).is_ok(), "{name} fails on {s:?}");
+        }
+    }
+}
+
 #[test]
 fn japanese_said_the_way_the_model_reads() {
     for (said, read) in [
@@ -117,12 +140,21 @@ fn java_parity() {
             "nereq" => ne_input(c[1]),
             "viin" => vi_input(c[1]),
             "count" => counting::to_ne(c[1]).unwrap_or("-".to_string()),
+            "javi" => ja_vi_input(c[1]),
+            "jasubj" => ja_subject::add(&ja_subject::without_back(c[1]), None, &[]),
+            "necall" => {
+                let (call, rest) = ne_calls::split(c[1]);
+                format!("{call}|{rest}")
+            }
+            "nelast" => ne_calls::without_last(c[1]),
+            "nequote" => ne_quotes(c[1]),
+            "names" => terms(person_names::add(c[1], c[2], c[3], vec![])),
             "neg" => crate::neg_request::repair(c[1], c[2]).unwrap_or("-".to_string()),
             "hint" => terms(hints::everyday(
                 c[1],
                 c[2],
                 c[3],
-                hints::fixed(c[1], c[2], c[3], vec![]),
+                person_names::add(c[1], c[2], c[3], hints::fixed(c[1], c[2], c[3], vec![])),
             )),
             k => panic!("unknown kind {k}"),
         };

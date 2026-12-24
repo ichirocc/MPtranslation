@@ -424,15 +424,20 @@ fn nepali_output() {
 
 #[test]
 fn nepali_call() {
-    use crate::prep::ne_call;
+    use crate::rewrite::ne_calls::split;
+    let call = |ne: &str| {
+        let (c, q) = split(ne);
+        format!("{c}|{q}")
+    };
+    assert_eq!(call("दिदी, यो के हो?"), "すみません、|यो के हो?");
+    assert_eq!(call("ए बाबु, खाना खाऊ।"), "ねえ、|खाना खाऊ।");
+    assert_eq!(call("दाइ ! आउनुहोस्"), "すみません、|आउनुहोस्");
+    assert_eq!(call("दिदी,"), "すみません、|", "a call alone");
+    assert_eq!(call("आमा, खाना खानुभयो?"), "お母さん、|खाना खानुभयो?");
     assert_eq!(
-        ne_call("दिदी, यो के हो?"),
-        Some(("यो के हो?", "すみません、"))
+        call("ए, के भयो?"),
+        "|ए, के भयो?",
+        "a bare ए is an exclamation"
     );
-    assert_eq!(ne_call("ए बाबु, खाना खाऊ।"), Some(("खाना खाऊ।", "ねえ、")));
-    assert_eq!(ne_call("दाइ ! आउनुहोस्"), Some(("आउनुहोस्", "すみません、")));
-    assert_eq!(ne_call("दिदी,"), None, "nothing after the call");
-    assert_eq!(ne_call("आमा, खाना खानुभयो?"), None, "parents are left in");
-    assert_eq!(ne_call("ए, के भयो?"), None, "a bare ए is an exclamation");
-    assert_eq!(ne_call("दिदी आउनुभयो।"), None, "दिदी as a subject");
+    assert_eq!(call("दिदी आउनुभयो।"), "|दिदी आउनुभयो।", "दिदी as a subject");
 }
