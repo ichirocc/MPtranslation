@@ -340,7 +340,10 @@ mod tests {
 
     #[test]
     fn every_chunk_once_and_panics_pass_on() {
-        let t = Team::new(4, "test").unwrap();
+        // a pool of its own: a team of another test working at the same time takes half the
+        // threads, and the last step then ran on 2 instead of 4
+        static POOL: Pool = Pool::new();
+        let t = Team::in_pool(4, "test", &POOL).unwrap();
         for n in [0usize, 1, 3, 100, 1000] {
             let hits: Vec<AtomicUsize> = (0..n).map(|_| AtomicUsize::new(0)).collect();
             t.for_chunks(n, &|c| {
