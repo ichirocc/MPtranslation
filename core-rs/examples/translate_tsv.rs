@@ -39,6 +39,8 @@ fn main() {
             subject: on("subject"),
             calls: on("calls"),
             quotes: on("quotes"),
+            whole_examples: on("whole"),
+            keep_requests: on("keep"),
         });
     }
     tr.sync_history(1);

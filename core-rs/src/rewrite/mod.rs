@@ -49,9 +49,10 @@ static PHRASES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
 });
 // 8時10分前 = 7時50分, as the clock is read; 8時10分前後 is about ten past eight
 static BEFORE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.BEFORE"));
+static TENTHS: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.TENTHS"));
 static SHARE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.SHARE"));
 
-/// JaNumberPhrases.apply: Japanese for ja -> ne and ja -> vi. Casual requests (〜てもらって
+/// JaNumberPhrases.apply: Japanese for either language. Casual requests (〜てもらって
 /// いい？ -> 〜てもらえますか？), misread words, days, clock times and fractions.
 pub fn ja_input(ja: &str) -> String {
     // idioms and older words: done for Nepali before this (crate::prep), a second time changes nothing
@@ -80,10 +81,19 @@ pub fn ja_input(ja: &str) -> String {
     })
 }
 
+/// JaNumberPhrases.forNepali: also the requests that only Nepali gets wrong.
+pub fn ja_input_ne(ja: &str) -> String {
+    requests::ja_for_ne(&ja_input(ja))
+}
+
 /// JaNumberPhrases.forVietnamese: also says who acts in an offer (窓を閉めましょうか ->
 /// 私が窓を閉めましょうか).
 pub fn ja_input_vi(ja: &str) -> String {
-    subject::add(&requests::ja_for_vi(&ja_input(ja)), None, &[])
+    // 37度5分 came out as "five minutes"; for Nepali the numerals are read before this
+    let t = j::replace_all_with(&TENTHS, &ja_input(ja), |c| {
+        crate::check::numbers::to_digits(&j::nfkc(j::group(c, 0)))
+    });
+    subject::add(&requests::ja_for_vi(&t), None, &[])
 }
 
 /// PlamoTranslator.written: Nepali as the model knows it, in the usual spelling (हिड्ने ->

@@ -25,6 +25,14 @@ struct Ja {
     own: Regex,
     rest: Regex,
     late: Regex,
+    patient: Regex,
+    beside: Regex,
+    alone: Regex,
+    called: Regex,
+    leave: Regex,
+    so_that_not: Regex,
+    quit: Regex,
+    wait: Regex,
 }
 
 static JA: LazyLock<Ja> = LazyLock::new(|| {
@@ -47,11 +55,20 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
         own: p("SELF"),
         rest: p("REST"),
         late: p("LATE"),
+        patient: p("PATIENT"),
+        beside: p("BESIDE"),
+        alone: p("ALONE"),
+        called: p("CALLED"),
+        leave: p("LEAVE"),
+        so_that_not: p("SO_THAT_NOT"),
+        quit: p("QUIT"),
+        wait: p("WAIT"),
     }
 });
 
 /// JaRequests.forVietnamese: offers (〜ましょうか), permissions (〜てもいいです) and warnings that
-/// the model turned round in Vietnamese.
+/// the model turned round in Vietnamese, and whom a call for help speaks of (意識はあります: "I am
+/// awake").
 pub fn ja_for_vi(ja: &str) -> String {
     let r = &*JA;
     let mut t = ja.to_string();
@@ -80,6 +97,10 @@ pub fn ja_for_vi(ja: &str) -> String {
             t = j::replace(&r.you_may, &t, "いいですよ", 0);
         }
     }
+    t = j::replace(&r.patient, &t, "本人は", 0);
+    t = j::replace(&r.beside, &t, "私は", 0);
+    t = j::replace(&r.alone, &t, "この人を", 0);
+    t = j::replace(&r.called, &t, "声をかけても", 0).replace("離設", "無断外出");
     if t.contains("お願い") {
         t = j::replace(&r.bathe, &t, "をお風呂に入れてください", 0);
         t = j::replace(&r.feed, &t, "の食事介助をお願い", 0);
@@ -90,8 +111,47 @@ pub fn ja_for_vi(ja: &str) -> String {
     t
 }
 
+/// JaRequests.forNepali: what is left open or shut (閉めたままに was read as "not closed"),
+/// 〜ないようにしてください, giving up a medicine ("do not swallow it").
+pub fn ja_for_ne(ja: &str) -> String {
+    let r = &*JA;
+    let mut t = ja.to_string();
+    if t.contains("たまま") {
+        t = j::replace(&r.leave, &t, "ておいて", 0);
+    }
+    if t.contains("ないようにして") {
+        t = j::replace(&r.so_that_not, &t, "ないで", 0);
+    }
+    if t.contains("薬を") {
+        t = j::replace_all_with(&r.quit, &t, |c| {
+            let own = c.get(1).map_or("", |_| "自分の判断で、");
+            format!("{own}{}飲むのをやめ", j::group(c, 2))
+        });
+    }
+    t
+}
+
+/// 立たないで待っていてください was read as "stand and wait": two requests, 待っていてください。
+/// 立たないでください。
+fn wait_first(ja: &str) -> String {
+    j::replace_all_with(&JA.wait, ja, |c| {
+        let (what, wait, end) = (j::group(c, 1), j::group(c, 2), j::group(c, 4));
+        let ne = c.get(3).map_or("", |_| "ね");
+        let end = if end.is_empty() { "。" } else { end };
+        let please = if wait.ends_with('て') {
+            ""
+        } else {
+            "ください"
+        };
+        format!("{wait}{ne}{end}{what}ないで{please}{ne}。")
+    })
+}
+
 /// JaRequests.rewrite
 pub fn ja(ja: &str) -> String {
+    let waits = ja.contains("ないで") && ja.contains('待');
+    let two = waits.then(|| wait_first(ja));
+    let ja = two.as_deref().unwrap_or(ja);
     if !["もらって", "しい", "取って"]
         .iter()
         .any(|w| ja.contains(w))

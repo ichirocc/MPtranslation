@@ -143,6 +143,8 @@ fn run(line: &str) -> String {
         }
         "last" => rewrite::ne_without_last(arg(1)),
         "quote" => rewrite::ne_quotes(arg(1)),
+        "phrne" => rewrite::ja_input_ne(arg(1)),
+        "withback" => rewrite::subject::with_back(arg(1)),
         "phrvi" => rewrite::ja_input_vi(arg(1)),
         "back" => rewrite::subject::without_back(arg(1)),
         "subj" => {

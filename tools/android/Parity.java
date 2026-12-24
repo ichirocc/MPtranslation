@@ -21,6 +21,8 @@ public final class Parity {
             case "last": return NeCalls.withoutLast(c[1]);
             case "quote": return NeQuotes.mark(c[1]);
             case "phrvi": return JaNumberPhrases.forVietnamese(c[1]);
+            case "phrne": return JaNumberPhrases.forNepali(c[1]);
+            case "withback": return JaSubject.withBack(c[1]);
             case "back": return JaSubject.withoutBack(c[1]);
             case "subj": {
                 List<String[]> turns = new ArrayList<>();

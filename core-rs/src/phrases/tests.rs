@@ -77,16 +77,20 @@ fn examples_close_ones_first() {
     );
     b.add("お薬を飲みましょうね。", "औषधि खाऔं है।", false, false);
     let ex = b.examples();
-    let got = ex.similar("お薬を飲みましょうか", "ja", 3, 0.3);
+    let got = ex.similar("お薬を飲みましょうか", "ja", 3, 0.3, false);
     assert_eq!(got[0].0, "お薬を飲みましょうね");
     // one sentence once, and nothing unrelated
     assert_eq!(got.len(), 2);
     // the input itself is no example of itself; a short input gets none
     assert!(ex
-        .similar("今日は天気がいいですね", "ja", 3, 0.3)
+        .similar("今日は天気がいいですね", "ja", 3, 0.3, false)
         .iter()
         .all(|(s, _)| s != "今日は天気がいいですね"));
-    assert!(ex.similar("お薬", "ja", 3, 0.0).is_empty());
+    assert!(ex.similar("お薬", "ja", 3, 0.0, false).is_empty());
+    // whole: only what the utterance holds word for word
+    let whole = |t: &str| ex.similar(t, "ja", 3, 0.3, true);
+    assert!(whole("お薬を飲みますか").is_empty());
+    assert_eq!(whole("はい、お薬を飲みましたか")[0].0, "お薬を飲みましたか");
 }
 
 #[test]

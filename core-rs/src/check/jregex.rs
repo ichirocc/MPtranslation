@@ -4,15 +4,37 @@
 //! differs is rewritten: Java's `\d`, `\s`, `\S`, `\D` are ASCII-only, and
 //! Java's `$` also matches before a final line break.
 use fancy_regex::{Captures, Regex};
+use std::sync::Mutex;
 
 const SPACE: &str = r"\x20\t\n\x0B\x0C\r";
 
-/// Compiles a Java pattern. Panics on a pattern error (all patterns are constants).
+/// The patterns that could not be read (none, says the test `every_pattern_compiles`).
+static REFUSED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Compiles a Java pattern. One that cannot be read finds nothing, as in the Android app
+/// (Patterns.java): its rule is left out and the others of its table go on working.
 pub fn p(java: &str) -> Regex {
-    Regex::new(&convert(java)).unwrap_or_else(|e| panic!("bad pattern {java}: {e}"))
+    read(java).unwrap_or_else(|e| never(java, &e))
 }
 
-pub fn convert(java: &str) -> String {
+pub fn read(java: &str) -> Result<Regex, String> {
+    Regex::new(&convert(java)?).map_err(|e| e.to_string())
+}
+
+fn never(java: &str, why: &str) -> Regex {
+    eprintln!("rule left out, pattern not readable: {java}: {why}");
+    if let Ok(mut r) = REFUSED.lock() {
+        r.push(java.to_string());
+    }
+    Regex::new("(?!)").expect("a pattern that finds nothing")
+}
+
+/// What `p` could not read so far (for the tests).
+pub fn refused() -> Vec<String> {
+    REFUSED.lock().map(|r| r.clone()).unwrap_or_default()
+}
+
+fn convert(java: &str) -> Result<String, String> {
     let mut sb = String::with_capacity(java.len() + 16);
     let mut in_class = false;
     // where the open groups begin in sb, and whether they are lookarounds
@@ -33,16 +55,20 @@ pub fn convert(java: &str) -> String {
                         }
                     }
                     'D' => {
-                        assert!(!in_class, "\\D in a class: {java}");
+                        if in_class {
+                            return Err("\\D in a class".to_string());
+                        }
                         sb.push_str("[^0-9]")
                     }
                     'S' => {
-                        assert!(!in_class, "\\S in a class: {java}");
+                        if in_class {
+                            return Err("\\S in a class".to_string());
+                        }
                         sb.push_str("[^");
                         sb.push_str(SPACE);
                         sb.push(']');
                     }
-                    'w' | 'W' | 'b' | 'B' => panic!("unported escape \\{n}: {java}"),
+                    'w' | 'W' | 'b' | 'B' => return Err(format!("unported escape \\{n}")),
                     'u' => {
                         // \uXXXX -> \x{XXXX}
                         let hex: String = (0..4).filter_map(|_| it.next()).collect();
@@ -98,7 +124,7 @@ pub fn convert(java: &str) -> String {
         }
         sb.push(c);
     }
-    sb
+    Ok(sb)
 }
 
 #[test]
@@ -108,10 +134,28 @@ fn java_only_syntax() {
     assert!(is_match(&p("a(?= b)?(?= c)"), "a c"));
 }
 
+/// One bad row of a table: that row finds nothing, those beside it still do.
+#[test]
+fn unreadable_pattern_leaves_out_one_rule() {
+    for bad in ["(unreadable", r"\bunreadable", r"[\Sunreadable]"] {
+        assert!(read(bad).is_err());
+        let table = [p("a"), p(bad), p("b")];
+        let found: Vec<bool> = table
+            .iter()
+            .map(|r| is_match(r, "ab (unreadable"))
+            .collect();
+        assert_eq!(found, [true, false, true]);
+        assert_eq!(replace_java(&table[1], "ab", "$1", 0), "ab");
+        assert!(refused().iter().any(|r| r == bad));
+        assert!(!is_match(&full(bad), "unreadable"));
+    }
+}
+
 /// Compiles a Java pattern for `Matcher.matches()`: the whole text must match.
 pub fn full(java: &str) -> Regex {
-    Regex::new(&format!("\\A(?:{})\\z", convert(java)))
-        .unwrap_or_else(|e| panic!("bad pattern {java}: {e}"))
+    convert(java)
+        .and_then(|c| Regex::new(&format!("\\A(?:{c})\\z")).map_err(|e| e.to_string()))
+        .unwrap_or_else(|e| never(java, &e))
 }
 
 /// Compiles a Java pattern for `Matcher.lookingAt()`: a match at the start of the text.
@@ -178,7 +222,7 @@ pub fn replace_java(r: &Regex, s: &str, repl: &str, limit: usize) -> String {
                 }
                 '$' => {
                     let Some(d) = it.peek().and_then(|d| d.to_digit(10)) else {
-                        panic!("bad replacement {repl}");
+                        return group(c, 0).to_string(); // no such replacement: as it was
                     };
                     it.next();
                     let mut g = d as usize;
@@ -190,7 +234,9 @@ pub fn replace_java(r: &Regex, s: &str, repl: &str, limit: usize) -> String {
                         g = next;
                         it.next();
                     }
-                    assert!(g < groups, "no group {g} in {repl}");
+                    if g >= groups {
+                        return group(c, 0).to_string();
+                    }
                     out.push_str(group(c, g));
                 }
                 _ => out.push(ch),

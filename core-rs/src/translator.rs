@@ -82,6 +82,10 @@ pub struct Rules {
     pub calls: bool,
     /// somebody's own words in quotation marks (Nepali)
     pub quotes: bool,
+    /// from Japanese only the examples that stand in the utterance word for word
+    pub whole_examples: bool,
+    /// a lost 〜ないでください (ja -> ne) translated once more with the similar examples
+    pub keep_requests: bool,
 }
 
 impl Rules {
@@ -98,6 +102,8 @@ impl Rules {
         subject: false,
         calls: false,
         quotes: false,
+        whole_examples: false,
+        keep_requests: false,
     };
 }
 
@@ -116,6 +122,8 @@ impl Default for Rules {
             subject: true,
             calls: true,
             quotes: true,
+            whole_examples: true,
+            keep_requests: true,
         }
     }
 }
@@ -513,7 +521,7 @@ impl Translator {
                     (false, _) => t,
                     (true, "vi") => crate::rewrite::ja_input_vi(&t),
                     // 8時10分前 -> 7時50分, 〜てもらっていい？ -> 〜てもらえますか？
-                    (true, _) => crate::rewrite::ja_input(&t),
+                    (true, _) => crate::rewrite::ja_input_ne(&t),
                 };
                 if self.rules.subject && dst_code == "ne" {
                     use crate::rewrite::subject;
@@ -590,11 +598,14 @@ impl Translator {
         // does not hold word for word is translated with the wording of a close one.
         // Only ja -> ne: for ne -> ja the examples brought in medical words the
         // Nepali does not say (Windows measurement, 2026-12).
-        let ex: Vec<HistTurn> = if (src_code, dst_code) == ("ja", "ne") && self.examples {
+        let examples = |whole: bool| -> Vec<HistTurn> {
+            if (src_code, dst_code) != ("ja", "ne") || !self.examples {
+                return Vec::new();
+            }
             let mut v: Vec<HistTurn> = self
                 .phrases
                 .examples()
-                .similar(&text, src_code, MAX_EXAMPLES, MIN_EXAMPLE_SIMILARITY)
+                .similar(&text, src_code, MAX_EXAMPLES, MIN_EXAMPLE_SIMILARITY, whole)
                 .into_iter()
                 .map(|(input, output)| HistTurn {
                     input,
@@ -604,9 +615,8 @@ impl Translator {
                 .collect();
             v.reverse();
             v
-        } else {
-            Vec::new()
         };
+        let ex = examples(self.rules.whole_examples);
         let mut err = TransErr::None;
         // One candidate: the model's finished translation of `input`, with or without the
         // conversation and the glossary; a prompt over the limit is made once more without
@@ -835,6 +845,33 @@ impl Translator {
                 }
             }
         }
+        // The request not to do something is gone, also after what `repair` puts right below.
+        let gone = |ne: &str| {
+            let kept = crate::neg_request::repair(&text, ne);
+            crate::neg_request::lost(&text, kept.as_deref().unwrap_or(ne))
+        };
+        if (src_code, dst_code) == ("ja", "ne") && self.rules.keep_requests && gone(&best.out) {
+            // With only the examples the utterance holds (whole_examples), or none, the public
+            // model turned some requests round: 急に起き上がらないでください came out as "please
+            // get up suddenly" (5 of 30; none with the similar examples). Once more with those,
+            // then from the words as they were said; taken only when it asks not to.
+            let wide = examples(false);
+            let tries = [(&text, wide.as_slice(), true), (&said, &[][..], false)];
+            for (input, e, with_terms) in tries {
+                let t: &[Term] = if with_terms { &terms } else { &[] };
+                let mut c = Cand::default();
+                let mut why = TransErr::None;
+                let ok = self.generate(
+                    input, &hist, e, src_code, dst_code, dst, t, false, &mut c, &mut why, valid,
+                );
+                if ok && c.usable() && !gone(&c.out) {
+                    c.label = format!("request-kept{}", c.label);
+                    check(&mut c);
+                    best = c;
+                    break;
+                }
+            }
+        }
         if (src_code, dst_code) == ("ja", "ne") {
             // The Japanese ending fixes who acts (お薬を飲んでいただけますか: the listener)
             // but the Nepali says someone else (के म औषधि सेवन गर्न सक्छु? "may I take the
@@ -907,7 +944,7 @@ impl Translator {
             }
         }
         if back && best.ended && !best.out.is_empty() {
-            best.out = format!("{} {}", best.out, crate::rewrite::subject::AND_YOU);
+            best.out = crate::rewrite::subject::with_back(&best.out);
         }
         res.steps = format!("{}{}", if copied { "copied>" } else { "" }, best.label);
         if best.score > 0 {
