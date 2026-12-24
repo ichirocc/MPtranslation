@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator 746c41ad; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator 9d60a8f3; do not edit by hand.
 # from	to	pattern	translation ($1: the digits of group 1)	not when this is in the text
 ja	ne	(?<!し)あさって(?!の方)|明後日(?!の方)	पर्सि	
 ja	vi	(?<!し)あさって(?!の方)|明後日(?!の方)	ngày kia	
@@ -644,6 +644,9 @@ ja	ne	毛布	कम्बल	電気毛布
 ja	ne	(?<=を)さすりましょうか	मुसारिदिऊँ	
 ja	ne	(?<=を)手伝いましょうか	मद्दत गरिदिऊँ	
 ja	ne	(?<=(?:毛布|布団|タオルケット)を)(?:かけ|掛け)ましょうか	ओढाइदिऊँ	
+ja	ne	検温(?![器計表])	तापक्रम जाँच	
+ja	ne	血圧測定(?!器)	रक्तचाप जाँच	
+ja	ne	声掛け(?=を)	बोलेर जानकारी दिने	
 ja	ne	(?<!\p{IsHan})湿布	दुखाइ कम गर्ने प्याच	
 ja	ne	(?<=(?:湿布|絆創膏|テープ)を)(?:貼|は)りましょうか	टाँसिदिऊँ	
 ja	vi	(?<=(?:コード|プラグ|コンセント|充電器)を)(?:抜|ぬ)(?=[いかき])	rút ra	
