@@ -1833,3 +1833,91 @@ phrne	立たないで、ここで待っていてください。	ここで待っ�
 phrne	立たないで待っていてもらえますか？	待っていてもらえますか？立たないでください。
 withback	स्वस्थ छु।	स्वस्थ छु। तपाईं नि?
 withback	स्वस्थ छु। तपाईं नि?	स्वस्थ छु। तपाईं नि?
+declines	座位と端座位です。	座位と端座位です。
+hint	ne	ja	औषधि खाना अघि खुवाउनुहोस्।	खुवाउनुहोस्=飲ませる
+hint	ne	ja	औषधि खाना पछि खुवाउनुहोस्।	खुवाउनुहोस्=飲ませる
+hint	ne	ja	औषधि खानासँग खुवाउनुहोस्।	खुवाउनुहोस्=飲ませる
+hint	ne	ja	बेलुकाको औषधि खाना खाएपछि खुवाएँ।	खुवाएँ=飲ませる
+hint	ne	ja	औषधि खाना खानुअघि खुवाउनुभयो?	खुवाउनुभयो=飲ませる
+hint	ne	ja	औषधि पछि भात खुवाउनुहोस्।	
+hint	ne	ja	औषधि दिएर खाना खुवाएँ।	
+hint	ne	ja	औषधि दिएपछि खाना अघि फलफूल खुवाउनुहोस्।	
+hint	ne	ja	औषधि दिनुहोस् र खाना सँग फलफूल खुवाउनुहोस्।	
+hint	ne	ja	औषधि र खानासँग रोटी खुवाउनुहोस्।	
+hint	ne	ja	औषधिपछि खाना अघि सुप खुवाउनुहोस्।	
+hint	ne	ja	औषधि र खाना सँगै खुवाउनुहोस्।	
+hint	ne	ja	औषधि अनि खाना पछि खुवाएँ।	
+hint	ne	ja	औषधि र दूध खाना पछि खुवाउनुहोस्।	
+hint	ne	ja	औषधि र फलफूल खुवाएँ।	
+hint	ne	ja	औषधि खानामा मिसाएर खुवाउनुहोस्।	खुवाउनुहोस्=飲ませる
+hint	ne	ja	औषधि खाना पछि मैले उहाँलाई खुवाएँ।	खुवाएँ=飲ませる
+hint	ne	ja	औषधि खाना पछि केरा खुवाउनुहोस्।	
+hint	ne	ja	औषधि खाना पछि खिचडी खुवाउनुहोस्।	
+hint	ne	ja	औषधि तथा खाना पछि खुवाउनुहोस्।	
+hint	ne	ja	औषधि नदिई खाना पछि उहाँलाई खुवाउनुहोस्।	
+hint	ne	ja	औषधि बन्द गरेर खाना पछि खुवाउनुहोस्।	
+hint	ne	ja	औषधि नर्सले खाना पछि खुवाउनुहोस्।	खुवाउनुहोस्=飲ませる
+hint	ne	ja	औषधि खाना खानुभन्दा पहिले खुवाउनुहोस्।	खुवाउनुहोस्=飲ませる
+hint	ne	ja	औषधि खाना पहिले खुवाउनुहोस्।	खुवाउनुहोस्=飲ませる
+hint	ne	ja	औषधि खाना भन्दा पहिले खुवाउनुहोस्।	खुवाउनुहोस्=飲ませる
+hint	ne	ja	औषधि खाना पछि बिस्तारै खुवाउनुहोस्।	खुवाउनुहोस्=飲ませる
+viin	Rồi, tôi uống rồi.	Vâng, tôi đã uống rồi.
+viin	Vâng, tôi đã uống rồi.	Vâng, tôi đã uống rồi.
+viin	rồi, cháu làm rồi ạ	vâng, cháu đã làm rồi ạ
+viin	vâng, cháu đã làm rồi ạ	vâng, cháu đã làm rồi ạ
+viin	Rồi ạ, cháu gọi rồi.	Vâng ạ, cháu đã gọi rồi.
+viin	Vâng ạ, cháu đã gọi rồi.	Vâng ạ, cháu đã gọi rồi.
+viin	Rồi, ăn rồi.	Vâng, đã ăn rồi.
+viin	Vâng, đã ăn rồi.	Vâng, đã ăn rồi.
+viin	Rồi, tôi đã tắm rồi.	Vâng, tôi đã tắm rồi.
+viin	Vâng, tôi đã tắm rồi.	Vâng, tôi đã tắm rồi.
+viin	Rồi, con gái tôi đến rồi.	Vâng, con gái tôi đã đến rồi.
+viin	Vâng, con gái tôi đã đến rồi.	Vâng, con gái tôi đã đến rồi.
+viin	Rồi, bác Lan uống thuốc rồi.	Vâng, bác Lan đã uống thuốc rồi.
+viin	Vâng, bác Lan đã uống thuốc rồi.	Vâng, bác Lan đã uống thuốc rồi.
+viin	Rồi, bà ấy ngủ rồi.	Vâng, bà ấy đã ngủ rồi.
+viin	Vâng, bà ấy đã ngủ rồi.	Vâng, bà ấy đã ngủ rồi.
+viin	Rồi, tôi hiểu rồi.	Rồi, tôi hiểu rồi.
+viin	Rồi, đến giờ rồi.	Rồi, đến giờ rồi.
+viin	Rồi, tôi chưa uống.	Rồi, tôi chưa uống.
+viin	Rồi, bây giờ tôi uống.	Rồi, bây giờ tôi uống.
+viin	Uống rồi, ăn rồi.	Uống rồi, ăn rồi.
+viin	Rồi, tôi sẽ uống rồi.	Rồi, tôi sẽ uống rồi.
+viin	Rồi, tôi sắp đi rồi.	Rồi, tôi sắp đi rồi.
+viin	Rồi, trời mưa rồi.	Rồi, trời mưa rồi.
+viin	Rồi, ba ngày rồi.	Rồi, ba ngày rồi.
+viin	Rồi, Ba ngày rồi.	Rồi, Ba ngày rồi.
+viin	Rồi, ông ấy chết rồi.	Rồi, ông ấy chết rồi.
+viin	Rồi, bà ngã rồi.	Rồi, bà ngã rồi.
+viin	Rồi, bà đi rồi.	Rồi, bà đi rồi.
+viin	Rồi, cháu nhớ rồi.	Rồi, cháu nhớ rồi.
+viin	Rồi, tôi có uống rồi.	Rồi, tôi có uống rồi.
+viin	Rồi, tôi khỏe rồi.	Vâng, tôi đã khỏe rồi.
+viin	Vâng, tôi đã khỏe rồi.	Vâng, tôi đã khỏe rồi.
+declines	結構です、自分でできます。	いりません、自分でできます。
+declines	結構です with a reason declines	結構です with a reason declines
+declines	いえ、いいです、一人で歩けます。	いえ、いりません、一人で歩けます。
+declines	いいです with a reason declines	いいです with a reason declines
+declines	結構です。もう食べられません。	いりません。もう食べられません。
+declines	結構です, then the reason	結構です, then the reason
+declines	いりません、もうお腹がいっぱいです。	いりません、もうお腹がいっぱいです。
+declines	いいです、もうお腹がいっぱいです。	いりません、もうお腹がいっぱいです。
+declines	いいです, I am full	いいです, I am full
+declines	いいです、自分でやってください。	いいです、自分でやってください。
+declines	いいです、一人で行けますか？	いいです、一人で行けますか？
+declines	それでいいです、自分でできます。	それでいいです、自分でできます。
+declines	いいですよ、一人で行けます。	いいですよ、一人で行けます。
+declines	いいです。	いいです。
+declines	結構です。	結構です。
+declines	いいです、自分で取ってね。	いいです、自分で取ってね。
+declines	いいです、もう食べられませんか？	いいです、もう食べられませんか？
+declines	いいです、もう飲めません？	いいです、もう飲めません？
+declines	いいです、お腹がいっぱいなら残してください。	いいです、お腹がいっぱいなら残してください。
+declines	いいです、自分でできたら教えて。	いいです、自分でできたら教えて。
+declines	いいです、一人で行って。	いいです、一人で行って。
+declines	いいです、自分でできてすごいですね。	いいです、自分でできてすごいですね。
+declines	いいです、自分で大丈夫です。	いいです、自分で大丈夫です。
+declines	いいです、自分でいいですよ。	いいです、自分でいいですよ。
+declines	いいです、自分でできますね。	いいです、自分でできますね。
+declines	いいです、自分でやっていいですよ。	いいです、自分でやっていいですよ。
+declines	いいです、自分でできるようになりましたね。	いいです、自分でできるようになりましたね。

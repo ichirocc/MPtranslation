@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator 24bf82f3; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator 8b5240d9; do not edit by hand.
 # name	kind (p: pattern, w: words, m: key => value)	value(s)
 HintWords.VI_NOT_BEFORE	m	bằng kéo => nhạc|đàn|vĩ|dài|lưới|xe	cởi tất => cả|bật|nhiên|yếu	mang tất => cả|bật|nhiên|yếu	mang xe lăn đến => phòng|tầng|khu|sảnh|cửa|nhà|giường	măng => tô|sét|sông	người sử dụng => thuốc|nó|biện pháp|những|chiếc|xe|ma túy|mạng|điện thoại|internet|sản phẩm|phần mềm|ứng dụng|thực hiện|duy nhất	tháo tất => cả|bật|nhiên|yếu	đem xe lăn đến => phòng|tầng|khu|sảnh|cửa|nhà|giường	đi tất => cả|bật|nhiên|yếu
 HintWords.VI_NOT_AFTER	m	người sử dụng => mọi|nhiều|triệu|ngàn|nghìn|trăm|tỷ lệ|tỉ lệ|số	ướt => ẩm|mít|khàn|khăn
