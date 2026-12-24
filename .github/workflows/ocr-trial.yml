@@ -1,0 +1,64 @@
+name: OCR trial (made-up pictures)
+# Trial only, on a work branch: how the reader built into Windows reads tables, ruled forms,
+# screen captures, uneven columns, look-alike characters and vertical text. The results are
+# committed back to the branch as ocr-trial/results.jsonl.
+on:
+  push:
+    branches: [ "claude/project-thread-po05sm" ]
+    paths: [ "ocr-trial/make.py", "ocr-trial/warp.py", "ocr-trial/ppocr_run.py", "app-rs/examples/ocr_dump.rs", ".github/workflows/ocr-trial.yml" ]
+
+permissions:
+  contents: write
+
+jobs:
+  read:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            app-rs/target
+          key: rust-win-test-${{ hashFiles('core-rs/Cargo.lock', 'app-rs/Cargo.lock') }}-v1
+          restore-keys: rust-win-test-
+      - name: Japanese reader
+        shell: pwsh
+        run: Add-WindowsCapability -Online -Name "Language.OCR~~~ja-JP~0.0.1.0"
+      - name: Pictures
+        shell: bash
+        run: |
+          pip install -q pillow numpy scipy opencv-python-headless
+          ls C:/Windows/Fonts | grep -i -E "gothic|meiryo|yu" || true
+          mkdir -p "$RUNNER_TEMP/fonts"
+          for f in yomogi/Yomogi-Regular.ttf zenkurenaido/ZenKurenaido-Regular.ttf; do
+            curl -sfL -o "$RUNNER_TEMP/fonts/${f#*/}" "https://raw.githubusercontent.com/google/fonts/main/ofl/$f"
+          done
+          export HANDFONTS="$RUNNER_TEMP/fonts/Yomogi-Regular.ttf;$RUNNER_TEMP/fonts/ZenKurenaido-Regular.ttf"
+          python ocr-trial/make.py "$RUNNER_TEMP/pics" C:/Windows/Fonts/msgothic.ttc C:/Windows/Fonts/meiryo.ttc
+          python ocr-trial/warp.py "$RUNNER_TEMP/pics"
+          cp "$RUNNER_TEMP/pics/warp_log.json" ocr-trial/
+      - name: Read
+        shell: bash
+        working-directory: app-rs
+        run: cargo run --release --locked --example ocr_dump -- "$RUNNER_TEMP/pics" > ../ocr-trial/results.jsonl
+      - name: PP-OCRv5 on the same pictures
+        shell: bash
+        run: |
+          export PYTHONUTF8=1
+          pip install -q rapidocr onnxruntime
+          for k in mobile server; do
+            python ocr-trial/ppocr_run.py $k "$RUNNER_TEMP"/pics/*.png 2> ocr-trial/ppocr_$k.err > ocr-trial/ppocr_$k.jsonl || true
+          done
+          python -c "import rapidocr,os,glob;[print(os.path.basename(f), os.path.getsize(f)) for f in glob.glob(os.path.dirname(rapidocr.__file__)+'/models/*.onnx')]" | tee ocr-trial/ppocr_models.txt
+      - name: Commit the results
+        shell: bash
+        run: |
+          cp "$RUNNER_TEMP/pics/truth.json" ocr-trial/truth.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git add ocr-trial/results.jsonl ocr-trial/truth.json ocr-trial/warp_log.json ocr-trial/ppocr_*
+          git commit -m "ocr-trial: results"
+          git push origin HEAD:${{ github.ref_name }}
