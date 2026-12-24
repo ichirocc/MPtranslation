@@ -74,5 +74,5 @@ jobs:
           grep "^PAGE " "$RUNNER_TEMP/out.txt" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0} END {print ""}' | sed 's/^/::notice::/'
           grep "^DIR \|^BAD \|^DRAWN \|panicked" "$RUNNER_TEMP/out.txt" | head -12 | sed 's/%/%25/g; s/^/::notice::/'
           # to look at them: made-up pictures, small
-          for f in "$RUNNER_TEMP"/drawn/*.png; do echo "PNG $(basename "$f") $(base64 -w0 "$f")"; done
+          for f in "$RUNNER_TEMP"/drawn/*.png "$RUNNER_TEMP"/lay/*.png; do echo "PNG $(basename "$f") $(base64 -w0 "$f")"; done
           exit $code

@@ -74,6 +74,8 @@ fn page(engine: &OcrEngine, read: Read, picture: Picture) -> Result<(Page, Pictu
 /// leave out whole lines: where ink stands and nothing was read, it reads again.
 /// A picture taken from the side is made straight first, and kept so if it reads as well.
 fn level(engine: &OcrEngine, read: &Read, picture: &Picture) -> Result<(Page, Picture)> {
+    #[cfg(test)]
+    println!("SHOW read {read:?}");
     let (read, angle) = read.levelled();
     let picture = picture.levelled(angle);
     let h = read.letter_height();
@@ -89,6 +91,8 @@ fn level(engine: &OcrEngine, read: &Read, picture: &Picture) -> Result<(Page, Pi
         let (again, _) = words(engine, &straight.gray().bmp(), 0)?;
         let again = again.levelled().0;
         let fine = as_good(&page::compose(&again, &Rules::default()).text(), &there);
+        #[cfg(test)]
+        println!("SHOW straight {fine} {w:?}\nSHOW again {again:?}");
         crate::settings::log(&format!("picture made straight, used: {fine}"));
         if fine && !again.is_vertical() {
             return gaps(engine, again, straight);
@@ -287,6 +291,7 @@ mod tests {
             let t0 = std::time::Instant::now();
             let p = read(&std::fs::read(f.with_extension("png")).unwrap());
             let p = p.map(|s| s.page).unwrap_or_default();
+            println!("SHOW was {}", f.file_stem().unwrap().to_string_lossy());
             let share = page::share_right(&p.text(), want);
             n += 1;
             bad += (share < least.trim().parse().unwrap()) as u32;
