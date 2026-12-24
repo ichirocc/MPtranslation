@@ -16,7 +16,7 @@ use crate::paste;
 use crate::settings::{log, Settings};
 use chat::{Chat, Hit};
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -99,7 +99,7 @@ pub struct App {
     /// the bubble of the pasted picture being read
     reading: Option<u64>,
     /// the last pictures that were read, by bubble, with their translated cells
-    pictures: Vec<(u64, Seen, Vec<Option<String>>)>,
+    pictures: Vec<Kept>,
     /// sentences on their way when their pasted text was stopped
     dropped: HashSet<i64>,
     input_history: Vec<String>,
@@ -130,8 +130,39 @@ pub struct App {
     exit_code: i32,
 }
 
+/// A picture that was read, its translation by frame, and what the checks doubt there.
+struct Kept {
+    key: u64,
+    seen: Seen,
+    dst: String,
+    translated: Vec<Option<String>>,
+    doubts: Vec<String>,
+}
+
+impl Kept {
+    /// What to look at in each frame.
+    fn marks(&self) -> Vec<String> {
+        let one = |(i, f): (usize, &crate::page::Frame)| {
+            let mut m = Vec::new();
+            if !f.doubt.is_empty() {
+                m.push(format!("数字の形：{}", f.doubt.join("、")));
+            }
+            if f.clipped {
+                m.push("最後の行が途中で切れているかもしれません".into());
+            }
+            if let Some(d) = self.doubts.get(i).filter(|d| !d.is_empty()) {
+                m.push(format!("訳の{d}"));
+            }
+            m.join("／")
+        };
+        self.seen.page.frames.iter().enumerate().map(one).collect()
+    }
+}
+
 /// A pasted text on its way through the translator.
 struct Batch {
+    /// only this frame of the bubble's picture
+    frame: Option<usize>,
     job: paste::Job,
     /// its bubble
     key: u64,
@@ -1240,13 +1271,7 @@ impl App {
                 let p = &seen.page;
                 let t: String = p.text().chars().take(paste::MAX_PASTE).collect();
                 if let Some(b) = self.chat.get(key) {
-                    b.head = "画像から読んだ文字です。数字と薬の名前を確かめてください。".into();
-                    let d = p.doubts();
-                    if !d.is_empty() {
-                        let more = if d.len() > 12 { " など" } else { "" };
-                        let d: Vec<&str> = d.into_iter().take(12).collect();
-                        b.head += &format!("\n⚠ 数字の形を確認：{}{more}", d.join("、"));
-                    }
+                    b.head = picture_head(p);
                     b.fixable = true;
                 }
                 self.keep_picture(key, seen);
@@ -1266,23 +1291,43 @@ impl App {
     fn keep_picture(&mut self, key: u64, seen: Seen) {
         const KEPT: usize = 3;
         while self.pictures.len() >= KEPT {
-            let old = self.pictures.remove(0).0;
+            let old = self.pictures.remove(0).key;
             if let Some(b) = self.chat.get(old) {
                 b.picture = false;
                 b.invalidate();
             }
         }
-        self.pictures.push((key, seen, Vec::new()));
+        self.pictures.push(Kept {
+            key,
+            seen,
+            dst: self.target_lang.clone(),
+            translated: Vec::new(),
+            doubts: Vec::new(),
+        });
     }
 
     /// The translated picture of a bubble, in its own window.
     fn show_picture(&mut self, key: u64) {
-        let Some((_, seen, cells)) = self.pictures.iter().find(|p| p.0 == key) else {
+        let Some(p) = self.pictures.iter().find(|p| p.key == key) else {
             return self.status("この画像はもう残っていません。もう一度貼ってください");
         };
-        match picture::translated(seen, cells) {
+        match picture::translated(&p.seen, &p.translated) {
             Ok((t, cut)) => {
-                picture::show(self.hwnd, self.ui_font, seen.picture.clone(), t, cut);
+                let item = |((i, f), mark): ((usize, &crate::page::Frame), String)| picture::Item {
+                    place: f.place.clone(),
+                    ja: f.text.clone(),
+                    translated: p.translated.get(i).cloned().flatten(),
+                    mark,
+                };
+                let frames = p.seen.page.frames.iter().enumerate();
+                let shown = picture::Shown {
+                    key,
+                    original: p.seen.picture.clone(),
+                    translated: t,
+                    cut,
+                    items: frames.zip(p.marks()).map(item).collect(),
+                };
+                picture::show(self.hwnd, self.ui_font, shown);
             }
             Err(e) => {
                 log(&format!("picture not drawn: {e}"));
@@ -1291,19 +1336,108 @@ impl App {
         }
     }
 
-    /// A picture's text is translated, or as much of it as there was time for.
-    fn picture_ready(&mut self, key: u64, cells: Vec<Option<String>>) {
-        let Some(p) = self.pictures.iter_mut().find(|p| p.0 == key) else {
+    /// A picture's text (or one frame of it) is translated, or as much of it as there was
+    /// time for. True: it has a picture to show.
+    fn picture_ready(&mut self, b: &Batch) -> bool {
+        let Some(p) = self.pictures.iter_mut().find(|p| p.key == b.key) else {
+            return false;
+        };
+        let cells = b.job.cells();
+        if let Some(i) = b.frame {
+            let whole: Option<Vec<String>> = cells.into_iter().collect();
+            let whole = whole.map(|v| v.join("\n")).filter(|t| !t.is_empty());
+            if let Some(t) = p.translated.get_mut(i) {
+                *t = whole;
+            }
+        } else {
+            if cells.iter().all(Option::is_none) {
+                return false;
+            }
+            p.translated = p.seen.page.by_frame(&cells);
+        }
+        let (ja, tr) = (p.seen.page.text(), p.seen.page.text_with(&p.translated));
+        let head = picture_head(&p.seen.page);
+        self.picture_doubts(b);
+        if let Some(bubble) = self.chat.get(b.key) {
+            bubble.picture = true;
+            if b.frame.is_some() {
+                (bubble.original, bubble.translated, bubble.head) = (ja, tr, head);
+            }
+            bubble.invalidate();
+        }
+        self.chat.redraw();
+        true
+    }
+
+    /// What the checks doubt, to the frames of the picture.
+    fn picture_doubts(&mut self, b: &Batch) {
+        let Some(p) = self.pictures.iter_mut().find(|p| p.key == b.key) else {
             return;
         };
-        if cells.iter().any(Option::is_some) {
-            p.2 = cells;
-            if let Some(b) = self.chat.get(key) {
-                b.picture = true;
-                b.invalidate();
-            }
-            self.chat.redraw();
+        let page = &p.seen.page;
+        p.doubts.resize(page.frames.len(), String::new());
+        for (i, d) in p.doubts.iter_mut().enumerate() {
+            let own = match b.frame {
+                Some(f) if f == i => 0..usize::MAX,
+                Some(_) => continue,
+                None => page.cells_of(i),
+            };
+            let what: BTreeSet<&str> = b
+                .job
+                .doubts()
+                .filter(|d| own.contains(&d.0))
+                .map(|d| d.1)
+                .collect();
+            *d = what.into_iter().collect::<Vec<_>>().join("・");
         }
+        // the lines under the bubble say the same after a frame was put right
+        if b.frame.is_some() {
+            let ja = |i: usize| page.frames[i].text.chars().take(40).collect::<String>();
+            let all = p.doubts.iter().enumerate().filter(|d| !d.1.is_empty());
+            let l: Vec<String> = all
+                .map(|(i, d)| format!("⚠ {d}を確認：{}", ja(i)))
+                .take(5)
+                .collect();
+            if let Some(bubble) = self.chat.get(b.key) {
+                bubble.note = l.join("\n");
+                bubble.invalidate();
+            }
+        }
+        picture::mark(b.key, p.marks());
+    }
+
+    /// The user put the Japanese of one frame right: only that frame is translated again.
+    fn correct_frame(&mut self, key: u64, i: usize, text: &str) -> Result<(), &'static str> {
+        if text.trim().is_empty() {
+            return Err("日本語が空です");
+        }
+        if !self.engine_ready {
+            return Err("翻訳の準備ができていません");
+        }
+        if self.busy_pasting() {
+            return Err("ほかの翻訳が終わってから押してください");
+        }
+        let Some(p) = self.pictures.iter_mut().find(|p| p.key == key) else {
+            return Err("この画像はもう残っていません。もう一度貼ってください");
+        };
+        p.seen.page.correct(i, text);
+        p.translated.resize(p.seen.page.frames.len(), None);
+        // until the new one is there: never the old translation beside the new text
+        p.translated[i] = None;
+        let page = &p.seen.page;
+        let dst = p.dst.clone();
+        self.batch_done = None;
+        self.batch = Some(Batch {
+            frame: Some(i),
+            job: paste::Job::of_cells(&page.text(), page.cells_of(i), "ja", &dst),
+            key,
+            src: "ja".into(),
+            dst,
+            id: 0,
+        });
+        picture::say("この枠を訳しています...");
+        self.batch_send();
+        Ok(())
     }
 
     fn start_batch(&mut self, t: &str, src: String, dst: String, bubble: Option<u64>) {
@@ -1318,6 +1452,7 @@ impl App {
         }
         self.batch_done = None;
         self.batch = Some(Batch {
+            frame: None,
             job: paste::Job::new(t, &src, &dst),
             key,
             src,
@@ -1346,13 +1481,12 @@ impl App {
         }
         self.show_batch(false);
         self.batch_done = self.batch.take();
-        if let Some(b) = &self.batch_done {
-            let (key, cells) = (b.key, b.job.cells());
+        if let Some(b) = self.batch_done.take() {
             self.status(&b.job.summary());
-            if self.pictures.iter().any(|p| p.0 == key) {
-                self.picture_ready(key, cells);
-                self.show_picture(key);
+            if self.picture_ready(&b) {
+                self.show_picture(b.key);
             }
+            self.batch_done = Some(b);
         }
         self.update_paste_button();
     }
@@ -1362,6 +1496,9 @@ impl App {
         let Some(b) = self.batch.as_ref().or(self.batch_done.as_ref()) else {
             return;
         };
+        if b.frame.is_some() {
+            return; // the picture's window shows it when it is done
+        }
         let j = &b.job;
         let follow = self.chat.at_bottom();
         if let Some(bubble) = self.chat.get(b.key) {
@@ -1426,7 +1563,9 @@ impl App {
                 b.job.position(),
                 b.job.total()
             ));
-            self.picture_ready(b.key, b.job.cells());
+            if self.picture_ready(&b) && b.frame.is_some() {
+                self.show_picture(b.key);
+            }
         }
         self.chat.redraw();
         self.update_paste_button();
@@ -1446,6 +1585,12 @@ impl App {
         let summary = b.job.summary();
         if doubt.is_some() {
             self.show_batch(false);
+        }
+        if doubt.is_some() && !running {
+            if let Some(b) = self.batch_done.take() {
+                self.picture_doubts(&b);
+                self.batch_done = Some(b);
+            }
         }
         if running {
             return doubt.is_some() || matches!(st, "translating" | "idle" | "listening");
@@ -1694,6 +1839,19 @@ impl App {
         };
         self.status(&msg);
     }
+}
+
+/// The lines over the text of a picture.
+fn picture_head(p: &crate::page::Page) -> String {
+    const SHOWN: usize = 12;
+    let mut head = String::from("画像から読んだ文字です。数字と薬の名前を確かめてください。");
+    let d = p.doubts();
+    if !d.is_empty() {
+        let more = if d.len() > SHOWN { " など" } else { "" };
+        let d: Vec<&str> = d.into_iter().take(SHOWN).collect();
+        head += &format!("\n⚠ 数字の形を確認：{}{more}", d.join("、"));
+    }
+    head
 }
 
 /// A question for the user, asked with no borrow of App held.

@@ -147,6 +147,8 @@ pub struct Frame {
     pub cell: Option<(usize, usize)>,
     /// numbers whose form looks broken, as they were read
     pub doubt: Vec<String>,
+    /// its last printed line is cut in half (a cell of a screen that shows only its top)
+    pub clipped: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -159,6 +161,11 @@ pub struct Page {
 impl Page {
     /// All of it: the rows of a table with tabs between the cells, a line for every other frame.
     pub fn text(&self) -> String {
+        self.text_with(&[])
+    }
+
+    /// The same with the frames' translations, where there are any.
+    pub fn text_with(&self, translated: &[Option<String>]) -> String {
         let mut out = String::new();
         let mut before: Option<(usize, usize)> = None;
         for (i, f) in self.frames.iter().enumerate() {
@@ -172,7 +179,8 @@ impl Page {
                 }
             };
             out.extend(std::iter::repeat_n('\t', tabs));
-            out.push_str(&f.text);
+            let t = translated.get(i).and_then(Option::as_ref);
+            out.push_str(t.unwrap_or(&f.text));
             before = f.cell;
         }
         out
@@ -193,6 +201,29 @@ impl Page {
         self.frames.iter().map(one).collect()
     }
 
+    /// The cells of `text` that are the frame `i`.
+    pub fn cells_of(&self, i: usize) -> std::ops::Range<usize> {
+        let count = |f: &Frame| {
+            let t = f.text.split(['\n', '\t']);
+            t.filter(|t| !t.trim().is_empty()).count()
+        };
+        let from = self.frames.iter().take(i).map(count).sum();
+        from..from + self.frames.get(i).map_or(0, count)
+    }
+
+    /// The user put the text of a frame right.
+    pub fn correct(&mut self, i: usize, text: &str) {
+        if let Some(f) = self.frames.get_mut(i) {
+            let lines = text
+                .lines()
+                .map(|l| l.replace('\t', " ").trim().to_string());
+            let lines: Vec<String> = lines.filter(|l| !l.is_empty()).collect();
+            // a cell is one line of the table
+            f.text = lines.join(if f.cell.is_some() { " " } else { "\n" });
+            f.doubt = broken_numbers(&f.text);
+        }
+    }
+
     pub fn doubts(&self) -> Vec<&str> {
         let all = self.frames.iter().flat_map(|f| &f.doubt);
         all.map(String::as_str).collect()
@@ -207,9 +238,21 @@ impl Page {
             text,
             place: around(parts),
             parts: parts.to_vec(),
+            clipped: is_clipped(parts),
             cell,
         });
     }
+}
+
+/// The last line is much lower than the others.
+fn is_clipped(parts: &[Boxed]) -> bool {
+    let Some((last, rest)) = parts.split_last() else {
+        return false;
+    };
+    let same = rest.iter().filter(|b| mid_y(b) + 0.5 * b.h < mid_y(last));
+    let high = median(same.map(|b| b.h).collect());
+    // one or two signs can be low by themselves (ー、。)
+    last.text.chars().count() >= 4 && last.h < 0.7 * high
 }
 
 /// The box around all of them.
@@ -892,6 +935,38 @@ mod tests {
         out.clear();
         mean(&[3.0, 0.0, 6.0], 1, &mut out);
         assert_eq!(out, [2.0, 3.0, 4.0]);
+    }
+
+    #[test]
+    fn frames_and_the_cells_of_the_text() {
+        let b = |text: &str, y: f32, h: f32| Boxed {
+            text: text.into(),
+            x: 0.0,
+            y,
+            w: 200.0,
+            h,
+        };
+        let mut p = Page::default();
+        p.push(&[b("a", 0.0, 20.0)], "時刻".into(), Some((0, 0)));
+        p.push(&[b("a", 0.0, 20.0)], "内容".into(), Some((0, 2)));
+        p.push(&[b("a", 30.0, 20.0)], "一行目\n二行目".into(), None);
+        let cut = [
+            b("ベッドから起きる", 60.0, 20.0),
+            b("職員が来たら", 90.0, 9.0),
+        ];
+        p.push(&cut, "14D/90".into(), None);
+        assert_eq!(
+            (p.cells_of(0), p.cells_of(2), p.cells_of(3)),
+            (0..1, 2..4, 4..5)
+        );
+        let clipped: Vec<bool> = p.frames.iter().map(|f| f.clipped).collect();
+        assert_eq!(clipped, [false, false, false, true]);
+        let t = [None, Some("विवरण".to_string())];
+        assert_eq!(p.text_with(&t), "時刻\t\tविवरण\n一行目\n二行目\n14D/90");
+        p.correct(3, " 140/90\r\n");
+        p.correct(1, "内\n容");
+        assert_eq!(p.text(), "時刻\t\t内 容\n一行目\n二行目\n140/90");
+        assert!(p.doubts().is_empty());
     }
 
     #[test]
