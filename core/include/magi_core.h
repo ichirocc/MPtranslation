@@ -38,7 +38,7 @@ typedef struct {
     const char* parakeet_enc_path;
     const char* parakeet_dec_path;
     const char* parakeet_vocab_path;
-    const char* nepali_path;          /* Parakeet_ne_v1.zip as downloaded; NULL: Nepali speech goes to Whisper */
+    const char* nepali_path;          /* Parakeet_ne_v2.zip as downloaded; NULL: Nepali speech goes to Whisper */
     const char* whisper_enc_path;
     const char* whisper_dec_path;
     const char* whisper_vocab_path;

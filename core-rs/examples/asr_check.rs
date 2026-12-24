@@ -26,7 +26,7 @@ fn main() {
         &format!("{d}/encoder.int8.onnx"),
         &format!("{d}/decoder_joint.int8.onnx"),
         &format!("{d}/tokens.txt"),
-        &format!("{d}/Parakeet_ne_v1.zip"),
+        &format!("{d}/Parakeet_ne_v2.zip"),
         &format!("{d}/Whisper_encoder.onnx"),
         &format!("{d}/Whisper_decoder.onnx"),
         &format!("{d}/whisper_tokens.txt"),

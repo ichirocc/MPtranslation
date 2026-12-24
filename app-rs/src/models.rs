@@ -19,7 +19,7 @@ pub const PLAMO: &str = "plamo-3-translate-0.8b-Q4_K_M.gguf";
 pub const P_ENC: &str = "encoder.int8.onnx";
 pub const P_DEC: &str = "decoder_joint.int8.onnx";
 pub const P_VOCAB: &str = "tokens.txt";
-pub const NEPALI: &str = "Parakeet_ne_v1.zip";
+pub const NEPALI: &str = "Parakeet_ne_v2.zip";
 pub const W_ENC: &str = "Whisper_encoder.onnx";
 pub const W_DEC: &str = "Whisper_decoder.onnx";
 pub const W_VOCAB: &str = "whisper_tokens.txt";
@@ -370,7 +370,11 @@ pub fn download(
 /// size they were downloaded with: (name, bytes).
 /// Whisper_decoder_with_past.onnx: the Whisper decoder now keeps its own
 /// key/value cache, so the second decoder model (427 MB) is not used.
-pub const OBSOLETE: [(&str, u64); 1] = [("Whisper_decoder_with_past.onnx", 426_540_585)];
+/// Parakeet_ne_v1.zip: the first version of the Nepali model.
+pub const OBSOLETE: [(&str, u64); 2] = [
+    ("Whisper_decoder_with_past.onnx", 426_540_585),
+    ("Parakeet_ne_v1.zip", 153_119_219),
+];
 
 /// Removes the obsolete files from `dir`: a file only when it has the size
 /// we downloaded (so a file another program put there is kept), and any

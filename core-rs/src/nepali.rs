@@ -1,5 +1,5 @@
 //! Nepali speech recognition: IndicConformer 120M (AI4Bharat, MIT) trained
-//! further for MagiTranslator (ichirocc/ColabMagi, release parakeet-ne-v1),
+//! further for MagiTranslator (ichirocc/ColabMagi, release parakeet-ne-v2),
 //! the model the Android app uses. It is a transducer like Parakeet, without
 //! durations: at every frame it writes tokens until it answers "nothing".
 //!
@@ -44,7 +44,7 @@ fn best(logits: &[f32]) -> (usize, f32) {
 }
 
 impl Nepali {
-    /// Loads the published archive (Parakeet_ne_v1.zip) without unpacking it.
+    /// Loads the published archive (Parakeet_ne_v2.zip) without unpacking it.
     pub fn load(path: &str, team: &Team, kernel: Kernel) -> Result<Nepali, String> {
         let z = Zip::open(path)?;
         let enc = Encoder::from_model(&z.model("encoder.int8.onnx")?, team, kernel)?;
