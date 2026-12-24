@@ -4,8 +4,6 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
 mod engine;
-#[cfg(windows)]
-use magi_core::bench as core_bench;
 mod logic;
 mod models;
 mod net;
@@ -137,6 +135,7 @@ fn download_models_cli(args: &[String]) -> i32 {
 /// without a window, Notepad or waiting.
 #[cfg(windows)]
 fn bench_cli(out: Option<std::path::PathBuf>) -> i32 {
+    use magi_core::bench as core_bench;
     use std::io::Write;
     use windows::core::w;
     use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
