@@ -101,6 +101,12 @@ fn convert(java: &str) -> Result<String, String> {
                 continue;
             }
         }
+        if c == '[' && !in_class && it.clone().take(5).eq(r"\s\S]".chars()) {
+            // any character, a line break too
+            sb.push_str("(?s:.)");
+            it.nth(4);
+            continue;
+        }
         if c == '[' && !in_class {
             in_class = true;
         } else if c == ']' && in_class {
@@ -132,6 +138,7 @@ fn java_only_syntax() {
     assert!(is_match(&p(r"^(?:\Qके.सी.\E|x)$"), "के.सी."));
     assert!(!is_match(&p(r"^(?:\Qके.सी.\E|x)$"), "केxसीx"));
     assert!(is_match(&p("a(?= b)?(?= c)"), "a c"));
+    assert!(is_match(&p(r"^a[\s\S]*b$"), "a\n b"));
 }
 
 /// One bad row of a table: that row finds nothing, those beside it still do.

@@ -2,12 +2,13 @@
 //! 行為, 臥床 as 画商): chosen by the sentence, by what the model believed in and
 //! by the sounds that were said.
 //!
-//! The four files below are those of the Android app (MagiTranslator,
+//! The files sentence_repair, sound_reader, sound_repair and char_model are those of the Android app (MagiTranslator,
 //! rtranslator-native/src, magi.460) with other paths: change them there first.
 //! Their tables, core/data/asr_so*, belong to one model, Parakeet_ja_v4: they
 //! were learnt from its encoder's output and need its CTC head.
 
 pub mod char_model;
+pub mod heard;
 mod sentence_repair;
 mod sound_reader;
 #[allow(dead_code)] // the Android app also shows what was changed
