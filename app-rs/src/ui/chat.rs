@@ -34,6 +34,8 @@ pub struct Bubble {
     pub partial: Option<String>,
     /// a picture's text: 直す puts it into the input box
     pub fixable: bool,
+    /// its translated picture can be shown
+    pub picture: bool,
     // layout cache
     width_at: f32,
     font_at: f32,
@@ -65,6 +67,7 @@ impl Bubble {
             note: String::new(),
             partial: None,
             fixable: false,
+            picture: false,
             width_at: -1.0,
             font_at: -1.0,
             h: 0.0,
@@ -87,6 +90,8 @@ impl Bubble {
 
 /// What a click in the view hit.
 pub enum Hit {
+    /// the translated picture of this bubble
+    Picture(u64),
     CopyOriginal(String),
     /// the translation, and how far it goes when it is not all of it
     CopyTranslated(String, Option<String>),
@@ -261,7 +266,8 @@ impl Chat {
                 } else {
                     40.0
                 }
-                + if self.bubbles[i].fixable { 46.0 } else { 0.0 };
+                + if self.bubbles[i].fixable { 46.0 } else { 0.0 }
+                + if self.bubbles[i].picture { 58.0 } else { 0.0 };
             // the small lines, 4 apart from the text
             let small = |t: &str| -> Result<(Option<Small>, f32, f32)> {
                 if t.is_empty() {
@@ -552,6 +558,9 @@ impl Chat {
                             Some(Hit::Fix(b.original.clone())),
                             false,
                         );
+                    }
+                    if b.picture {
+                        button("画像", 52.0, true, Some(Hit::Picture(b.key)), false);
                     }
                 }
                 y += b.h + VGAP;

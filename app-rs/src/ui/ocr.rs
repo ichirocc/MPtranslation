@@ -1,6 +1,7 @@
 //! The Japanese text of a picture, read by the reader built into Windows (Windows.Media.Ocr):
 //! on this computer, without a network.
-use crate::page::{self, Gray, Page, Read, Rules};
+use crate::overlay::{Picture, Seen};
+use crate::page::{self, Page, Read, Rules};
 use crate::paste::{self, Boxed};
 use windows::core::{Result, HSTRING};
 use windows::Globalization::Language;
@@ -13,7 +14,7 @@ pub const NO_READER: &str =
 
 /// The text of the picture file `bytes` (png, jpg, bmp ...) with its layout. Blocking: off
 /// the UI thread. The error is the line for the user.
-pub fn read(bytes: &[u8]) -> std::result::Result<Page, String> {
+pub fn read(bytes: &[u8]) -> std::result::Result<Seen, String> {
     let ja = HSTRING::from("ja");
     let engine = Language::CreateLanguage(&ja)
         .and_then(|l| OcrEngine::TryCreateFromLanguage(&l))
@@ -22,7 +23,7 @@ pub fn read(bytes: &[u8]) -> std::result::Result<Page, String> {
         crate::settings::log(&format!("picture not read: {e}"));
         "画像を読めませんでした".to_string()
     })?;
-    if paste::has_japanese(&p.text()) {
+    if paste::has_japanese(&p.page.text()) {
         Ok(p)
     } else {
         Err("画像に日本語の文字が見つかりませんでした".into())
@@ -32,37 +33,40 @@ pub fn read(bytes: &[u8]) -> std::result::Result<Page, String> {
 /// The page in the direction that reads best. The turn a phone writes into a photo and a
 /// tilt are put right by Windows itself; a sheet that lay sideways or upside down, or a
 /// photo that lost that note on its way, is read in the four directions.
-fn upright(engine: &OcrEngine, bytes: &[u8]) -> Result<Page> {
+fn upright(engine: &OcrEngine, bytes: &[u8]) -> Result<Seen> {
     let mut pages = vec![page(engine, bytes, 0)?];
-    let mut texts = vec![pages[0].text()];
+    let mut texts = vec![pages[0].0.text()];
     if !paste::reads_well(&texts[0]) {
         for turn in 1..4 {
             // one direction that fails does not take away the others
             let p = page(engine, bytes, turn).unwrap_or_default();
-            texts.push(p.text());
+            texts.push(p.0.text());
             pages.push(p);
         }
     }
     let i = paste::best_direction(&texts);
     crate::settings::log(&format!("picture read, turned {} degrees", i * 90));
-    Ok(pages.swap_remove(i))
+    let (page, picture) = pages.swap_remove(i);
+    let picture = picture.levelled(page.tilt);
+    Ok(Seen { page, picture })
 }
 
-/// The page of the picture turned by `turn` quarters, clockwise.
-fn page(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<Page> {
+/// The page of the picture turned by `turn` quarters, clockwise, and that picture.
+fn page(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Page, Picture)> {
     let (read, picture) = words(engine, bytes, turn)?;
-    let flat = page::compose(&read, &page::rules(&picture));
+    let gray = picture.gray();
+    let flat = page::compose(&read, &page::rules(&gray));
     if !read.is_vertical() {
-        return Ok(flat);
+        return Ok((flat, picture));
     }
-    let Some(laid) = page::lay_down(&picture) else {
-        return Ok(flat);
+    let Some(laid) = page::lay_down(&gray) else {
+        return Ok((flat, picture));
     };
     let (read, _) = words(engine, &laid.page.bmp(), 0)?;
     let stood = laid.compose(&read);
     // the score does not see the order, which is what the laid page puts right
     let fine = as_good(&stood.text(), &flat.text());
-    Ok(if fine { stood } else { flat })
+    Ok((if fine { stood } else { flat }, picture))
 }
 
 /// `t` was meant to read better than `than`, and did not come out worse: the score only
@@ -83,8 +87,8 @@ fn open(bytes: &[u8]) -> Result<BitmapDecoder> {
 }
 
 /// The words of the picture as it is; small print once more at twice the size
-/// and evened out. With the picture in grey, in the same measure.
-fn words(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Read, Gray)> {
+/// and evened out. With the picture in the same measure.
+fn words(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Read, Picture)> {
     let dec = open(bytes)?;
     let (cx, cy) = (dec.PixelWidth()?, dec.PixelHeight()?);
     let limit = OcrEngine::MaxImageDimension()?;
@@ -94,8 +98,9 @@ fn words(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Read, Gray)> {
     let large = paste::reading_scale(cx, cy, limit, Some(read.letter_height()));
     if large > plain {
         let k = (large / plain) as f32;
-        let even =
-            gray(&bitmap(&dec, large, turn)?)?.evened((1.1 * k * read.letter_height()) as usize);
+        let even = picture(&bitmap(&dec, large, turn)?)?
+            .gray()
+            .evened((1.1 * k * read.letter_height()) as usize);
         let even = bitmap(&open(&even.bmp())?, 1.0, 0)?;
         let again = recognize(engine, &even)?.shrunk(k);
         let text = |r: &Read| page::compose(r, &Rules::default()).text();
@@ -103,7 +108,7 @@ fn words(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Read, Gray)> {
             read = again;
         }
     }
-    Ok((read, gray(&bmp)?))
+    Ok((read, picture(&bmp)?))
 }
 
 fn bitmap(dec: &BitmapDecoder, scale: f64, turn: i32) -> Result<SoftwareBitmap> {
@@ -154,18 +159,13 @@ fn recognize(engine: &OcrEngine, bmp: &SoftwareBitmap) -> Result<Read> {
     })
 }
 
-fn gray(bmp: &SoftwareBitmap) -> Result<Gray> {
+fn picture(bmp: &SoftwareBitmap) -> Result<Picture> {
     let (w, h) = (bmp.PixelWidth()? as usize, bmp.PixelHeight()? as usize);
     let buf = Buffer::Create((4 * w * h) as u32)?;
     bmp.CopyToBuffer(&buf)?;
     let mut px = vec![0u8; buf.Length()? as usize];
     DataReader::FromBuffer(&buf)?.ReadBytes(&mut px)?;
-    let luma = |p: &[u8]| ((p[0] as u32 * 29 + p[1] as u32 * 150 + p[2] as u32 * 77) >> 8) as u8;
-    Ok(Gray {
-        w,
-        h,
-        px: px.chunks_exact(4).map(luma).collect(),
-    })
+    Ok(Picture { w, h, px })
 }
 
 #[cfg(test)]
@@ -188,7 +188,7 @@ mod tests {
                 _ => "お知らせください。明日の朝食は7時30分からです",
             };
             let t0 = std::time::Instant::now();
-            let t = read(&std::fs::read(&f).unwrap()).map(|p| p.text());
+            let t = read(&std::fs::read(&f).unwrap()).map(|p| p.page.text());
             slowest = slowest.max(t0.elapsed().as_millis());
             n += 1;
             if !t.as_ref().is_ok_and(|t| t.contains(want)) {
@@ -213,7 +213,8 @@ mod tests {
             let want = std::fs::read_to_string(&f).unwrap();
             let (least, want) = want.split_once('\n').unwrap();
             let t0 = std::time::Instant::now();
-            let p = read(&std::fs::read(f.with_extension("png")).unwrap()).unwrap_or_default();
+            let p = read(&std::fs::read(f.with_extension("png")).unwrap());
+            let p = p.map(|s| s.page).unwrap_or_default();
             let share = page::share_right(&p.text(), want);
             n += 1;
             bad += (share < least.trim().parse().unwrap()) as u32;
@@ -244,7 +245,7 @@ mod tests {
         };
         println!("CLIP {from_clip:?}");
         for t in [from_file, from_clip] {
-            let t = t.unwrap().text();
+            let t = t.unwrap().page.text();
             assert!(
                 t.contains("薬") && t.contains("140") && t.contains('\n'),
                 "{t}"

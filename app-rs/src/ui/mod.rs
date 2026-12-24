@@ -6,11 +6,12 @@
 //! re-enter the window procedure), then the answer is applied.
 pub mod chat;
 mod ocr;
+pub mod picture;
 
 use crate::engine::{self, Event};
 use crate::logic;
 use crate::models::{self, ModelFile};
-use crate::page::Page;
+use crate::overlay::Seen;
 use crate::paste;
 use crate::settings::{log, Settings};
 use chat::{Chat, Hit};
@@ -97,6 +98,8 @@ pub struct App {
     batch_done: Option<Batch>,
     /// the bubble of the pasted picture being read
     reading: Option<u64>,
+    /// the last pictures that were read, by bubble, with their translated cells
+    pictures: Vec<(u64, Seen, Vec<Option<String>>)>,
     /// sentences on their way when their pasted text was stopped
     dropped: HashSet<i64>,
     input_history: Vec<String>,
@@ -1227,13 +1230,14 @@ impl App {
         });
     }
 
-    fn on_picture(&mut self, key: u64, page: Result<Page, String>) {
+    fn on_picture(&mut self, key: u64, page: Result<Seen, String>) {
         if self.reading != Some(key) {
             return; // stopped
         }
         self.reading = None;
         match page {
-            Ok(p) => {
+            Ok(seen) => {
+                let p = &seen.page;
                 let t: String = p.text().chars().take(paste::MAX_PASTE).collect();
                 if let Some(b) = self.chat.get(key) {
                     b.head = "画像から読んだ文字です。数字と薬の名前を確かめてください。".into();
@@ -1245,6 +1249,7 @@ impl App {
                     }
                     b.fixable = true;
                 }
+                self.keep_picture(key, seen);
                 self.start_batch(&t, "ja".into(), self.target_lang.clone(), Some(key));
             }
             Err(why) => {
@@ -1257,6 +1262,50 @@ impl App {
     }
 
     /// `bubble`: that of the picture the text was read from.
+    /// Keeps a picture that was read; the older ones let go of theirs (each takes up to 30 MB).
+    fn keep_picture(&mut self, key: u64, seen: Seen) {
+        const KEPT: usize = 3;
+        while self.pictures.len() >= KEPT {
+            let old = self.pictures.remove(0).0;
+            if let Some(b) = self.chat.get(old) {
+                b.picture = false;
+                b.invalidate();
+            }
+        }
+        self.pictures.push((key, seen, Vec::new()));
+    }
+
+    /// The translated picture of a bubble, in its own window.
+    fn show_picture(&mut self, key: u64) {
+        let Some((_, seen, cells)) = self.pictures.iter().find(|p| p.0 == key) else {
+            return self.status("この画像はもう残っていません。もう一度貼ってください");
+        };
+        match picture::translated(seen, cells) {
+            Ok((t, cut)) => {
+                picture::show(self.hwnd, self.ui_font, seen.picture.clone(), t, cut);
+            }
+            Err(e) => {
+                log(&format!("picture not drawn: {e}"));
+                self.status("訳を画像に書けませんでした。訳は吹き出しにあります");
+            }
+        }
+    }
+
+    /// A picture's text is translated, or as much of it as there was time for.
+    fn picture_ready(&mut self, key: u64, cells: Vec<Option<String>>) {
+        let Some(p) = self.pictures.iter_mut().find(|p| p.0 == key) else {
+            return;
+        };
+        if cells.iter().any(Option::is_some) {
+            p.2 = cells;
+            if let Some(b) = self.chat.get(key) {
+                b.picture = true;
+                b.invalidate();
+            }
+            self.chat.redraw();
+        }
+    }
+
     fn start_batch(&mut self, t: &str, src: String, dst: String, bubble: Option<u64>) {
         let key = match bubble {
             Some(k) => k,
@@ -1298,7 +1347,12 @@ impl App {
         self.show_batch(false);
         self.batch_done = self.batch.take();
         if let Some(b) = &self.batch_done {
+            let (key, cells) = (b.key, b.job.cells());
             self.status(&b.job.summary());
+            if self.pictures.iter().any(|p| p.0 == key) {
+                self.picture_ready(key, cells);
+                self.show_picture(key);
+            }
         }
         self.update_paste_button();
     }
@@ -1372,6 +1426,7 @@ impl App {
                 b.job.position(),
                 b.job.total()
             ));
+            self.picture_ready(b.key, b.job.cells());
         }
         self.chat.redraw();
         self.update_paste_button();
@@ -1493,6 +1548,8 @@ impl App {
         self.stop_batch();
         self.batch_done = None;
         self.chat.clear();
+        self.pictures.clear();
+        picture::close();
         self.pending.clear();
         self.raw_texts.clear();
         if self.engine_ready {
@@ -1611,6 +1668,10 @@ impl App {
                 } else {
                     "コピーに失敗しました".to_string()
                 }
+            }
+            Some(&Hit::Picture(key)) => {
+                self.show_picture(key);
+                return;
             }
             Some(Hit::Fix(t)) => {
                 let t = t.clone();
@@ -2436,6 +2497,7 @@ pub fn run(smoke: bool) -> i32 {
             refined: BTreeMap::new(),
             batch: None,
             batch_done: None,
+            pictures: Vec::new(),
             reading: None,
             dropped: HashSet::new(),
             input_history: Vec::new(),
