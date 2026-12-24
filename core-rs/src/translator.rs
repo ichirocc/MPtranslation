@@ -82,7 +82,8 @@ pub struct Rules {
     pub calls: bool,
     /// somebody's own words in quotation marks (Nepali)
     pub quotes: bool,
-    /// from Japanese only the examples that stand in the utterance word for word
+    /// from Japanese only the examples that stand in the utterance word for word (the Android
+    /// app's jane.exampleContains; off: with the public model the translations got worse)
     pub whole_examples: bool,
     /// a lost 〜ないでください (ja -> ne) translated once more with the similar examples
     pub keep_requests: bool,
@@ -122,7 +123,7 @@ impl Default for Rules {
             subject: true,
             calls: true,
             quotes: true,
-            whole_examples: true,
+            whole_examples: false,
             keep_requests: true,
         }
     }

@@ -15,6 +15,7 @@
 | Android 版 | 理由 |
 |---|---|
 | HintSkip（用語集の一部を渡さない） | 日→ネ 80 文で差なし、ネ→日 21 文で良 6・悪 0 と小さい差だけ。`Rules::hint_skip` で試せる |
+| 発話の中にそのまま入っている例文だけを渡す（`jane.exampleContains`） | 公開モデルでは訳が悪くなった（README の測定）。コードは写してあり、`Rules::whole_examples` で試せる。既定はオフ（2026-12-24、本人の決定） |
 | NumberRepair・JaBelowZero・CountingNumbers.followNe | Android 版でも既定でオフ |
 | 長い発話を先に 1 文ずつ訳す（longTurn） | スマホの待ち時間のための変更。この版では未測定 |
 | 聞き取った音からの用語の直し（sound_repair、`asr_sound_*`） | 音声認識側の変更。未検討 |
@@ -23,7 +24,7 @@
 
 ## この版だけにあるもの
 
-- 「〜しないでください」の否定が訳から消えたときの訳し直し（`Rules::keep_requests`）。Android 版と同じく例文を絞る（`jane.exampleContains`）と、公開モデルでは逆の意味の訳が出たため。このときだけ、似た例文も渡します。測った値は README にあります。
+- 「〜しないでください」の否定が訳から消えたときの訳し直し（`Rules::keep_requests`）。
 
 ## この版から Android 版へ
 
