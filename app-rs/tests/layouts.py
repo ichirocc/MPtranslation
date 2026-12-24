@@ -2,6 +2,7 @@
 ruled table, one with lines across only, two columns, a screen, vertical writing, small and
 normal print. layouts.py <folder> <font.ttc> <screen font.ttc>; <name>.txt beside each picture: the least
 share (%) of characters that must be right and in order, then the text."""
+import math
 import sys
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
@@ -126,6 +127,28 @@ def shaded(im):
     return ImageChops.multiply(im, Image.merge("RGB", (s, s, s))).filter(ImageFilter.GaussianBlur(0.7))
 
 
+def notebook():
+    """Ruled paper written by hand: every line climbs or falls by itself, the letters too."""
+    rows = ["12/24 申し送り", "朝食後の薬は飲めました。", "昼から37.4℃の熱あり。", "水分を多めにとってください。", "夜間はトイレ2回。"]
+    f, gap = font(34, ui), 72
+    im, d = page(640, gap * (len(rows) + 1), (252, 252, 246))
+    for i in range(1, len(rows) + 1):
+        d.line([(0, i * gap + 10), (640, i * gap + 10)], fill=(150, 180, 220), width=2)
+    for i, (t, slant) in enumerate(zip(rows, (3, -2.5, 4, -3, 2))):
+        line = Image.new("L", (600, 160), 0)
+        x = 10
+        for k, ch in enumerate(t):
+            one = Image.new("L", (60, 60), 0)
+            ImageDraw.Draw(one).text((10, 8), ch, font=f, fill=255)
+            one, all = one.rotate((k * 7 % 9) - 4, Image.BICUBIC), Image.new("L", line.size, 0)
+            all.paste(one, (int(x), 50))
+            line = ImageChops.lighter(line, all)
+            x += f.getlength(ch) + 3
+        line = line.rotate(slant, Image.BICUBIC, center=(200, 80))
+        im.paste((40, 40, 60), (20, i * gap - 45), line)
+    return im, rows
+
+
 LOOK = ["ロキソニン 1日3回 毎食後", "O型 0.5mg 10mL", "カリウム 夕方 タオル", "二回 ニフェジピン 口腔ケア", "長音ー 漢数字一 1回", "140/90 36.8 8:30 0.25"]
 flat = [[c.replace("\n", " ") for c in r] for r in ROWS]
 save("table", table(True), 88, flat)
@@ -137,4 +160,30 @@ save("look", lines(LOOK, 28), 88, LOOK)
 save("looksmall", lines(LOOK, 13), 85, LOOK)
 im, rows = bands()
 save("bands", im, 85, rows)
+
+
+def aside(im, bend=0):
+    """The screen photographed from the side: rows and columns run together; or curled paper."""
+    k = 1.6
+    im = im.resize((int(im.width * k), int(im.height * k)), Image.BICUBIC)
+    m = 60
+    big = Image.new("RGB", (im.width + 2 * m, im.height + 2 * m), (70, 72, 78))
+    big.paste(im, (m, m))
+    w, h = big.size
+    if bend:
+        # narrow strips moved down by a curve
+        out = Image.new("RGB", big.size, (70, 72, 78))
+        for x in range(0, w, 4):
+            out.paste(big.crop((x, 0, x + 4, h)), (x, int(bend * math.sin(math.pi * x / w))))
+        return out.filter(ImageFilter.GaussianBlur(0.7))
+    # an upright place seen at (x, y): eight numbers of a projective transform
+    a, b, c, d = 0.04, 0.10, 0.00016, 0.00022
+    see = (1, a, -a * h / 2, b, 1, -b * w / 2, c, d)
+    z = 1 + c * w / 2 + d * h / 2
+    see = [v * z if i < 6 else v for i, v in enumerate(see)]
+    return big.transform(big.size, Image.PERSPECTIVE, see, Image.BICUBIC, fillcolor=(70, 72, 78)).filter(ImageFilter.GaussianBlur(0.7))
 save("shaded", shaded(im), 80, rows)
+save("aside", aside(im), 80, rows)
+save("curled", aside(im, 22), 80, rows)
+im, rows = notebook()
+save("notebook", im, 75, rows)

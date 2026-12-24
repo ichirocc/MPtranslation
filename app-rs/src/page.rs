@@ -368,6 +368,13 @@ impl Read {
         )
     }
 
+    /// The same where the lines climb or fall: by the highest word of each.
+    pub fn word_height(&self) -> f32 {
+        let high = |l: &Vec<Boxed>| l.iter().map(|b| b.h).fold(0.0, f32::max);
+        let lines = self.lines.iter().filter(|l| !l.is_empty());
+        median(lines.map(high).collect())
+    }
+
     /// Most lines stand upright: vertical writing.
     pub fn is_vertical(&self) -> bool {
         let long = |l: &&Vec<Boxed>| l.len() > 1;
@@ -659,6 +666,23 @@ pub fn rules(g: &Gray) -> Rules {
     }
 }
 
+impl Rules {
+    /// Lines to write on, all as far apart, with a margin line at most: no table. What
+    /// stands on them is running text.
+    /// Squares for one letter each (a sheet for compositions, the boxes of a form) neither.
+    fn is_notebook(&self, letter: f32) -> bool {
+        let gaps: Vec<f32> = self.across.windows(2).map(|w| w[1] - w[0]).collect();
+        let usual = median(gaps.clone());
+        let wide = median(self.down.windows(2).map(|w| w[1] - w[0]).collect());
+        if self.down.len() >= 5 && wide < 1.9 * letter {
+            return true;
+        }
+        self.down.len() <= 2
+            && gaps.len() >= 3
+            && gaps.iter().all(|g| (g - usual).abs() < 0.12 * usual)
+    }
+}
+
 /// Between which two lines `v` lies.
 fn between(lines: &[f32], v: f32) -> Option<usize> {
     let i = lines.iter().filter(|&&l| l <= v).count();
@@ -671,7 +695,11 @@ fn between(lines: &[f32], v: f32) -> Option<usize> {
 pub fn compose(read: &Read, rules: &Rules) -> Page {
     let (lines, in_picture) = read.level();
     let none = Rules::default();
-    let rules = if in_picture { rules } else { &none };
+    let rules = if in_picture && !rules.is_notebook(read.letter_height()) {
+        rules
+    } else {
+        &none
+    };
     let grid = rules.across.len() >= 2
         && rules.down.len() >= 2
         && rules.across.len() + rules.down.len() >= 5;
@@ -679,7 +707,12 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
         let c = grid.then(|| {
             (
                 between(&rules.across, mid_y(b)),
-                between(&rules.down, mid_x(b)),
+                // the last line can lie outside a photo that cuts the table
+                between(&rules.down, mid_x(b)).or_else(|| {
+                    let last = rules.down.last();
+                    last.filter(|&&l| mid_x(b) > l)
+                        .map(|_| rules.down.len() - 1)
+                }),
             )
         });
         c.and_then(|(r, c)| Some((r?, c?)))
@@ -703,6 +736,10 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
             }
         }
     }
+
+    let mut own: Vec<Boxed> = parts.iter().map(|p| p.1.clone()).collect();
+    paste::without_furigana(&mut own);
+    parts.retain(|p| own.contains(&p.1));
 
     let mut page = Page {
         tilt: if in_picture { 0.0 } else { read.angle },
@@ -1187,6 +1224,41 @@ mod tests {
         out.clear();
         mean(&[3.0, 0.0, 6.0], 1, &mut out);
         assert_eq!(out, [2.0, 3.0, 4.0]);
+    }
+
+    #[test]
+    fn a_notebook_is_no_table() {
+        let line = |t: &str, y: f32| {
+            let one = |(i, c): (usize, char)| Boxed {
+                text: c.into(),
+                x: 60.0 + 24.0 * i as f32,
+                y: y + 1.5 * i as f32, // written down hill, over the line
+                w: 22.0,
+                h: 24.0,
+            };
+            t.chars().enumerate().map(one).collect::<Vec<_>>()
+        };
+        let read = Read {
+            lines: vec![
+                line("水分を多めにとって休ん", 70.0),
+                line("でください。", 110.0),
+            ],
+            angle: 0.0,
+            w: 400.0,
+            h: 300.0,
+        };
+        let mut rules = Rules {
+            across: vec![60.0, 100.5, 140.0, 180.0, 220.0],
+            down: vec![40.0, 380.0],
+        };
+        let p = compose(&read, &rules);
+        assert_eq!(p.text(), "水分を多めにとって休んでください。");
+        assert_eq!(p.frames[0].cell, None);
+        rules.across[2] = 160.0;
+        assert!(compose(&read, &rules).frames[0].cell.is_some());
+        // a square for every letter
+        rules.down = (0..14).map(|i| 58.0 + 24.0 * i as f32).collect();
+        assert_eq!(compose(&read, &rules).frames[0].cell, None);
     }
 
     #[test]

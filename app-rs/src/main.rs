@@ -13,6 +13,7 @@ mod paste;
 mod settings;
 #[cfg(windows)]
 mod ui;
+mod warp;
 
 #[cfg(windows)]
 fn main() {
