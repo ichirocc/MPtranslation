@@ -53,16 +53,20 @@ jobs:
           $out
           $out | Select-String '^(FILE|CLIP|test |thread)|panicked' | ForEach-Object { "::notice::$($_.Line)" }
           exit $code
-      - name: Read pictures that lie sideways, upside down or tilted
+      - name: Read turned and tilted pictures, tables, columns, vertical writing
         shell: bash
         working-directory: app-rs
         run: |
           pip install -q pillow
           mkdir "$RUNNER_TEMP/pics"
+          mkdir "$RUNNER_TEMP/lay"
           python tests/pictures.py "$RUNNER_TEMP/pics" C:/Windows/Fonts/msgothic.ttc
-          export MAGI_PICTURES="$RUNNER_TEMP/pics"
+          python tests/layouts.py "$RUNNER_TEMP/lay" C:/Windows/Fonts/msgothic.ttc
+          export MAGI_PICTURES="$RUNNER_TEMP/pics" MAGI_LAYOUTS="$RUNNER_TEMP/lay"
           code=0
           cargo test --release --locked directions -- --ignored --nocapture > "$RUNNER_TEMP/out.txt" 2>&1 || code=$?
+          cargo test --release --locked layouts -- --ignored --nocapture >> "$RUNNER_TEMP/out.txt" 2>&1 || code=$?
           cat "$RUNNER_TEMP/out.txt"
-          grep "^DIR \|^BAD " "$RUNNER_TEMP/out.txt" | head -9 | sed 's/%/%25/g; s/^/::notice::/'
+          grep "^PAGE " "$RUNNER_TEMP/out.txt" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0} END {print ""}' | sed 's/^/::notice::/'
+          grep "^DIR \|^BAD \|panicked" "$RUNNER_TEMP/out.txt" | head -8 | sed 's/%/%25/g; s/^/::notice::/'
           exit $code

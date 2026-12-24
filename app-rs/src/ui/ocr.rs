@@ -1,52 +1,72 @@
 //! The Japanese text of a picture, read by the reader built into Windows (Windows.Media.Ocr):
 //! on this computer, without a network.
+use crate::page::{self, Gray, Page, Read, Rules};
 use crate::paste::{self, Boxed};
 use windows::core::{Result, HSTRING};
 use windows::Globalization::Language;
 use windows::Graphics::Imaging::*;
 use windows::Media::Ocr::OcrEngine;
-use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
+use windows::Storage::Streams::{Buffer, DataReader, DataWriter, InMemoryRandomAccessStream};
 
 pub const NO_READER: &str =
     "日本語の画像を読む機能が Windows にありません（設定 → 時刻と言語 → 言語と地域 で日本語を追加してください）";
 
-/// The text of the picture file `bytes` (png, jpg, bmp ...). Blocking: off the UI thread.
-/// The error is the line for the user.
-pub fn read(bytes: &[u8]) -> std::result::Result<String, String> {
+/// The text of the picture file `bytes` (png, jpg, bmp ...) with its layout. Blocking: off
+/// the UI thread. The error is the line for the user.
+pub fn read(bytes: &[u8]) -> std::result::Result<Page, String> {
     let ja = HSTRING::from("ja");
     let engine = Language::CreateLanguage(&ja)
         .and_then(|l| OcrEngine::TryCreateFromLanguage(&l))
         .map_err(|_| NO_READER.to_string())?;
-    let t = upright(&engine, bytes).map_err(|e| {
+    let p = upright(&engine, bytes).map_err(|e| {
         crate::settings::log(&format!("picture not read: {e}"));
         "画像を読めませんでした".to_string()
     })?;
-    if paste::has_japanese(&t) {
-        Ok(t)
+    if paste::has_japanese(&p.text()) {
+        Ok(p)
     } else {
         Err("画像に日本語の文字が見つかりませんでした".into())
     }
 }
 
-/// The text in the direction that reads best. The turn a phone writes into a photo and a
+/// The page in the direction that reads best. The turn a phone writes into a photo and a
 /// tilt are put right by Windows itself; a sheet that lay sideways or upside down, or a
 /// photo that lost that note on its way, is read in the four directions.
-fn upright(engine: &OcrEngine, bytes: &[u8]) -> Result<String> {
-    let mut texts = vec![paste::text_of(&lines(engine, bytes, 0)?)];
+fn upright(engine: &OcrEngine, bytes: &[u8]) -> Result<Page> {
+    let mut pages = vec![page(engine, bytes, 0)?];
+    let mut texts = vec![pages[0].text()];
     if !paste::reads_well(&texts[0]) {
         for turn in 1..4 {
             // one direction that fails does not take away the others
-            let l = lines(engine, bytes, turn).unwrap_or_default();
-            texts.push(paste::text_of(&l));
+            let p = page(engine, bytes, turn).unwrap_or_default();
+            texts.push(p.text());
+            pages.push(p);
         }
     }
     let i = paste::best_direction(&texts);
     crate::settings::log(&format!("picture read, turned {} degrees", i * 90));
-    Ok(texts.swap_remove(i))
+    Ok(pages.swap_remove(i))
 }
 
-/// The lines of the picture turned by `turn` quarters, clockwise.
-fn lines(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<Vec<Boxed>> {
+/// The page of the picture turned by `turn` quarters, clockwise.
+fn page(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<Page> {
+    let (read, picture) = words(engine, bytes, turn)?;
+    let flat = page::compose(&read, &page::rules(&picture));
+    if !read.is_vertical() {
+        return Ok(flat);
+    }
+    let Some(laid) = page::lay_down(&picture) else {
+        return Ok(flat);
+    };
+    let (read, _) = words(engine, &laid.page.bmp(), 0)?;
+    let stood = laid.compose(&read);
+    let better = paste::reading_score(&stood.text()) > paste::reading_score(&flat.text());
+    Ok(if better { stood } else { flat })
+}
+
+/// The words of the picture as it is; small print once more at twice the size, the better
+/// reading of the two. With the picture in grey, in the same measure.
+fn words(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Read, Gray)> {
     let stream = InMemoryRandomAccessStream::new()?;
     let w = DataWriter::CreateDataWriter(&stream)?;
     w.WriteBytes(bytes)?;
@@ -55,28 +75,44 @@ fn lines(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<Vec<Boxed>> {
     w.DetachStream()?;
     stream.Seek(0)?;
     let dec = BitmapDecoder::CreateAsync(&stream)?.join()?;
-    let (cx, cy) = paste::reading_size(
-        dec.PixelWidth()?,
-        dec.PixelHeight()?,
-        OcrEngine::MaxImageDimension()?,
-    );
+    let (cx, cy) = (dec.PixelWidth()?, dec.PixelHeight()?);
+    let limit = OcrEngine::MaxImageDimension()?;
+    let plain = paste::reading_scale(cx, cy, limit, None);
+    let bmp = bitmap(&dec, plain, turn)?;
+    let mut read = recognize(engine, &bmp)?;
+    let large = paste::reading_scale(cx, cy, limit, Some(read.letter_height()));
+    if large > plain {
+        let again = recognize(engine, &bitmap(&dec, large, turn)?)?.shrunk((large / plain) as f32);
+        let score = |r: &Read| paste::reading_score(&page::compose(r, &Rules::default()).text());
+        if score(&again) >= score(&read) {
+            read = again;
+        }
+    }
+    Ok((read, gray(&bmp)?))
+}
+
+fn bitmap(dec: &BitmapDecoder, scale: f64, turn: i32) -> Result<SoftwareBitmap> {
     let t = BitmapTransform::new()?;
-    t.SetScaledWidth(cx)?;
-    t.SetScaledHeight(cy)?;
+    let s = |v: u32| ((v as f64 * scale) as u32).max(1);
+    t.SetScaledWidth(s(dec.PixelWidth()?))?;
+    t.SetScaledHeight(s(dec.PixelHeight()?))?;
     t.SetRotation(BitmapRotation(turn))?;
     t.SetInterpolationMode(BitmapInterpolationMode::Fant)?;
     // A copied window often carries an empty alpha channel: it is not looked at.
-    let bmp = dec
-        .GetSoftwareBitmapTransformedAsync(
-            BitmapPixelFormat::Bgra8,
-            BitmapAlphaMode::Ignore,
-            &t,
-            ExifOrientationMode::RespectExifOrientation,
-            ColorManagementMode::DoNotColorManage,
-        )?
-        .join()?;
-    let mut out = Vec::new();
-    for l in engine.RecognizeAsync(&bmp)?.join()?.Lines()? {
+    dec.GetSoftwareBitmapTransformedAsync(
+        BitmapPixelFormat::Bgra8,
+        BitmapAlphaMode::Ignore,
+        &t,
+        ExifOrientationMode::RespectExifOrientation,
+        ColorManagementMode::DoNotColorManage,
+    )?
+    .join()
+}
+
+fn recognize(engine: &OcrEngine, bmp: &SoftwareBitmap) -> Result<Read> {
+    let r = engine.RecognizeAsync(bmp)?.join()?;
+    let mut lines = Vec::new();
+    for l in r.Lines()? {
         let mut words = Vec::new();
         for w in l.Words()? {
             let r = w.BoundingRect()?;
@@ -88,9 +124,29 @@ fn lines(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<Vec<Boxed>> {
                 h: r.Height,
             });
         }
-        out.extend(paste::line_of(&words));
+        lines.push(words);
     }
-    Ok(out)
+    Ok(Read {
+        lines,
+        // no angle: nothing was read
+        angle: r.TextAngle().and_then(|a| a.Value()).unwrap_or(0.0) as f32,
+        w: bmp.PixelWidth()? as f32,
+        h: bmp.PixelHeight()? as f32,
+    })
+}
+
+fn gray(bmp: &SoftwareBitmap) -> Result<Gray> {
+    let (w, h) = (bmp.PixelWidth()? as usize, bmp.PixelHeight()? as usize);
+    let buf = Buffer::Create((4 * w * h) as u32)?;
+    bmp.CopyToBuffer(&buf)?;
+    let mut px = vec![0u8; buf.Length()? as usize];
+    DataReader::FromBuffer(&buf)?.ReadBytes(&mut px)?;
+    let luma = |p: &[u8]| ((p[0] as u32 * 29 + p[1] as u32 * 150 + p[2] as u32 * 77) >> 8) as u8;
+    Ok(Gray {
+        w,
+        h,
+        px: px.chunks_exact(4).map(luma).collect(),
+    })
 }
 
 #[cfg(test)]
@@ -113,7 +169,7 @@ mod tests {
                 _ => "お知らせください。明日の朝食は7時30分からです",
             };
             let t0 = std::time::Instant::now();
-            let t = read(&std::fs::read(&f).unwrap());
+            let t = read(&std::fs::read(&f).unwrap()).map(|p| p.text());
             slowest = slowest.max(t0.elapsed().as_millis());
             n += 1;
             if !t.as_ref().is_ok_and(|t| t.contains(want)) {
@@ -122,6 +178,35 @@ mod tests {
             }
         }
         println!("DIR {n} pictures, {bad} wrong, slowest {slowest} ms");
+        assert!(n > 0 && bad == 0);
+    }
+
+    /// The pictures of tests/layouts.py: tables, columns, a screen, vertical writing.
+    #[test]
+    #[ignore = "needs Windows with the Japanese reader"]
+    fn layouts() {
+        let (mut n, mut bad) = (0, 0);
+        for f in std::fs::read_dir(std::env::var("MAGI_LAYOUTS").unwrap()).unwrap() {
+            let f = f.unwrap().path();
+            if f.extension().is_none_or(|e| e != "txt") {
+                continue;
+            }
+            let want = std::fs::read_to_string(&f).unwrap();
+            let (least, want) = want.split_once('\n').unwrap();
+            let t0 = std::time::Instant::now();
+            let p = read(&std::fs::read(f.with_extension("png")).unwrap()).unwrap_or_default();
+            let share = page::share_right(&p.text(), want);
+            n += 1;
+            bad += (share < least.trim().parse().unwrap()) as u32;
+            println!(
+                "PAGE {} {share}% (at least {}%) {} ms {:?} doubts {:?}",
+                f.file_stem().unwrap().to_string_lossy(),
+                least.trim(),
+                t0.elapsed().as_millis(),
+                p.text(),
+                p.doubts()
+            );
+        }
         assert!(n > 0 && bad == 0);
     }
 
@@ -140,7 +225,7 @@ mod tests {
         };
         println!("CLIP {from_clip:?}");
         for t in [from_file, from_clip] {
-            let t = t.unwrap();
+            let t = t.unwrap().text();
             assert!(
                 t.contains("薬") && t.contains("140") && t.contains('\n'),
                 "{t}"

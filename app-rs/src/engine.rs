@@ -41,7 +41,7 @@ pub enum Event {
     /// the text of a pasted picture, or why there is none
     PictureRead {
         key: u64,
-        text: Result<String, String>,
+        page: Result<crate::page::Page, String>,
     },
     DownloadProgress(String),
     DownloadDone(Result<std::path::PathBuf, String>),
