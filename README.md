@@ -53,6 +53,12 @@
 - 音を読む小さな計算は、[FLEURS](https://arxiv.org/abs/2205.12446) の日本語（CC BY 4.0）と、[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)（Apache-2.0、日本語の声の元は [Koniwa](https://github.com/koniwa/koniwa)、CC BY 3.0）で作った音声で学習し、その後、本人の同意を得た 1 人の読み上げで学習を続けました。
 - `kanji_yomi.tsv` は、[KANJIDIC2](https://www.edrdg.org/edrdg/licence.html)（© Electronic Dictionary Research and Development Group、CC BY-SA 4.0）から作りました。
 
+### 前後の言葉で決める直し
+
+同じ音やよく似た音のふだんの言葉になった介護の言葉（「水様便」が「水曜便」、「副食」が「服飾」など）は、すぐ隣の言葉で直します。「解除お願いします」の「介助」のように、その文だけでは決められない言葉は、直前の日本語の発言 3 つに、体を支える話や歯みがきの話があるときだけ直します。どの日本語モデルでも働き、直した発言には「校正」マークが付きます。
+
+決まりは `core/data/` の `asr_care_fix.tsv`・`asr_care_context.tsv`・`care_frame_words.tsv`・`asr_context_fix.tsv` で、Android 版（magi.470、PR 167 まで）と同じものです。計算は `core-rs/src/terms/heard.rs` にあります。
+
 ## 介護・医療用語集（日本語↔ネパール語）
 
 日本語→ネパール語・日本語→ベトナム語・ネパール語→日本語の翻訳では、文中に出てきた介護・医療用語を PLaMo 3 Translate に用語集（PFML3 の glossary）として渡します。一覧は `core/data/glossary_ja_ne.tsv`・`glossary_ne_ja.tsv`・`glossary_ja_vi.tsv` で、MagiTranslator（Android 版）の main と同じものです（薬の剤形〈粉薬・塗り薬など〉はこちらから Android 版に移し、介護・バイタル用語〈SpO2・とろみ剤・おむつ交換など〉は Android 版から移しました）。ネパール語→日本語には、蒸留データの誤訳から作った補助の一覧 `glossary_ne_ja_extra.tsv` も使い、主の一覧で当たらなかった部分だけに適用します。「2錠」のような数字の直後の「錠」は剤形として渡し、「施錠」には当てません。ネパール語・ベトナム語を母語とする介護職員の確認はまだ受けていません。

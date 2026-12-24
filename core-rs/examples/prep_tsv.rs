@@ -21,10 +21,11 @@
 //! to, text; its parts `fixed`, `names`, `words`), `neg` (Japanese, Nepali),
 //! `keyja`, `usual`, `phrvi`, `back` (Japanese), `call`, `last`, `quote` (Nepali), `subj` (Japanese,
 //! question or "", then turns as Japanese TAB Nepali); compared by tools/android/Parity.java.
+//! Speech (crate::terms::heard): `heard` (Japanese, then the texts before it).
 //! Lines are run on every core; the output keeps the input order.
 use std::io::Write;
 
-use magi_core::{neg_request, phrases, post, prep, retry, rewrite};
+use magi_core::{neg_request, phrases, post, prep, retry, rewrite, terms::heard};
 
 fn person(s: &str) -> Option<retry::Person> {
     match s {
@@ -113,6 +114,7 @@ fn run(line: &str) -> String {
         "strip" => post::strip_list_marker(arg(1)).to_string(),
         "collapse" => post::collapse_ja(arg(1)),
         "delib" => prep::deliberative(arg(1)),
+        "heard" => heard::put_right(arg(1), c.get(2..).unwrap_or(&[]).iter().copied()),
         "note" => magi_core::glossary::without_note(arg(1)),
         "jperson" => person_name(retry::ja_person(arg(1))).to_string(),
         "jsubj" => retry::with_subject(arg(1), person(arg(2))),
