@@ -68,7 +68,11 @@ jobs:
           code=0
           cargo test --release --locked directions -- --ignored --nocapture > "$RUNNER_TEMP/out.txt" 2>&1 || code=$?
           cargo test --release --locked layouts -- --ignored --nocapture >> "$RUNNER_TEMP/out.txt" 2>&1 || code=$?
+          mkdir "$RUNNER_TEMP/drawn"
+          MAGI_DRAWN="$RUNNER_TEMP/drawn" cargo test --release --locked drawn -- --ignored --nocapture >> "$RUNNER_TEMP/out.txt" 2>&1 || code=$?
           cat "$RUNNER_TEMP/out.txt"
           grep "^PAGE " "$RUNNER_TEMP/out.txt" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0} END {print ""}' | sed 's/^/::notice::/'
-          grep "^DIR \|^BAD \|panicked" "$RUNNER_TEMP/out.txt" | head -8 | sed 's/%/%25/g; s/^/::notice::/'
+          grep "^DIR \|^BAD \|^DRAWN \|panicked" "$RUNNER_TEMP/out.txt" | head -12 | sed 's/%/%25/g; s/^/::notice::/'
+          # to look at them: made-up pictures, small
+          for f in "$RUNNER_TEMP"/drawn/*.png; do echo "PNG $(basename "$f") $(base64 -w0 "$f")"; done
           exit $code

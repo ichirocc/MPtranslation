@@ -12,11 +12,25 @@ const SMALLEST: f32 = 0.55;
 pub type Measure<'a> = dyn Fn(&str, f32, f32) -> (f32, f32) + 'a;
 
 /// A picture in colour: blue, green, red and an unused byte, row by row from the top.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq)]
 pub struct Picture {
     pub w: usize,
     pub h: usize,
     pub px: Vec<u8>,
+}
+
+impl std::fmt::Debug for Picture {
+    /// its size only: millions of pixels say nothing in a message
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "Picture {}x{}", self.w, self.h)
+    }
+}
+
+/// A pasted picture that was read: kept to show its translation.
+#[derive(Debug)]
+pub struct Seen {
+    pub page: Page,
+    pub picture: Picture,
 }
 
 /// A translation and where it goes.
