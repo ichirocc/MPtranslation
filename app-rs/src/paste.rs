@@ -5,7 +5,7 @@
 /// The longest pasted text, in characters.
 pub const MAX_PASTE: usize = 10_000;
 /// A sentence longer than this (no full stops) is cut at a comma or a space.
-const MAX_SENTENCE: usize = 300;
+pub const MAX_SENTENCE: usize = 300;
 
 /// One sentence of a pasted text. `lead` is what stands before its translation (line
 /// breaks); a piece that holds nothing to translate (---, 140/90) is copied as it is.
