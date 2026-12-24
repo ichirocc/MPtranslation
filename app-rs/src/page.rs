@@ -298,6 +298,15 @@ impl Page {
         self.frames.iter().filter(|f| f.text.is_empty()).count()
     }
 
+    /// What came into the frames of `read`: words can get lost on the way (a sign alone, one
+    /// taken for furigana), and their places are then unread.
+    pub fn shown(&self, read: &Read) -> Read {
+        Read {
+            lines: self.frames.iter().map(|f| f.parts.clone()).collect(),
+            ..*read
+        }
+    }
+
     pub fn doubts(&self) -> Vec<&str> {
         let all = self.frames.iter().flat_map(|f| &f.doubt);
         all.map(String::as_str).collect()
@@ -554,7 +563,7 @@ pub fn unread(g: &Gray, read: &Read) -> Vec<Boxed> {
 // ---------------- ruled lines ----------------
 
 /// Runs of the numbers for which `on` holds: (first, last).
-fn runs(n: usize, on: impl Fn(usize) -> bool) -> Vec<(usize, usize)> {
+pub fn runs(n: usize, on: impl Fn(usize) -> bool) -> Vec<(usize, usize)> {
     let mut out: Vec<(usize, usize)> = Vec::new();
     for i in (0..n).filter(|&i| on(i)) {
         match out.last_mut() {

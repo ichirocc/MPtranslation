@@ -56,6 +56,9 @@ fn settings_path() -> PathBuf {
 
 /// One line to magi.log (rotated to magi.log.1 above 1 MB). Never conversation text.
 pub fn log(msg: &str) {
+    if cfg!(test) {
+        println!("LOG {msg}");
+    }
     let _g = FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let dir = app_data_dir();
     let _ = fs::create_dir_all(&dir);

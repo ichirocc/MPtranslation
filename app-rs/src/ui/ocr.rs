@@ -74,14 +74,13 @@ fn page(engine: &OcrEngine, read: Read, picture: Picture) -> Result<(Page, Pictu
 /// leave out whole lines: where ink stands and nothing was read, it reads again.
 /// A picture taken from the side is made straight first, and kept so if it reads as well.
 fn level(engine: &OcrEngine, read: &Read, picture: &Picture) -> Result<(Page, Picture)> {
-    #[cfg(test)]
-    println!("SHOW read {read:?}");
     let (read, angle) = read.levelled();
     let picture = picture.levelled(angle);
     let h = read.letter_height();
     let there = page::compose(&read, &Rules::default()).text();
-    // not in the wrong direction: there everything is unread
-    if h < 4.0 || !paste::reads_well(&there) {
+    // the direction is settled: not `reads_well`, which a table of numbers and short words
+    // fails; only where nothing at all reads as Japanese there is nothing to go by
+    if h < 4.0 || paste::reading_score(&there) <= 0 {
         return Ok((page::compose(&read, &Rules::default()), picture));
     }
     let r = 8.max((1.1 * h) as usize);
@@ -91,8 +90,6 @@ fn level(engine: &OcrEngine, read: &Read, picture: &Picture) -> Result<(Page, Pi
         let (again, _) = words(engine, &straight.gray().bmp(), 0)?;
         let again = again.levelled().0;
         let fine = as_good(&page::compose(&again, &Rules::default()).text(), &there);
-        #[cfg(test)]
-        println!("SHOW straight {fine} {w:?}\nSHOW again {again:?}");
         crate::settings::log(&format!("picture made straight, used: {fine}"));
         if fine && !again.is_vertical() {
             return gaps(engine, again, straight);
@@ -111,7 +108,9 @@ fn clear_print(p: &Picture, h: f32) -> Gray {
 fn gaps(engine: &OcrEngine, mut read: Read, picture: Picture) -> Result<(Page, Picture)> {
     let h = read.letter_height();
     let clear = clear_print(&picture, h);
-    if let Some(sheet) = warp::slanted_lines(&clear, &read) {
+    // the lines of a notebook run through the letters: without them it reads better
+    let bare = warp::without_lines(&clear, read.word_height());
+    if let Some(sheet) = warp::slanted_lines(&bare, &read) {
         let again = words(engine, &sheet.page.bmp(), 0)?.0.levelled().0;
         let score = paste::reading_score;
         sheet.put_back(&mut read, &again, |new, old| {
@@ -119,17 +118,18 @@ fn gaps(engine: &OcrEngine, mut read: Read, picture: Picture) -> Result<(Page, P
         });
     }
     let rules = page::rules(&clear);
-    let page = page::compose(&read, &rules);
+    let mut page = page::compose(&read, &rules);
     let gaps = page::unread(&clear, &read);
     if gaps.is_empty() {
+        page.add_unread(page::unread(&clear, &page.shown(&read)));
         return Ok((page, picture));
     }
     let limit = OcrEngine::MaxImageDimension()?;
     let k = paste::reading_scale(clear.w as u32, clear.h as u32, limit, Some(h));
-    let again = recognize(engine, &bitmap(&open(&clear.bmp())?, k, 0)?)?.shrunk(k as f32);
+    let again = recognize(engine, &bitmap(&open(&bare.bmp())?, k, 0)?)?.shrunk(k as f32);
     read.fill(&gaps, again.levelled().0);
     let mut page = page::compose(&read, &rules);
-    let left = page::unread(&clear, &read);
+    let left = page::unread(&clear, &page.shown(&read));
     crate::settings::log(&format!(
         "picture: {} gaps, {} left",
         gaps.len(),
@@ -291,7 +291,6 @@ mod tests {
             let t0 = std::time::Instant::now();
             let p = read(&std::fs::read(f.with_extension("png")).unwrap());
             let p = p.map(|s| s.page).unwrap_or_default();
-            println!("SHOW was {}", f.file_stem().unwrap().to_string_lossy());
             let share = page::share_right(&p.text(), want);
             n += 1;
             bad += (share < least.trim().parse().unwrap()) as u32;

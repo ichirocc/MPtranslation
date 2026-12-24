@@ -4,7 +4,7 @@
 //! transform (lines level, columns upright), then a smooth map of what is left (a curled
 //! page). Without enough points it does less, or nothing.
 use crate::overlay::Picture;
-use crate::page::{Gray, Read};
+use crate::page::{runs, Gray, Read};
 use crate::paste::Boxed;
 
 type V = [f32; 3];
@@ -93,6 +93,39 @@ fn chains(ink: &[bool], w: usize, strip: usize) -> Vec<Line> {
     done.extend(open);
     done.retain(|l| l.at.len() >= 5 && l.long() > 0.2 * w as f32);
     done
+}
+
+/// The picture without the ruled lines along its rows, level or climbing; `h`: the height of
+/// the print. A letter that crosses one keeps its strokes.
+pub fn without_lines(g: &Gray, h: f32) -> Gray {
+    let ink: Vec<bool> = g.px.iter().map(|&p| p < 200).collect();
+    let strip = (1.2 * h).max(12.0);
+    let thin = 3.max((0.15 * h) as usize);
+    let mut out = g.clone();
+    for l in chains(&ink, g.w, strip as usize) {
+        for p in l.at.windows(2) {
+            let slope = (p[1].1 - p[0].1) / (p[1].0 - p[0].0);
+            // the ends reach a strip and a half further
+            let first = p[0] == l.at[0];
+            let last = p[1] == l.at[l.at.len() - 1];
+            let from = p[0].0 - if first { 1.5 * strip } else { 0.0 };
+            let to = p[1].0 + if last { 1.5 * strip } else { 0.0 };
+            for x in from.max(0.0) as usize..(to as usize + 1).min(g.w) {
+                let y = p[0].1 + slope * (x as f32 - p[0].0);
+                let rows = (y - 3.0).max(0.0) as usize..((y + 4.0).max(0.0) as usize).min(g.h);
+                let on = |y: usize| ink[y * g.w + x];
+                for (a, b) in runs(g.h, on) {
+                    if b + 1 - a <= thin && rows.contains(&((a + b) / 2)) {
+                        // with the soft edge of the line
+                        for y in a.saturating_sub(1)..(b + 2).min(g.h) {
+                            out.px[y * g.w + x] = 255;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
 }
 
 /// Lines of print that begin below each other: upright lines (y, x). `starts`: (y, x).
@@ -470,6 +503,23 @@ pub fn slanted_lines(g: &Gray, read: &Read) -> Option<Sheet> {
             });
         }
     }
+    // Japanese begins at the left margin: a line found to begin later may have lost its first
+    // letters, or its last. The whole row is read, unless something else stands there.
+    let left = lines.iter().map(|l| l.x).fold(f32::MAX, f32::min);
+    let right = read.lines.iter().map(|l| around(l).1).fold(0.0, f32::max) + 2.0 * h;
+    for l in &mut lines {
+        let stands = |(i, o): (usize, &Vec<Boxed>)| {
+            let beside = |b: &Boxed| {
+                let (x, y) = mid(b);
+                x > left && (y - l.slope * x - l.start).abs() < 0.8 * h
+            };
+            i != l.line && o.iter().any(beside)
+        };
+        if !read.lines.iter().enumerate().any(stands) {
+            l.x = left;
+            wide = wide.max(right - left);
+        }
+    }
     if lines.is_empty() {
         return None;
     }
@@ -697,5 +747,25 @@ mod tests {
         assert!(!w.map.is_empty());
         let r = rules(&w.apply(&curl).gray());
         assert_eq!((r.across.len(), r.down.len()), (7, 4), "{r:?}");
+    }
+
+    #[test]
+    fn lines_go_letters_stay() {
+        // a line that climbs, a letter's stroke across it, a short stroke
+        let ink = |x: usize, y: usize| {
+            let line = y == 30 + x / 40 || y == 31 + x / 40;
+            line || (100..103).contains(&x) && (20..45).contains(&y)
+                || (150..170).contains(&x) && y == 10
+        };
+        let g = Gray {
+            w: 200,
+            h: 60,
+            px: (0..200 * 60)
+                .map(|i| if ink(i % 200, i / 200) { 0 } else { 255 })
+                .collect(),
+        };
+        let out = without_lines(&g, 20.0);
+        let left = |x: usize| (0..60).filter(|y| out.px[y * 200 + x] == 0).count();
+        assert_eq!([left(50), left(101), left(160), left(180)], [0, 25, 1, 0]);
     }
 }
