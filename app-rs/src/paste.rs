@@ -156,23 +156,24 @@ pub fn pieces(text: &str, src: &str) -> Vec<Piece> {
     let mut out: Vec<Piece> = Vec::new();
     let mut breaks = 0;
     for line in text.replace("\r\n", "\n").split(['\n', '\r']) {
-        let mut first = true;
-        for t in sentences(line).into_iter().flat_map(cut_long) {
-            let lead = if out.is_empty() {
-                String::new()
-            } else if first {
-                "\n".repeat(breaks.min(2))
-            } else {
-                String::new()
-            };
-            first = false;
-            let copy = !to_translate(&t, src);
-            out.push(Piece {
-                lead,
-                text: t,
-                copy,
-            });
-            breaks = 0;
+        // the cells of a copied table are apart, whatever they say
+        let mut tabs = 0;
+        for cell in line.split('\t') {
+            for t in sentences(cell).into_iter().flat_map(cut_long) {
+                let mut lead = String::new();
+                if !out.is_empty() {
+                    lead = "\n".repeat(breaks.min(2));
+                }
+                lead.extend(std::iter::repeat_n('\t', tabs));
+                (breaks, tabs) = (0, 0);
+                let copy = !to_translate(&t, src);
+                out.push(Piece {
+                    lead,
+                    text: t,
+                    copy,
+                });
+            }
+            tabs += 1;
         }
         breaks += 1;
     }
@@ -325,11 +326,12 @@ pub struct Boxed {
 pub fn line_of(words: &[Boxed]) -> Option<Boxed> {
     let first = words.first()?;
     let mut l = first.clone();
+    let high = words.iter().map(|w| w.h).fold(0.0, f32::max);
     for (a, b) in words.iter().zip(&words[1..]) {
         let latin = |c: Option<char>| c.is_some_and(|c| c.is_ascii() && !c.is_whitespace());
         if latin(a.text.chars().last())
             && latin(b.text.chars().next())
-            && b.x - (a.x + a.w) > 0.2 * a.h.max(b.h)
+            && b.x - (a.x + a.w) > space(a, b) * high
         {
             l.text.push(' ');
         }
@@ -341,12 +343,35 @@ pub fn line_of(words: &[Boxed]) -> Option<Boxed> {
     Some(l)
 }
 
+/// The least gap that is a space, in line heights. A thin 1 or a point stands in a full
+/// place of its own: 12:00 and 0.25 have gaps up to 0.38 inside, a space gives 0.5 and more
+/// (measured on 143 spaces and 343 numbers read by Windows).
+fn space(a: &Boxed, b: &Boxed) -> f32 {
+    let digit = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit());
+    let sign = |c: Option<char>| c.is_some_and(|c| ".,:/".contains(c));
+    let (x, y) = (a.text.chars().last(), b.text.chars().next());
+    match (digit(x), digit(y)) {
+        (true, true) => 0.36,
+        _ if sign(x) && digit(y) || digit(x) && sign(y) => 0.45,
+        _ => 0.2,
+    }
+}
+
 fn starts_item(t: &str) -> bool {
     let mut cs = t.chars();
     let Some(c) = cs.next() else { return true };
     if "・•●○◎■□◆◇▼▲★☆※-－*＊【「『（(".contains(c) || ('①'..='⑳').contains(&c)
     {
         return true;
+    }
+    // 18:00, also with its colon misread
+    let four: String = t.chars().take(5).collect();
+    let time: Vec<&str> = four.split([':', '：', '・', '.', ' ']).collect();
+    if let [a, b] = time[..] {
+        let all = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
+        if all(a) && all(b) && b.len() == 2 {
+            return true;
+        }
     }
     c.is_numeric()
         && cs
@@ -520,19 +545,18 @@ pub fn is_picture(path: &str) -> bool {
     .any(|e| p.ends_with(e))
 }
 
-/// The size a picture is read at: small ones doubled (small print is read better), none
-/// over the reader's limit.
-pub fn reading_size(w: u32, h: u32, limit: u32) -> (u32, u32) {
-    let long = w.max(h).max(1) as f64;
-    let k = if long > limit as f64 {
-        limit as f64 / long
-    } else if long < 1600.0 {
-        2.0f64.min(limit as f64 / long)
-    } else {
-        1.0
-    };
-    let s = |v: u32| ((v as f64 * k) as u32).max(1);
-    (s(w), s(h))
+/// Print lower than this (pixels) is read better at twice the size; larger print is not, and
+/// handwriting gets much worse (91% -> 33% in docs/picture-translation.md).
+pub const SMALL_PRINT: f32 = 20.0;
+
+/// How much smaller or larger a picture of this size can be read: 1 at most, less over the
+/// reader's limit; `print`: the height of its print, once it was read (0: nothing found).
+pub fn reading_scale(w: u32, h: u32, limit: u32, print: Option<f32>) -> f64 {
+    let fits = limit as f64 / w.max(h).max(1) as f64;
+    match print {
+        Some(p) if p < SMALL_PRINT => 2.0f64.min(fits),
+        _ => 1.0f64.min(fits),
+    }
 }
 
 #[cfg(test)]
@@ -628,6 +652,12 @@ mod tests {
         assert_eq!(j.out, "हो। होइन।");
         assert!(Job::new(" \r\n ", "ja", "ne").current().is_none());
         assert_eq!(Job::new("140/90", "ja", "ne").out, "140/90");
+        let mut j = Job::new("時刻\t内容\t担当\n7:30\t朝食後\t\n\t中止", "ja", "ne");
+        for t in ["समय", "विवरण", "जिम्मेवार", "खाजापछि", "बन्द"]
+        {
+            j.done(t);
+        }
+        assert_eq!(j.out, "समय\tविवरण\tजिम्मेवार\n7:30\tखाजापछि\n\tबन्द");
     }
 
     fn b(text: &str, x: f32, y: f32, w: f32, h: f32) -> Boxed {
@@ -733,8 +763,10 @@ mod tests {
         assert_eq!(start(dib(32, 0, 0, 0)), None);
         assert_eq!(bmp_file(&[12, 0, 0, 0]), None);
         assert!(is_picture("C:\\a\\B.JPG") && !is_picture("a.txt"));
-        assert_eq!(reading_size(800, 600, 10000), (1600, 1200));
-        assert_eq!(reading_size(4000, 3000, 2600), (2600, 1950));
-        assert_eq!(reading_size(1800, 900, 2600), (1800, 900));
+        assert_eq!(reading_scale(800, 600, 2600, None), 1.0);
+        assert_eq!(reading_scale(4000, 3000, 2600, None), 0.65);
+        assert_eq!(reading_scale(800, 600, 2600, Some(26.0)), 1.0);
+        assert_eq!(reading_scale(800, 600, 2600, Some(13.0)), 2.0);
+        assert_eq!(reading_scale(2000, 600, 2600, Some(13.0)), 1.3);
     }
 }

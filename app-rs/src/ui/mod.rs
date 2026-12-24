@@ -10,6 +10,7 @@ mod ocr;
 use crate::engine::{self, Event};
 use crate::logic;
 use crate::models::{self, ModelFile};
+use crate::page::Page;
 use crate::paste;
 use crate::settings::{log, Settings};
 use chat::{Chat, Hit};
@@ -654,7 +655,7 @@ impl App {
                 ms,
             } => self.on_trans(id, src, tr, pair, ms),
             Event::Status(st) => self.on_status(&st),
-            Event::PictureRead { key, text } => self.on_picture(key, text),
+            Event::PictureRead { key, page } => self.on_picture(key, page),
             Event::InitDone { rc } => return self.on_init_done(rc),
             Event::DownloadProgress(s) => self.status(&s),
             Event::DownloadDone(r) => return self.on_download_done(r),
@@ -1196,21 +1197,27 @@ impl App {
         self.status(logic::READING);
         self.chat.scroll_to_bottom();
         std::thread::spawn(move || {
-            let text = ocr::read(&bytes);
-            engine::post(Event::PictureRead { key, text });
+            let page = ocr::read(&bytes);
+            engine::post(Event::PictureRead { key, page });
         });
     }
 
-    fn on_picture(&mut self, key: u64, text: Result<String, String>) {
+    fn on_picture(&mut self, key: u64, page: Result<Page, String>) {
         if self.reading != Some(key) {
             return; // stopped
         }
         self.reading = None;
-        match text {
-            Ok(t) => {
-                let t: String = t.chars().take(paste::MAX_PASTE).collect();
+        match page {
+            Ok(p) => {
+                let t: String = p.text().chars().take(paste::MAX_PASTE).collect();
                 if let Some(b) = self.chat.get(key) {
                     b.head = "画像から読んだ文字です。数字と薬の名前を確かめてください。".into();
+                    let d = p.doubts();
+                    if !d.is_empty() {
+                        let more = if d.len() > 12 { " など" } else { "" };
+                        let d: Vec<&str> = d.into_iter().take(12).collect();
+                        b.head += &format!("\n⚠ 数字の形を確認：{}{more}", d.join("、"));
+                    }
                     b.fixable = true;
                 }
                 self.start_batch(&t, "ja".into(), self.target_lang.clone(), Some(key));

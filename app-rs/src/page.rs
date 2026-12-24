@@ -1,0 +1,1024 @@
+//! The text of a picture with its layout: from the reader's words and their places, the
+//! cells of a table, its rows, columns of text and vertical lines, in reading order
+//! (docs/picture-translation.md, 3.1). Nothing here depends on the reader.
+use crate::paste::{self, Boxed};
+
+/// Space between two things on one line that are separate (cells), in character heights.
+/// (a full-width space gives about 1.2).
+const WIDE: f32 = 1.3;
+
+/// A picture in grey, row by row from the top.
+#[derive(Debug, Clone, Default)]
+pub struct Gray {
+    pub w: usize,
+    pub h: usize,
+    pub px: Vec<u8>,
+}
+
+impl Gray {
+    /// As a .bmp file.
+    pub fn bmp(&self) -> Vec<u8> {
+        let stride = self.w.div_ceil(4) * 4;
+        let head = 14 + 40 + 1024;
+        let mut f = Vec::with_capacity(head + stride * self.h);
+        let mut put = |v: &[u32]| v.iter().for_each(|n| f.extend_from_slice(&n.to_le_bytes()));
+        put(&[(head + stride * self.h) as u32, 0, head as u32]);
+        put(&[
+            40,
+            self.w as u32,
+            self.h as u32,
+            1 | 8 << 16,
+            0,
+            0,
+            0,
+            0,
+            256,
+            0,
+        ]);
+        put(&(0..256).map(|i| i * 0x01_01_01).collect::<Vec<_>>());
+        f.splice(0..0, *b"BM");
+        for line in self.px.chunks_exact(self.w.max(1)).rev() {
+            f.extend_from_slice(line);
+            f.resize(f.len() + stride - self.w, 0);
+        }
+        f
+    }
+}
+
+/// `px` (rows of `w`) with `line` applied along every row, then along every column.
+fn both_ways(px: &[f32], w: usize, line: impl Fn(&[f32], &mut Vec<f32>)) -> Vec<f32> {
+    let turned = |px: &[f32], w: usize| {
+        let h = px.len() / w;
+        let mut out = Vec::with_capacity(px.len());
+        for x in 0..w {
+            out.extend((0..h).map(|y| px[y * w + x]));
+        }
+        out
+    };
+    let rows = |px: &[f32], w: usize| {
+        let mut out = Vec::with_capacity(px.len());
+        px.chunks_exact(w).for_each(|l| line(l, &mut out));
+        out
+    };
+    let h = px.len() / w;
+    turned(&rows(&turned(&rows(px, w), w), h), h)
+}
+
+/// The largest value within `r` of each.
+fn largest(l: &[f32], r: usize, out: &mut Vec<f32>) {
+    let mut best = std::collections::VecDeque::new();
+    for i in 0..l.len() + r {
+        if let Some(&v) = l.get(i) {
+            while best.back().is_some_and(|&k: &usize| l[k] <= v) {
+                best.pop_back();
+            }
+            best.push_back(i);
+        }
+        if i >= r {
+            while best.front().is_some_and(|&k| k + 2 * r < i) {
+                best.pop_front();
+            }
+            out.push(best.front().map_or(0.0, |&k| l[k]));
+        }
+    }
+}
+
+/// The mean within `r` of each; the ends go on beyond the edge.
+fn mean(l: &[f32], r: usize, out: &mut Vec<f32>) {
+    let at = |i: isize| l[i.clamp(0, l.len() as isize - 1) as usize];
+    let r = r as isize;
+    let mut sum: f32 = (-r..=r).map(at).sum();
+    for i in 0..l.len() as isize {
+        out.push(sum / (2 * r + 1) as f32);
+        sum += at(i + r + 1) - at(i - r);
+    }
+}
+
+impl Gray {
+    /// Every stroke as dark as the darkest near it, on white: grey print and print on a
+    /// coloured band read like black on white. `r`: about the height of the print.
+    /// (Labels of a screen in grey were left out by the reader: 73% -> 82%.)
+    pub fn evened(&self, r: usize) -> Gray {
+        /// what differs less from the paper stays faint: it is dust, not print
+        const FAINT: f32 = 0.2;
+        if self.px.is_empty() {
+            return self.clone();
+        }
+        let px: Vec<f32> = self.px.iter().map(|&p| p as f32).collect();
+        let near = |px: &[f32], blur: usize| {
+            let top = both_ways(px, self.w, |l, out| largest(l, r, out));
+            both_ways(&top, self.w, |l, out| mean(l, blur, out))
+        };
+        let paper = near(&px, r);
+        let ink: Vec<f32> = px
+            .iter()
+            .zip(&paper)
+            .map(|(p, b)| (1.0 - p / b.max(1.0)).clamp(0.0, 1.0))
+            .collect();
+        let dark = near(&ink, r / 2);
+        let out = ink.iter().zip(&dark);
+        Gray {
+            px: out
+                .map(|(i, d)| (255.0 * (1.0 - (i / d.max(FAINT)).min(1.0))) as u8)
+                .collect(),
+            ..*self
+        }
+    }
+}
+
+/// What a reader found: its lines as words, and the turn (degrees, clockwise) about the
+/// middle that takes the words' places back to the picture.
+#[derive(Debug, Clone, Default)]
+pub struct Read {
+    pub lines: Vec<Vec<Boxed>>,
+    pub angle: f32,
+    pub w: f32,
+    pub h: f32,
+}
+
+/// A part that is read, translated and copied by itself: a cell, a paragraph.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Frame {
+    pub text: String,
+    /// its place, for the translated picture (the next steps of the design)
+    #[allow(dead_code)]
+    pub place: Boxed,
+    /// row and column in a table
+    pub cell: Option<(usize, usize)>,
+    /// numbers whose form looks broken, as they were read
+    pub doubt: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Page {
+    pub frames: Vec<Frame>,
+}
+
+impl Page {
+    /// All of it: the rows of a table with tabs between the cells, a line for every other frame.
+    pub fn text(&self) -> String {
+        let mut out = String::new();
+        let mut before: Option<(usize, usize)> = None;
+        for (i, f) in self.frames.iter().enumerate() {
+            let tabs = match (before, f.cell) {
+                (Some((r, c)), Some((r2, c2))) if r == r2 && c2 > c => c2 - c,
+                (_, c) => {
+                    if i > 0 {
+                        out.push('\n');
+                    }
+                    c.map_or(0, |c| c.1)
+                }
+            };
+            out.extend(std::iter::repeat_n('\t', tabs));
+            out.push_str(&f.text);
+            before = f.cell;
+        }
+        out
+    }
+
+    pub fn doubts(&self) -> Vec<&str> {
+        let all = self.frames.iter().flat_map(|f| &f.doubt);
+        all.map(String::as_str).collect()
+    }
+
+    fn push(&mut self, parts: &[Boxed], text: String, cell: Option<(usize, usize)>) {
+        if text.trim().is_empty() {
+            return;
+        }
+        self.frames.push(Frame {
+            doubt: broken_numbers(&text),
+            text,
+            place: around(parts),
+            cell,
+        });
+    }
+}
+
+/// The box around all of them.
+fn around(parts: &[Boxed]) -> Boxed {
+    let min = |f: fn(&Boxed) -> f32| parts.iter().map(f).fold(f32::MAX, f32::min);
+    let max = |f: fn(&Boxed) -> f32| parts.iter().map(f).fold(f32::MIN, f32::max);
+    let (x, y) = (min(|b| b.x), min(|b| b.y));
+    Boxed {
+        text: String::new(),
+        x,
+        y,
+        w: max(|b| b.x + b.w) - x,
+        h: max(|b| b.y + b.h) - y,
+    }
+}
+
+fn median(mut v: Vec<f32>) -> f32 {
+    v.sort_by(f32::total_cmp);
+    v.get(v.len() / 2).copied().unwrap_or(0.0)
+}
+
+fn mid_x(b: &Boxed) -> f32 {
+    b.x + b.w / 2.0
+}
+
+fn mid_y(b: &Boxed) -> f32 {
+    b.y + b.h / 2.0
+}
+
+impl Read {
+    /// The height of the print: most lines are not lower.
+    pub fn letter_height(&self) -> f32 {
+        median(
+            self.lines
+                .iter()
+                .filter(|l| !l.is_empty())
+                .map(|l| around(l).h)
+                .collect(),
+        )
+    }
+
+    /// Most lines stand upright: vertical writing.
+    pub fn is_vertical(&self) -> bool {
+        let long = |l: &&Vec<Boxed>| l.len() > 1;
+        let n = self.lines.iter().filter(long).count();
+        let tall = |l: &&Vec<Boxed>| {
+            let b = around(l);
+            l.len() > 1 && b.h > 2.0 * b.w
+        };
+        n > 0 && 2 * self.lines.iter().filter(tall).count() > n
+    }
+
+    /// The places divided by `k` (the picture was read enlarged).
+    pub fn shrunk(mut self, k: f32) -> Read {
+        for b in self.lines.iter_mut().flatten() {
+            (b.x, b.y, b.w, b.h) = (b.x / k, b.y / k, b.w / k, b.h / k);
+        }
+        (self.w, self.h) = (self.w / k, self.h / k);
+        self
+    }
+
+    /// The middle slope of the lines (as a share of their length).
+    fn slope(lines: &[Vec<Boxed>]) -> f32 {
+        let slopes = lines.iter().filter(|l| l.len() >= 3).filter_map(|l| {
+            let (a, b) = (&l[0], &l[l.len() - 1]);
+            let dx = mid_x(b) - mid_x(a);
+            (dx > 2.0 * a.h).then(|| ((mid_y(b) - mid_y(a)) / dx).abs())
+        });
+        median(slopes.collect())
+    }
+
+    /// The words where the lines lie level: as the reader gives them (a tilted picture), or
+    /// back in the picture (it sometimes sees a tilt that is not there). True: these are
+    /// places in the picture.
+    fn level(&self) -> (Vec<Vec<Boxed>>, bool) {
+        if self.angle.abs() < 0.05 {
+            return (self.lines.clone(), true);
+        }
+        let (sin, cos) = self.angle.to_radians().sin_cos();
+        let (cx, cy) = (self.w / 2.0, self.h / 2.0);
+        let mut back = self.lines.clone();
+        for b in back.iter_mut().flatten() {
+            let (dx, dy) = (mid_x(b) - cx, mid_y(b) - cy);
+            b.x = cx + dx * cos - dy * sin - b.w / 2.0;
+            b.y = cy + dx * sin + dy * cos - b.h / 2.0;
+        }
+        if Self::slope(&back) <= Self::slope(&self.lines) {
+            (back, true)
+        } else {
+            (self.lines.clone(), false)
+        }
+    }
+}
+
+// ---------------- ruled lines ----------------
+
+/// Runs of the numbers for which `on` holds: (first, last).
+fn runs(n: usize, on: impl Fn(usize) -> bool) -> Vec<(usize, usize)> {
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    for i in (0..n).filter(|&i| on(i)) {
+        match out.last_mut() {
+            Some(r) if r.1 + 1 == i => r.1 = i,
+            _ => out.push((i, i)),
+        }
+    }
+    out
+}
+
+/// The places of the ruled lines: thin rows and columns with a dark stroke along more than
+/// half of the picture. Without a break: print and a dark table around the paper do not add up.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Rules {
+    pub across: Vec<f32>,
+    pub down: Vec<f32>,
+}
+
+pub fn rules(g: &Gray) -> Rules {
+    /// the longest dark stroke of each row or column; a speck of light does not end it
+    struct Stroke(Vec<(usize, usize, usize)>); // from, last dark, longest
+    impl Stroke {
+        fn dark(&mut self, i: usize, at: usize) {
+            let s = &mut self.0[i];
+            if at > s.1 + 3 {
+                s.0 = at;
+            }
+            s.1 = at;
+            s.2 = s.2.max(at + 1 - s.0);
+        }
+    }
+    let mut row = Stroke(vec![(0, 0, 0); g.h]);
+    let mut col = Stroke(vec![(0, 0, 0); g.w]);
+    for (y, line) in g.px.chunks_exact(g.w.max(1)).enumerate().take(g.h) {
+        for (x, &p) in line.iter().enumerate() {
+            if p < 128 {
+                row.dark(y, x);
+                col.dark(x, y);
+            }
+        }
+    }
+    // a dark band (the title of a window) is no line
+    let thick = 6.max(g.h.max(g.w) / 200);
+    let lines = |s: &Stroke, whole: usize| {
+        runs(s.0.len(), |i| 2 * s.0[i].2 > whole)
+            .into_iter()
+            .filter(|r| r.1 - r.0 < thick && r.0 > 0 && r.1 + 1 < s.0.len())
+            .map(|r| (r.0 + r.1) as f32 / 2.0)
+            .collect()
+    };
+    Rules {
+        across: lines(&row, g.w),
+        down: lines(&col, g.h),
+    }
+}
+
+/// Between which two lines `v` lies.
+fn between(lines: &[f32], v: f32) -> Option<usize> {
+    let i = lines.iter().filter(|&&l| l <= v).count();
+    (i > 0 && i < lines.len()).then(|| i - 1)
+}
+
+// ---------------- the page ----------------
+
+/// Reading order and frames of horizontal writing.
+pub fn compose(read: &Read, rules: &Rules) -> Page {
+    let (lines, in_picture) = read.level();
+    let none = Rules::default();
+    let rules = if in_picture { rules } else { &none };
+    let grid = rules.across.len() >= 2
+        && rules.down.len() >= 2
+        && rules.across.len() + rules.down.len() >= 5;
+    let cell_of = |b: &Boxed| -> Option<(usize, usize)> {
+        let c = grid.then(|| {
+            (
+                between(&rules.across, mid_y(b)),
+                between(&rules.down, mid_x(b)),
+            )
+        });
+        c.and_then(|(r, c)| Some((r?, c?)))
+    };
+
+    // The reader's lines cut where a cell ends or a wide space stands.
+    let mut parts: Vec<(Option<(usize, usize)>, Boxed)> = Vec::new();
+    for l in &lines {
+        let h = l.iter().map(|w| w.h).fold(0.0, f32::max);
+        let mut from = 0;
+        for i in 1..=l.len() {
+            let cut = i == l.len() || {
+                let (a, b) = (&l[i - 1], &l[i]);
+                cell_of(a) != cell_of(b) || cell_of(a).is_none() && b.x - (a.x + a.w) > WIDE * h
+            };
+            if cut {
+                if let Some(b) = paste::line_of(&l[from..i]) {
+                    parts.push((cell_of(&b), b));
+                }
+                from = i;
+            }
+        }
+    }
+
+    let mut page = Page::default();
+    let (cells, free): (Vec<_>, Vec<_>) = parts.into_iter().partition(|p| p.0.is_some());
+    let free: Vec<Boxed> = free.into_iter().map(|p| p.1).collect();
+    if cells.is_empty() {
+        free_text(&mut page, free, &rules.across);
+        return page;
+    }
+    let top = rules.across[0];
+    let (above, below): (Vec<_>, Vec<_>) = free.into_iter().partition(|b| mid_y(b) < top);
+    free_text(&mut page, above, &[]);
+    let mut at: Vec<(usize, usize)> = cells.iter().filter_map(|p| p.0).collect();
+    at.sort_unstable();
+    at.dedup();
+    for c in at {
+        let mut b: Vec<Boxed> = cells
+            .iter()
+            .filter(|p| p.0 == Some(c))
+            .map(|p| p.1.clone())
+            .collect();
+        b = rows(b, &[]).into_iter().flatten().collect();
+        // one line in the copied table; a sentence that was only wrapped has no space
+        let t = paste::text_of(&b).replace('\n', " ");
+        page.push(&b, t, Some(c));
+    }
+    free_text(&mut page, below, &[]);
+    page
+}
+
+/// Parts at one height are a row, from the left. `across`: ruled lines between the rows.
+fn rows(mut parts: Vec<Boxed>, across: &[f32]) -> Vec<Vec<Boxed>> {
+    parts.sort_by(|a, b| mid_y(a).total_cmp(&mid_y(b)));
+    let mut out: Vec<Vec<Boxed>> = Vec::new();
+    for p in parts {
+        let c = mid_y(&p);
+        let row = out.iter_mut().find(|r| {
+            // the same height, and beside each other
+            c > r[0].y
+                && c < r[0].y + r[0].h
+                && between(across, c) == between(across, mid_y(&r[0]))
+                && r.iter()
+                    .all(|o| o.x.max(p.x) + 0.5 * p.h.min(o.h) > (o.x + o.w).min(p.x + p.w))
+        });
+        match row {
+            Some(r) => r.push(p),
+            None => out.push(vec![p]),
+        }
+    }
+    for r in &mut out {
+        r.sort_by(|a, b| a.x.total_cmp(&b.x));
+    }
+    out
+}
+
+/// Groups that no line crosses, from the left.
+fn blocks(parts: &[Boxed]) -> Vec<Vec<Boxed>> {
+    let mut p = parts.to_vec();
+    p.sort_by(|a, b| a.x.total_cmp(&b.x));
+    let mut out: Vec<Vec<Boxed>> = Vec::new();
+    let mut edge = f32::MIN;
+    for b in p {
+        if out.is_empty() || b.x > edge + 0.8 * b.h {
+            out.push(Vec::new());
+        }
+        edge = edge.max(b.x + b.w);
+        if let Some(l) = out.last_mut() {
+            l.push(b);
+        }
+    }
+    out
+}
+
+/// Running text: most lines are long and reach the right edge of their block.
+fn is_prose(block: &[Boxed]) -> bool {
+    let b = around(block);
+    let full = block.iter().filter(|l| l.x + l.w > b.x + b.w - WIDE * l.h);
+    let long = median(
+        block
+            .iter()
+            .map(|l| l.text.chars().count() as f32)
+            .collect(),
+    );
+    block.len() >= 3 && 10 * full.count() >= 6 * block.len() && long >= 8.0
+}
+
+/// Text outside a ruled grid: columns of text one after the other, or rows.
+fn free_text(page: &mut Page, parts: Vec<Boxed>, across: &[f32]) {
+    if parts.is_empty() {
+        return;
+    }
+    // A heading may lie across the columns: look below the first rows too.
+    let all = rows(parts, across);
+    for head in 0..all.len().min(4) {
+        let bl = blocks(&all[head..].concat());
+        if bl.len() < 2 || bl.iter().any(|b| b.len() < 2) {
+            continue;
+        }
+        // Rows of a table share their height; two columns of text each go their own way.
+        let beside = all[head..]
+            .iter()
+            .filter(|r| r.len() > 1)
+            .map(Vec::len)
+            .sum::<usize>();
+        let whole = all[head..].concat().len();
+        let level = all[head..].iter().filter(|r| r.len() > 1).flat_map(|r| {
+            r[1..]
+                .iter()
+                .map(|b| (mid_y(b) - mid_y(&r[0])).abs() < 0.25 * b.h)
+        });
+        let (mut even, mut n) = (0, 0);
+        for l in level {
+            n += 1;
+            even += l as usize;
+        }
+        let table = 10 * beside >= 6 * whole && 10 * even >= 7 * n;
+        if !table || bl.iter().all(|b| is_prose(b)) {
+            by_rows(page, &all[..head], &[]);
+            for b in bl {
+                by_rows(page, &rows(b, across), &[]);
+            }
+            return;
+        }
+        if head == 0 {
+            let edges: Vec<f32> = bl.iter().map(|b| around(b).x).collect();
+            by_rows(page, &all, &edges);
+            return;
+        }
+    }
+    by_rows(page, &all, &[]);
+}
+
+/// Rows of several parts are rows of a table (`edges`: where its columns begin); lines that
+/// stand alone are text, joined where a sentence was only wrapped.
+fn by_rows(page: &mut Page, all: &[Vec<Boxed>], edges: &[f32]) {
+    let first = page
+        .frames
+        .iter()
+        .filter_map(|f| f.cell)
+        .map(|c| c.0 + 1)
+        .max()
+        .unwrap_or(0);
+    let mut alone: Vec<Boxed> = Vec::new();
+    let flush = |page: &mut Page, alone: &mut Vec<Boxed>| {
+        let t = paste::text_of(alone);
+        // one frame for each line of the text: its printed lines are taken off one by one
+        let mut left = alone.drain(..).peekable();
+        for line in t.split('\n') {
+            let mut own = Vec::new();
+            let mut n = 0;
+            let len = |s: &str| s.chars().filter(|c| !c.is_whitespace()).count();
+            while n < len(line) {
+                let Some(b) = left.next() else { break };
+                n += len(&b.text);
+                own.push(b);
+            }
+            if !own.is_empty() {
+                page.push(&own, line.to_string(), None);
+            }
+        }
+    };
+    for (i, r) in all.iter().enumerate() {
+        // alone, but under the second column of a table: its first cell was not read
+        let inside = |b: &Boxed| edges.get(1).is_some_and(|&e| e <= b.x + 1.0);
+        if let Some(one) = r.first().filter(|b| r.len() == 1 && !inside(b)) {
+            alone.push(one.clone());
+            continue;
+        }
+        flush(page, &mut alone);
+        let mut before = None;
+        for (k, b) in r.iter().enumerate() {
+            let mut col = if edges.is_empty() {
+                k
+            } else {
+                edges
+                    .iter()
+                    .filter(|&&e| e <= b.x + 1.0)
+                    .count()
+                    .saturating_sub(1)
+            };
+            if before.is_some_and(|p| col <= p) {
+                col = before.unwrap_or(0) + 1;
+            }
+            before = Some(col);
+            page.push(
+                std::slice::from_ref(b),
+                b.text.trim().to_string(),
+                Some((first + i, col)),
+            );
+        }
+    }
+    flush(page, &mut alone);
+}
+
+// ---------------- vertical writing ----------------
+
+/// Vertical lines laid down for a reader of horizontal text.
+pub struct Laid {
+    pub page: Gray,
+    /// each line: its place in the picture, its place (y) on `page`, and whether it runs to
+    /// the bottom of its tier (the sentence goes on in the next line)
+    lines: Vec<(Boxed, f32, bool)>,
+    pitch: f32,
+}
+
+/// The vertical lines cut out character by character and laid side by side, from the right,
+/// tier by tier (tiers are parted by a ruled line).
+pub fn lay_down(g: &Gray) -> Option<Laid> {
+    let mut count = [0usize; 256];
+    g.px.iter().for_each(|&p| count[p as usize] += 1);
+    // the paper: brighter than most
+    let mut n = 0;
+    let paper = (0..256).find(|&i| {
+        n += count[i];
+        10 * n >= 8 * g.px.len()
+    })?;
+    let ink = |x: usize, y: usize| (g.px[y * g.w + x] as usize) < paper * 45 / 100;
+    let across: Vec<(usize, usize)> =
+        runs(g.h, |y| 2 * (0..g.w).filter(|&x| ink(x, y)).count() > g.w);
+    let mut tiers = Vec::new();
+    let mut top = 0;
+    for r in across.iter().chain([&(g.h, g.h)]) {
+        if r.0 > top + 8 {
+            tiers.push((top, r.0));
+        }
+        top = r.1 + 1;
+    }
+    // (left, right, characters as (top, bottom)), and the bottom of the tier's longest line
+    type Column = (usize, usize, Vec<(usize, usize)>);
+    let mut cols: Vec<(Column, usize)> = Vec::new();
+    for (y0, y1) in tiers {
+        let mut tier: Vec<Column> = Vec::new();
+        for (x0, x1) in runs(g.w, |x| (y0..y1).any(|y| ink(x, y))).into_iter().rev() {
+            let w = x1 - x0 + 1;
+            if w < 8 {
+                continue;
+            }
+            // ink stays one character while it is within one character's height
+            let mut chars: Vec<(usize, usize)> = Vec::new();
+            for (a, b) in runs(y1 - y0, |y| (x0..=x1).any(|x| ink(x, y0 + y))) {
+                match chars.last_mut() {
+                    Some(c) if 100 * (y0 + b - c.0) < 105 * w => c.1 = y0 + b,
+                    _ => chars.push((y0 + a, y0 + b)),
+                }
+            }
+            // a picture is one block
+            if chars.len() > 1 && chars.iter().all(|c| c.1 - c.0 < 2 * w) {
+                tier.push((x0, x1, chars));
+            }
+        }
+        let bottom = tier
+            .iter()
+            .filter_map(|c| c.2.last())
+            .map(|c| c.1)
+            .max()
+            .unwrap_or(0);
+        cols.extend(tier.into_iter().map(|c| (c, bottom)));
+    }
+    let size = cols.iter().map(|c| c.0 .1 - c.0 .0 + 1).max()?;
+    let longest = cols.iter().map(|c| c.0 .2.len()).max()?;
+    if cols.len() * longest * size * size > 60_000_000 {
+        return None;
+    }
+    let pitch = size * 9 / 5;
+    let (w, h) = (longest * (size + 4) + 40, cols.len() * pitch + 40);
+    let mut page = Gray {
+        w,
+        h,
+        px: vec![paper as u8; w * h],
+    };
+    let mut lines = Vec::new();
+    for (i, ((x0, x1, chars), bottom)) in cols.iter().enumerate() {
+        let y = 20 + i * pitch;
+        for (k, &(a, b)) in chars.iter().enumerate() {
+            let left = 20 + k * (size + 4);
+            // a small sign (。) stays where it stood in its square
+            let down = size.saturating_sub(b - a + 1) / 2;
+            for from in a..=b {
+                let to = (y + down + from - a) * w + left;
+                let src = from * g.w + x0;
+                if y + down + from - a < h {
+                    page.px[to..to + x1 - x0 + 1].copy_from_slice(&g.px[src..=src + x1 - x0]);
+                }
+            }
+        }
+        let (a, b) = (chars[0].0, chars[chars.len() - 1].1);
+        let place = Boxed {
+            text: String::new(),
+            x: *x0 as f32,
+            y: a as f32,
+            w: (x1 - x0 + 1) as f32,
+            h: (b - a + 1) as f32,
+        };
+        lines.push((place, y as f32, b + 3 * size / 2 > *bottom));
+    }
+    Some(Laid {
+        page,
+        lines,
+        pitch: pitch as f32,
+    })
+}
+
+impl Laid {
+    /// The page from what was read of `self.page`: a frame for each paragraph.
+    pub fn compose(&self, read: &Read) -> Page {
+        let (lines, _) = read.level();
+        let mut texts = vec![Vec::new(); self.lines.len()];
+        for l in lines {
+            let c = mid_y(&around(&l));
+            let i = self
+                .lines
+                .iter()
+                .position(|o| c >= o.1 - 0.4 * self.pitch && c < o.1 + 0.6 * self.pitch);
+            if let (Some(i), Some(b)) = (i, paste::line_of(&l)) {
+                texts[i].push(b);
+            }
+        }
+        let mut page = Page::default();
+        let (mut text, mut own) = (String::new(), Vec::new());
+        for (i, (place, _, full)) in self.lines.iter().enumerate() {
+            texts[i].sort_by(|a, b| a.x.total_cmp(&b.x));
+            texts[i].iter().for_each(|b| text.push_str(b.text.trim()));
+            own.push(place.clone());
+            if !full || i + 1 == self.lines.len() {
+                page.push(&own, std::mem::take(&mut text), None);
+                own.clear();
+            }
+        }
+        page
+    }
+}
+
+// ---------------- doubtful numbers ----------------
+
+/// Numbers whose form looks broken, as read: a space inside (0. 25mg, 1 2 00), a point or a
+/// colon that stands off (7 .30). They are shown, never put right.
+pub fn broken_numbers(t: &str) -> Vec<String> {
+    let cs: Vec<char> = t.chars().collect();
+    let part = |c: char| c.is_ascii_digit() || ".:/,・．：".contains(c);
+    let mut out = Vec::new();
+    // a cell that is only 12.00 or 7.30 is a time whose colon was misread
+    let two = |s: &str, most: u32| s.len() <= 2 && s.parse::<u32>().is_ok_and(|n| n <= most);
+    if let Some((a, b)) = t.trim().split_once('.') {
+        if two(a, 23) && b.len() == 2 && two(b, 59) {
+            return vec![t.trim().to_string()];
+        }
+    }
+    let mut i = 0;
+    while i < cs.len() {
+        if !cs[i].is_ascii_digit() {
+            i += 1;
+            continue;
+        }
+        // tokens of digits and signs with single spaces between them
+        let from = i;
+        let mut words = vec![String::new()];
+        while i < cs.len() {
+            if part(cs[i]) {
+                if let Some(w) = words.last_mut() {
+                    w.push(cs[i]);
+                }
+            } else if cs[i] == ' ' && cs.get(i + 1).is_some_and(|&c| part(c)) {
+                words.push(String::new());
+            } else {
+                break;
+            }
+            i += 1;
+        }
+        // 12/24 8:30 and 140/90 36.8 are numbers side by side
+        let whole = |w: &String| {
+            let mut d = w.split(['.', ':', '/']);
+            let ok = |s: Option<&str>| {
+                s.is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+            };
+            ok(d.next()) && ok(d.next()) && d.all(|s| ok(Some(s)))
+        };
+        // 12・00: the dot between digits is a colon or a point
+        let dot = cs[from..i]
+            .windows(3)
+            .any(|w| w[1] == '・' && w[2].is_ascii_digit());
+        if dot || words.windows(2).any(|w| !(whole(&w[0]) && whole(&w[1]))) {
+            // with its unit
+            let end = i + cs[i..]
+                .iter()
+                .take(3)
+                .take_while(|c| c.is_ascii_alphabetic())
+                .count();
+            out.push(cs[from..end].iter().collect());
+        }
+    }
+    out
+}
+
+/// The share (%) of the characters of `want` that `got` has right and in order.
+#[cfg(test)]
+pub fn share_right(got: &str, want: &str) -> usize {
+    let bare = |t: &str| {
+        t.chars()
+            .filter(|c| !c.is_whitespace())
+            .collect::<Vec<char>>()
+    };
+    let (a, b) = (bare(got), bare(want));
+    let mut p: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.iter().enumerate() {
+        let mut q = vec![i + 1];
+        for (j, y) in b.iter().enumerate() {
+            q.push((p[j + 1] + 1).min(q[j] + 1).min(p[j] + (x != y) as usize));
+        }
+        p = q;
+    }
+    100usize.saturating_sub(100 * p[b.len()] / b.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Value;
+
+    fn boxed(v: &Value) -> Boxed {
+        let n = |i: usize| v[i].as_f64().unwrap() as f32;
+        Boxed {
+            text: v[0].as_str().unwrap().into(),
+            x: n(1),
+            y: n(2),
+            w: n(3),
+            h: n(4),
+        }
+    }
+
+    #[test]
+    fn faint_print_is_made_as_dark_as_the_rest() {
+        let mut g = Gray {
+            w: 120,
+            h: 40,
+            px: vec![245; 120 * 40],
+        };
+        let mut fill = |x: usize, y: usize, w: usize, h: usize, c: u8| {
+            for r in y..y + h {
+                g.px[r * 120 + x..r * 120 + x + w].fill(c);
+            }
+        };
+        fill(0, 0, 60, 40, 200); // a band of colour
+        fill(10, 15, 2, 10, 110);
+        fill(80, 15, 2, 10, 160);
+        fill(100, 15, 2, 10, 20);
+        let e = g.evened(8);
+        let at = |x: usize, y: usize| e.px[y * 120 + x];
+        assert!([at(10, 20), at(80, 20), at(100, 20)]
+            .iter()
+            .all(|&p| p < 40));
+        assert!([at(30, 20), at(90, 5), at(118, 38)]
+            .iter()
+            .all(|&p| p > 220));
+        let mut out = Vec::new();
+        largest(&[1.0, 5.0, 2.0, 0.0, 3.0], 1, &mut out);
+        assert_eq!(out, [5.0, 5.0, 5.0, 3.0, 3.0]);
+        out.clear();
+        mean(&[3.0, 0.0, 6.0], 1, &mut out);
+        assert_eq!(out, [2.0, 3.0, 4.0]);
+    }
+
+    #[test]
+    fn numbers_that_look_broken() {
+        let d = |t: &str| broken_numbers(t).join("|");
+        assert_eq!(d("0 25mg を1錠"), "0 25mg");
+        assert_eq!(d("7 .30"), "7 .30");
+        assert_eq!(d("12・00"), "12・00");
+        assert_eq!(d("18 00 夕食後"), "18 00");
+        assert_eq!(d("12.00"), "12.00");
+        for t in [
+            "12/24 8:30",
+            "140/90 36.8 8:30 0.25",
+            "36.8",
+            "36.8℃",
+            "5mg 1錠",
+            "・2枚",
+            "1日3回",
+            "",
+        ] {
+            assert_eq!(d(t), "", "{t}");
+        }
+    }
+
+    #[test]
+    fn ruled_lines() {
+        let mut g = Gray {
+            w: 300,
+            h: 200,
+            px: vec![230; 300 * 200],
+        };
+        let mut fill = |x: usize, y: usize, w: usize, h: usize| {
+            for r in y..y + h {
+                g.px[r * 300 + x..r * 300 + x + w].fill(60);
+            }
+        };
+        for y in [20, 100, 180] {
+            fill(20, y, 260, 2);
+        }
+        for x in [20, 150, 278] {
+            fill(x, 20, 2, 162);
+        }
+        let r = rules(&g);
+        assert_eq!(
+            (&r.across[..], &r.down[..]),
+            (&[20.5, 100.5, 180.5][..], &[20.5, 150.5, 278.5][..])
+        );
+        // paper on a dark table, a column of print between: 45% + print is no line
+        g.px = vec![230; 300 * 200];
+        let mut fill = |x: usize, y: usize, w: usize, h: usize| {
+            for r in y..y + h {
+                g.px[r * 300 + x..r * 300 + x + w].fill(60);
+            }
+        };
+        fill(0, 0, 300, 45);
+        fill(0, 155, 300, 45);
+        for y in [60, 85, 110, 135] {
+            fill(100, y, 3, 14);
+        }
+        assert_eq!(rules(&g), Rules::default());
+    }
+
+    /// Two tiers of vertical lines drawn as blocks: 3 and 2 characters, then 2.
+    #[test]
+    fn vertical_lines_are_laid_down() {
+        let mut g = Gray {
+            w: 200,
+            h: 200,
+            px: vec![240; 200 * 200],
+        };
+        let mut fill = |x: usize, y: usize, w: usize, h: usize| {
+            for r in y..y + h {
+                g.px[r * 200 + x..r * 200 + x + w].fill(20);
+            }
+        };
+        for y in [10, 32, 54] {
+            fill(150, y, 20, 9); // a character of two strokes, one above the other
+            fill(150, y + 11, 20, 9);
+        }
+        fill(110, 10, 20, 20);
+        fill(110, 32, 20, 20);
+        fill(5, 100, 190, 2);
+        fill(150, 110, 20, 20);
+        fill(150, 132, 20, 20);
+        let l = lay_down(&g).unwrap();
+        let places: Vec<_> = l.lines.iter().map(|l| (l.0.x, l.0.y, l.0.h, l.2)).collect();
+        assert_eq!(
+            places,
+            [
+                (150., 10., 64., true),
+                (110., 10., 42., true),
+                (150., 110., 42., true)
+            ]
+        );
+        assert_eq!((l.page.w, l.page.h), (3 * 24 + 40, 3 * 36 + 40));
+        assert_eq!(
+            (l.page.px[20 * l.page.w + 20], l.page.px[20 * l.page.w + 41]),
+            (20, 240)
+        );
+        // what the reader makes of the page goes back to the three lines
+        let line = |t: &str, y: f32| {
+            let one = |(i, c): (usize, char)| Boxed {
+                text: c.into(),
+                x: 20. + 24. * i as f32,
+                y,
+                w: 20.,
+                h: 20.,
+            };
+            t.chars().enumerate().map(one).collect::<Vec<_>>()
+        };
+        let read = Read {
+            lines: vec![line("施設長", 20.), line("は話", 56.), line("次回", 92.)],
+            ..Default::default()
+        };
+        let p = l.compose(&read);
+        assert_eq!(p.text(), "施設長は話次回");
+        assert_eq!(p.frames[0].place.x, 110.);
+
+        let b = Gray {
+            w: 3,
+            h: 2,
+            px: vec![1, 2, 3, 4, 5, 6],
+        }
+        .bmp();
+        assert_eq!(
+            (&b[..2], b.len(), &b[1078..]),
+            (&b"BM"[..], 1086, &[4, 5, 6, 0, 1, 2, 3, 0][..])
+        );
+    }
+
+    /// Made-up pictures read by Windows on GitHub (the trial of docs/picture-translation.md):
+    /// the share of the characters right and in the right order.
+    #[test]
+    fn samples() {
+        let all: Value = serde_json::from_str(include_str!("../tests/pages.json")).unwrap();
+        let mut bad = Vec::new();
+        for s in all.as_array().unwrap() {
+            let lines = s["lines"].as_array().unwrap().iter();
+            let list = |k: &str| -> Vec<f32> {
+                s[k].as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|v| v.as_f64().unwrap() as f32)
+                    .collect()
+            };
+            let read = Read {
+                lines: lines
+                    .map(|l| l.as_array().unwrap().iter().map(boxed).collect())
+                    .collect(),
+                angle: s["angle"].as_f64().unwrap() as f32,
+                w: s["size"][0].as_f64().unwrap() as f32,
+                h: s["size"][1].as_f64().unwrap() as f32,
+            };
+            let page = compose(
+                &read,
+                &Rules {
+                    across: list("across"),
+                    down: list("down"),
+                },
+            );
+            let share = share_right(&page.text(), s["want"].as_str().unwrap());
+            let least = s["least"].as_u64().unwrap() as usize;
+            println!(
+                "{:18} {share}% (at least {least}%) {:?}",
+                s["name"].as_str().unwrap(),
+                page.text()
+            );
+            if share < least {
+                bad.push(s["name"].to_string());
+            }
+        }
+        assert!(bad.is_empty(), "{bad:?}");
+    }
+}
