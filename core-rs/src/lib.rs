@@ -7,6 +7,7 @@
 //! `magi_shutdown` is the way to stop.
 
 pub mod asr;
+pub mod bench;
 pub mod capture;
 pub mod check;
 pub mod fbank;

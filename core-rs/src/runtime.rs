@@ -325,8 +325,10 @@ impl Runtime {
         } else {
             crate::platform::physical_cores()
         };
-        let asr_threads = (total / 2).max(1);
-        let llm_threads = total.saturating_sub(asr_threads).max(1);
+        // Both teams get every core: a step uses all of them while the other
+        // team is idle and half while both work (team.rs), so the part that
+        // is working (hearing or translating) is not held to half the machine.
+        let (asr_threads, llm_threads) = (total, total);
         self.max_utt_ms.store(
             (if cfg.max_utterance_ms > 0 {
                 cfg.max_utterance_ms
