@@ -1,9 +1,12 @@
 //! The window with the translated picture: the translations in the places of the original
 //! print; the original, copying and saving with one button each. It holds its own copy of
-//! both pictures, so that the conversation can go on.
+//! both pictures, so that the conversation can go on. A click on a frame opens its panel:
+//! the original print, the Japanese as it was read (to be put right), the translation.
 use crate::overlay::{self, Picture, Placed, Seen};
+use crate::paste::Boxed;
 use crate::settings::log;
 use std::cell::RefCell;
+use std::collections::HashMap;
 use windows::core::{w, Result, HSTRING, PCWSTR};
 use windows::Graphics::Imaging::{
     BitmapAlphaMode, BitmapEncoder, BitmapPixelFormat, SoftwareBitmap,
@@ -25,6 +28,34 @@ const ID_COPY: i32 = 202;
 const ID_SAVE: i32 = 203;
 /// the row of buttons, in DIPs
 const BAR: i32 = 44;
+const ID_JA: i32 = 204;
+const ID_REDO: i32 = 205;
+const ID_COPY_TR: i32 = 206;
+const ID_BACK: i32 = 207;
+const ID_NEXT: i32 = 208;
+const ID_HIDE: i32 = 209;
+/// the panel of a frame, in DIPs
+const PANEL: i32 = 212;
+
+/// A frame of the picture, as the panel shows it.
+#[derive(Clone)]
+pub struct Item {
+    pub place: Boxed,
+    pub ja: String,
+    pub translated: Option<String>,
+    /// what to look at; "" for nothing
+    pub mark: String,
+}
+
+/// What the window shows of a bubble's picture.
+pub struct Shown {
+    pub key: u64,
+    pub original: Picture,
+    pub translated: Picture,
+    /// translations that had no room
+    pub cut: usize,
+    pub items: Vec<Item>,
+}
 
 // ---------------- drawing ----------------
 
@@ -45,9 +76,8 @@ fn layout(dw: &IDWriteFactory, text: &str, size: f32, w: f32) -> Result<IDWriteT
     }
 }
 
-/// The picture with its translations (`cells`: `paste::Job::cells`), and how many of them
-/// had no room.
-pub fn translated(seen: &Seen, cells: &[Option<String>]) -> Result<(Picture, usize)> {
+/// The picture with its translations (by frame), and how many of them had no room.
+pub fn translated(seen: &Seen, texts: &[Option<String>]) -> Result<(Picture, usize)> {
     let dw: IDWriteFactory = unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)? };
     let measure = |t: &str, size: f32, w: f32| {
         let mut m = DWRITE_TEXT_METRICS::default();
@@ -56,8 +86,7 @@ pub fn translated(seen: &Seen, cells: &[Option<String>]) -> Result<(Picture, usi
             Err(_) => (f32::MAX, f32::MAX),
         }
     };
-    let texts = seen.page.by_frame(cells);
-    let (bare, placed) = overlay::compose(&seen.page, &seen.picture, &texts, &measure);
+    let (bare, placed) = overlay::compose(&seen.page, &seen.picture, texts, &measure);
     let cut = placed.iter().filter(|p| p.cut).count();
     Ok((draw(&dw, &bare, &placed)?, cut))
 }
@@ -177,9 +206,21 @@ struct View {
     hwnd: HWND,
     buttons: [HWND; 3],
     note: HWND,
-    original: Picture,
-    translated: Picture,
+    show: Shown,
     show_original: bool,
+    /// the frame in the panel
+    chosen: Option<usize>,
+    /// texts put right but not translated yet, by frame
+    drafts: HashMap<usize, String>,
+    panel: Panel,
+}
+
+struct Panel {
+    mark: HWND,
+    ja: HWND,
+    tr: HWND,
+    /// 訳し直す, copy, back, next, close
+    buttons: [HWND; 5],
 }
 
 thread_local! {
@@ -193,9 +234,9 @@ fn with_view<R>(f: impl FnOnce(&mut View) -> R) -> Option<R> {
 impl View {
     fn shown(&self) -> &Picture {
         if self.show_original {
-            &self.original
+            &self.show.original
         } else {
-            &self.translated
+            &self.show.translated
         }
     }
 
@@ -221,7 +262,119 @@ impl View {
                 px(24),
                 true,
             );
+            self.place_panel(rc, px);
             let _ = InvalidateRect(Some(self.hwnd), None, true);
+        }
+    }
+
+    fn place_panel(&self, rc: RECT, px: impl Fn(i32) -> i32) {
+        let p = &self.panel;
+        let show = if self.chosen.is_some() {
+            SW_SHOW
+        } else {
+            SW_HIDE
+        };
+        let x = self.panel_left(rc);
+        let (w, y) = ((rc.right - x - px(8)).max(0), rc.bottom - px(PANEL));
+        unsafe {
+            for (h, top, high) in [(p.mark, 6, 20), (p.ja, 28, 68), (p.tr, 100, 68)] {
+                let _ = MoveWindow(h, x, y + px(top), w, px(high), true);
+                let _ = ShowWindow(h, show);
+            }
+            let mut at = x;
+            for (h, wide) in p.buttons.iter().zip([134, 92, 60, 60, 64]) {
+                let _ = MoveWindow(*h, at, y + px(174), px(wide), px(28), true);
+                let _ = ShowWindow(*h, show);
+                at += px(wide + 6);
+            }
+        }
+    }
+
+    /// Where the texts of the panel begin; left of them is the print.
+    fn panel_left(&self, rc: RECT) -> i32 {
+        let k = self.scale();
+        let texts = (0.6 * rc.right as f32).max(444.0 * k);
+        ((rc.right as f32 - texts) as i32).max((8.0 * k) as i32)
+    }
+
+    /// Where the picture stands in the window: left, top, and its scale.
+    fn stands(&self) -> Option<(i32, i32, f32)> {
+        let p = self.shown();
+        let k = self.scale();
+        let mut rc = RECT::default();
+        unsafe {
+            let _ = GetClientRect(self.hwnd, &mut rc);
+        }
+        let bar = (BAR as f32 * k) as i32;
+        let panel = self.chosen.map_or(0, |_| (PANEL as f32 * k) as i32);
+        let (w, h) = (rc.right, rc.bottom - bar - panel);
+        if w <= 0 || h <= 0 || p.w == 0 || p.h == 0 {
+            return None;
+        }
+        // all of it, never larger than twice
+        let k = (w as f32 / p.w as f32).min(h as f32 / p.h as f32).min(2.0);
+        let (cw, ch) = ((p.w as f32 * k) as i32, (p.h as f32 * k) as i32);
+        Some(((w - cw) / 2, bar + (h - ch) / 2, k))
+    }
+
+    /// The frame under a point of the window.
+    fn frame_at(&self, x: i32, y: i32) -> Option<usize> {
+        let (left, top, k) = self.stands()?;
+        let (x, y) = ((x - left) as f32 / k, (y - top) as f32 / k);
+        let near = 5.0 / k;
+        let over = |b: &Boxed| {
+            x >= b.x - near && x <= b.x + b.w + near && y >= b.y - near && y <= b.y + b.h + near
+        };
+        let all = self.show.items.iter().enumerate();
+        let least = |a: &Boxed, b: &Boxed| (a.w * a.h).total_cmp(&(b.w * b.h));
+        all.filter(|i| over(&i.1.place))
+            .min_by(|a, b| least(&a.1.place, &b.1.place))
+            .map(|i| i.0)
+    }
+
+    /// Opens the panel with a frame, or closes it.
+    fn choose(&mut self, i: Option<usize>) {
+        self.keep_draft();
+        self.chosen = i.filter(|&i| i < self.show.items.len());
+        if let Some(i) = self.chosen {
+            let ja = self.drafts.get(&i).unwrap_or(&self.show.items[i].ja);
+            unsafe {
+                // an edit box wants both signs at the end of a line
+                let _ = SetWindowTextW(self.panel.ja, &HSTRING::from(ja.replace('\n', "\r\n")));
+            }
+            self.refresh();
+        }
+        self.place();
+    }
+
+    /// What was typed into the panel stays when another frame is looked at.
+    fn keep_draft(&mut self) {
+        let Some(i) = self.chosen else { return };
+        let t = super::get_text(self.panel.ja).replace("\r\n", "\n");
+        if self.show.items.get(i).is_some_and(|f| f.ja != t) {
+            self.drafts.insert(i, t);
+        } else {
+            self.drafts.remove(&i);
+        }
+    }
+
+    /// The translation and the marks of the chosen frame.
+    fn refresh(&self) {
+        let Some(f) = self.chosen.and_then(|i| self.show.items.get(i)) else {
+            return;
+        };
+        let tr = match &f.translated {
+            Some(t) => t.replace('\n', "\r\n"),
+            None => "（訳していません：数、名前、または途中で止めた枠）".into(),
+        };
+        let mark = if f.mark.is_empty() {
+            "日本語（直せます）と訳".to_string()
+        } else {
+            format!("⚠ {}", f.mark)
+        };
+        unsafe {
+            let _ = SetWindowTextW(self.panel.tr, &HSTRING::from(tr));
+            let _ = SetWindowTextW(self.panel.mark, &HSTRING::from(mark));
         }
     }
 
@@ -232,59 +385,133 @@ impl View {
     }
 
     fn paint(&self, dc: HDC) {
+        let Some((x, y, k)) = self.stands() else {
+            return;
+        };
         let p = self.shown();
-        let bar = (BAR as f32 * self.scale()) as i32;
+        put(
+            dc,
+            p,
+            x,
+            y,
+            (p.w as f32 * k) as i32,
+            (p.h as f32 * k) as i32,
+        );
+        // the frames to look at in orange, the chosen one in blue; not part of the picture
+        for (i, f) in self.show.items.iter().enumerate() {
+            let chosen = self.chosen == Some(i);
+            if !chosen && f.mark.is_empty() {
+                continue;
+            }
+            let at = |v: f32, from: i32| from + (v * k) as i32;
+            let b = &f.place;
+            let r = RECT {
+                left: at(b.x, x) - 3,
+                top: at(b.y, y) - 3,
+                right: at(b.x + b.w, x) + 3,
+                bottom: at(b.y + b.h, y) + 3,
+            };
+            frame(dc, r, if chosen { 0x00D0_6000 } else { 0x0000_70E0 });
+        }
+        // the print of the chosen frame, as large as there is room
+        let Some(f) = self.chosen.and_then(|i| self.show.items.get(i)) else {
+            return;
+        };
+        let part = self.show.original.crop(&f.place, 6.0);
         let mut rc = RECT::default();
         unsafe {
             let _ = GetClientRect(self.hwnd, &mut rc);
-            let (w, h) = (rc.right, rc.bottom - bar);
-            if w <= 0 || h <= 0 || p.w == 0 || p.h == 0 {
-                return;
-            }
-            // all of it, never larger than twice
-            let k = (w as f32 / p.w as f32).min(h as f32 / p.h as f32).min(2.0);
-            let (cw, ch) = ((p.w as f32 * k) as i32, (p.h as f32 * k) as i32);
-            let (x, y) = ((w - cw) / 2, bar + (h - ch) / 2);
-            SetStretchBltMode(dc, HALFTONE);
-            let _ = SetBrushOrgEx(dc, 0, 0, None);
-            StretchDIBits(
-                dc,
-                x,
-                y,
-                cw,
-                ch,
-                0,
-                0,
-                p.w as i32,
-                p.h as i32,
-                Some(p.px.as_ptr() as *const _),
-                &info(p),
-                DIB_RGB_COLORS,
-                SRCCOPY,
-            );
         }
+        let s = self.scale();
+        let gap = (8.0 * s) as i32;
+        let top = rc.bottom - (PANEL as f32 * s) as i32 + gap;
+        let (w, h) = (self.panel_left(rc) - 2 * gap, rc.bottom - top - gap);
+        if w <= 0 || h <= 0 || part.w == 0 || part.h == 0 {
+            return;
+        }
+        let k = (w as f32 / part.w as f32)
+            .min(h as f32 / part.h as f32)
+            .min(4.0);
+        put(
+            dc,
+            &part,
+            gap,
+            top,
+            (part.w as f32 * k) as i32,
+            (part.h as f32 * k) as i32,
+        );
     }
 }
 
-/// Shows both pictures (in the window that is open already, if there is one).
-pub fn show(owner: HWND, font: HFONT, original: Picture, translated: Picture, cut: usize) {
-    let note = if cut > 0 {
-        format!("橙色の枠：場所が足りず「…」で切った訳が{cut}か所。全文は吹き出しにあります")
-    } else {
-        "数字と薬の名前は、元の画像と見比べてください".into()
-    };
-    let mut new = Some((original, translated));
+fn put(dc: HDC, p: &Picture, x: i32, y: i32, w: i32, h: i32) {
+    unsafe {
+        SetStretchBltMode(dc, HALFTONE);
+        let _ = SetBrushOrgEx(dc, 0, 0, None);
+        StretchDIBits(
+            dc,
+            x,
+            y,
+            w,
+            h,
+            0,
+            0,
+            p.w as i32,
+            p.h as i32,
+            Some(p.px.as_ptr() as *const _),
+            &info(p),
+            DIB_RGB_COLORS,
+            SRCCOPY,
+        );
+    }
+}
+
+/// Two pixels wide; the colour as 0x00BBGGRR.
+fn frame(dc: HDC, r: RECT, color: u32) {
+    unsafe {
+        let brush = CreateSolidBrush(COLORREF(color));
+        FrameRect(dc, &r, brush);
+        let inner = RECT {
+            left: r.left + 1,
+            top: r.top + 1,
+            right: r.right - 1,
+            bottom: r.bottom - 1,
+        };
+        FrameRect(dc, &inner, brush);
+        let _ = DeleteObject(brush.into());
+    }
+}
+
+/// Shows a picture (in the window that is open already, if there is one). The same picture
+/// again, after a frame was put right, keeps the panel and what is typed there.
+pub fn show(owner: HWND, font: HFONT, shown: Shown) {
+    let marks = shown.items.iter().filter(|i| !i.mark.is_empty()).count();
+    let mut note = String::from("枠を押すと、元の字と読み取りを見比べて直せます");
+    if marks > 0 {
+        note = format!("橙色の枠{marks}か所を確かめてください（押すと直せます）");
+    }
+    if shown.cut > 0 {
+        note += &format!("。「…」で切った訳が{}か所", shown.cut);
+    }
+    let mut new = Some(shown);
     let open = with_view(|v| {
-        if let Some((o, t)) = new.take() {
-            (v.original, v.translated, v.show_original) = (o, t, false);
+        if let Some(s) = new.take() {
+            let same = v.show.key == s.key;
+            v.show = s;
+            if same {
+                v.refresh();
+            } else {
+                v.chosen = None;
+                v.drafts.clear();
+                v.switch(false);
+            }
+            v.place();
         }
         v.say(&note);
-        v.switch(false);
         v.hwnd
     });
     let hwnd = match (open, new) {
         (Some(h), _) => h,
-        (None, Some((o, t))) => match create(owner, font, o, t) {
+        (None, Some(s)) => match create(owner, font, s) {
             Ok(h) => {
                 with_view(|v| {
                     v.say(&note);
@@ -302,6 +529,26 @@ pub fn show(owner: HWND, font: HFONT, original: Picture, translated: Picture, cu
     }
 }
 
+/// The marks of a picture's frames changed (a check came after its translation).
+pub fn mark(key: u64, marks: Vec<String>) {
+    with_view(|v| {
+        if v.show.key == key {
+            for (f, m) in v.show.items.iter_mut().zip(marks) {
+                f.mark = m;
+            }
+            v.refresh();
+            unsafe {
+                let _ = InvalidateRect(Some(v.hwnd), None, false);
+            }
+        }
+    });
+}
+
+/// A line beside the buttons.
+pub fn say(t: &str) {
+    with_view(|v| v.say(t));
+}
+
 /// Closes the window and lets go of its pictures.
 pub fn close() {
     if let Some(h) = with_view(|v| v.hwnd) {
@@ -311,7 +558,7 @@ pub fn close() {
     }
 }
 
-fn create(owner: HWND, font: HFONT, original: Picture, translated: Picture) -> Result<HWND> {
+fn create(owner: HWND, font: HFONT, show: Shown) -> Result<HWND> {
     unsafe {
         let hinst: HINSTANCE = GetModuleHandleW(None)?.into();
         // a second registration does nothing
@@ -364,6 +611,9 @@ fn create(owner: HWND, font: HFONT, original: Picture, translated: Picture) -> R
             );
             Ok(h)
         };
+        let text = WS_BORDER
+            | WS_VSCROLL
+            | WINDOW_STYLE((ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN) as u32);
         let made = (|| -> Result<_> {
             Ok((
                 [
@@ -372,9 +622,26 @@ fn create(owner: HWND, font: HFONT, original: Picture, translated: Picture) -> R
                     child(w!("BUTTON"), w!("保存..."), WS_TABSTOP, ID_SAVE)?,
                 ],
                 child(w!("STATIC"), w!(""), WINDOW_STYLE(0), 0)?,
+                Panel {
+                    mark: child(w!("STATIC"), w!(""), WINDOW_STYLE(0), 0)?,
+                    ja: child(w!("EDIT"), w!(""), text | WS_TABSTOP, ID_JA)?,
+                    tr: child(
+                        w!("EDIT"),
+                        w!(""),
+                        text | WS_TABSTOP | WINDOW_STYLE(ES_READONLY as u32),
+                        0,
+                    )?,
+                    buttons: [
+                        child(w!("BUTTON"), w!("この枠を訳し直す"), WS_TABSTOP, ID_REDO)?,
+                        child(w!("BUTTON"), w!("訳をコピー"), WS_TABSTOP, ID_COPY_TR)?,
+                        child(w!("BUTTON"), w!("◀ 前"), WS_TABSTOP, ID_BACK)?,
+                        child(w!("BUTTON"), w!("次 ▶"), WS_TABSTOP, ID_NEXT)?,
+                        child(w!("BUTTON"), w!("閉じる"), WS_TABSTOP, ID_HIDE)?,
+                    ],
+                },
             ))
         })();
-        let (buttons, note) = match made {
+        let (buttons, note, panel) = match made {
             Ok(m) => m,
             Err(e) => {
                 let _ = DestroyWindow(hwnd);
@@ -385,9 +652,11 @@ fn create(owner: HWND, font: HFONT, original: Picture, translated: Picture) -> R
             hwnd,
             buttons,
             note,
-            original,
-            translated,
+            show,
             show_original: false,
+            chosen: None,
+            drafts: HashMap::new(),
+            panel,
         };
         VIEW.with(|v| *v.borrow_mut() = Some(view));
         Ok(hwnd)
@@ -508,6 +777,46 @@ fn command(hwnd: HWND, id: i32) {
                 });
             }
         }
+        ID_COPY_TR => {
+            let t = with_view(|v| {
+                let f = v.chosen.and_then(|i| v.show.items.get(i))?;
+                f.translated.clone()
+            });
+            say(match t.flatten() {
+                Some(t) if super::set_clipboard(hwnd, &t) => "この枠の訳をコピーしました",
+                Some(_) => "コピーに失敗しました",
+                None => "この枠には訳がありません",
+            });
+        }
+        ID_BACK | ID_NEXT => {
+            with_view(|v| {
+                let n = v.show.items.len();
+                let by = if id == ID_NEXT { 1 } else { n - 1 };
+                let to = v.chosen.map(|i| (i + by) % n);
+                v.choose(to);
+            });
+        }
+        ID_HIDE => {
+            with_view(|v| v.choose(None));
+        }
+        ID_REDO => {
+            let what = with_view(|v| {
+                v.keep_draft();
+                let i = v.chosen?;
+                let t = v.drafts.get(&i).unwrap_or(&v.show.items[i].ja);
+                Some((v.show.key, i, t.clone()))
+            });
+            // the app shows the result in this window: nothing is borrowed here
+            if let Some((key, i, t)) = what.flatten() {
+                match super::with_app(|a| a.correct_frame(key, i, &t)) {
+                    Some(Ok(())) => {
+                        with_view(|v| v.drafts.remove(&i));
+                    }
+                    Some(Err(why)) => say(why),
+                    None => say("もう一度押してください"),
+                }
+            }
+        }
         _ => {}
     }
 }
@@ -525,6 +834,25 @@ extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
         }
         WM_SIZE => {
             with_view(|v| v.place());
+            LRESULT(0)
+        }
+        WM_LBUTTONUP => {
+            let (x, y) = (lp.0 as i16 as i32, (lp.0 >> 16) as i16 as i32);
+            with_view(|v| {
+                if let Some(i) = v.frame_at(x, y) {
+                    v.choose(Some(i));
+                }
+            });
+            LRESULT(0)
+        }
+        WM_GETMINMAXINFO => {
+            // room for the buttons and the panel
+            let k = unsafe { GetDpiForWindow(hwnd).max(96) as f32 / 96.0 };
+            let m = unsafe { &mut *(lp.0 as *mut MINMAXINFO) };
+            m.ptMinTrackSize = POINT {
+                x: (560.0 * k) as i32,
+                y: (460.0 * k) as i32,
+            };
             LRESULT(0)
         }
         WM_DPICHANGED => {
@@ -578,8 +906,8 @@ mod tests {
                 let word = "बिहानको खानापछि औषधि खुवाउनुहोस् ";
                 job.done(&word.repeat(n.div_ceil(12)));
             }
-            let cells = job.cells();
-            let (p, cut) = translated(&seen, &cells).unwrap();
+            let texts = seen.page.by_frame(&job.cells());
+            let (p, cut) = translated(&seen, &texts).unwrap();
             assert_eq!((p.w, p.h), (seen.picture.w, seen.picture.h));
             assert!(p.px != seen.picture.px);
             let f = png(&p).unwrap();

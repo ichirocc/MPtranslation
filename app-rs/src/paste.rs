@@ -270,6 +270,27 @@ impl Job {
         j
     }
 
+    /// Only these cells of a text (`page::Page::cells_of`), as they are treated in the whole.
+    pub fn of_cells(text: &str, cells: std::ops::Range<usize>, src: &str, dst: &str) -> Job {
+        let mut own: Vec<Piece> = pieces(text, src);
+        own.retain(|p| cells.contains(&p.cell));
+        own.iter_mut().for_each(|p| p.cell -= cells.start);
+        if let Some(p) = own.first_mut() {
+            p.lead.clear();
+        }
+        let mut j = Job::new("", src, dst);
+        j.pieces = own;
+        j.copy_on();
+        j
+    }
+
+    /// What the checks doubt, by cell.
+    pub fn doubts(&self) -> impl Iterator<Item = (usize, &str)> {
+        self.doubt
+            .iter()
+            .map(|(at, what)| (self.pieces[*at].cell, what.as_str()))
+    }
+
     /// The sentence to translate now; None when all are done.
     pub fn current(&self) -> Option<&str> {
         self.pieces.get(self.at).map(|p| p.text.as_str())
@@ -742,6 +763,17 @@ mod tests {
         }
         let t = Some("उठ्ने। तापक्रम।".to_string());
         assert_eq!(j.cells(), [None, t, None, None, None]);
+
+        // one cell again: a name is still a name, the doubt is about its cell
+        let t = "時刻\t担当\n7:30\t橘\n一。二。\n三";
+        assert_eq!(Job::of_cells(t, 3..4, "ja", "ne").current(), None);
+        let mut j = Job::of_cells(t, 4..6, "ja", "ne");
+        j.done("a");
+        j.doubted("数字");
+        j.done("b");
+        j.done("c");
+        assert_eq!(j.cells(), [Some("a b".to_string()), Some("c".to_string())]);
+        assert_eq!(j.doubts().collect::<Vec<_>>(), [(0, "数字")]);
 
         // names in a table stay, other words under the same heading do not
         let left = |t: &str| {

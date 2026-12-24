@@ -105,6 +105,27 @@ impl Picture {
         Picture { px, ..*self }
     }
 
+    /// The part around a box, `more` pixels on every side.
+    pub fn crop(&self, b: &Boxed, more: f32) -> Picture {
+        let b = Boxed {
+            text: String::new(),
+            x: b.x - more,
+            y: b.y - more,
+            w: b.w + 2.0 * more,
+            h: b.h + 2.0 * more,
+        };
+        let Some(a) = self.area(&b) else {
+            return Picture::default();
+        };
+        let rows =
+            (a.t..a.b).flat_map(|y| &self.px[4 * (y * self.w + a.l)..4 * (y * self.w + a.r)]);
+        Picture {
+            w: a.r - a.l,
+            h: a.b - a.t,
+            px: rows.copied().collect(),
+        }
+    }
+
     fn area(&self, b: &Boxed) -> Option<Area> {
         let a = Area {
             l: b.x.max(0.0) as usize,
@@ -460,6 +481,7 @@ mod tests {
                 place,
                 cell,
                 doubt: Vec::new(),
+                clipped: false,
             });
         }
         fn compose(&self, t: &[&str]) -> (Picture, Vec<Placed>) {
@@ -556,5 +578,14 @@ mod tests {
         let dark = (0..101).min_by_key(|&y| luma(t.at(150, y))).unwrap();
         assert!((40..=43).contains(&dark), "{dark}");
         assert_eq!(s.0.levelled(0.0), s.0);
+        let c = Boxed {
+            text: String::new(),
+            x: 195.0,
+            y: 48.0,
+            w: 20.0,
+            h: 4.0,
+        };
+        let c = s.0.crop(&c, 1.0);
+        assert_eq!((c.w, c.h, c.at(3, 3)), (7, 6, &DARK[..]));
     }
 }
