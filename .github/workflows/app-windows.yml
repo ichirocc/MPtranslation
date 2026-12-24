@@ -60,8 +60,10 @@ jobs:
           pip install -q pillow
           mkdir "$RUNNER_TEMP/pics"
           mkdir "$RUNNER_TEMP/lay"
+          ui=C:/Windows/Fonts/YuGothR.ttc; [ -f "$ui" ] || ui=C:/Windows/Fonts/msgothic.ttc
+          echo "::notice::screen font $ui"
           python tests/pictures.py "$RUNNER_TEMP/pics" C:/Windows/Fonts/msgothic.ttc
-          python tests/layouts.py "$RUNNER_TEMP/lay" C:/Windows/Fonts/msgothic.ttc C:/Windows/Fonts/meiryo.ttc
+          python tests/layouts.py "$RUNNER_TEMP/lay" C:/Windows/Fonts/msgothic.ttc "$ui"
           export MAGI_PICTURES="$RUNNER_TEMP/pics" MAGI_LAYOUTS="$RUNNER_TEMP/lay"
           code=0
           cargo test --release --locked directions -- --ignored --nocapture > "$RUNNER_TEMP/out.txt" 2>&1 || code=$?
