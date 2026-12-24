@@ -42,9 +42,16 @@ fn main() {
                 let mut words = Vec::new();
                 for w in l.Words()? {
                     let b = w.BoundingRect()?;
-                    words.push(serde_json::json!([w.Text()?.to_string_lossy(), b.X, b.Y, b.Width, b.Height]));
+                    words.push(serde_json::json!([
+                        w.Text()?.to_string_lossy(),
+                        b.X,
+                        b.Y,
+                        b.Width,
+                        b.Height
+                    ]));
                 }
-                lines.push(serde_json::json!({"text": l.Text()?.to_string_lossy(), "words": words}));
+                lines
+                    .push(serde_json::json!({"text": l.Text()?.to_string_lossy(), "words": words}));
             }
             Ok(serde_json::json!({"angle": angle, "lines": lines}))
         };
