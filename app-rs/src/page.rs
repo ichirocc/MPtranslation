@@ -140,9 +140,9 @@ pub struct Read {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Frame {
     pub text: String,
-    /// its place, for the translated picture (the next steps of the design)
-    #[allow(dead_code)]
+    /// its place, and those of its printed lines
     pub place: Boxed,
+    pub parts: Vec<Boxed>,
     /// row and column in a table
     pub cell: Option<(usize, usize)>,
     /// numbers whose form looks broken, as they were read
@@ -152,6 +152,8 @@ pub struct Frame {
 #[derive(Debug, Clone, Default)]
 pub struct Page {
     pub frames: Vec<Frame>,
+    /// the places are those of the picture turned back by this (degrees, clockwise)
+    pub tilt: f32,
 }
 
 impl Page {
@@ -176,6 +178,21 @@ impl Page {
         out
     }
 
+    /// What became of each frame, from the cells of `text` one after the other
+    /// (`paste::Job::cells`): None where nothing was translated.
+    pub fn by_frame(&self, cells: &[Option<String>]) -> Vec<Option<String>> {
+        let mut cells = cells.iter();
+        let one = |f: &Frame| {
+            let n = f.text.split(['\n', '\t']).filter(|t| !t.trim().is_empty());
+            let own: Vec<_> = cells.by_ref().take(n.count()).cloned().collect();
+            own.into_iter()
+                .collect::<Option<Vec<_>>>()
+                .map(|v| v.join("\n"))
+                .filter(|t| !t.is_empty())
+        };
+        self.frames.iter().map(one).collect()
+    }
+
     pub fn doubts(&self) -> Vec<&str> {
         let all = self.frames.iter().flat_map(|f| &f.doubt);
         all.map(String::as_str).collect()
@@ -189,6 +206,7 @@ impl Page {
             doubt: broken_numbers(&text),
             text,
             place: around(parts),
+            parts: parts.to_vec(),
             cell,
         });
     }
@@ -391,7 +409,10 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
         }
     }
 
-    let mut page = Page::default();
+    let mut page = Page {
+        tilt: if in_picture { 0.0 } else { read.angle },
+        ..Default::default()
+    };
     let (cells, free): (Vec<_>, Vec<_>) = parts.into_iter().partition(|p| p.0.is_some());
     let free: Vec<Boxed> = free.into_iter().map(|p| p.1).collect();
     if cells.is_empty() {

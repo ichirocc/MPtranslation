@@ -14,6 +14,8 @@ pub struct Piece {
     pub lead: String,
     pub text: String,
     pub copy: bool,
+    /// the cell (or line) of the text it belongs to; empty ones do not count
+    pub cell: usize,
 }
 
 fn is_ja(c: char) -> bool {
@@ -153,7 +155,7 @@ fn cut_long(t: String) -> Vec<String> {
 
 /// Headings of a table under which people's names stand.
 const NAME_HEADS: &str = "担当 担当者 担当職員 氏名 名前 お名前 利用者 利用者名 利用者氏名 入居者 \
-    入居者名 患者名 職員 職員名 記録者 記入者 報告者 確認者 実施者 介助者 スタッフ フリガナ ふりがな";
+    入居者名 患者名 職員 職員名 記録者 作成者 記入者 報告者 確認者 実施者 介助者 スタッフ フリガナ ふりがな";
 /// What is no name although it stands under such a heading or begins like one.
 const NO_NAME: &str = "勤 番 員 師 士 長 医 看 介 助 未 定 全 各 者 家族 本人 他 休 欠 不在 不明 交代 中止 \
     なし 無 有 同 上 様子 病 院 薬 局 施設 室 階 棟 部 課 班 係 組 店 市 町 村 区 県 駅 記録 確認 訪問 \
@@ -197,6 +199,7 @@ pub fn pieces(text: &str, src: &str) -> Vec<Piece> {
     let mut breaks = 0;
     // the columns of the table with names in them
     let mut under: Vec<bool> = Vec::new();
+    let mut filled = 0;
     for line in text.replace("\r\n", "\n").split(['\n', '\r']) {
         // the cells of a copied table are apart, whatever they say
         let mut tabs = 0;
@@ -223,8 +226,10 @@ pub fn pieces(text: &str, src: &str) -> Vec<Piece> {
                     lead,
                     text: t,
                     copy,
+                    cell: filled,
                 });
             }
+            filled += !cell.trim().is_empty() as usize;
             tabs += 1;
         }
         breaks += 1;
@@ -241,6 +246,8 @@ pub struct Job {
     space: &'static str,
     pub out: String,
     pub failed: usize,
+    /// the pieces that failed
+    lost: Vec<usize>,
     /// the translations by piece
     parts: Vec<String>,
     /// pieces whose translation the checks doubt, and what in it
@@ -255,6 +262,7 @@ impl Job {
             space: if dst == "ja" { "" } else { " " },
             out: String::new(),
             failed: 0,
+            lost: Vec::new(),
             parts: Vec::new(),
             doubt: Vec::new(),
         };
@@ -273,6 +281,22 @@ impl Job {
 
     pub fn position(&self) -> usize {
         self.at
+    }
+
+    /// The translation of each cell (or line) that is not empty, for the translated picture:
+    /// None where nothing in it is translated (yet), or not all of it could be.
+    pub fn cells(&self) -> Vec<Option<String>> {
+        let n = self.pieces.last().map_or(0, |p| p.cell + 1);
+        let mut out = vec![None; n];
+        for (cell, out) in out.iter_mut().enumerate() {
+            let own = || (0..self.pieces.len()).filter(|&i| self.pieces[i].cell == cell);
+            let ready = own().all(|i| i < self.at && !self.lost.contains(&i));
+            if ready && own().any(|i| !self.pieces[i].copy) {
+                let t: Vec<&str> = own().map(|i| self.parts[i].as_str()).collect();
+                *out = Some(t.join(self.space));
+            }
+        }
+        out
     }
 
     /// The sentence translated last (copied ones do not count).
@@ -306,6 +330,7 @@ impl Job {
         if t.is_empty() {
             let t = format!("〔訳せませんでした：{now}〕");
             self.failed += 1;
+            self.lost.push(self.at);
             self.add(&t);
         } else {
             self.add(t);
@@ -710,6 +735,14 @@ mod tests {
         assert_eq!(j.out, "हो। होइन।");
         assert!(Job::new(" \r\n ", "ja", "ne").current().is_none());
         assert_eq!(Job::new("140/90", "ja", "ne").out, "140/90");
+        // for the translated picture: by cell; what stays as it is or failed has none
+        let mut j = Job::new("7:30\t起床。検温。\t\t田中\n\n入浴\n排泄", "ja", "ne");
+        for t in ["उठ्ने।", "तापक्रम।", ""] {
+            j.done(t);
+        }
+        let t = Some("उठ्ने। तापक्रम।".to_string());
+        assert_eq!(j.cells(), [None, t, None, None, None]);
+
         // names in a table stay, other words under the same heading do not
         let left = |t: &str| {
             let p = pieces(t, "ja").into_iter().filter(|p| !p.copy);
