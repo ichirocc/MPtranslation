@@ -57,6 +57,12 @@ re!(OFFER, p, "(ましょうか|しようか|ようか|おうか|てあげよう
 re!(PERMISSION, p, "(てもいい|でもいい|てもよろしい|でもよろしい|ていい|でいい|問題ない|問題ありません|大丈夫|よろしい|いい)(ですか|でしょうか|か)?[？?]\\s*$");
 re!(REQUEST, p, "(てもらえますか|でもらえますか|てくれますか|でくれますか|ていただけますか|でいただけますか|できますか|られますか|てほしい|お願いできますか)[？?]?\\s*$");
 re!(DECLINES, p, "は結構です(?=[。！!]|$)");
+// 結構です、自分でできます / いいです、もうお腹がいっぱいです: declines, and says why. Not
+// いいです、自分でやってください (go ahead), not praise (自分でできてすごいですね), a question,
+// a condition (いっぱいなら).
+re!(NO_NEED, p, "(?<=^|[。！!？?]\\s?|いえ、|いいえ、|いや、)(?:結構|けっこう|いい)です(?=[、。]\\s?(?![^。！!？?]*(?:[？?]|か(?:ね|な|しら)?(?:[。！!]|$)))(?:\
+     (?:自分で|一人で|ひとりで|1人で)(?![^。！!？?]*(?:も(?:いい|よい|良い|大丈夫)|なら|たら|れば|[てで](?:もら|いただ|頂)))[^。！!？?]*(?:ます|できる)(?:から|ので)?(?=[。！!]|$)\
+     |(?:もう)?(?:お腹|おなか)が?いっぱい(?=です|なの|なん|だ|で[、。]|[、。！!]|$)(?!だったら)|もう(?:食べ|飲め|入り)(?:られ)?ません(?!でした)))");
 re!(Q_MARKS, p, "[？?。\\s]+$");
 re!(Q_ENDING, p, "(ですか|でしょうか|か|の)$");
 re!(STILL, p, "^まだ");
@@ -65,9 +71,11 @@ re!(PROGRESSIVE_NEG_PLAIN, p, "(て|で)いない$");
 
 /// JaAnswer.declines: 〜は結構です at the end of a sentence declines that thing
 /// (レジ袋は結構です = no bag, thank you); it came out as "plastic bags are
-/// enough". Not それは結構ですね ("that's fine"), which ends in ね.
+/// enough". Not それは結構ですね ("that's fine"), which ends in ね. 結構です with its
+/// reason declines too; it came out as "not much" or "good".
 pub fn declines(ja: &str) -> String {
-    j::replace(&DECLINES, ja, "はいりません", 0)
+    let ja = j::replace(&DECLINES, ja, "はいりません", 0);
+    j::replace(&NO_NEED, &ja, "いりません", 0)
 }
 
 /// JaAnswer.clarify: the answer written out for the translation, or the

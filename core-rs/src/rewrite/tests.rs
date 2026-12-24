@@ -216,6 +216,7 @@ fn java_parity() {
                 c[3],
                 names::add(c[1], c[2], c[3], hints::fixed(c[1], c[2], c[3], vec![])),
             )),
+            "declines" => crate::prep::declines(c[1]),
             k => panic!("unknown kind {k}"),
         };
         assert_eq!(got, c[c.len() - 1], "{line}");

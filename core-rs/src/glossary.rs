@@ -371,6 +371,19 @@ mod tests {
     }
 
     #[test]
+    fn vietnamese_postures_give_the_longest_term_only() {
+        // as the Android app's Glossary.longestHints; here in the order of the sentence
+        let mut g = Glossary::default();
+        g.load_builtin();
+        let got =
+            |ja: &str| -> Vec<String> { g.terms_ja_vi(ja).into_iter().map(|t| t.source).collect() };
+        assert_eq!(got("端座位になってください。"), ["端座位"]);
+        assert_eq!(got("左側臥位から座位にします。"), ["左側臥位", "座位"]);
+        assert_eq!(got("座位と端座位です。"), ["座位", "端座位"]);
+        assert!(got("立ってください。").is_empty());
+    }
+
+    #[test]
     fn tablet_counter_needs_a_numeral() {
         let mut g = Glossary::default();
         g.load_builtin();

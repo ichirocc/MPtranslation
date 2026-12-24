@@ -30,6 +30,7 @@ public final class Parity {
                 return JaSubject.add(c[1], c[2].isEmpty() ? null : c[2], turns);
             }
             case "usual": return PhraseBook.phraseKey(c[1]);
+            case "declines": return JaAnswer.declines(c[1]);
             case "count": return orDash(CountingNumbers.toNe(c[1]));
             case "neg": return orDash(NegRequest.repair(c[1], c[2]));
             case "hint": {
