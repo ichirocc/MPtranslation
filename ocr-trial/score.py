@@ -4,8 +4,16 @@ import json, re, sys
 from collections import defaultdict
 
 d = sys.argv[1]
+which = sys.argv[2] if len(sys.argv) > 2 else "results.jsonl"
 truth = json.load(open(f"{d}/truth.json", encoding="utf-8"))
-res = [json.loads(l) for l in open(f"{d}/results.jsonl", encoding="utf-8")]
+res = [json.loads(l) for l in open(f"{d}/{which}", encoding="utf-8")]
+for r in res:  # PP-OCR: each box is a line of one word (four corners -> its upright box)
+    if "boxes" in r:
+        ls = []
+        for q, t, sc in r["boxes"]:
+            xs, ys = [p[0] for p in q], [p[1] for p in q]
+            ls.append({"words": [[t, min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)]], "score": sc})
+        r["result"] = {"lines": ls}
 
 
 def norm(t):
@@ -60,8 +68,22 @@ def text_of(ls):
     return out
 
 
+def vertical_of(ls):
+    """tall lines (vertical writing): tiers from the top, in each the lines from the right"""
+    tiers = []
+    for l in sorted(ls, key=lambda l: l[2]):
+        for t in tiers:
+            if l[2] < t["y1"] - 0.3 * l[4]:
+                t["l"].append(l); t["y1"] = max(t["y1"], l[2] + l[4]); break
+        else:
+            tiers.append({"y1": l[2] + l[4], "l": [l]})
+    return "\n".join(x[0] for t in tiers for x in sorted(t["l"], key=lambda l: -l[1]))
+
+
 def rows_of(ls):
     """lines that share their height are one row, read left to right, cells by tab"""
+    if ls and sum(l[4] > 2 * l[3] for l in ls) > len(ls) / 2:
+        return vertical_of(ls)
     rows = []
     for l in sorted(ls, key=lambda l: l[2] + l[4] / 2):
         c = l[2] + l[4] / 2
