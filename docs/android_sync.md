@@ -1,7 +1,6 @@
 # Android 版（MagiTranslator）との同期
 
-最後の同期：2026-12-24、Android 版 `ad64669d`（magi.454）。その前は `ea963a57`（magi.441）、`4f3df1ee`（magi.440）、`39546333`（magi.393）。
-そのあと、次の 2 つだけを両方の版に同時に入れました（Android 版の main のほかの変更、magi.455 以降はまだです）。言葉で言った「सय अठार」を 118 にする、「転びそうになったら」のヒントを「लड्न लागेमा」にする。
+最後の同期：2026-12-24、Android 版 `24bf82f3`（magi.456 と、「सय अठार」「転びそうになったら」の PR 162）。その前は `ad64669d`（magi.454）、`ea963a57`（magi.441）、`4f3df1ee`（magi.440）、`39546333`（magi.393）。magi.457 以降（食前・食後の「飲ませる」、姿勢の用語など）はまだです。
 
 ## 手順
 
@@ -16,11 +15,16 @@
 | Android 版 | 理由 |
 |---|---|
 | HintSkip（用語集の一部を渡さない） | 日→ネ 80 文で差なし、ネ→日 21 文で良 6・悪 0 と小さい差だけ。`Rules::hint_skip` で試せる |
+| 発話の中にそのまま入っている例文だけを渡す（`jane.exampleContains`） | 公開モデルでは訳が悪くなった（README の測定）。コードは写してあり、`Rules::whole_examples` で試せる。既定はオフ（2026-12-24、本人の決定） |
 | NumberRepair・JaBelowZero・CountingNumbers.followNe | Android 版でも既定でオフ |
 | 長い発話を先に 1 文ずつ訳す（longTurn） | スマホの待ち時間のための変更。この版では未測定 |
 | 聞き取った音からの用語の直し（sound_repair、`asr_sound_*`） | 音声認識側の変更。未検討 |
 | 画面・設定・端末の処理、写真、端末での訳し直し（`JaNeTranslator.worst`） | Android 専用 |
 | 音声認識の新しいモデルと雑音の対策（Parakeet v2、ベトナム語、`asr_sound_guard`） | 音声認識側の変更。未検討 |
+
+## この版だけにあるもの
+
+- 「〜しないでください」の否定が訳から消えたときの訳し直し（`Rules::keep_requests`）。
 
 ## この版から Android 版へ
 

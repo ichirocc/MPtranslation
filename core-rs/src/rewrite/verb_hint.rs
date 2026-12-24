@@ -1,7 +1,7 @@
 //! NeVerbHint: the form in which a Nepali verb is given as a hint. The word lists hold the
 //! infinitive (बढार्नु, to sweep), which is right for a request (掃いてください); in a statement the
 //! model completed it to the polite "you" (掃きました -> बढार्नुभयो). So 掃きました gets बढारेँ,
-//! 掃きませんでした बढारिनँ, 掃いて、 बढारेर.
+//! 掃きませんでした बढारिनँ, 掃いて、 बढारेर; なめないで、呼んでください नचाटीकन, "without licking".
 use super::{subject, tables};
 use crate::check::jregex as j;
 use fancy_regex::Regex;
@@ -39,12 +39,20 @@ static T: LazyLock<Tables> = LazyLock::new(|| {
 /// `target` as `text` asks for it; `source`: its words in `text`.
 pub fn fit(text: &str, source: &str, target: &str) -> String {
     let same = || target.to_string();
-    if !target.ends_with("नु") || source.is_empty() {
-        return same();
-    }
-    let Some(from) = text.find(source) else {
+    let Some(from) = text.find(source).filter(|_| !source.is_empty()) else {
         return same();
     };
+    if let Some(request) = target.strip_suffix("नुहोस्") {
+        let goes_on = text[from + source.len()..].starts_with('、');
+        return if source.ends_with("ないで") && goes_on {
+            without(source, request)
+        } else {
+            same()
+        };
+    }
+    if !target.ends_with("नु") {
+        return same();
+    }
     let mut at = from + source.len();
     // 掃いて, 拾った: the ending is in the words
     if let Some(c) = source
@@ -90,6 +98,33 @@ pub fn fit(text: &str, source: &str, target: &str) -> String {
         return stem(target, "िनँ", "इनँ");
     }
     same()
+}
+
+/// नचाट् -> नचाटीकन, नचलाउ -> नचलाईकन, नजा -> नगईकन: the request without its ending.
+fn without(source: &str, request: &str) -> String {
+    match source {
+        // बन्द नगरीकन became "not without closing", फोहोर नगरीकन "without not dirtying"
+        "閉めないで" | "しめないで" => return "नलगाईकन".to_string(),
+        "汚さないで" => return "नफोहोरीकन".to_string(),
+        _ => {}
+    }
+    let (before, last) = request.split_at(request.rfind(' ').map_or(0, |i| i + 1));
+    let whole = match last {
+        "नजा" => "नगईकन",
+        "नलैजा" if before.is_empty() => "लैजानु नगरी",
+        "नलैजा" => "नलगीकन",
+        "नरु" => "नरोईकन",
+        "नछु" => "नछोईकन",
+        "नधु" => "नधोईकन",
+        "नहु" => "नभईकन",
+        _ => {
+            let end = last.chars().next_back().unwrap_or(' ');
+            let root = last.strip_suffix(['्', 'उ']).unwrap_or(last);
+            let vowel = "उािीुूेैोौ".contains(end);
+            return format!("{before}{root}{}", if vowel { "ईकन" } else { "ीकन" });
+        }
+    };
+    format!("{before}{whole}")
 }
 
 /// बढार्नु -> बढार + ेँ, लगाउनु -> लगा + एँ, जानु -> ग + एँ

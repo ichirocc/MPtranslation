@@ -26,6 +26,8 @@ struct Tables {
     to_you: Regex,
     honorific: Regex,
     of_others: Regex,
+    of_something: Regex,
+    asks_back: Regex,
     sentence: Regex,
 }
 
@@ -50,6 +52,8 @@ static T: LazyLock<Tables> = LazyLock::new(|| {
         to_you: p("TO_YOU"),
         honorific: p("HONORIFIC"),
         of_others: p("OF_OTHERS"),
+        of_something: p("OF_SOMETHING"),
+        asks_back: p("ASKS_BACK"),
         sentence: j::p("(?<=[。！!？?])"),
     }
 });
@@ -92,7 +96,18 @@ pub fn add(ja: &str, q: Option<&str>, turns: &[(&str, &str)]) -> String {
             None => s.to_string(),
         };
         if says(&said, q.is_some()) {
-            let at = t.lead.find(&said).ok().flatten().map_or(0, |m| m.end());
+            let lead = |s: &str| t.lead.find(s).ok().flatten().map_or(0, |m| m.end());
+            let mut at = lead(&said);
+            // ABCは解散したけど、(私は)今でも好きです: the first part speaks of something else
+            while let Some(m) = t.of_something.find(&said[at..]).ok().flatten() {
+                let part = m.as_str();
+                let comma = part.chars().next_back().map_or(0, char::len_utf8);
+                if m.start() > 0 || says(&part[..part.len() - comma], q.is_some()) {
+                    break;
+                }
+                at += m.end();
+                at += lead(&said[at..]);
+            }
             return format!(
                 "{}{}私は{}{}",
                 &ja[..from],
@@ -120,6 +135,15 @@ fn says(s: &str, asked: bool) -> bool {
 /// "where are you?": it translates the rest, and `AND_YOU` is written after its answer.
 pub fn without_back(ja: &str) -> String {
     j::replace(&T.back, ja, "", 1)
+}
+
+/// The Nepali answer to such a sentence with `AND_YOU` after it, once.
+pub fn with_back(ne: &str) -> String {
+    if ne.is_empty() || j::is_match(&T.asks_back, ne) {
+        ne.to_string()
+    } else {
+        format!("{ne} {AND_YOU}")
+    }
 }
 
 /// Whether the sentence of `ja` around the index `at` names somebody other than the speaker

@@ -1547,3 +1547,289 @@ hint	ja	ne	転びそうになったら呼んでください。	転びそうに�
 hint	ja	ne	田中さんが転びそうになったら支えてください。	転びそうになったら=लड्न लागेमा
 hint	ja	ne	田中さんが転びそうになった時は呼んでください。	
 hint	ja	ne	転びそうになりました。	転びそうにな=झन्डै लडेँ
+hint	ja	ne	1歳違いの弟がいます。	
+hint	ja	vi	1歳違いの弟がいます。	
+hint	ja	ne	अर्को=別の	
+hint	ja	vi	अर्को=別の	
+hint	ja	ne	खुवाइयो=飲ませる	
+hint	ja	vi	खुवाइयो=飲ませる	
+hint	ja	ne	खुवाउनुहोस्=飲ませる	
+hint	ja	vi	खुवाउनुहोस्=飲ませる	
+hint	ja	ne	खुवाएँ=飲ませる	
+hint	ja	vi	खुवाएँ=飲ませる	
+hint	ja	ne	खुवाएको=飲ませる	
+hint	ja	vi	खुवाएको=飲ませる	
+hint	ja	ne	पिलाएँ=飲ませる	
+hint	ja	vi	पिलाएँ=飲ませる	
+hint	ja	ne	सर्यो=うつる	
+hint	ja	vi	सर्यो=うつる	
+phrvi	あおむけで寝てください。	仰向けで寝てください。
+hint	ja	ne	あおむけで寝てください。	
+hint	ja	vi	あおむけで寝てください。	
+hint	ja	ne	お茶をどうぞ、熱いです。	
+hint	ja	vi	お茶をどうぞ、熱いです。	
+hint	ja	ne	お茶をどうぞ。	
+hint	ja	vi	お茶をどうぞ。	
+hint	ja	ne	お薬をやめないでください。	やめないでください=नछोड्नुहोस्
+hint	ja	vi	お薬をやめないでください。	
+hint	ja	ne	お薬を飲むのをやめないでください。	やめないでください=नछोड्नुहोस्
+hint	ja	vi	お薬を飲むのをやめないでください。	
+hint	ja	ne	お風呂では一人にさせないでください。	一人にさせないでください=एक्लै नछोड्नुहोस्
+hint	ja	vi	お風呂では一人にさせないでください。	
+phrvi	けいれんしました。	けいれんを起こしました。
+hint	ja	ne	けいれんしました。	けいれん=काँप्ने दौरा
+hint	ja	vi	けいれんしました。	
+hint	ja	ne	けいれんを起こしました。	けいれん=काँप्ने दौरा
+hint	ja	vi	けいれんを起こしました。	
+hint	ja	ne	ここで待っていてください。立たないでください。	立たないでください=नउठ्नुहोस्
+hint	ja	vi	ここで待っていてください。立たないでください。	
+hint	ja	ne	こちらは雨です。	
+hint	ja	vi	こちらは雨です。	
+phrvi	こちらは雨です。そちらは？	こちらは雨です。あなたは？
+back	こちらは雨です。そちらは？	こちらは雨です。
+hint	ja	ne	こちらは雨です。そちらは？	
+hint	ja	vi	こちらは雨です。そちらは？	
+hint	ja	ne	この薬は朝の分です。そちらは？	
+hint	ja	vi	この薬は朝の分です。そちらは？	
+phrvi	この薬は苦手です。	私はこの薬は苦手です。
+subj	この薬は苦手です。		私はこの薬は苦手です。
+hint	ja	ne	この薬は苦手です。	
+hint	ja	vi	この薬は苦手です。	
+back	この薬は苦手です。あなたは？	この薬は苦手です。
+hint	ja	ne	この薬は苦手です。あなたは？	
+hint	ja	vi	この薬は苦手です。あなたは？	
+hint	ja	ne	これから寝ます。	
+hint	ja	vi	これから寝ます。	
+back	これから寝ます。あなたは？	これから寝ます。
+hint	ja	ne	これから寝ます。あなたは？	
+hint	ja	vi	これから寝ます。あなたは？	
+phrvi	これから寝ます。そちらは？	これから寝ます。あなたは？
+back	これから寝ます。そちらは？	これから寝ます。
+hint	ja	ne	これから寝ます。そちらは？	
+hint	ja	vi	これから寝ます。そちらは？	
+hint	ja	ne	これは私のタオルです。そちらは？	
+hint	ja	vi	これは私のタオルです。そちらは？	
+hint	ja	ne	なめないで=नचाटीकन	
+hint	ja	vi	なめないで=नचाटीकन	
+hint	ja	ne	はい、この後は仕事です。	
+hint	ja	vi	はい、この後は仕事です。	
+phrvi	はい、この後は仕事です。そちらは？	はい、この後は仕事です。あなたは？
+back	はい、この後は仕事です。そちらは？	はい、この後は仕事です。
+hint	ja	ne	はい、この後は仕事です。そちらは？	
+hint	ja	vi	はい、この後は仕事です。そちらは？	
+hint	ja	ne	はさんで=च्यापिएर	
+hint	ja	vi	はさんで=च्यापिएर	
+hint	ja	ne	ドアに指をはさんで、血が出ています。	はさんで=च्यापिएर
+hint	ja	vi	ドアに指をはさんで、血が出ています。	
+hint	ja	vi	一人にさせないでください=एक्लै नछोड्नुहोस्	
+hint	ja	ne	仰向けで寝てください。	仰向け=उत्तानो
+hint	ja	vi	仰向けで寝てください。	
+hint	ja	ne	何も食べないで=केही नखाईकन	
+hint	ja	vi	何も食べないで=केही नखाईकन	
+phrvi	何度呼んでも返事がありません。	何度声をかけても返事がありません。
+hint	ja	ne	何度呼んでも返事がありません。	
+hint	ja	vi	何度呼んでも返事がありません。	
+hint	ja	ne	何度声をかけても返事がありません。	
+hint	ja	vi	何度声をかけても返事がありません。	
+hint	ja	ne	傷をなめないで、呼んでください。	なめないで=नचाटीकन
+hint	ja	vi	傷をなめないで、呼んでください。	
+hint	ja	ne	円座=đệm tròn có lỗ お尻=mông	円座=बीचमा प्वाल भएको गद्दी
+hint	ja	vi	円座=đệm tròn có lỗ お尻=mông	円座=đệm tròn có lỗ|お尻=mông
+hint	ja	vi	円座=बीचमा प्वाल भएको गद्दी	円座=đệm tròn có lỗ
+hint	ja	ne	円座で話しましょう。	
+hint	ja	vi	円座で話しましょう。	
+hint	ja	ne	円座になって、みんなで歌いましょう。	
+hint	ja	vi	円座になって、みんなで歌いましょう。	
+hint	ja	ne	円座を使うと、お尻が楽になります。	円座=बीचमा प्वाल भएको गद्दी
+hint	ja	vi	円座を使うと、お尻が楽になります。	円座=đệm tròn có lỗ|お尻=mông
+hint	ja	ne	勝手に薬をやめないでください。	やめないでください=नछोड्नुहोस्
+hint	ja	vi	勝手に薬をやめないでください。	
+hint	ja	ne	名前を呼んでも反応が鈍いです。	
+hint	ja	vi	名前を呼んでも反応が鈍いです。	
+hint	ja	ne	塗り薬をやめないでください。	やめないでください=नछोड्नुहोस्
+hint	ja	vi	塗り薬をやめないでください。	
+phrvi	年子の弟がいます。	1歳違いの弟がいます。
+hint	ja	ne	年子の弟がいます。	
+hint	ja	vi	年子の弟がいます。	
+hint	ja	ne	待っていてもらえますか？立たないでください。	立たないでください=नउठ्नुहोस्
+hint	ja	vi	待っていてもらえますか？立たないでください。	
+hint	ja	ne	息が止まっています。	
+hint	ja	vi	息が止まっています。	
+phrvi	息をしていません。	息が止まっています。
+hint	ja	ne	息をしていません。	
+hint	ja	vi	息をしていません。	
+hint	ja	vi	持たせないでください=समाउन नदिनुहोस्	
+hint	ja	ne	朝は何も食べないで来てください。	何も食べないで=केही नखाईकन
+hint	ja	vi	朝は何も食べないで来てください。	
+hint	ja	ne	検査が終わるまで、待っていてください。	終わるまで=सकिन्जेलसम्म
+hint	ja	vi	検査が終わるまで、待っていてください。	
+hint	ja	ne	横に立たないで待っていてください。	
+hint	ja	vi	横に立たないで待っていてください。	
+phrvi	次に来る日は何曜日ですか？	次回は何曜日ですか？
+hint	ja	ne	次に来る日は何曜日ですか？	
+hint	ja	vi	次に来る日は何曜日ですか？	
+hint	ja	ne	次回は何曜日ですか？	
+hint	ja	vi	次回は何曜日ですか？	
+hint	ja	ne	消さないで=बन्द नगरीकन	
+hint	ja	vi	消さないで=बन्द नगरीकन	
+hint	ja	vi	消さないでください=बन्द नगर्नुहोस्	
+hint	ja	ne	湿布薬をやめないでください。	やめないでください=नछोड्नुहोस्|湿布=दुखाइ कम गर्ने प्याच
+hint	ja	vi	湿布薬をやめないでください。	
+hint	ja	ne	熱いものを持たせないでください。	持たせないでください=समाउन नदिनुहोस्
+hint	ja	vi	熱いものを持たせないでください。	
+hint	ja	ne	熱が37.5度あります。	
+hint	ja	vi	熱が37.5度あります。	
+phrvi	熱が37度5分あります。	熱が37.5度あります。
+hint	ja	ne	熱が37度5分あります。	
+hint	ja	vi	熱が37度5分あります。	
+hint	ja	ne	独り言が多くて、眠れていません。	
+hint	ja	vi	独り言が多くて、眠れていません。	
+phrvi	独語が多くて、眠れていません。	独り言が多くて、眠れていません。
+hint	ja	ne	独語が多くて、眠れていません。	
+hint	ja	vi	独語が多くて、眠れていません。	
+hint	ja	ne	独語で話してください。	
+hint	ja	vi	独語で話してください。	
+hint	ja	ne	独語学を学んでいます。	
+hint	ja	vi	独語学を学んでいます。	
+hint	ja	ne	田中さんが無断外出しました。	
+hint	ja	vi	田中さんが無断外出しました。	
+hint	ja	vi	田中さんが転びそうになったら支えてください。	
+phrvi	田中さんが離設しました。	田中さんが無断外出しました。
+hint	ja	ne	田中さんが離設しました。	
+hint	ja	vi	田中さんが離設しました。	
+hint	ja	ne	目のお薬をやめないでください。	やめないでください=नछोड्नुहोस्
+hint	ja	vi	目のお薬をやめないでください。	
+hint	ja	ne	目薬をやめないでください。	やめないでください=नछोड्नुहोस्
+hint	ja	vi	目薬をやめないでください。	目薬=thuốc nhỏ mắt
+phrvi	私のそばを離れないでね。	私の側を離れないでね。
+hint	ja	ne	私のそばを離れないでね。	離れないで=टाढा नजानुहोस्
+hint	ja	vi	私のそばを離れないでね。	
+hint	ja	ne	私の側を離れないでね。	離れないで=टाढा नजानुहोस्
+hint	ja	vi	私の側を離れないでね。	
+hint	ja	ne	窓は開けたままにしておいてください。	
+hint	ja	vi	窓は開けたままにしておいてください。	
+hint	ja	ne	窓は開けておいてください。	
+hint	ja	vi	窓は開けておいてください。	
+hint	ja	ne	窓を開けたままでいいですか？	
+hint	ja	vi	窓を開けたままでいいですか？	
+phrvi	立たないで、ここで待っていてください。	ここで待っていてください。立たないでください。
+hint	ja	ne	立たないで、ここで待っていてください。	立たないで=नउठीकन
+hint	ja	vi	立たないで、ここで待っていてください。	
+phrvi	立たないで待っていてもらえますか？	待っていてもらえますか？立たないでください。
+hint	ja	ne	立たないで待っていてもらえますか？	
+hint	ja	vi	立たないで待っていてもらえますか？	
+hint	ja	ne	終わるまで=सकिन्जेलसम्म	
+hint	ja	vi	終わるまで=सकिन्जेलसम्म	
+hint	ja	ne	脈=mạch đập	
+hint	ja	vi	脈=mạch đập	
+hint	ja	ne	脈が速くなっています。	
+hint	ja	vi	脈が速くなっています。	脈=mạch đập
+hint	ja	ne	自分の判断で、薬を飲むのをやめないでください。	やめないでください=नछोड्नुहोस्
+hint	ja	vi	自分の判断で、薬を飲むのをやめないでください。	
+hint	ja	ne	車椅子のブレーキを外してください。	ブレーキを外=ब्रेक खोल्नु
+hint	ja	vi	車椅子のブレーキを外してください。	ブレーキを外=nhả phanh
+hint	ja	vi	転びそうになったら=लड्न लागेमा	
+hint	ja	vi	転びそうになったら呼んでください。	
+phrvi	離設しました。	無断外出しました。
+hint	ja	ne	離設しました。	
+hint	ja	vi	離設しました。	
+hint	ja	ne	電気は消さないで、寝てください。	消さないで=बन्द नगरीकन
+hint	ja	vi	電気は消さないで、寝てください。	
+hint	ja	ne	電気は消さないでください。	消さないでください=बन्द नगर्नुहोस्
+hint	ja	vi	電気は消さないでください。	
+hint	ne	ja	a lone हजुर before a greeting	
+hint	ne	ja	अर्को बिरामी बोलाउनुहोस्।	
+hint	ne	ja	अर्को बिरामीको औषधि दिएँ।	अर्को=別の
+hint	ne	ja	अर्को बिरामीको नाम के हो?	
+hint	ne	ja	अर्को=別の	
+hint	ne	ja	अलि सघाइदिनुस् न।	सघाइदिनुस्=手伝ってください
+hint	ne	ja	अहिले औषधि नखुवाउनुहोस्।	
+hint	ne	ja	उहाँलाई खाना खुवाएँ।	
+hint	ne	ja	उहाँलाई पानी मैले पिलाएँ।	पिलाएँ=飲ませる
+nereq	एकचोटि सघाउनुस् न।	अलि सघाइदिनुस् न।
+hint	ne	ja	एकचोटि सघाउनुस् न।	सघाउनुस्=手伝う
+hint	ne	ja	औषधि अझै खुवाएको छैन।	खुवाएको=飲ませる
+hint	ne	ja	औषधि खाएपछि उहाँलाई खाना पनि खुवाएँ।	
+hint	ne	ja	औषधि खाएर दूध खुवाएँ।	
+hint	ne	ja	औषधि खुवाइयो?	खुवाइयो=飲ませる
+hint	ne	ja	औषधि पानीमा घोलेर खुवाउनुहोस्।	खुवाउनुहोस्=飲ませる
+hint	ne	ja	औषधि र भात खुवाएँ।	
+hint	ne	ja	खाना खाएपछि औषधि खुवाउनुहोस्।	खुवाउनुहोस्=飲ませる
+hint	ne	ja	खुवाइयो=飲ませる	
+hint	ne	ja	खुवाउनुहोस्=飲ませる	
+hint	ne	ja	खुवाएँ=飲ませる	
+hint	ne	ja	खुवाएको=飲ませる	
+hint	ne	ja	घर सर्यो।	
+hint	ne	ja	तपाईंलाई उठ्न मद्दत गरौं?	
+nereq	तपाईंलाई उठ्न सघाऔं?	तपाईंलाई उठ्न मद्दत गरौं?
+hint	ne	ja	तपाईंलाई उठ्न सघाऔं?	
+hint	ne	ja	त्यो औषधि नर्सले दिनुभएको हो, मैले होइन।	
+nereq	त्यो औषधि मैले होइन, नर्सले दिनुभएको हो।	त्यो औषधि नर्सले दिनुभएको हो, मैले होइन।
+hint	ne	ja	त्यो औषधि मैले होइन, नर्सले दिनुभएको हो।	
+hint	ne	ja	दिउँसोको औषधि मैले खुवाएँ।	खुवाएँ=飲ませる
+hint	ne	ja	पिलाएँ=飲ませる	पिलाएँ=飲ませる=飲ませる
+hint	ne	ja	म अर्को कोठामा सरेको छु।	
+hint	ne	ja	म ठीक छु, तपाईंलाई नि	
+hint	ne	ja	म ठीक छु।	
+hint	ne	ja	म ठीक छु। तपाईं नि?	
+hint	ne	ja	म नयाँ घरमा सरेँ।	
+hint	ne	ja	म सघाऊँ?	सघाऊँ=手伝いましょうか
+hint	ne	ja	मलाई पनि मन पर्छ नि।	
+hint	ne	ja	मलाई पनि मन पर्छ नि। तपाईं नि?	
+hint	ne	ja	मलाई पनि सर्यो।	सर्यो=うつる
+hint	ne	ja	मैले होइन, डाक्टरले भन्नुभएको हो।	
+hint	ne	ja	सर्यो=うつる	
+hint	ne	ja	हजुर धन्यवाद	
+hint	ne	ja	हजुर नमस्ते	
+hint	ne	ja	なめないで=नचाटीकन	
+hint	ne	ja	はさんで=च्यापिएर	
+hint	ne	ja	一人にさせないでください=एक्लै नछोड्नुहोस्	
+hint	ne	ja	何も食べないで=केही नखाईकन	
+hint	ne	ja	円座=बीचमा प्वाल भएको गद्दी	
+hint	ne	ja	持たせないでください=समाउन नदिनुहोस्	
+hint	ne	ja	消さないで=बन्द नगरीकन	
+hint	ne	ja	消さないでください=बन्द नगर्नुहोस्	
+hint	ne	ja	終わるまで=सकिन्जेलसम्म	
+hint	ne	ja	転びそうになったら=लड्न लागेमा	
+hint	vi	ja	(?!a){	
+hint	vi	ja	(?!a){2}b	
+hint	vi	ja	(?:(?=a))?b	
+hint	vi	ja	(?:a)?(?=b)	
+hint	vi	ja	(?<![(?*])*b	
+hint	vi	ja	(?=b(?:c|d))?	
+hint	vi	ja	a(?=b(?:c|d))?$	
+hint	vi	ja	an unreadable pattern finds nothing	
+hint	vi	ja	care hint 	
+hint	vi	ja	care word 	
+hint	vi	ja	care word, Vietnamese	
+hint	vi	ja	every pattern of the tables is readable	
+hint	vi	ja	false	
+hint	vi	ja	false1	
+hint	vi	ja	for Vietnamese 	
+hint	vi	ja	from Japanese an example that only shares some words is left out	
+hint	vi	ja	gave 	
+hint	vi	ja	helped 	
+hint	vi	ja	jane.exampleContains	
+hint	vi	ja	look-around 	
+hint	vi	ja	one that stands in the utterance is shown	
+hint	vi	ja	patterns Android can read	
+hint	vi	ja	that one, not you, for Vietnamese	
+hint	vi	ja	the question back, for Vietnamese	
+hint	vi	ja	the question back, once: 	
+phrne	あおむけで寝てください。	仰向けで寝てください。
+phrne	お薬をやめないでください。	お薬を飲むのをやめないでください。
+phrne	けいれんしました。	けいれんを起こしました。
+phrne	こちらは雨です。そちらは？	こちらは雨です。あなたは？
+phrne	これから寝ます。そちらは？	これから寝ます。あなたは？
+phrne	はい、この後は仕事です。そちらは？	はい、この後は仕事です。あなたは？
+phrne	勝手に薬をやめないでください。	自分の判断で、薬を飲むのをやめないでください。
+phrne	年子の弟がいます。	1歳違いの弟がいます。
+phrne	息をしていません。	息が止まっています。
+phrne	次に来る日は何曜日ですか？	次回は何曜日ですか？
+phrne	独語が多くて、眠れていません。	独り言が多くて、眠れていません。
+phrne	私のそばを離れないでね。	私の側を離れないでね。
+phrne	窓は開けたままにしておいてください。	窓は開けておいてください。
+phrne	立たないで、ここで待っていてください。	ここで待っていてください。立たないでください。
+phrne	立たないで待っていてもらえますか？	待っていてもらえますか？立たないでください。
+withback	स्वस्थ छु।	स्वस्थ छु। तपाईं नि?
+withback	स्वस्थ छु। तपाईं नि?	स्वस्थ छु। तपाईं नि?

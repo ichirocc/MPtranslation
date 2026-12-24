@@ -41,7 +41,7 @@ fn main() {
             book.lookup_ne_ja(text)
         };
         let exs: Vec<String> = ex
-            .similar(text, src, 3, 0.3)
+            .similar(text, src, 3, 0.3, true)
             .into_iter()
             .map(|(s, t)| format!("{s} \u{21d2} {t}"))
             .collect();

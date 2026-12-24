@@ -4,6 +4,29 @@ use crate::glossary::Term;
 #[test]
 fn every_pattern_compiles() {
     assert!(hints::check_all() > 1500);
+    for lang in [
+        "ja",
+        "ne",
+        "vi",
+        "vi-dialect",
+        "ne-spelling",
+        "ja-modern",
+        "ne-person",
+        "vi-person",
+    ] {
+        assert!(!rules(lang).is_empty(), "{lang}");
+    }
+    for l in tables::lines(include_str!("../rules/tables.tsv")) {
+        if let [name, "p", _] = l.split('\t').collect::<Vec<_>>()[..] {
+            tables::pattern(name);
+        }
+    }
+    // a pattern that cannot be read is left out quietly, so it has to show here
+    let refused: Vec<String> = j::refused()
+        .into_iter()
+        .filter(|r| !r.contains("unreadable")) // of the test of that rule
+        .collect();
+    assert_eq!(refused, Vec::<String>::new());
     assert_eq!(ja_input("そのまま。"), "そのまま。");
     assert_eq!(ne_input("दिन। दिए। हुन्छ। चाहियो।"), "दिन। दिए। हुन्छ। चाहिन्छ।");
 }
@@ -173,6 +196,8 @@ fn java_parity() {
             }
             "last" => ne_without_last(c[1]),
             "quote" => ne_quotes(c[1]),
+            "phrne" => ja_input_ne(c[1]),
+            "withback" => subject::with_back(c[1]),
             "phrvi" => ja_input_vi(c[1]),
             "back" => subject::without_back(c[1]),
             "subj" => {

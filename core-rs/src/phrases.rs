@@ -592,8 +592,17 @@ impl ExampleBank {
     /// Up to `k` examples (source, target) for `text` in direction `src` ("ja" or
     /// "ne"), most similar first, each at least `min` similar; the input itself and
     /// a second copy of one sentence are left out. Equally similar ones in the
-    /// order the book has them (the user's lines first).
-    pub fn similar(&self, text: &str, src: &str, k: usize, min: f64) -> Vec<(String, String)> {
+    /// order the book has them (the user's lines first). `whole`: from Japanese, those of the
+    /// `k` that are not a part of `text` are left out; one that shares only an ending or a
+    /// word led the model astray, and so did a less similar one in its place.
+    pub fn similar(
+        &self,
+        text: &str,
+        src: &str,
+        k: usize,
+        min: f64,
+        whole: bool,
+    ) -> Vec<(String, String)> {
         let ja = src == "ja";
         let key = if ja { key_ja(text) } else { key_ne(text) };
         if len16(&key) < MIN_KEY_CHARS || k == 0 {
@@ -622,13 +631,17 @@ impl ExampleBank {
         scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
         let mut out = Vec::new();
         let mut seen = HashSet::new();
+        let mut taken = 0;
         for (_, id) in scored {
             let (s, t, pk) = &side.list[id];
             if *pk == key || !seen.insert(pk.as_str()) {
                 continue;
             }
-            out.push((s.clone(), t.clone()));
-            if out.len() >= k {
+            if !(whole && ja) || key.contains(pk.as_str()) {
+                out.push((s.clone(), t.clone()));
+            }
+            taken += 1;
+            if taken >= k {
                 break;
             }
         }

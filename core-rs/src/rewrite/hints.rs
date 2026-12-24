@@ -327,8 +327,9 @@ fn word_pattern(lang: &str, form: &str) -> String {
         String::new()
     };
     let after = if form.ends_with("ないで") {
-        // 飲まないで(ください) asks not to; 飲まないで寝た is "without drinking"
-        "(?:ください|下さい|(?=ね|よ|[。！!」]|$))".to_string()
+        // 飲まないで(ください) asks not to; 飲まないで寝た is "without drinking", and so is
+        // 飲まないで、待っていて (verb_hint gives नपिईकन)
+        "(?:ください|下さい|(?=ね|よ|[、。！!」]|$))".to_string()
     } else if hiragana && (long || form.ends_with('を')) {
         // ひげを(そる) ends with its particle; a long word is no part of another one
         String::new()
@@ -438,6 +439,15 @@ pub fn everyday(src: &str, tgt: &str, text: &str, terms: Vec<Term>) -> Vec<Term>
         let mut first = None;
         let mut from = 0;
         while let Some(&(a, b)) = spans(w.re.get(), &work).iter().find(|s| s.0 >= from) {
+            // 飲まないで、…: "without"; đừng uống is right only for a request (我慢しないで、
+            // 呼んで is one all the same)
+            let without = tgt == "vi"
+                && w.key.ends_with("ないで")
+                && !w.key.contains("慢し")
+                && !w.key.contains("まんし");
+            if without && first.is_none() && t.get(b) == Some(&'、') {
+                break;
+            }
             first.get_or_insert((a, b));
             blank(&mut work, (a, b));
             from = b;
