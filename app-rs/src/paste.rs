@@ -188,8 +188,10 @@ pub struct Job {
     space: &'static str,
     pub out: String,
     pub failed: usize,
-    /// sentences (from 1) whose translation the checks doubt
-    pub doubt: Vec<usize>,
+    /// the translations by piece
+    parts: Vec<String>,
+    /// pieces whose translation the checks doubt, and what in it
+    doubt: Vec<(usize, String)>,
 }
 
 impl Job {
@@ -200,6 +202,7 @@ impl Job {
             space: if dst == "ja" { "" } else { " " },
             out: String::new(),
             failed: 0,
+            parts: Vec::new(),
             doubt: Vec::new(),
         };
         j.copy_on();
@@ -220,7 +223,7 @@ impl Job {
     }
 
     /// The sentence translated last (copied ones do not count).
-    pub fn last_translated(&self) -> Option<usize> {
+    fn last_translated(&self) -> Option<usize> {
         self.pieces[..self.at].iter().rposition(|p| !p.copy)
     }
 
@@ -232,6 +235,7 @@ impl Job {
             self.out.push_str(self.space);
         }
         self.out.push_str(t);
+        self.parts.push(t.to_string());
         self.at += 1;
     }
 
@@ -256,11 +260,39 @@ impl Job {
         self.copy_on();
     }
 
-    /// The checks doubt the sentence translated last (`position` when it was sent).
-    pub fn doubted(&mut self, at: usize) {
-        if !self.doubt.contains(&(at + 1)) {
-            self.doubt.push(at + 1);
+    /// The checks doubt `what` (否定・数字) in the sentence translated last.
+    pub fn doubted(&mut self, what: &str) {
+        if let Some(at) = self.last_translated() {
+            self.doubt.push((at, what.to_string()));
         }
+    }
+
+    /// The line under the translation: how far it is, where it was stopped, and the
+    /// sentences to look at, in Japanese (`ja_source`: the original is Japanese).
+    pub fn note(&self, stopped: bool, ja_source: bool) -> String {
+        const SHOWN: usize = 5;
+        let mut l = Vec::new();
+        if stopped {
+            l.push(format!("■ 中止：{}/{}文まで", self.at, self.total()));
+        } else if self.current().is_some() {
+            l.push(format!("── 翻訳中 {}/{}文 ──", self.at + 1, self.total()));
+        }
+        for (at, what) in self.doubt.iter().take(SHOWN) {
+            let t = if ja_source {
+                &self.pieces[*at].text
+            } else {
+                &self.parts[*at]
+            };
+            let mut short: String = t.chars().take(40).collect();
+            if short.len() < t.len() {
+                short.push('…');
+            }
+            l.push(format!("⚠ {what}を確認：{short}"));
+        }
+        if self.doubt.len() > SHOWN {
+            l.push(format!("⚠ ほかに{}文", self.doubt.len() - SHOWN));
+        }
+        l.join("\n")
     }
 
     /// What the status line says at the end.
@@ -270,9 +302,7 @@ impl Job {
             s += &format!(" 訳せなかった文: {}", self.failed);
         }
         if !self.doubt.is_empty() {
-            let n: Vec<String> = self.doubt.iter().take(8).map(|n| n.to_string()).collect();
-            let more = if self.doubt.len() > 8 { "など" } else { "" };
-            s += &format!(" ⚠ {}文目{more}の訳を確認してください", n.join("・"));
+            s += &format!(" ⚠ {}文の訳を確認してください", self.doubt.len());
         }
         s
     }
@@ -488,17 +518,25 @@ mod tests {
             } else {
                 format!("<{n}>")
             };
-            let at = j.position();
             j.done(&tr);
             if n == 2 {
-                j.doubted(at);
+                j.doubted("数字");
+                assert_eq!(
+                    j.note(false, false),
+                    "── 翻訳中 3/5文 ──\n⚠ 数字を確認：<2>"
+                );
+                assert_eq!(
+                    j.note(true, true),
+                    "■ 中止：2/5文まで\n⚠ 数字を確認：रक्तचाप: 140/90।"
+                );
             }
         }
+        assert_eq!(j.note(false, false), "⚠ 数字を確認：<2>");
         assert_eq!(j.out, "<1>\n<2>〔訳せませんでした：ज्वरो छैन।〕\n---\n\n<4>");
         assert_eq!((j.total(), j.failed), (5, 1));
         assert_eq!(
             j.summary(),
-            "完了 (5文) 訳せなかった文: 1 ⚠ 2文目の訳を確認してください"
+            "完了 (5文) 訳せなかった文: 1 ⚠ 1文の訳を確認してください"
         );
         let mut j = Job::new("はい。いいえ。", "ja", "ne");
         j.done("हो।");

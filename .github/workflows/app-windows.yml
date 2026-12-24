@@ -53,3 +53,17 @@ jobs:
           $out
           $out | Select-String '^(FILE|CLIP|test |thread)|panicked' | ForEach-Object { "::notice::$($_.Line)" }
           exit $code
+      - name: Measure directions
+        if: always()
+        shell: bash
+        working-directory: app-rs
+        run: |
+          pip install -q pillow
+          mkdir "$RUNNER_TEMP/pics"
+          python tests/pictures.py "$RUNNER_TEMP/pics" C:/Windows/Fonts/msgothic.ttc
+          export MAGI_PICTURES="$RUNNER_TEMP/pics" PYTHONUTF8=1
+          cargo test --release --locked directions -- --ignored --nocapture > "$RUNNER_TEMP/out.txt" 2>&1 || true
+          grep -c DIR "$RUNNER_TEMP/out.txt"
+          grep "DIR " "$RUNNER_TEMP/out.txt" | split -l 9 - "$RUNNER_TEMP/part_"
+          for p in "$RUNNER_TEMP"/part_*; do echo "::notice::$(sed 's/%/%25/g' "$p" | awk '{printf "%s%%0A", $0}')"; done
+          grep -a "panicked\|^error\|test result" "$RUNNER_TEMP/out.txt"
