@@ -5,7 +5,7 @@ name: OCR trial (made-up pictures)
 on:
   push:
     branches: [ "claude/project-thread-po05sm" ]
-    paths: [ "ocr-trial/make.py", "app-rs/examples/ocr_dump.rs", ".github/workflows/ocr-trial.yml" ]
+    paths: [ "ocr-trial/make.py", "ocr-trial/warp.py", "app-rs/examples/ocr_dump.rs", ".github/workflows/ocr-trial.yml" ]
 
 permissions:
   contents: write
@@ -30,9 +30,11 @@ jobs:
       - name: Pictures
         shell: bash
         run: |
-          pip install -q pillow numpy
+          pip install -q pillow numpy scipy opencv-python-headless
           ls C:/Windows/Fonts | grep -i -E "gothic|meiryo|yu" || true
           python ocr-trial/make.py "$RUNNER_TEMP/pics" C:/Windows/Fonts/msgothic.ttc C:/Windows/Fonts/meiryo.ttc
+          python ocr-trial/warp.py "$RUNNER_TEMP/pics"
+          cp "$RUNNER_TEMP/pics/warp_log.json" ocr-trial/
       - name: Read
         shell: bash
         working-directory: app-rs
@@ -43,6 +45,6 @@ jobs:
           cp "$RUNNER_TEMP/pics/truth.json" ocr-trial/truth.json
           git config user.name "github-actions[bot]"
           git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
-          git add ocr-trial/results.jsonl ocr-trial/truth.json
+          git add ocr-trial/results.jsonl ocr-trial/truth.json ocr-trial/warp_log.json
           git commit -m "ocr-trial: results"
           git push origin HEAD:${{ github.ref_name }}
