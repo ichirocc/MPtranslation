@@ -934,6 +934,15 @@ impl Translator {
                 check(&mut best);
             }
         }
+        // A short answer (いいです after "shall I help you?") that still came out the other way,
+        // a decline as a yes: the phrase book's sentence.
+        let meant = answered.as_deref().and_then(crate::prep::meant);
+        if let Some(m) = meant.filter(|m| crate::check::answer::flipped(*m, &best.out, dst_code)) {
+            best.out = self.plain_answer(m, dst_code);
+            best.ended = true;
+            best.label.push_str("+answer-kept");
+            check(&mut best);
+        }
         if let Some(call) = call
             .filter(|c| !c.is_empty() && !best.out.is_empty() && !best.out.starts_with(c.as_str()))
         {
@@ -980,6 +989,28 @@ impl Translator {
         }
         res.err = err;
         res
+    }
+
+    /// "Not needed" or "no problem" in the words of the phrase book, unless those were changed
+    /// into something else.
+    fn plain_answer(&self, meant: crate::prep::Meant, dst: &str) -> String {
+        use crate::prep::Meant::{Consent, Decline};
+        let ja = match meant {
+            Decline => "必要ありません",
+            Consent => "問題ありません",
+        };
+        let book = match dst {
+            "ne" => self.phrases.lookup_ja_ne(ja),
+            _ => self.vi_phrases.lookup_ja_vi(ja),
+        };
+        let own = match (dst, meant) {
+            ("ne", Decline) => "आवश्यक छैन।",
+            ("ne", Consent) => "कुनै समस्या छैन।",
+            (_, Decline) => "Không cần thiết",
+            (_, Consent) => "Không có vấn đề gì",
+        };
+        book.filter(|s| !s.trim().is_empty() && !crate::check::answer::flipped(meant, s, dst))
+            .unwrap_or_else(|| own.to_string())
     }
 
     /// The conversation in both directions, oldest first, as (Japanese, Nepali).

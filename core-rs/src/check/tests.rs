@@ -331,3 +331,52 @@ fn android_sync_rules() {
         "HARD TERM_MISSING(पक्का गर्नु);"
     );
 }
+
+/// AnswerDirectionTest of the Android app, its Vietnamese half (the Nepali one is in
+/// java_parity.tsv).
+#[test]
+fn a_short_answer_keeps_its_direction() {
+    use crate::prep::Meant::{Consent, Decline};
+    let vi = |m, s: &str| super::answer::flipped(m, s, "vi");
+    for s in [
+        "Không cần đâu ạ.",
+        "Thôi, không cần.",
+        "Dạ, khỏi ạ.",
+        "Cảm ơn, tôi ổn.",
+        "Vâng, không cần ạ.",
+        "Xin cảm ơn.",
+        "Được rồi, cảm ơn.",
+        "Dạ, tôi tự làm được.",
+        "Đủ rồi",
+    ] {
+        assert!(!vi(Decline, s), "{s}");
+    }
+    for s in [
+        "Vâng.",
+        "Dạ được.",
+        "Vâng, cảm ơn em.",
+        "Xin giúp tôi.",
+        "Nhờ anh nhé.",
+        "Vâng, giúp tôi được không?",
+    ] {
+        assert!(vi(Decline, s), "{s}");
+    }
+    for s in [
+        "Vâng, không có vấn đề gì.",
+        "Được ạ.",
+        "Không sao đâu.",
+        "Không, không sao đâu.",
+    ] {
+        assert!(!vi(Consent, s), "{s}");
+    }
+    for s in [
+        "Không được.",
+        "Không, cảm ơn.",
+        "Đừng dùng.",
+        "Xin lỗi, không được.",
+        "Không, không được.",
+    ] {
+        assert!(vi(Consent, s), "{s}");
+    }
+    assert!(!vi(Decline, " ") && !vi(Consent, ""));
+}

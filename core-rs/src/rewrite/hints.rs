@@ -374,6 +374,37 @@ fn find(hay: &[char], needle: &[char], from: usize) -> Option<usize> {
         .map(|i| i + from)
 }
 
+struct OneOfTwo {
+    body: Regex,
+    thing: Regex,
+    only: Regex,
+    acts: Regex,
+}
+
+static ONE_OF_TWO: LazyLock<OneOfTwo> = LazyLock::new(|| {
+    let p = |n: &str| tables::pattern(&format!("HintWords.{n}"));
+    OneOfTwo {
+        body: p("ONE_OF_BODY"),
+        thing: p("ONE_THING"),
+        only: p("ONLY_ONE"),
+        acts: p("ONE_ACTS"),
+    }
+});
+
+/// 片方 as "một chiếc" is one of a pair of things (靴, 補聴器), not a hand that does not move or
+/// one of the parents.
+fn one_of_things(text: &str) -> bool {
+    let r = &*ONE_OF_TWO;
+    let has = |re: &Regex| j::is_match(re, text);
+    !has(&r.body)
+        && (has(&r.thing)
+            || if text.contains("片方しか") {
+                has(&r.only)
+            } else {
+                !has(&r.acts)
+            })
+}
+
 /// `terms` and the hints for the everyday words of `text`. A span that is a term already
 /// (車椅子) is not read again for a shorter word (椅子); a term inside a longer word of the
 /// table (体温 in 体温計) gives way to that word.
@@ -433,6 +464,10 @@ pub fn everyday(src: &str, tgt: &str, text: &str, terms: Vec<Term>) -> Vec<Term>
     for w in list {
         // cheap test before the pattern
         if !key_text.contains(&w.key) {
+            continue;
+        }
+        let one = tgt == "vi" && matches!(w.key.as_str(), "片方" | "片方しか");
+        if one && !one_of_things(&nfc) {
             continue;
         }
         // one at a time: a blanked match can free or stop the next one

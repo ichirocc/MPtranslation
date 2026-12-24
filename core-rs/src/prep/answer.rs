@@ -78,6 +78,28 @@ pub fn declines(ja: &str) -> String {
     j::replace(&NO_NEED, &ja, "いりません", 0)
 }
 
+/// What `clarify` decided a short answer means after the question (JaAnswer.Kind).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Meant {
+    /// not needed, after an offer
+    Decline,
+    /// go ahead, after a question for permission
+    Consent,
+}
+
+const DECLINE_TEXT: &str = "大丈夫です、必要ありません。";
+const CONSENT_TEXT: &str = "はい、問題ありません。";
+
+/// JaAnswer.kindOf: read back from the text `clarify` wrote, which the later rewrites leave as
+/// it is.
+pub fn meant(ja: &str) -> Option<Meant> {
+    match j::trim(ja) {
+        DECLINE_TEXT => Some(Meant::Decline),
+        CONSENT_TEXT => Some(Meant::Consent),
+        _ => None,
+    }
+}
+
 /// JaAnswer.clarify: the answer written out for the translation, or the
 /// answer itself when the question does not decide it.
 pub fn clarify(question: &str, answer: &str) -> String {
@@ -104,10 +126,10 @@ pub fn clarify(question: &str, answer: &str) -> String {
         }
     }
     if fine && j::is_match(&OFFER, q) {
-        return "大丈夫です、必要ありません。".to_string();
+        return DECLINE_TEXT.to_string();
     }
     if fine && j::is_match(&PERMISSION, q) {
-        return "はい、問題ありません。".to_string();
+        return CONSENT_TEXT.to_string();
     }
     if !yes && !no && !fine && j::is_match(&REQUEST, q) {
         return "ちょっと難しいです。".to_string();

@@ -122,6 +122,7 @@ pub fn check_label(status: &str) -> String {
     for k in kinds.split(',').filter(|k| !k.is_empty()) {
         let w = match k {
             "NEGATION_LOST" => "否定",
+            "ANSWER_FLIPPED" => "はい・いいえ",
             "NUMBER_LOST" => "数字",
             "QUESTION_WORD_LOST" | "WH_LOST" => "疑問詞",
             "CURRENCY_MISMATCH" => "通貨",
