@@ -71,8 +71,7 @@ fn as_good(t: &str, than: &str) -> bool {
     5 * paste::reading_score(t) >= 4 * paste::reading_score(than)
 }
 
-/// The words of the picture as it is; small print once more at twice the size. With the picture in grey, in the same measure.
-fn words(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Read, Gray)> {
+fn open(bytes: &[u8]) -> Result<BitmapDecoder> {
     let stream = InMemoryRandomAccessStream::new()?;
     let w = DataWriter::CreateDataWriter(&stream)?;
     w.WriteBytes(bytes)?;
@@ -80,7 +79,13 @@ fn words(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Read, Gray)> {
     w.FlushAsync()?.join()?;
     w.DetachStream()?;
     stream.Seek(0)?;
-    let dec = BitmapDecoder::CreateAsync(&stream)?.join()?;
+    BitmapDecoder::CreateAsync(&stream)?.join()
+}
+
+/// The words of the picture as it is; small print once more at twice the size
+/// and evened out. With the picture in grey, in the same measure.
+fn words(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Read, Gray)> {
+    let dec = open(bytes)?;
     let (cx, cy) = (dec.PixelWidth()?, dec.PixelHeight()?);
     let limit = OcrEngine::MaxImageDimension()?;
     let plain = paste::reading_scale(cx, cy, limit, None);
@@ -88,7 +93,11 @@ fn words(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Read, Gray)> {
     let mut read = recognize(engine, &bmp)?;
     let large = paste::reading_scale(cx, cy, limit, Some(read.letter_height()));
     if large > plain {
-        let again = recognize(engine, &bitmap(&dec, large, turn)?)?.shrunk((large / plain) as f32);
+        let k = (large / plain) as f32;
+        let even =
+            gray(&bitmap(&dec, large, turn)?)?.evened((1.1 * k * read.letter_height()) as usize);
+        let even = bitmap(&open(&even.bmp())?, 1.0, 0)?;
+        let again = recognize(engine, &even)?.shrunk(k);
         let text = |r: &Read| page::compose(r, &Rules::default()).text();
         if as_good(&text(&again), &text(&read)) {
             read = again;
@@ -218,38 +227,6 @@ mod tests {
             );
         }
         assert!(n > 0 && bad == 0);
-    }
-
-    #[test]
-    #[ignore]
-    fn variants() {
-        let engine = OcrEngine::TryCreateFromLanguage(
-            &Language::CreateLanguage(&HSTRING::from("ja")).unwrap(),
-        )
-        .unwrap();
-        for f in std::fs::read_dir(std::env::var("MAGI_VARIANTS").unwrap()).unwrap() {
-            let f = f.unwrap().path();
-            if f.extension().is_none_or(|e| e != "txt") {
-                continue;
-            }
-            let want = std::fs::read_to_string(&f).unwrap();
-            let bytes = std::fs::read(f.with_extension("png")).unwrap();
-            let stream = InMemoryRandomAccessStream::new().unwrap();
-            let w = DataWriter::CreateDataWriter(&stream).unwrap();
-            w.WriteBytes(&bytes).unwrap();
-            w.StoreAsync().unwrap().join().unwrap();
-            w.DetachStream().unwrap();
-            stream.Seek(0).unwrap();
-            let dec = BitmapDecoder::CreateAsync(&stream).unwrap().join().unwrap();
-            let r = recognize(&engine, &bitmap(&dec, 1.0, 0).unwrap()).unwrap();
-            let t = page::compose(&r, &Rules::default()).text();
-            let share = page::share_right(&t, want.split_once('\n').unwrap().1);
-            println!(
-                "VAR {} {share} {}",
-                f.file_stem().unwrap().to_string_lossy(),
-                t.replace(['\n', '\t'], "/")
-            );
-        }
     }
 
     /// On a real Windows with the Japanese reader (.github/workflows/app-windows.yml):

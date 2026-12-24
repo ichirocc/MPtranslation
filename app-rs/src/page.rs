@@ -45,6 +45,87 @@ impl Gray {
     }
 }
 
+/// `px` (rows of `w`) with `line` applied along every row, then along every column.
+fn both_ways(px: &[f32], w: usize, line: impl Fn(&[f32], &mut Vec<f32>)) -> Vec<f32> {
+    let turned = |px: &[f32], w: usize| {
+        let h = px.len() / w;
+        let mut out = Vec::with_capacity(px.len());
+        for x in 0..w {
+            out.extend((0..h).map(|y| px[y * w + x]));
+        }
+        out
+    };
+    let rows = |px: &[f32], w: usize| {
+        let mut out = Vec::with_capacity(px.len());
+        px.chunks_exact(w).for_each(|l| line(l, &mut out));
+        out
+    };
+    let h = px.len() / w;
+    turned(&rows(&turned(&rows(px, w), w), h), h)
+}
+
+/// The largest value within `r` of each.
+fn largest(l: &[f32], r: usize, out: &mut Vec<f32>) {
+    let mut best = std::collections::VecDeque::new();
+    for i in 0..l.len() + r {
+        if let Some(&v) = l.get(i) {
+            while best.back().is_some_and(|&k: &usize| l[k] <= v) {
+                best.pop_back();
+            }
+            best.push_back(i);
+        }
+        if i >= r {
+            while best.front().is_some_and(|&k| k + 2 * r < i) {
+                best.pop_front();
+            }
+            out.push(best.front().map_or(0.0, |&k| l[k]));
+        }
+    }
+}
+
+/// The mean within `r` of each; the ends go on beyond the edge.
+fn mean(l: &[f32], r: usize, out: &mut Vec<f32>) {
+    let at = |i: isize| l[i.clamp(0, l.len() as isize - 1) as usize];
+    let r = r as isize;
+    let mut sum: f32 = (-r..=r).map(at).sum();
+    for i in 0..l.len() as isize {
+        out.push(sum / (2 * r + 1) as f32);
+        sum += at(i + r + 1) - at(i - r);
+    }
+}
+
+impl Gray {
+    /// Every stroke as dark as the darkest near it, on white: grey print and print on a
+    /// coloured band read like black on white. `r`: about the height of the print.
+    /// (Labels of a screen in grey were left out by the reader: 73% -> 82%.)
+    pub fn evened(&self, r: usize) -> Gray {
+        /// what differs less from the paper stays faint: it is dust, not print
+        const FAINT: f32 = 0.2;
+        if self.px.is_empty() {
+            return self.clone();
+        }
+        let px: Vec<f32> = self.px.iter().map(|&p| p as f32).collect();
+        let near = |px: &[f32], blur: usize| {
+            let top = both_ways(px, self.w, |l, out| largest(l, r, out));
+            both_ways(&top, self.w, |l, out| mean(l, blur, out))
+        };
+        let paper = near(&px, r);
+        let ink: Vec<f32> = px
+            .iter()
+            .zip(&paper)
+            .map(|(p, b)| (1.0 - p / b.max(1.0)).clamp(0.0, 1.0))
+            .collect();
+        let dark = near(&ink, r / 2);
+        let out = ink.iter().zip(&dark);
+        Gray {
+            px: out
+                .map(|(i, d)| (255.0 * (1.0 - (i / d.max(FAINT)).min(1.0))) as u8)
+                .collect(),
+            ..*self
+        }
+    }
+}
+
 /// What a reader found: its lines as words, and the turn (degrees, clockwise) about the
 /// middle that takes the words' places back to the picture.
 #[derive(Debug, Clone, Default)]
@@ -735,6 +816,38 @@ mod tests {
             w: n(3),
             h: n(4),
         }
+    }
+
+    #[test]
+    fn faint_print_is_made_as_dark_as_the_rest() {
+        let mut g = Gray {
+            w: 120,
+            h: 40,
+            px: vec![245; 120 * 40],
+        };
+        let mut fill = |x: usize, y: usize, w: usize, h: usize, c: u8| {
+            for r in y..y + h {
+                g.px[r * 120 + x..r * 120 + x + w].fill(c);
+            }
+        };
+        fill(0, 0, 60, 40, 200); // a band of colour
+        fill(10, 15, 2, 10, 110);
+        fill(80, 15, 2, 10, 160);
+        fill(100, 15, 2, 10, 20);
+        let e = g.evened(8);
+        let at = |x: usize, y: usize| e.px[y * 120 + x];
+        assert!([at(10, 20), at(80, 20), at(100, 20)]
+            .iter()
+            .all(|&p| p < 40));
+        assert!([at(30, 20), at(90, 5), at(118, 38)]
+            .iter()
+            .all(|&p| p > 220));
+        let mut out = Vec::new();
+        largest(&[1.0, 5.0, 2.0, 0.0, 3.0], 1, &mut out);
+        assert_eq!(out, [5.0, 5.0, 5.0, 3.0, 3.0]);
+        out.clear();
+        mean(&[3.0, 0.0, 6.0], 1, &mut out);
+        assert_eq!(out, [2.0, 3.0, 4.0]);
     }
 
     #[test]
