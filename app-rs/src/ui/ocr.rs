@@ -54,11 +54,11 @@ fn upright(engine: &OcrEngine, bytes: &[u8]) -> Result<Seen> {
 /// The page of the picture turned by `turn` quarters, clockwise, and that picture.
 fn page(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Page, Picture)> {
     let (read, picture) = words(engine, bytes, turn)?;
+    if !read.is_vertical() {
+        return level(engine, &read, &picture);
+    }
     let gray = picture.gray();
     let flat = page::compose(&read, &page::rules(&gray));
-    if !read.is_vertical() {
-        return Ok((flat, picture));
-    }
     let Some(laid) = page::lay_down(&gray) else {
         return Ok((flat, picture));
     };
@@ -67,6 +67,41 @@ fn page(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Page, Picture)> 
     // the score does not see the order, which is what the laid page puts right
     let fine = as_good(&stood.text(), &flat.text());
     Ok((if fine { stood } else { flat }, picture))
+}
+
+/// Horizontal writing. Coloured bands, shadow and white print on a dark ground make the reader
+/// leave out whole lines: where ink stands and nothing was read, it reads again.
+fn level(engine: &OcrEngine, read: &Read, picture: &Picture) -> Result<(Page, Picture)> {
+    let (mut read, angle) = read.levelled();
+    let picture = picture.levelled(angle);
+    let gray = picture.gray();
+    let h = read.letter_height();
+    let r = 8.max((1.1 * h) as usize);
+    // colour, shadow and white print made black on white: lines and gaps are found there
+    let clear = gray.dark_on_light(r).flat(r).evened(r);
+    let rules = page::rules(&clear);
+    let page = page::compose(&read, &rules);
+    // not in the wrong direction: there everything is unread
+    if h < 4.0 || !paste::reads_well(&page.text()) {
+        return Ok((page, picture));
+    }
+    let gaps = page::unread(&clear, &read);
+    if gaps.is_empty() {
+        return Ok((page, picture));
+    }
+    let limit = OcrEngine::MaxImageDimension()?;
+    let k = paste::reading_scale(gray.w as u32, gray.h as u32, limit, Some(h));
+    let again = recognize(engine, &bitmap(&open(&clear.bmp())?, k, 0)?)?.shrunk(k as f32);
+    read.fill(&gaps, again.levelled().0);
+    let mut page = page::compose(&read, &rules);
+    let left = page::unread(&clear, &read);
+    crate::settings::log(&format!(
+        "picture: {} gaps, {} left",
+        gaps.len(),
+        left.len()
+    ));
+    page.add_unread(left);
+    Ok((page, picture))
 }
 
 /// `t` was meant to read better than `than`, and did not come out worse: the score only
@@ -219,12 +254,13 @@ mod tests {
             n += 1;
             bad += (share < least.trim().parse().unwrap()) as u32;
             println!(
-                "PAGE {} {share}% (at least {}%) {} ms {:?} doubts {:?}",
+                "PAGE {} {share}% (at least {}%) {} ms {:?} doubts {:?} unread {}",
                 f.file_stem().unwrap().to_string_lossy(),
                 least.trim(),
                 t0.elapsed().as_millis(),
                 p.text(),
-                p.doubts()
+                p.doubts(),
+                p.unread()
             );
         }
         assert!(n > 0 && bad == 0);
