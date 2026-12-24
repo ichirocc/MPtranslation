@@ -736,6 +736,29 @@ pub fn broken_numbers(t: &str) -> Vec<String> {
             return vec![t.trim().to_string()];
         }
     }
+    // 14D/90, 8:3ロ, ロ.5mg: a letter where a 0 or a 1 stood
+    let digit = |i: usize| cs.get(i).is_some_and(char::is_ascii_digit);
+    let sign = |i: usize| cs.get(i).is_some_and(|c| ".:/".contains(*c));
+    let like = |c: char| "DOoQIlロ口".contains(c);
+    let run = |c: char| part(c) || like(c);
+    let odd = |i: usize| {
+        let before = i > 0 && (digit(i - 1) || sign(i - 1) && i > 1 && digit(i - 2));
+        like(cs[i])
+            && (before && (digit(i + 1) || sign(i + 1) && digit(i + 2))
+                || (cs[i] == 'O' || cs[i] == 'ロ')
+                    && (i > 1
+                        && digit(i - 1)
+                        && cs[..i - 1].iter().rev().take(3).any(|c| ".:/".contains(*c))
+                        || i == 0 && cs.get(1) == Some(&'.') && digit(2)))
+    };
+    let mut at = 0;
+    while at < cs.len() {
+        let end = at + cs[at..].iter().take_while(|c| run(**c)).count();
+        if (at..end).any(odd) {
+            out.push(cs[at..end].iter().collect());
+        }
+        at = end + 1;
+    }
     let mut i = 0;
     while i < cs.len() {
         if !cs[i].is_ascii_digit() {
@@ -858,6 +881,22 @@ mod tests {
         assert_eq!(d("12・00"), "12・00");
         assert_eq!(d("18 00 夕食後"), "18 00");
         assert_eq!(d("12.00"), "12.00");
+        assert_eq!(d("血圧14D/90"), "14D/90");
+        assert_eq!(d("8:3ロ"), "8:3ロ");
+        assert_eq!(d("ロ.5mg"), "ロ.5");
+        assert_eq!(d("1O5/60"), "1O5/60");
+        for t in [
+            "O型 5mL",
+            "2D",
+            "O157",
+            "3口",
+            "口腔ケア1回",
+            "10/24 ロビー",
+            "IL6",
+            "5Lの水",
+        ] {
+            assert_eq!(d(t), "", "{t}");
+        }
         for t in [
             "12/24 8:30",
             "140/90 36.8 8:30 0.25",

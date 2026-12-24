@@ -151,14 +151,66 @@ fn cut_long(t: String) -> Vec<String> {
     out
 }
 
+/// Headings of a table under which people's names stand.
+const NAME_HEADS: &str = "担当 担当者 担当職員 氏名 名前 お名前 利用者 利用者名 利用者氏名 入居者 \
+    入居者名 患者名 職員 職員名 記録者 記入者 報告者 確認者 実施者 介助者 スタッフ フリガナ ふりがな";
+/// What is no name although it stands under such a heading or begins like one.
+const NO_NAME: &str = "勤 番 員 師 士 長 医 看 介 助 未 定 全 各 者 家族 本人 他 休 欠 不在 不明 交代 中止 \
+    なし 無 有 同 上 様子 病 院 薬 局 施設 室 階 棟 部 課 班 係 組 店 市 町 村 区 県 駅 記録 確認 訪問 \
+    対応 入浴 食 朝 昼 夕 夜 年 月 日 時 分 内容 性別 備考 体温 電話 住所 名 さん達";
+/// Common family names of two or more characters that are no words themselves.
+const FAMILY: &str = "佐藤 鈴木 高橋 田中 伊藤 渡辺 渡邊 渡部 山本 中村 小林 加藤 吉田 山田 佐々木 山口 \
+    松本 井上 木村 斎藤 斉藤 齋藤 清水 山崎 阿部 池田 橋本 山下 石川 中島 前田 藤田 小川 後藤 岡田 \
+    長谷川 村上 近藤 石井 坂本 遠藤 青木 藤井 西村 福田 太田 三浦 藤原 岡本 松田 中川 中野 原田 小野 \
+    田村 竹内 金子 和田 中山 石田 上田 森田 柴田 酒井 工藤 横山 宮崎 宮本 内田 高木 安藤 谷口 大野 \
+    丸山 今井 高田 藤本 武田 村田 上野 杉山 増田 平野 大塚 千葉 久保 松井 小島 岩崎 桜井 野口 松尾 \
+    野村 木下 菊地 菊池 佐野 大西 杉本 新井 浜田 市川 古川 水野 小松 島田 小山 山内 西田 菅原 川口 \
+    福島 松岡 荒木 大久保 野田 川崎 飯田 矢野 吉川 本田 久保田 沢田 中田 秋山 服部 樋口 川上 永井";
+
+/// Is this cell of a Japanese table a person's name? `head`: under a heading for names.
+/// Names stay as they are: a wrong reading of one in other letters helps nobody.
+fn is_name(cell: &str, head: bool) -> bool {
+    let t = cell.trim();
+    let bare = ["さん", "様", "氏", "殿"]
+        .iter()
+        .find_map(|e| t.strip_suffix(e))
+        .unwrap_or(t);
+    let letters: String = bare
+        .chars()
+        .filter(|c| !matches!(c, ' ' | '\u{3000}' | '・'))
+        .collect();
+    let family = FAMILY
+        .split_whitespace()
+        .filter(|f| letters.starts_with(f))
+        .max_by_key(|f| f.len());
+    // after a known family name only the rest can speak against it (長谷川, 村上)
+    let rest = family.map_or(letters.as_str(), |f| &letters[f.len()..]);
+    let n = rest.chars().count();
+    (family.is_some() && n <= 3 || head && (1..=8).contains(&n))
+        && rest.chars().all(|c| is_ja(c) || c == 'ー')
+        && !NO_NAME.split_whitespace().any(|w| rest.contains(w))
+}
+
 /// The sentences of a pasted text in order; its lines and empty lines are kept.
 pub fn pieces(text: &str, src: &str) -> Vec<Piece> {
     let mut out: Vec<Piece> = Vec::new();
     let mut breaks = 0;
+    // the columns of the table with names in them
+    let mut under: Vec<bool> = Vec::new();
     for line in text.replace("\r\n", "\n").split(['\n', '\r']) {
         // the cells of a copied table are apart, whatever they say
         let mut tabs = 0;
-        for cell in line.split('\t') {
+        let cells: Vec<&str> = line.split('\t').collect();
+        let table = src == "ja" && cells.len() > 1;
+        let heads = |c: &&str| NAME_HEADS.split_whitespace().any(|h| h == c.trim());
+        if !table {
+            under.clear();
+        } else if cells.iter().any(heads) {
+            under = cells.iter().map(heads).collect();
+        }
+        for (i, cell) in cells.iter().enumerate() {
+            let head = under.get(i) == Some(&true) && !heads(cell);
+            let name = table && is_name(cell, head);
             for t in sentences(cell).into_iter().flat_map(cut_long) {
                 let mut lead = String::new();
                 if !out.is_empty() {
@@ -166,7 +218,7 @@ pub fn pieces(text: &str, src: &str) -> Vec<Piece> {
                 }
                 lead.extend(std::iter::repeat_n('\t', tabs));
                 (breaks, tabs) = (0, 0);
-                let copy = !to_translate(&t, src);
+                let copy = name || !to_translate(&t, src);
                 out.push(Piece {
                     lead,
                     text: t,
@@ -549,12 +601,18 @@ pub fn is_picture(path: &str) -> bool {
 /// handwriting gets much worse (91% -> 33% in docs/picture-translation.md).
 pub const SMALL_PRINT: f32 = 20.0;
 
-/// How much smaller or larger a picture of this size can be read: 1 at most, less over the
+/// The height that small print is brought to: phones and screens differ in their pixels, the
+/// reader wants letters of one size.
+const GOOD_PRINT: f32 = 26.0;
+
+/// How much smaller or larger a picture of this size is read: as it is, less over the
 /// reader's limit; `print`: the height of its print, once it was read (0: nothing found).
+/// Small print is enlarged as far as it needs, whatever the size of the picture.
 pub fn reading_scale(w: u32, h: u32, limit: u32, print: Option<f32>) -> f64 {
     let fits = limit as f64 / w.max(h).max(1) as f64;
     match print {
-        Some(p) if p < SMALL_PRINT => 2.0f64.min(fits),
+        Some(p) if p <= 0.0 => 2.0f64.min(fits),
+        Some(p) if p < SMALL_PRINT => ((GOOD_PRINT / p) as f64).min(4.0).min(fits),
         _ => 1.0f64.min(fits),
     }
 }
@@ -652,6 +710,24 @@ mod tests {
         assert_eq!(j.out, "हो। होइन।");
         assert!(Job::new(" \r\n ", "ja", "ne").current().is_none());
         assert_eq!(Job::new("140/90", "ja", "ne").out, "140/90");
+        // names in a table stay, other words under the same heading do not
+        let left = |t: &str| {
+            let p = pieces(t, "ja").into_iter().filter(|p| !p.copy);
+            p.map(|p| p.text).collect::<Vec<_>>().join("|")
+        };
+        assert_eq!(
+            left("時刻\t内容\t担当\n7:30\t朝食後\t山田\n8:00\t検温\t夜勤者\n9:00\t入浴\t長谷川 花子様\n\t\t看護師"),
+            "時刻|内容|担当|朝食後|検温|夜勤者|入浴|看護師"
+        );
+        assert_eq!(left("利用者\t体温\nグエン\t36.8\n橘\t37.2"), "利用者|体温");
+        assert_eq!(
+            left("氏名\t佐藤 太郎\n備考\t高橋病院へ"),
+            "氏名|備考|高橋病院へ"
+        );
+        assert_eq!(left("昼食後\t田中\n担当\t未定"), "昼食後|担当|未定");
+        // outside a table nothing is left out
+        assert_eq!(left("担当\n山田"), "担当|山田");
+
         let mut j = Job::new("時刻\t内容\t担当\n7:30\t朝食後\t\n\t中止", "ja", "ne");
         for t in ["समय", "विवरण", "जिम्मेवार", "खाजापछि", "बन्द"]
         {
@@ -768,5 +844,9 @@ mod tests {
         assert_eq!(reading_scale(800, 600, 2600, Some(26.0)), 1.0);
         assert_eq!(reading_scale(800, 600, 2600, Some(13.0)), 2.0);
         assert_eq!(reading_scale(2000, 600, 2600, Some(13.0)), 1.3);
+        assert_eq!(reading_scale(800, 600, 9000, Some(6.5)), 4.0);
+        assert_eq!(reading_scale(800, 600, 9000, Some(2.0)), 4.0);
+        assert!((reading_scale(800, 600, 9000, Some(18.0)) - 1.444).abs() < 0.01);
+        assert_eq!(reading_scale(800, 600, 9000, Some(0.0)), 2.0);
     }
 }
