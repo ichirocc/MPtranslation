@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 fancy-regex = "0.21"
 unicode-normalization = "0.1"
 memmap2 = "0.9"
+miniz_oxide = "0.8"
 
 [target.'cfg(windows)'.dependencies]
 cpal = "0.18"

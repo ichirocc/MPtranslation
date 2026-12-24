@@ -2,6 +2,8 @@
 
 最後の同期：2026-12-24、Android 版 `24bf82f3`（magi.456 と、「सय अठार」「転びそうになったら」の PR 162）。その前は `ad64669d`（magi.454）、`ea963a57`（magi.441）、`4f3df1ee`（magi.440）、`39546333`（magi.393）。magi.457 以降（食前・食後の「飲ませる」、姿勢の用語など）はまだです。
 
+日本語の聞き取りの用語の直し（PR 159・164）と日本語の音声モデル（`Parakeet_ja_v4.zip`）は、Android 版 magi.460 と同じです。`core-rs/src/terms/` は `rtranslator-native/src/` の `sound_repair.rs`・`sentence_repair.rs`・`char_model.rs`・`sound_reader.rs`、`core/data/` の `asr_sentence_terms.bin`・`asr_sound_*`・`kanji_yomi.tsv` は `rtranslator-native/data/` の写しです。
+
 ## 手順
 
 1. 規則の表を書き出す：`tools/android/sync_rules.sh <MagiTranslator のチェックアウト>`（JDK 17 以降）
@@ -18,9 +20,8 @@
 | 発話の中にそのまま入っている例文だけを渡す（`jane.exampleContains`） | 公開モデルでは訳が悪くなった（README の測定）。コードは写してあり、`Rules::whole_examples` で試せる。既定はオフ（2026-12-24、本人の決定） |
 | NumberRepair・JaBelowZero・CountingNumbers.followNe | Android 版でも既定でオフ |
 | 長い発話を先に 1 文ずつ訳す（longTurn） | スマホの待ち時間のための変更。この版では未測定 |
-| 聞き取った音からの用語の直し（sound_repair、`asr_sound_*`） | 音声認識側の変更。未検討 |
 | 画面・設定・端末の処理、写真、端末での訳し直し（`JaNeTranslator.worst`） | Android 専用 |
-| 音声認識の新しいモデルと雑音の対策（Parakeet v2、ベトナム語、`asr_sound_guard`） | 音声認識側の変更。未検討 |
+| 音声認識の新しいモデルと雑音の対策（ベトナム語の VietASR、無音の扱い） | 音声認識側の変更。未検討 |
 
 ## この版だけにあるもの
 

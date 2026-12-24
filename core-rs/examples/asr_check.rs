@@ -22,10 +22,16 @@ fn main() {
     let a: Vec<String> = std::env::args().collect();
     let d = &a[1];
     let e = AsrEngine::default();
+    let zip = format!("{d}/Parakeet_ja_v4.zip");
+    let ja = if std::path::Path::new(&zip).is_file() {
+        [zip.clone(), zip.clone(), zip]
+    } else {
+        ["encoder.int8.onnx", "decoder_joint.int8.onnx", "tokens.txt"].map(|n| format!("{d}/{n}"))
+    };
     let ok = e.init(
-        &format!("{d}/encoder.int8.onnx"),
-        &format!("{d}/decoder_joint.int8.onnx"),
-        &format!("{d}/tokens.txt"),
+        &ja[0],
+        &ja[1],
+        &ja[2],
         &format!("{d}/Parakeet_ne_v2.zip"),
         &format!("{d}/Whisper_encoder.onnx"),
         &format!("{d}/Whisper_decoder.onnx"),

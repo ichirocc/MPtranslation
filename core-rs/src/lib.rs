@@ -26,6 +26,7 @@ pub mod ring;
 pub mod runtime;
 pub mod script;
 pub mod team;
+pub mod terms;
 pub mod text_util;
 pub mod translator;
 pub mod vad;
