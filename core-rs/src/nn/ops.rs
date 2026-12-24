@@ -133,6 +133,47 @@ pub fn tanh(x: f32) -> f32 {
     (1.0 - 2.0 / (e + 1.0)).copysign(x)
 }
 
+/// Cephes' logf polynomial.
+const LN_P: [f32; 9] = [
+    7.037_683_6e-2,
+    -1.151_461e-1,
+    1.167_699_9e-1,
+    -1.242_014_1e-1,
+    1.424_932_3e-1,
+    -1.666_805_8e-1,
+    2.000_071_5e-1,
+    -2.499_999_4e-1,
+    0.333_333_3,
+];
+const LN_HI: f32 = 0.693_359_4;
+const LN_LO: f32 = -2.121_944_4e-4;
+
+/// ln(s) for s in [1, 2], within about 1 ulp (Cephes' logf).
+#[inline(always)]
+pub fn ln_1_2(s: f32) -> f32 {
+    let big = s > std::f32::consts::SQRT_2;
+    let f = if big { s * 0.5 } else { s } - 1.0;
+    let e = if big { 1.0f32 } else { 0.0 };
+    let z = f * f;
+    let mut p = LN_P[0];
+    for &c in &LN_P[1..] {
+        p = p.mul_add(f, c);
+    }
+    let y = p * f * z;
+    let y = e.mul_add(LN_LO, y);
+    let y = (-0.5f32).mul_add(z, y);
+    e.mul_add(LN_HI, f + y)
+}
+
+/// Swoosh of Zipformer: softplus(x - shift) - 0.08 x - off, the softplus
+/// as max(z, 0) + ln(1 + e^-|z|).
+#[inline(always)]
+pub fn swoosh1(x: f32, shift: f32, off: f32) -> f32 {
+    let z = x - shift;
+    let sp = z.max(0.0) + ln_1_2(1.0 + exp(-z.abs()));
+    (sp - x * 0.08) - off
+}
+
 #[inline(always)]
 fn gelu1(v: f32) -> f32 {
     let e = erf(v / std::f32::consts::SQRT_2);
@@ -232,6 +273,34 @@ mod x86 {
         )
     }
 
+    #[inline]
+    #[target_feature(enable = "avx2,fma")]
+    pub unsafe fn swoosh8(x: __m256, shift: f32, off: f32) -> __m256 {
+        let sign = _mm256_set1_ps(-0.0);
+        let one = _mm256_set1_ps(1.0);
+        let z = _mm256_sub_ps(x, _mm256_set1_ps(shift));
+        let u = exp8(_mm256_or_ps(z, sign));
+        let s = _mm256_add_ps(one, u);
+        let big = _mm256_cmp_ps::<_CMP_GT_OQ>(s, _mm256_set1_ps(std::f32::consts::SQRT_2));
+        let m = _mm256_blendv_ps(s, _mm256_mul_ps(s, _mm256_set1_ps(0.5)), big);
+        let f = _mm256_sub_ps(m, one);
+        let e = _mm256_and_ps(big, one);
+        let zz = _mm256_mul_ps(f, f);
+        let mut p = _mm256_set1_ps(LN_P[0]);
+        for &c in &LN_P[1..] {
+            p = _mm256_fmadd_ps(p, f, _mm256_set1_ps(c));
+        }
+        let y = _mm256_mul_ps(_mm256_mul_ps(p, f), zz);
+        let y = _mm256_fmadd_ps(e, _mm256_set1_ps(LN_LO), y);
+        let y = _mm256_fmadd_ps(_mm256_set1_ps(-0.5), zz, y);
+        let l = _mm256_fmadd_ps(e, _mm256_set1_ps(LN_HI), _mm256_add_ps(f, y));
+        let sp = _mm256_add_ps(_mm256_max_ps(z, _mm256_setzero_ps()), l);
+        _mm256_sub_ps(
+            _mm256_sub_ps(sp, _mm256_mul_ps(x, _mm256_set1_ps(0.08))),
+            _mm256_set1_ps(off),
+        )
+    }
+
     /// In place: `$v => $f8` on blocks of 8, `$s => $f1` on the rest.
     macro_rules! map8 {
         ($x:expr, $v:ident => $f8:expr, $s:ident => $f1:expr) => {{
@@ -266,6 +335,10 @@ mod x86 {
     #[target_feature(enable = "avx2,fma")]
     pub unsafe fn swish(x: &mut [f32]) {
         map8!(x, v => _mm256_mul_ps(v, sigmoid8(v)), s => s * super::sigmoid(s))
+    }
+    #[target_feature(enable = "avx2,fma")]
+    pub unsafe fn swoosh(x: &mut [f32], shift: f32, off: f32) {
+        map8!(x, v => swoosh8(v, shift, off), s => super::swoosh1(s, shift, off))
     }
     #[target_feature(enable = "avx2,fma")]
     pub unsafe fn scale(y: &mut [f32], f: f32) {
@@ -608,6 +681,16 @@ pub fn gelu(x: &mut [f32]) {
     x.iter_mut().for_each(|v| *v = gelu1(*v));
 }
 
+/// Zipformer's Swoosh in place (see `swoosh1`).
+pub fn swoosh(x: &mut [f32], shift: f32, off: f32) {
+    #[cfg(target_arch = "x86_64")]
+    if simd() {
+        // SAFETY: the CPU has AVX2 and FMA
+        return unsafe { x86::swoosh(x, shift, off) };
+    }
+    x.iter_mut().for_each(|v| *v = swoosh1(*v, shift, off));
+}
+
 /// x * sigmoid(x) in place.
 pub fn swish(x: &mut [f32]) {
     #[cfg(target_arch = "x86_64")]
@@ -938,6 +1021,24 @@ mod tests {
         assert!((sigmoid(-3.0) as f64 - 1.0 / (1.0 + 3f64.exp())).abs() < 2e-7);
     }
 
+    #[test]
+    fn ln_accuracy() {
+        let mut worst = 0f64;
+        let mut s = 1.0f32;
+        while s <= 2.0 {
+            let r = (ln_1_2(s) as f64 - (s as f64).ln()).abs() / (s as f64).ln().max(1e-30);
+            if s > 1.0 {
+                worst = worst.max(r);
+            }
+            s += 1.0 / 65536.0;
+        }
+        assert!(worst < 3e-7, "ln rel err {worst}");
+        assert_eq!(ln_1_2(1.0), 0.0);
+        let w = swoosh1(0.3, 1.0, 0.313_261_7) as f64;
+        let want = (1.0 + (0.3f64 - 1.0).exp()).ln() - 0.08 * 0.3 - 0.313_261_7;
+        assert!((w - want).abs() < 1e-6, "{w} {want}");
+    }
+
     /// The SIMD versions give the same bits as the plain ones.
     #[test]
     fn simd_matches_plain() {
@@ -973,6 +1074,14 @@ mod tests {
                 .zip(&x)
                 .all(|(g, &v)| g.to_bits() == tanh(v).to_bits()),
             "tanh"
+        );
+        let mut a = x.clone();
+        swoosh(&mut a, 4.0, 0.035);
+        assert!(
+            a.iter()
+                .zip(&x)
+                .all(|(g, &v)| g.to_bits() == swoosh1(v, 4.0, 0.035).to_bits()),
+            "swoosh"
         );
         let mut a = x.clone();
         swish(&mut a);

@@ -8,6 +8,7 @@ pub mod parakeet;
 pub mod qgemm;
 pub mod whisper;
 pub mod zip;
+pub mod zipformer;
 
 use crate::team::Parts;
 use crate::team::Team;

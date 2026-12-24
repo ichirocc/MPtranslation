@@ -3,6 +3,7 @@
 //! LIST lines: WAV_PATH [TAB CONTEXT1|CONTEXT2...]
 //! Prints: WAV TAB TEXT TAB ORIGINAL TAB REFINED TAB N_TOKENS TAB AVG_LOGPROB
 //! (and the time of each file to stderr). MAGI_THREADS: threads (default 4).
+//! Vietnamese goes to VietASR when its files are in MODEL_DIR (MAGI_NO_VIETASR=1: to Whisper).
 use magi_core::asr::AsrEngine;
 use magi_core::refine::ContextItem;
 
@@ -34,6 +35,12 @@ fn main() {
         &ja[1],
         &ja[2],
         &format!("{d}/Parakeet_ne_v2.zip"),
+        // VietASR when its files are there (MAGI_NO_VIETASR=1: Whisper hears Vietnamese)
+        if std::env::var("MAGI_NO_VIETASR").is_ok() {
+            ""
+        } else {
+            d.as_str()
+        },
         &format!("{d}/Whisper_encoder.onnx"),
         &format!("{d}/Whisper_decoder.onnx"),
         &format!("{d}/whisper_tokens.txt"),

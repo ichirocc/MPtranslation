@@ -29,6 +29,42 @@
       "license": "MIT (ai4bharat/indicconformer_stt_ne_hybrid_rnnt_large, trained further in ichirocc/ColabMagi)"
     },
     {
+      "group": "asr-vi",
+      "required": false,
+      "target": "VietASR_encoder.int8.onnx",
+      "url": "https://huggingface.co/zzasdf/viet_iter3_pseudo_label/resolve/e827965a37aab92a4455566fac49c0e80a23afef/exp/encoder-epoch-12-avg-8.int8.onnx",
+      "size": 70876129,
+      "sha256": "b3abdef7a660fea7faf5e076b3c7613b0fc98406707103784d018189bb522124",
+      "license": "Apache-2.0 (zzasdf/viet_iter3_pseudo_label, VietASR)"
+    },
+    {
+      "group": "asr-vi",
+      "required": false,
+      "target": "VietASR_decoder.int8.onnx",
+      "url": "https://huggingface.co/zzasdf/viet_iter3_pseudo_label/resolve/e827965a37aab92a4455566fac49c0e80a23afef/exp/decoder-epoch-12-avg-8.int8.onnx",
+      "size": 1308690,
+      "sha256": "0cf67da076d09c78b47c39de5fee80cb6608593db8eaf1b6ca9fd0d818220677",
+      "license": "Apache-2.0 (zzasdf/viet_iter3_pseudo_label, VietASR)"
+    },
+    {
+      "group": "asr-vi",
+      "required": false,
+      "target": "VietASR_joiner.int8.onnx",
+      "url": "https://huggingface.co/zzasdf/viet_iter3_pseudo_label/resolve/e827965a37aab92a4455566fac49c0e80a23afef/exp/joiner-epoch-12-avg-8.int8.onnx",
+      "size": 1033417,
+      "sha256": "38ec49e1c18e4feb0cad4de13e25c83a866cf56f4a66f22e8ff579d591a69a46",
+      "license": "Apache-2.0 (zzasdf/viet_iter3_pseudo_label, VietASR)"
+    },
+    {
+      "group": "asr-vi",
+      "required": false,
+      "target": "VietASR_tokens.txt",
+      "url": "https://huggingface.co/zzasdf/viet_iter3_pseudo_label/resolve/e827965a37aab92a4455566fac49c0e80a23afef/data/Vietnam_bpe_2000_new/tokens.txt",
+      "size": 25847,
+      "sha256": "f536d03c2e95ebd2930cf0abec88e823bd17d3c1933da7ae6a82db3b80605e15",
+      "license": "Apache-2.0 (zzasdf/viet_iter3_pseudo_label, VietASR)"
+    },
+    {
       "group": "whisper",
       "required": false,
       "target": "Whisper_encoder.onnx",

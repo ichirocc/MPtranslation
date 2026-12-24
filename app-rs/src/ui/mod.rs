@@ -115,6 +115,8 @@ pub struct App {
     /// The user chose Whisper for Nepali rather than downloading the Nepali
     /// model: not asked again until the next start.
     keep_whisper_for_ne: bool,
+    /// The same for Vietnamese and VietASR.
+    keep_whisper_for_vi: bool,
     /// Only the earlier Japanese model is there; offer the new one (once per start).
     offer_japanese: bool,
     /// the folder the running init uses and what Validate said
@@ -463,6 +465,11 @@ impl App {
             String::new()
         } else if self.target_lang == "ne" {
             format!("ネパール語の音声入力には {} が必要です", models::NEPALI)
+        } else if self.target_lang == "vi" {
+            format!(
+                "ベトナム語の音声入力には VietASR のモデル（{} ほか 3 ファイル）が必要です",
+                models::VIETNAMESE[0]
+            )
         } else {
             format!(
                 "ベトナム語の音声入力には {}、{} と {} が必要です",
@@ -682,9 +689,10 @@ impl App {
         if self.smoke && id == self.smoke_id {
             let ok = !tr.trim().is_empty() && pair != "queue_drop";
             smoke_report(&format!(
-                "{} ja->vi nepali={} whisper={} {} => {}",
+                "{} ja->vi nepali={} vietnamese={} whisper={} {} => {}",
                 if ok { "OK" } else { "FAIL" },
                 engine::has_nepali() as i32,
+                engine::has_vietnamese() as i32,
                 engine::has_whisper() as i32,
                 src,
                 tr
@@ -895,6 +903,8 @@ impl App {
         self.update_lora_button(if lora_err { None } else { lora.as_deref() });
         self.update_mic_tip();
         let nepali_failed = check.as_ref().is_some_and(|c| c.has_nepali) && !nepali_ok;
+        let vietnamese_failed =
+            check.as_ref().is_some_and(|c| c.has_vietnamese) && !engine::has_vietnamese();
         let has_whisper_files = check.as_ref().is_some_and(|c| c.has_whisper);
         let st = if lora_err {
             "準備完了 (LoRA読込失敗・解除済み)"
@@ -903,6 +913,9 @@ impl App {
         } else if nepali_failed {
             log(&format!("{} could not be loaded", models::NEPALI));
             "準備完了 (ネパール語の音声モデル読込失敗)"
+        } else if vietnamese_failed {
+            log("VietASR could not be loaded");
+            "準備完了 (ベトナム語の音声モデル読込失敗)"
         } else if whisper_unsupported || (has_whisper_files && !whisper_ok) {
             "準備完了 (Whisper非対応)"
         } else if self.settings.model_dir_fallback_used {
@@ -917,6 +930,12 @@ impl App {
             // are there, then translate one sentence.
             if nepali_failed {
                 smoke_report("FAIL Nepali model present but not loaded");
+                self.exit_code = 3;
+                self.close();
+                return None;
+            }
+            if vietnamese_failed {
+                smoke_report("FAIL VietASR present but not loaded");
                 self.exit_code = 3;
                 self.close();
                 return None;
@@ -1063,10 +1082,16 @@ impl App {
             return None;
         }
         let nepali = self.target_lang == "ne";
+        let vietnamese = self.target_lang == "vi";
         let hears = engine::hears(&self.target_lang);
-        if !hears || (nepali && !engine::has_nepali() && !self.keep_whisper_for_ne) {
+        // The language's own model is offered even when Whisper could hear it.
+        let own_missing = (nepali && !engine::has_nepali() && !self.keep_whisper_for_ne)
+            || (vietnamese && !engine::has_vietnamese() && !self.keep_whisper_for_vi);
+        if !hears || own_missing {
             let group = if nepali {
                 models::GROUP_ASR_NE
+            } else if vietnamese {
+                models::GROUP_ASR_VI
             } else {
                 models::GROUP_WHISPER
             };
@@ -1681,9 +1706,11 @@ fn run_ask(hwnd: HWND, mut ask: Option<Ask>) {
             }
             Ask::SpeechDownload { dir, group, bytes } => {
                 let nepali = group == models::GROUP_ASR_NE;
+                let vietnamese = group == models::GROUP_ASR_VI;
                 let japanese = group == models::GROUP_ASR_JA;
-                // With Whisper there, Nepali works without the download, less accurately.
-                let instead = nepali && engine::has_whisper();
+                // With Whisper there, Nepali and Vietnamese work without the
+                // download, less accurately.
+                let instead = (nepali || vietnamese) && engine::has_whisper();
                 let q = format!(
                     "{}の音声入力に使うモデルを自動ダウンロードしますか？（約 {:.2} GB）{}",
                     if japanese {
@@ -1713,7 +1740,11 @@ fn run_ask(hwnd: HWND, mut ask: Option<Ask>) {
                     with_app(|a| a.mic_ja()).flatten()
                 } else if instead {
                     with_app(|a| {
-                        a.keep_whisper_for_ne = true;
+                        if nepali {
+                            a.keep_whisper_for_ne = true;
+                        } else {
+                            a.keep_whisper_for_vi = true;
+                        }
                         a.mic_target()
                     })
                     .flatten()
@@ -2420,6 +2451,7 @@ pub fn run(smoke: bool) -> i32 {
             min_valid_id: 0,
             last_latency: String::new(),
             keep_whisper_for_ne: false,
+            keep_whisper_for_vi: false,
             offer_japanese: false,
             download_cancel: None,
             init_dir: PathBuf::new(),
