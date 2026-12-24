@@ -55,7 +55,7 @@ const MENU_PASTE: usize = 3;
 const MENU_PASTE_TR: usize = 4;
 const MENU_ALL: usize = 5;
 
-const MAX_INPUT: usize = 1000;
+const MAX_INPUT: usize = paste::MAX_PASTE;
 
 struct Controls {
     pair: HWND,
@@ -1102,8 +1102,14 @@ impl App {
         }
         let (src, dst) = logic::resolve_text_pair(&t, self.text_dir_mode, &self.target_lang);
         // Nepali of several sentences goes one by one, like a pasted text: as one piece the
-        // model turned what some of them say round.
-        if src == "ne" && !self.busy_pasting() && paste::pieces(&t, &src).len() > 1 {
+        // model turned what some of them say round. So does any long text.
+        let long = t.chars().count() > paste::MAX_SENTENCE;
+        if long && self.busy_pasting() {
+            // the text stays in the box
+            self.status("前の文章を訳しています。終わってから「翻訳」を押してください");
+            return;
+        }
+        if (long || src == "ne") && !self.busy_pasting() && paste::pieces(&t, &src).len() > 1 {
             self.start_batch(&t, src, dst, None);
             self.sent(t);
             return;
@@ -1435,7 +1441,7 @@ impl App {
         if clip.encode_utf16().count() > avail {
             // never cut without a word
             self.status(&format!(
-                "入力欄は{MAX_INPUT}文字までです。長い文章は「貼って訳す」を押してください"
+                "文章が長すぎます。{MAX_INPUT}文字までに分けてください"
             ));
             return;
         }
