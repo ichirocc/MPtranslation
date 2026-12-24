@@ -1,0 +1,55 @@
+name: App on Windows (pasted pictures)
+# The parts of the window that only run on Windows: the clipboard and the reader for
+# Japanese pictures built into Windows.
+on:
+  pull_request:
+    paths: [ "app-rs/**", ".github/workflows/app-windows.yml" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  paste:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            app-rs/target
+          key: rust-win-test-${{ hashFiles('core-rs/Cargo.lock', 'app-rs/Cargo.lock') }}-v1
+          restore-keys: rust-win-test-
+      - name: Unit tests
+        working-directory: app-rs
+        run: cargo test --release --locked
+      - name: Japanese reader and font
+        shell: pwsh
+        run: |
+          Add-WindowsCapability -Online -Name "Language.OCR~~~ja-JP~0.0.1.0"
+          Get-WindowsCapability -Online -Name "Language.OCR~~~ja*" | Format-List Name, State
+          (New-Object System.Drawing.Text.InstalledFontCollection).Families.Name | Select-String "Gothic|Meiryo|Mincho"
+      - name: Read a pasted Japanese picture
+        shell: powershell
+        working-directory: app-rs
+        run: |
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+          $b = New-Object System.Drawing.Bitmap 760, 260
+          $g = [System.Drawing.Graphics]::FromImage($b)
+          $g.Clear([System.Drawing.Color]::White)
+          $g.TextRenderingHint = 'AntiAliasGridFit'
+          $f = New-Object System.Drawing.Font 'MS Gothic', 24
+          # 申し送り / 昼食後に薬を飲ませてください。 / 血圧は140/90でした。
+          $lines = @("\u7533\u3057\u9001\u308a", "\u663c\u98df\u5f8c\u306b\u85ac\u3092\u98f2\u307e\u305b\u3066\u304f\u3060\u3055\u3044\u3002", "\u8840\u5727\u306f140/90\u3067\u3057\u305f\u3002") | ForEach-Object { [regex]::Unescape($_) }
+          $y = 20; foreach ($l in $lines) { $g.DrawString($l, $f, [System.Drawing.Brushes]::Black, 20, $y); $y += 70 }
+          $env:MAGI_PICTURE = "$env:RUNNER_TEMP\note.png"
+          $b.Save($env:MAGI_PICTURE)
+          [System.Windows.Forms.Clipboard]::SetDataObject([object]$b, $true, 10, 200)
+          $out = cmd /c "cargo test --release --locked japanese_picture -- --ignored --nocapture 2>&1"
+          $code = $LASTEXITCODE
+          $out
+          $out | Select-String '^(FILE|CLIP|test |thread)|panicked' | ForEach-Object { "::notice::$($_.Line)" }
+          exit $code

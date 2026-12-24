@@ -7,6 +7,7 @@ mod engine;
 mod logic;
 mod models;
 mod net;
+mod paste;
 mod settings;
 #[cfg(windows)]
 mod ui;

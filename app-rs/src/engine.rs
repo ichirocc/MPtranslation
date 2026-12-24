@@ -38,6 +38,11 @@ pub enum Event {
     InitDone {
         rc: i32,
     },
+    /// the text of a pasted picture, or why there is none
+    PictureRead {
+        key: u64,
+        text: Result<String, String>,
+    },
     DownloadProgress(String),
     DownloadDone(Result<std::path::PathBuf, String>),
     LoraDone {
