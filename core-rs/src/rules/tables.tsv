@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator 746c41ad; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator 9d60a8f3; do not edit by hand.
 # name	kind (p: pattern, w: words, m: key => value)	value(s)
 HintWords.VI_NOT_BEFORE	m	bằng kéo => nhạc|đàn|vĩ|dài|lưới|xe	cởi tất => cả|bật|nhiên|yếu	mang tất => cả|bật|nhiên|yếu	mang xe lăn đến => phòng|tầng|khu|sảnh|cửa|nhà|giường	măng => tô|sét|sông	người sử dụng => thuốc|nó|biện pháp|những|chiếc|xe|ma túy|mạng|điện thoại|internet|sản phẩm|phần mềm|ứng dụng|thực hiện|duy nhất	tháo tất => cả|bật|nhiên|yếu	đem xe lăn đến => phòng|tầng|khu|sảnh|cửa|nhà|giường	đi tất => cả|bật|nhiên|yếu
 HintWords.VI_NOT_AFTER	m	người sử dụng => mọi|nhiều|triệu|ngàn|nghìn|trăm|tỷ lệ|tỉ lệ|số	ướt => ẩm|mít|khàn|khăn
@@ -32,6 +32,8 @@ JaRequests.YOU_MAY	p	(?<=(?:て|[んい]で)も)(?<!くても|とっても)い�
 JaRequests.SELF	p	私|僕|俺|わたし|ぼく|自分
 JaRequests.REST	p	((?:^|(?<=[。、！!？?\s]|少し|ちょっと))休んでも|(?:^|(?<=[。！!？?\s]))お風呂に入っても)いい(?:です)?(?=よ|ね|[。！!]|$)
 JaRequests.LATE	p	((?:^|(?<=[。、！!？?\s]|明日は|今日は|くらい|ぐらい|ほど|[分間]))(?:(?:少し|ちょっと)(?:くらい|ぐらい)?)?遅れて)も(?=いい|大丈夫|かまいません|構いません|かまわない)
+JaRequests.DECLINE	p	(?<=^|[。！!？?「])(?:いい|大丈夫(?!(?:です)?よ?、?(?:自分|一人|ひとり|独り|1人)で、?できるよ))(?:です)?よ?、((?:自分|一人|ひとり|独り|1人)で)、?(やる|する|できる|食べる|飲む|着る|着替える|脱ぐ|洗う|歩く|行く|起きる|立つ)(?:で|から|し|わ|よ|もんで|もので|ので)?(?=[。！!」]|$)|(?<=^|[。！!？?「])((?:自分|一人|ひとり|独り|1人)で)、?(やる|する|できる|食べる|飲む|着る|着替える|脱ぐ|洗う|歩く|行く|起きる|立つ)(?:で|から|もんで|ので)、?(?:いい|大丈夫)(?:です)?よ?(?=[。！!」]|$)
+JaRequests.KIND	p	(?<=^|[。！!])((?=[^。、！!？?「」を]{0,20}(?:テーブル|机|食器|皿|お盆|洗濯|おしぼり|掃除|片付け|片づけ|配膳|下膳))[^。、！!？?「」がはもにと]{1,20}を[^。、！!？?「」がはもにと]{0,10}(?<=手伝っ|たたん|畳ん|拭い|片付け|片づけ|干し|洗っ|並べ|下げ|を)し?[てで])くださ(る|った)(?=[。]|$)
 JaRequests.PATIENT	p	(?<=^|[。、！!？?…\s])(?=(?:まだ|今は|いまは|今も)?、?意識[はが](?:あり?ます(?!か)|ある(?=[。！!よ]|けど|$))|(?:早く|はやく|もう)?(?:お?うち|家|自宅|国|故郷|実家)[にへ]帰りたいと言って)
 JaRequests.BESIDE	p	(?<=^|[。、！!？?…\s])(?=(?:ずっと|いつも|いつでも|すぐ)?(?:そば|側|隣|となり|近く|横|そこ)に(?:ずっと)?(?:い|おり)ますから)
 JaRequests.ALONE	p	(?<=^|[。、！!？?…\s])(?=(?:夜は|夜中に|絶対に|決して)?、?(?:一人|1人|１人|ひとり|独り)で[^。、を！!？?]{0,8}(?:行かせ|歩かせ|入らせ|出さ|立たせ|食べさせ|飲ませ|入浴させ|外出させ)ないで)

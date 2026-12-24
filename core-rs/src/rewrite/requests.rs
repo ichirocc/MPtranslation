@@ -35,6 +35,7 @@ struct Ja {
     wait: Regex,
     without: Regex,
     lock: Regex,
+    decline: Regex,
 }
 
 static JA: LazyLock<Ja> = LazyLock::new(|| {
@@ -67,6 +68,7 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
         wait: p("WAIT"),
         without: p("WITHOUT"),
         lock: p("LOCK"),
+        decline: p("DECLINE"),
     }
 });
 
@@ -118,10 +120,36 @@ pub fn ja_for_vi(ja: &str) -> String {
         t = j::replace(&r.bathe, &t, "をお風呂に入れてください", 0);
         t = j::replace(&r.feed, &t, "の食事介助をお願い", 0);
     }
+    // KIND (テーブル拭きを手伝ってくださる -> ご本人が…) is left out: docs/android_sync.md
+    if t.contains("いい") || t.contains("大丈夫") {
+        // いい、自分でやるで (no thanks, I do it myself) came out as "do it for yourself"
+        t = j::replace_all_with(&r.decline, &t, |c| {
+            let at = if c.get(1).is_some() { 1 } else { 3 };
+            let (how, verb) = (j::group(c, at), j::group(c, at + 1));
+            format!("大丈夫です、私は{how}{}", polite(verb))
+        });
+    }
     if t.contains("早く") || t.contains("気を") {
         t = j::replace(&r.warning, &t, "なかったら", 0);
     }
     t
+}
+
+/// The verbs of DECLINE with ます: 立つ -> 立ちます, 食べる -> 食べます.
+fn polite(verb: &str) -> String {
+    let mut stem = verb.to_string();
+    let i_row = match stem.pop() {
+        _ if verb == "する" => return "します".to_string(),
+        Some('う') => "い",
+        Some('く') => "き",
+        Some('ぐ') => "ぎ",
+        Some('む') => "み",
+        Some('つ') => "ち",
+        // the only る verb of the list that takes り
+        _ if verb == "やる" => "り",
+        _ => "",
+    };
+    format!("{stem}{i_row}ます")
 }
 
 /// JaRequests.forNepali: what is left open or shut (閉めたままに was read as "not closed"),
