@@ -5,14 +5,16 @@
 //! what to ask, the dialog runs with no borrow held (its message loop may
 //! re-enter the window procedure), then the answer is applied.
 pub mod chat;
+mod ocr;
 
 use crate::engine::{self, Event};
 use crate::logic;
 use crate::models::{self, ModelFile};
+use crate::paste;
 use crate::settings::{log, Settings};
 use chat::{Chat, Hit};
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -45,6 +47,13 @@ const ID_INPUT: i32 = 111;
 const ID_MIC_JA: i32 = 112;
 const ID_MIC_STOP: i32 = 113;
 const ID_MIC_TARGET: i32 = 114;
+const ID_PASTE_TR: i32 = 115;
+// the input box's menu
+const MENU_CUT: usize = 1;
+const MENU_COPY: usize = 2;
+const MENU_PASTE: usize = 3;
+const MENU_PASTE_TR: usize = 4;
+const MENU_ALL: usize = 5;
 
 const MAX_INPUT: usize = 1000;
 
@@ -59,6 +68,7 @@ struct Controls {
     chat: HWND,
     text_dir: HWND,
     paste: HWND,
+    paste_tr: HWND,
     send: HWND,
     input: HWND,
     mic_ja: HWND,
@@ -80,6 +90,14 @@ pub struct App {
     /// typed text by utterance id (given back when it fails)
     raw_texts: HashMap<i64, String>,
     refined: BTreeMap<i64, String>,
+    /// the pasted text being translated, sentence by sentence
+    batch: Option<Batch>,
+    /// the pasted text translated last, while no other translation came after it
+    batch_done: Option<paste::Job>,
+    /// the bubble of the pasted picture being read
+    reading: Option<u64>,
+    /// sentences on their way when their pasted text was stopped
+    dropped: HashSet<i64>,
     input_history: Vec<String>,
     history_idx: Option<usize>,
     draft: String,
@@ -104,6 +122,26 @@ pub struct App {
     smoke: bool,
     smoke_id: i64,
     exit_code: i32,
+}
+
+/// A pasted text on its way through the translator.
+struct Batch {
+    job: paste::Job,
+    /// its bubble
+    key: u64,
+    src: String,
+    dst: String,
+    /// the utterance id of the sentence being translated
+    id: i64,
+}
+
+/// What the clipboard holds for the translator.
+enum Clip {
+    Text(String),
+    /// the bytes of a picture file
+    Picture(Vec<u8>),
+    /// a line for the user
+    Unusable(&'static str),
 }
 
 const SMOKE_TEXT: &str = "お薬の時間です。お水と一緒に飲みましょう。";
@@ -227,6 +265,55 @@ fn get_clipboard(owner: HWND) -> Option<String> {
     }
 }
 
+/// Text first; then a picture file copied in Explorer; then a picture (Win+Shift+S).
+fn get_clip(owner: HWND) -> Clip {
+    use windows::Win32::System::DataExchange::*;
+    use windows::Win32::System::Memory::*;
+    use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
+    const CF_DIB: u32 = 8;
+    const CF_HDROP: u32 = 15;
+    if let Some(t) = get_clipboard(owner).filter(|t| !t.trim().is_empty()) {
+        return Clip::Text(t);
+    }
+    unsafe {
+        if OpenClipboard(Some(owner)).is_err() {
+            return Clip::Unusable(
+                "ほかのアプリがクリップボードを使っています。もう一度押してください",
+            );
+        }
+        let mut file = None;
+        let mut dib = Vec::new();
+        if let Ok(h) = GetClipboardData(CF_HDROP) {
+            let mut buf = [0u16; 1024];
+            let n = DragQueryFileW(HDROP(h.0), 0, Some(&mut buf)) as usize;
+            file = (n > 0).then(|| String::from_utf16_lossy(&buf[..n]));
+        } else if let Ok(h) = GetClipboardData(CF_DIB) {
+            let p = GlobalLock(HGLOBAL(h.0)) as *const u8;
+            if !p.is_null() {
+                dib = std::slice::from_raw_parts(p, GlobalSize(HGLOBAL(h.0))).to_vec();
+                let _ = GlobalUnlock(HGLOBAL(h.0));
+            }
+        }
+        let _ = CloseClipboard();
+        if let Some(f) = file {
+            return match std::fs::read(&f) {
+                _ if !paste::is_picture(&f) => {
+                    Clip::Unusable("貼り付けられるのは文字と画像だけです")
+                }
+                Ok(b) => Clip::Picture(b),
+                Err(_) => Clip::Unusable("画像のファイルを開けませんでした"),
+            };
+        }
+        if dib.is_empty() {
+            return Clip::Unusable("コピーした文字や画像がありません");
+        }
+        match paste::bmp_file(&dib) {
+            Some(b) => Clip::Picture(b),
+            None => Clip::Unusable("この画像の形式は読めません"),
+        }
+    }
+}
+
 /// Folder picker (IFileOpenDialog with FOS_PICKFOLDERS).
 fn pick_folder(owner: HWND, title: &str) -> Option<PathBuf> {
     use windows::Win32::System::Com::*;
@@ -291,6 +378,7 @@ impl App {
             self.c.mic_stop,
             self.c.send,
             self.c.paste,
+            self.c.paste_tr,
             self.c.input,
             self.c.lora,
             self.c.clear,
@@ -437,15 +525,13 @@ impl App {
         let ix = px(12.0);
         mv(self.c.text_dir, ix, by, px(68.0), input_h);
         mv(self.c.send, w - ix - px(64.0), by, px(64.0), input_h);
-        mv(
-            self.c.paste,
-            w - ix - px(64.0) - px(6.0) - px(52.0),
-            by,
-            px(52.0),
-            input_h,
-        );
+        // the two paste buttons, one above the other
+        let (pw, ph) = (px(82.0), (input_h - px(4.0)) / 2);
+        let paste_x = w - ix - px(64.0) - px(6.0) - pw;
+        mv(self.c.paste, paste_x, by, pw, ph);
+        mv(self.c.paste_tr, paste_x, by + input_h - ph, pw, ph);
         let in_x = ix + px(68.0) + px(6.0);
-        let in_w = (w - ix - px(64.0) - px(6.0) - px(52.0) - px(6.0)) - in_x;
+        let in_w = (paste_x - px(6.0)) - in_x;
         mv(self.c.input, in_x, by, in_w.max(px(40.0)), input_h);
         let my = by + input_h + px(10.0);
         let cw = (w - 2 * ix) / 3;
@@ -568,6 +654,7 @@ impl App {
                 ms,
             } => self.on_trans(id, src, tr, pair, ms),
             Event::Status(st) => self.on_status(&st),
+            Event::PictureRead { key, text } => self.on_picture(key, text),
             Event::InitDone { rc } => return self.on_init_done(rc),
             Event::DownloadProgress(s) => self.status(&s),
             Event::DownloadDone(r) => return self.on_download_done(r),
@@ -606,9 +693,14 @@ impl App {
             return;
         }
         let raw = self.raw_texts.remove(&id);
-        if id <= self.min_valid_id {
+        if self.dropped.remove(&id) || id <= self.min_valid_id {
             return;
         }
+        if self.batch.as_ref().is_some_and(|b| b.id == id) {
+            self.batch_next(&tr, pair == "queue_drop");
+            return;
+        }
+        self.batch_done = None;
         let is_ja = pair.starts_with("ja->");
         if pair == "queue_drop" {
             if let Some(k) = self.pending.remove(&id) {
@@ -671,6 +763,9 @@ impl App {
         if st == "mic_disconnected" {
             self.set_mic_highlight("none");
         }
+        if self.batch_status(st) {
+            return;
+        }
         self.status(&logic::status_label(st, &self.last_latency));
     }
 
@@ -678,6 +773,7 @@ impl App {
 
     /// First step of starting the engine in `dir`; may ask the user.
     fn begin_init(&mut self, dir: PathBuf) -> Option<Ask> {
+        self.stop_batch();
         if self.lora_busy || self.closing {
             return None;
         }
@@ -1005,6 +1101,13 @@ impl App {
             return;
         }
         let (src, dst) = logic::resolve_text_pair(&t, self.text_dir_mode, &self.target_lang);
+        // Nepali of several sentences goes one by one, like a pasted text: as one piece the
+        // model turned what some of them say round.
+        if src == "ne" && !self.busy_pasting() && paste::pieces(&t, &src).len() > 1 {
+            self.start_batch(&t, src, dst, None);
+            self.sent(t);
+            return;
+        }
         let id = engine::translate(&t, &src, &dst);
         if id > 0 {
             self.raw_texts.insert(id, t.clone());
@@ -1012,19 +1115,221 @@ impl App {
             let k = self.new_bubble(&t, "翻訳中...", true, src == "ja");
             self.pending.insert(id, k);
             self.chat.scroll_to_bottom();
-            self.input_history.push(t);
-            if self.input_history.len() > 100 {
-                self.input_history.remove(0);
-            }
-            self.history_idx = None;
-            self.draft.clear();
-            set_text(self.c.input, "");
+            self.sent(t);
         } else {
             self.status("翻訳受付失敗");
         }
         unsafe {
             let _ = SetFocus(Some(self.c.input));
         }
+    }
+
+    /// The typed text was taken: the input box is free again.
+    fn sent(&mut self, t: String) {
+        self.input_history.push(t);
+        if self.input_history.len() > 100 {
+            self.input_history.remove(0);
+        }
+        self.history_idx = None;
+        self.draft.clear();
+        set_text(self.c.input, "");
+        unsafe {
+            let _ = SetFocus(Some(self.c.input));
+        }
+    }
+
+    // ---- pasted texts and pictures ----
+
+    fn busy_pasting(&self) -> bool {
+        self.batch.is_some() || self.reading.is_some()
+    }
+
+    fn update_paste_button(&self) {
+        let t = if self.busy_pasting() {
+            "中止"
+        } else {
+            "貼って訳す"
+        };
+        set_text(self.c.paste_tr, t);
+    }
+
+    /// The button 貼って訳す: the clipboard's text or picture at once; 中止 while one is running.
+    fn paste_translate(&mut self) {
+        if !self.engine_ready {
+            return;
+        }
+        if self.busy_pasting() {
+            self.stop_batch();
+            return;
+        }
+        match get_clip(self.hwnd) {
+            Clip::Text(t) => self.translate_text(&t),
+            Clip::Picture(b) => self.read_picture(b),
+            Clip::Unusable(why) => self.status(why),
+        }
+    }
+
+    fn translate_text(&mut self, t: &str) {
+        let t = t.trim();
+        let n = t.chars().count();
+        if n > paste::MAX_PASTE {
+            self.status(&format!(
+                "文章が長すぎます（{n}文字）。{}文字までに分けてください",
+                paste::MAX_PASTE
+            ));
+            return;
+        }
+        let (src, dst) = logic::resolve_text_pair(t, self.text_dir_mode, &self.target_lang);
+        self.start_batch(t, src, dst, None);
+    }
+
+    fn read_picture(&mut self, bytes: Vec<u8>) {
+        let key = self.new_bubble("（画像）", logic::READING, true, true);
+        self.reading = Some(key);
+        self.update_paste_button();
+        self.status(logic::READING);
+        self.chat.scroll_to_bottom();
+        std::thread::spawn(move || {
+            let text = ocr::read(&bytes);
+            engine::post(Event::PictureRead { key, text });
+        });
+    }
+
+    fn on_picture(&mut self, key: u64, text: Result<String, String>) {
+        if self.reading != Some(key) {
+            return; // stopped
+        }
+        self.reading = None;
+        match text {
+            Ok(t) => {
+                let t: String = t.chars().take(paste::MAX_PASTE).collect();
+                self.start_batch(&t, "ja".into(), self.target_lang.clone(), Some(key));
+            }
+            Err(why) => {
+                self.chat.remove(key);
+                self.chat.redraw();
+                self.status(&why);
+            }
+        }
+        self.update_paste_button();
+    }
+
+    /// `bubble`: that of the picture the text was read from.
+    fn start_batch(&mut self, t: &str, src: String, dst: String, bubble: Option<u64>) {
+        let key = match bubble {
+            Some(k) => k,
+            None => self.new_bubble("", "", true, src == "ja"),
+        };
+        if let Some(b) = self.chat.get(key) {
+            b.original = t.to_string();
+            b.translated = "翻訳中...".into();
+            b.invalidate();
+        }
+        self.batch_done = None;
+        self.batch = Some(Batch {
+            job: paste::Job::new(t, &src, &dst),
+            key,
+            src,
+            dst,
+            id: 0,
+        });
+        self.batch_send();
+        self.chat.scroll_to_bottom();
+    }
+
+    /// Sends the sentence whose turn it is, or ends the pasted text.
+    fn batch_send(&mut self) {
+        let Some(b) = &mut self.batch else { return };
+        if let Some(t) = b.job.current() {
+            b.id = engine::translate(t, &b.src, &b.dst);
+            if b.id > 0 {
+                let s = format!("翻訳中... {}/{}文", b.job.position() + 1, b.job.total());
+                self.update_paste_button();
+                self.status(&s);
+            } else {
+                self.stop_batch();
+                self.status("翻訳受付失敗");
+            }
+            return;
+        }
+        let Some(b) = self.batch.take() else { return };
+        self.show_batch(b.key, &b.job.out);
+        self.status(&b.job.summary());
+        self.batch_done = Some(b.job);
+        self.update_paste_button();
+    }
+
+    fn show_batch(&mut self, key: u64, out: &str) {
+        if let Some(bubble) = self.chat.get(key) {
+            if !out.is_empty() {
+                bubble.translated = out.to_string();
+                bubble.invalidate();
+            }
+        }
+        self.chat.redraw();
+    }
+
+    fn batch_next(&mut self, tr: &str, not_taken: bool) {
+        let Some(b) = &mut self.batch else { return };
+        if !not_taken {
+            b.job.done(tr);
+            let (key, out) = (b.key, b.job.out.clone());
+            self.show_batch(key, &out);
+        }
+        // a sentence pushed out of the full queue by speech goes again
+        self.batch_send();
+    }
+
+    fn stop_batch(&mut self) {
+        if let Some(key) = self.reading.take() {
+            self.chat.remove(key);
+            self.status("中止しました");
+        }
+        if let Some(b) = self.batch.take() {
+            if b.id > 0 {
+                self.dropped.insert(b.id);
+            }
+            let out = if b.job.out.is_empty() {
+                "(中止)"
+            } else {
+                b.job.out.as_str()
+            };
+            self.show_batch(b.key, out);
+            self.status(&format!(
+                "中止しました（{}/{}文まで）",
+                b.job.position(),
+                b.job.total()
+            ));
+        }
+        self.chat.redraw();
+        self.update_paste_button();
+    }
+
+    /// The core's status while a pasted text is translated, or just was: its progress and
+    /// doubts are shown together. A doubt comes right after its translation.
+    fn batch_status(&mut self, st: &str) -> bool {
+        let doubt = st.starts_with("check_") || st == "output_truncated";
+        if let Some(b) = &mut self.batch {
+            if doubt {
+                if let Some(at) = b.job.last_translated() {
+                    b.job.doubted(at);
+                }
+            }
+            return doubt || matches!(st, "translating" | "idle" | "listening");
+        }
+        if let Some(j) = &mut self.batch_done {
+            if doubt {
+                if let Some(at) = j.last_translated() {
+                    j.doubted(at);
+                }
+            }
+            if doubt || matches!(st, "idle" | "listening") {
+                let s = j.summary();
+                self.status(&s);
+                return true;
+            }
+        }
+        false
     }
 
     /// Up/Down in a one-line input walk through the sent texts.
@@ -1067,9 +1372,22 @@ impl App {
         true
     }
 
+    /// The clipboard's text into the input box; a picture is read and translated.
     fn paste(&mut self) {
-        let Some(mut clip) = get_clipboard(self.hwnd) else {
-            return;
+        let clip = match get_clip(self.hwnd) {
+            Clip::Text(t) => t,
+            Clip::Picture(b) => {
+                if self.busy_pasting() {
+                    self.status("前の貼り付けを訳しています。終わってからもう一度押してください");
+                } else if self.engine_ready {
+                    self.read_picture(b);
+                }
+                return;
+            }
+            Clip::Unusable(why) => {
+                self.status(why);
+                return;
+            }
         };
         let (mut a, mut b) = (0u32, 0u32);
         unsafe {
@@ -1082,12 +1400,12 @@ impl App {
         }
         let have = get_text(self.c.input).encode_utf16().count();
         let avail = MAX_INPUT.saturating_sub(have.saturating_sub((b.saturating_sub(a)) as usize));
-        if avail == 0 {
-            return;
-        }
         if clip.encode_utf16().count() > avail {
-            let u: Vec<u16> = clip.encode_utf16().take(avail).collect();
-            clip = String::from_utf16_lossy(&u);
+            // never cut without a word
+            self.status(&format!(
+                "入力欄は{MAX_INPUT}文字までです。長い文章は「貼って訳す」を押してください"
+            ));
+            return;
         }
         let w = wide(&clip);
         unsafe {
@@ -1102,6 +1420,8 @@ impl App {
     }
 
     fn clear_history(&mut self) {
+        self.stop_batch();
+        self.batch_done = None;
         self.chat.clear();
         self.pending.clear();
         self.raw_texts.clear();
@@ -1469,6 +1789,7 @@ fn on_command(hwnd: HWND, id: i32, code: u32) {
         }
         ID_SEND => with_app(|a| a.send_text()).and(None),
         ID_PASTE => with_app(|a| a.paste()).and(None),
+        ID_PASTE_TR => with_app(|a| a.paste_translate()).and(None),
         ID_CLEAR => with_app(|a| a.clear_history()).and(None),
         ID_FONT => with_app(|a| a.toggle_font()).and(None),
         ID_PAIR if code == CBN_SELCHANGE => with_app(|a| a.pair_changed()).and(None),
@@ -1566,6 +1887,73 @@ extern "system" fn chat_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
 }
 
 /// Input box: Enter sends, Shift+Enter is a new line, Up/Down walk the history.
+/// The input box's right-click menu: cut, copy, paste.
+fn input_menu(hwnd: HWND, lp: LPARAM) {
+    let (mut a, mut b) = (0u32, 0u32);
+    unsafe {
+        SendMessageW(
+            hwnd,
+            EM_GETSEL,
+            Some(WPARAM(&mut a as *mut u32 as usize)),
+            Some(LPARAM(&mut b as *mut u32 as isize)),
+        );
+        let Ok(menu) = CreatePopupMenu() else { return };
+        let on = |yes: bool| {
+            if yes {
+                MF_STRING
+            } else {
+                MF_STRING | MF_GRAYED
+            }
+        };
+        let free = with_app(|a| a.engine_ready && !a.busy_pasting()).unwrap_or(false);
+        for (id, name, flags) in [
+            (MENU_CUT, w!("切り取り(&T)"), on(b > a)),
+            (MENU_COPY, w!("コピー(&C)"), on(b > a)),
+            (MENU_PASTE, w!("貼り付け(&P)"), on(true)),
+            (MENU_PASTE_TR, w!("貼って訳す(&R)"), on(free)),
+            (MENU_ALL, w!("すべて選択(&A)"), on(true)),
+        ] {
+            let _ = AppendMenuW(menu, flags, id, name);
+        }
+        let (mut x, mut y) = (lp.0 as i16 as i32, (lp.0 >> 16) as i16 as i32);
+        if lp.0 == -1 {
+            // the menu key: at the box, not at the pointer
+            let mut rc = RECT::default();
+            let _ = GetWindowRect(hwnd, &mut rc);
+            (x, y) = (rc.left + 8, rc.top + 8);
+        }
+        let _ = SetFocus(Some(hwnd));
+        let id = TrackPopupMenu(
+            menu,
+            TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
+            x,
+            y,
+            None,
+            hwnd,
+            None,
+        );
+        let _ = DestroyMenu(menu);
+        match id.0 as usize {
+            MENU_CUT => {
+                SendMessageW(hwnd, WM_CUT, None, None);
+            }
+            MENU_COPY => {
+                SendMessageW(hwnd, WM_COPY, None, None);
+            }
+            MENU_PASTE => {
+                with_app(|a| a.paste());
+            }
+            MENU_PASTE_TR => {
+                with_app(|a| a.paste_translate());
+            }
+            MENU_ALL => {
+                SendMessageW(hwnd, EM_SETSEL, Some(WPARAM(0)), Some(LPARAM(-1)));
+            }
+            _ => {}
+        }
+    }
+}
+
 extern "system" fn input_subclass(
     hwnd: HWND,
     msg: u32,
@@ -1582,6 +1970,13 @@ extern "system" fn input_subclass(
             with_app(|a| a.send_text());
             return LRESULT(0);
         }
+        // Plain text only (the box itself would take fonts and pictures over), and a picture
+        // goes to the reader.
+        let alt = unsafe { GetKeyState(VK_MENU.0 as i32) } < 0;
+        if vk == VK_V && ctrl && !shift && !alt || vk == VK_INSERT && shift && !ctrl {
+            with_app(|a| a.paste());
+            return LRESULT(0);
+        }
         if (vk == VK_UP || vk == VK_DOWN)
             && !shift
             && !ctrl
@@ -1589,6 +1984,17 @@ extern "system" fn input_subclass(
         {
             return LRESULT(0);
         }
+    }
+    if msg == WM_PASTE {
+        with_app(|a| a.paste());
+        return LRESULT(0);
+    }
+    if msg == WM_CHAR && wp.0 == 0x16 {
+        return LRESULT(0); // the Ctrl+V that pasted
+    }
+    if msg == WM_CONTEXTMENU {
+        input_menu(hwnd, lp);
+        return LRESULT(0);
     }
     if msg == WM_CHAR && wp.0 == 0x0D && unsafe { GetKeyState(VK_SHIFT.0 as i32) } >= 0 {
         return LRESULT(0); // the Enter that sent the text
@@ -1654,6 +2060,7 @@ impl App {
             self.c.status,
             self.c.text_dir,
             self.c.paste,
+            self.c.paste_tr,
             self.c.send,
         ] {
             set(h, self.ui_font);
@@ -1858,6 +2265,7 @@ pub fn run(smoke: bool) -> i32 {
             ),
             text_dir: btn("自動", ID_TEXTDIR),
             paste: btn("貼付", ID_PASTE),
+            paste_tr: btn("貼って訳す", ID_PASTE_TR),
             send: btn("翻訳", ID_SEND),
             input: child(
                 w!("RICHEDIT50W"),
@@ -1933,6 +2341,10 @@ pub fn run(smoke: bool) -> i32 {
             pending: HashMap::new(),
             raw_texts: HashMap::new(),
             refined: BTreeMap::new(),
+            batch: None,
+            batch_done: None,
+            reading: None,
+            dropped: HashSet::new(),
             input_history: Vec::new(),
             history_idx: None,
             draft: String::new(),
@@ -1979,6 +2391,11 @@ pub fn run(smoke: bool) -> i32 {
             "直近3分の会話と介護用語で、日本語の聞き取りを選び直します。否定・数値は変えません。",
         );
         app.set_tip(app.c.text_dir, "テキスト翻訳の方向");
+        app.set_tip(app.c.paste, "コピーした文字を入力欄に入れます（Ctrl+V）");
+        app.set_tip(
+            app.c.paste_tr,
+            "コピーした文章を1文ずつ、日本語の画像は文字を読み取って訳します",
+        );
         app.update_lora_button(None);
         app.set_controls_enabled(false);
         // --smoke always tests the models installed next to the exe.

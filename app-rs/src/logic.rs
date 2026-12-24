@@ -27,16 +27,14 @@ pub fn resolve_text_pair(text: &str, mode: u8, target: &str) -> (String, String)
         }
     }
     let back = |l: &str| (l.to_string(), "ja".to_string());
-    if target == "ne" && ne > 0 && ne >= ja {
+    // Devanagari is Nepali, also while the partner's language is set to Vietnamese.
+    if ne > 0 && ne >= ja {
         return back("ne");
     }
     if target == "vi" && vi > 0 && vi >= ja {
         return back("vi");
     }
     if ja == 0 {
-        if ne > 0 && target == "ne" {
-            return back("ne");
-        }
         if vi > 0 && target == "vi" {
             return back("vi");
         }
@@ -155,9 +153,12 @@ pub fn status_label(st: &str, last_latency: &str) -> String {
     }
 }
 
+/// The bubble of a pasted picture while its text is read.
+pub const READING: &str = "文字を読み取り中...";
+
 /// Bubble text that is not a translation (not copied).
 pub fn is_placeholder(t: &str) -> bool {
-    t == "認識中..." || t == "翻訳中..." || t == "(スキップ)"
+    t == "認識中..." || t == "翻訳中..." || t == "(スキップ)" || t == "(中止)" || t == READING
 }
 
 #[cfg(test)]
@@ -169,6 +170,7 @@ mod tests {
         let p = |t: &str, m: u8, g: &str| resolve_text_pair(t, m, g);
         assert_eq!(p("お薬です", 0, "ne"), ("ja".into(), "ne".into()));
         assert_eq!(p("औषधि", 0, "ne"), ("ne".into(), "ja".into()));
+        assert_eq!(p("औषधि", 0, "vi"), ("ne".into(), "ja".into()));
         assert_eq!(p("Tôi khát", 0, "vi"), ("vi".into(), "ja".into()));
         assert_eq!(p("xin chao ban", 0, "vi"), ("vi".into(), "ja".into()));
         assert_eq!(p("chaos", 0, "ne"), ("ja".into(), "ne".into()));
