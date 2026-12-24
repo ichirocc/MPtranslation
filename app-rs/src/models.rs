@@ -16,6 +16,10 @@ pub const GROUP_WHISPER: &str = "whisper";
 pub const ALL_GROUPS: [&str; 4] = [GROUP_TRANSLATION, GROUP_ASR_JA, GROUP_ASR_NE, GROUP_WHISPER];
 
 pub const PLAMO: &str = "plamo-3-translate-0.8b-Q4_K_M.gguf";
+/// The Japanese model of the Android app: every part in one archive.
+pub const JAPANESE: &str = "Parakeet_ja_v4.zip";
+/// The three files of the Japanese model of 3.1 and earlier. They still work
+/// (without the repair of care terms) until the archive is there.
 pub const P_ENC: &str = "encoder.int8.onnx";
 pub const P_DEC: &str = "decoder_joint.int8.onnx";
 pub const P_VOCAB: &str = "tokens.txt";
@@ -76,6 +80,8 @@ pub fn total_bytes(files: &[ModelFile]) -> u64 {
 /// What ModelManager.Validate returned.
 pub struct ModelCheck {
     pub is_ready: bool,
+    /// Only the earlier Japanese model is there.
+    pub old_japanese: bool,
     pub has_nepali: bool,
     pub has_whisper: bool,
     pub missing_override_lora: bool,
@@ -119,22 +125,31 @@ pub fn validate(dir: &Path, override_lora: Option<&str>, lora_disabled: bool) ->
         None
     };
     const MB: u64 = 1024 * 1024;
-    for (name, min) in [
-        (PLAMO, 100 * MB),
-        (P_ENC, 10 * MB),
-        (P_DEC, MB),
-        (P_VOCAB, 1024),
-    ] {
-        if !at_least(&dir.join(name), min) {
-            missing.push(name);
-        }
+    if !at_least(&dir.join(PLAMO), 100 * MB) {
+        missing.push(PLAMO);
     }
+    let new_japanese = at_least(&dir.join(JAPANESE), 100 * MB);
+    let old_japanese = !new_japanese
+        && at_least(&dir.join(P_ENC), 10 * MB)
+        && at_least(&dir.join(P_DEC), MB)
+        && at_least(&dir.join(P_VOCAB), 1024);
+    if !new_japanese && !old_japanese {
+        missing.push(JAPANESE);
+    }
+    // The core takes the archive as all three paths.
+    let [p_enc, p_dec, p_vocab] = if old_japanese {
+        [P_ENC, P_DEC, P_VOCAB]
+    } else {
+        [JAPANESE; 3]
+    }
+    .map(s);
     let has_nepali = at_least(&dir.join(NEPALI), 10 * MB);
     let has_whisper = at_least(&dir.join(W_ENC), MB)
         && at_least(&dir.join(W_DEC), MB)
         && at_least(&dir.join(W_VOCAB), 1024);
     ModelCheck {
         is_ready: missing.is_empty(),
+        old_japanese,
         has_nepali,
         has_whisper,
         missing_override_lora,
@@ -142,9 +157,9 @@ pub fn validate(dir: &Path, override_lora: Option<&str>, lora_disabled: bool) ->
         paths: CorePaths {
             plamo: s(PLAMO),
             lora,
-            p_enc: s(P_ENC),
-            p_dec: s(P_DEC),
-            p_vocab: s(P_VOCAB),
+            p_enc,
+            p_dec,
+            p_vocab,
             nepali: has_nepali.then(|| s(NEPALI)),
             w_enc: has_whisper.then(|| s(W_ENC)),
             w_dec: has_whisper.then(|| s(W_DEC)),
@@ -376,12 +391,22 @@ pub const OBSOLETE: [(&str, u64); 2] = [
     ("Parakeet_ne_v1.zip", 153_119_219),
 ];
 
+/// The earlier Japanese model, with the sizes it was downloaded with. Obsolete
+/// only once the archive that takes its place is complete.
+const OLD_JAPANESE: [(&str, u64); 3] =
+    [(P_ENC, 652_467_248), (P_DEC, 11_627_915), (P_VOCAB, 28_557)];
+
 /// Removes the obsolete files from `dir`: a file only when it has the size
 /// we downloaded (so a file another program put there is kept), and any
 /// partial download of one. Returns the names removed.
 pub fn remove_obsolete(dir: &Path) -> Vec<String> {
+    let replaced = MANIFEST
+        .files
+        .iter()
+        .any(|f| f.target == JAPANESE && is_complete(&dir.join(JAPANESE), f));
+    let old_japanese: &[_] = if replaced { &OLD_JAPANESE } else { &[] };
     let mut gone = Vec::new();
-    for (name, size) in OBSOLETE {
+    for &(name, size) in OBSOLETE.iter().chain(old_japanese) {
         let p = dir.join(name);
         let ours = fs::metadata(&p).is_ok_and(|m| m.is_file() && m.len() == size);
         if ours && fs::remove_file(&p).is_ok() {
@@ -513,10 +538,10 @@ mod tests {
         for g in ALL_GROUPS {
             assert!(MANIFEST.files.iter().any(|f| f.group == g));
         }
-        for n in [W_ENC, W_DEC, PLAMO, P_ENC, P_DEC, P_VOCAB, NEPALI] {
+        for n in [W_ENC, W_DEC, PLAMO, JAPANESE, NEPALI] {
             assert!(MANIFEST.files.iter().any(|f| f.target == n), "{n}");
         }
-        for (n, _) in OBSOLETE {
+        for (n, _) in OBSOLETE.into_iter().chain(OLD_JAPANESE) {
             assert!(MANIFEST.files.iter().all(|f| f.target != n), "{n}");
         }
         assert!(MANIFEST.files.iter().all(|f| f.sha256.len() == 64));
@@ -544,6 +569,31 @@ mod tests {
     }
 
     #[test]
+    fn the_earlier_japanese_model_works_until_the_archive_is_there() {
+        let d = std::env::temp_dir().join(format!("magi_japanese_{}", std::process::id()));
+        fs::create_dir_all(&d).unwrap();
+        let put = |name: &str, size: u64| {
+            let f = fs::File::create(d.join(name)).unwrap();
+            f.set_len(size).unwrap();
+        };
+        for (name, size) in OLD_JAPANESE.into_iter().chain([(PLAMO, 200 << 20)]) {
+            put(name, size);
+        }
+        let c = validate(&d, None, false);
+        assert!(c.is_ready && c.old_japanese && c.paths.p_vocab.ends_with(P_VOCAB));
+        // Half an archive takes nothing away.
+        put(&format!("{JAPANESE}.part"), 200 << 20);
+        assert!(remove_obsolete(&d).is_empty());
+        let size = missing_files(&d, &[GROUP_ASR_JA])[0].size;
+        put(JAPANESE, size);
+        assert_eq!(remove_obsolete(&d), [P_ENC, P_DEC, P_VOCAB]);
+        let c = validate(&d, None, false);
+        assert!(c.is_ready && !c.old_japanese);
+        assert!(c.paths.p_enc.ends_with(JAPANESE) && c.paths.p_enc == c.paths.p_vocab);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
     fn parallel_download_stops_on_cancel_and_corrupt_files_are_removed() {
         let d = std::env::temp_dir().join(format!("magi_dl_{}", std::process::id()));
         fs::create_dir_all(&d).unwrap();
@@ -557,12 +607,12 @@ mod tests {
         assert!(matches!(r, Err(DlError::Cancelled)));
         assert!(t.elapsed().as_secs() < 5);
         // A file of the right size with the wrong content is removed.
-        let f = MANIFEST.files.iter().find(|f| f.target == P_VOCAB).unwrap();
-        let p = d.join(P_VOCAB);
+        let f = MANIFEST.files.iter().find(|f| f.target == NEPALI).unwrap();
+        let p = d.join(NEPALI);
         fs::File::create(&p).unwrap().set_len(f.size).unwrap();
         assert_eq!(
-            remove_corrupt(&d, &[GROUP_ASR_JA]),
-            vec![P_VOCAB.to_string()]
+            remove_corrupt(&d, &[GROUP_ASR_NE]),
+            vec![NEPALI.to_string()]
         );
         assert!(!p.exists());
         let _ = fs::remove_dir_all(&d);
@@ -575,7 +625,7 @@ mod tests {
         let c = validate(&d, Some("/no/such.gguf"), false);
         assert!(!c.is_ready && c.missing_override_lora);
         assert!(!c.has_whisper && !c.has_nepali && c.paths.nepali.is_none());
-        assert_eq!(c.missing_required.len(), 4);
+        assert_eq!(c.missing_required, [PLAMO, JAPANESE]);
         assert_eq!(missing_files(&d, &ALL_GROUPS).len(), MANIFEST.files.len());
         fs::write(d.join("whisper_vocab.json"), "{\"a\":1,\"A\":0}").unwrap();
         fs::write(d.join("whisper_added_tokens.json"), "{\"<|en|>\":2}").unwrap();

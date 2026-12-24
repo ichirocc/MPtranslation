@@ -1147,7 +1147,8 @@ impl Decoder {
         Self::new(kernel, emb, hidden, lstm, pred, enc, joint)
     }
 
-    /// IndicConformer's decoder and joint (two exports).
+    /// The decoder and the joint in two exports, as the Android app has them
+    /// (IndicConformer with one LSTM layer, Parakeet_ja_v4 with two).
     pub fn from_models(
         dec: &Model,
         joint: &Model,
@@ -1159,12 +1160,21 @@ impl Decoder {
             t if t.dtype == FLOAT && t.dims.len() == 2 => t.dims[1].max(0) as usize,
             _ => return Err("Parakeet decoder: embedding".into()),
         };
+        let layers = dec.nodes.iter().filter(|n| n.op == "LSTM").count();
+        let lstm = (0..layers).map(|i| {
+            let more = if i > 0 {
+                format!("_{i}")
+            } else {
+                String::new()
+            };
+            load_lstm_float(dec, &format!("/dec_rnn/lstm/LSTM{more}"), hidden)
+        });
         let q = |node: &str| load_q(joint, team, kernel, node);
         Self::new(
             kernel,
             dec.f32s(emb)?,
             hidden,
-            vec![load_lstm_float(dec, "/dec_rnn/lstm/LSTM", hidden)?],
+            lstm.collect::<Result<_, _>>()?,
             q("/pred/MatMul_quant")?,
             q("/enc/MatMul_quant")?,
             q("/joint_net/joint_net.2/MatMul_quant")?,
@@ -1184,6 +1194,7 @@ impl Decoder {
         let tokens = emb.len() / hidden.max(1);
         let ok = hidden > 0
             && emb.len() == tokens * hidden
+            && !lstm.is_empty()
             && lstm.iter().all(|l| l.w.k() == hidden)
             && pred.k == hidden
             && pred.n == hidden

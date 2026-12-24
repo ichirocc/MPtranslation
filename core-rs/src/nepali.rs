@@ -50,7 +50,7 @@ impl Nepali {
         let enc = Encoder::from_model(&z.model("encoder.int8.onnx")?, team, kernel)?;
         let (d, j) = (z.model("decoder.int8.onnx")?, z.model("joint.int8.onnx")?);
         let dec = Decoder::from_models(&d, &j, team, kernel)?;
-        let vocab: Vec<String> = String::from_utf8_lossy(z.bytes("vocab.txt")?)
+        let vocab: Vec<String> = String::from_utf8_lossy(&z.bytes("vocab.txt")?)
             .lines()
             .map(str::to_string)
             .collect();

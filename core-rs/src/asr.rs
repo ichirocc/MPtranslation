@@ -11,9 +11,11 @@
 
 use crate::fbank;
 use crate::nepali::Nepali;
+use crate::nn::zip::Zip;
 use crate::nn::{parakeet, qgemm, whisper};
 use crate::refine::{self, Candidate, ContextItem, Scorer};
 use crate::team::Team;
+use crate::terms::CareTerms;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
@@ -198,17 +200,83 @@ fn load_vocab(path: &str) -> Vec<String> {
     dst
 }
 
+/// Parakeet for Japanese.
+struct Japanese {
+    enc: parakeet::Encoder,
+    dec: parakeet::Decoder,
+    vocab: Vec<String>,
+    blank: usize,
+    /// what puts care terms right: only with the model they were learnt from
+    terms: Option<CareTerms>,
+}
+
+impl Japanese {
+    /// Loads the archive of the Android app (Parakeet_ja_v4.zip) without
+    /// unpacking it, or the three files of NVIDIA's model.
+    fn load(paths: &[String; 3], team: &Team, kernel: qgemm::Kernel) -> Result<Japanese, String> {
+        let [enc, dec, vocab] = paths.each_ref().map(String::as_str);
+        let zip = enc.ends_with(".zip").then(|| Zip::open(enc)).transpose()?;
+        let (enc, dec) = std::thread::scope(|s| {
+            let dec = std::thread::Builder::new()
+                .name("magi-load-p-dec".into())
+                .spawn_scoped(s, || match &zip {
+                    Some(z) => {
+                        let (d, j) = (z.model("decoder.int8.onnx")?, z.model("joint.int8.onnx")?);
+                        parakeet::Decoder::from_models(&d, &j, team, kernel)
+                    }
+                    None => parakeet::Decoder::load(dec, team, kernel),
+                })
+                .ok();
+            let enc = match &zip {
+                Some(z) => z
+                    .model("encoder.int8.onnx")
+                    .and_then(|m| parakeet::Encoder::from_model(&m, team, kernel)),
+                None => parakeet::Encoder::load(enc, team, kernel),
+            };
+            (enc, joined(dec))
+        });
+        let (enc, dec) = (enc?, dec?);
+        let (mut vocab, mut terms) = (load_vocab(vocab), None);
+        if let Some(z) = &zip {
+            let names = z.bytes("vocab.txt")?;
+            vocab = String::from_utf8_lossy(&names)
+                .lines()
+                .map(str::to_string)
+                .collect();
+            terms = Some(CareTerms::load(z, &vocab, enc.d)?);
+            // the last output is "nothing"
+            vocab.push("<blank>".into());
+        }
+        let blank = vocab
+            .iter()
+            .position(|t| t == "<blk>" || t == "<blank>")
+            .unwrap_or(vocab.len().saturating_sub(1));
+        // the vocabulary names the decoder's tokens (blank included)
+        if enc.d != dec.enc_dim || dec.tokens != vocab.len() || blank >= dec.tokens {
+            return Err("the Japanese model's parts do not fit".into());
+        }
+        Ok(Japanese {
+            enc,
+            dec,
+            vocab,
+            blank,
+            terms,
+        })
+    }
+}
+
+/// Silence added behind the speech for the model of the Android app: without it
+/// the last syllable is often missing.
+const TAIL: usize = fbank::SAMPLE_RATE / 2;
+
 #[derive(Default)]
 struct Models {
     threads: usize,
     /// the networks' threads
     team: Option<Team>,
-    parakeet_enc_path: String,
-    parakeet_dec_path: String,
-    parakeet_enc: Option<parakeet::Encoder>,
-    parakeet_dec: Option<parakeet::Decoder>,
-    parakeet_vocab: Vec<String>,
-    parakeet_blank: usize,
+    /// encoder, decoder and vocabulary, or three times the archive with all of them
+    japanese_paths: [String; 3],
+    japanese: Option<Japanese>,
     nepali: Option<Nepali>,
     whisper_enc: Option<whisper::Encoder>,
     whisper_dec: Option<whisper::Decoder>,
@@ -415,18 +483,8 @@ impl AsrEngine {
             Ok(t) => m.team = Some(t),
             Err(_) => return false,
         }
-        m.parakeet_enc_path = p_enc.to_string();
-        m.parakeet_dec_path = p_dec.to_string();
-        m.parakeet_vocab = load_vocab(p_vocab);
+        m.japanese_paths = [p_enc, p_dec, p_vocab].map(str::to_string);
         m.whisper_vocab = load_vocab(w_vocab);
-        m.parakeet_blank = m.parakeet_vocab.len().saturating_sub(1);
-        if let Some(i) = m
-            .parakeet_vocab
-            .iter()
-            .position(|t| t == "<blk>" || t == "<blank>")
-        {
-            m.parakeet_blank = i;
-        }
         let mut ids = HashMap::new();
         let mut gpt2 = false;
         for (i, t) in m.whisper_vocab.iter().enumerate() {
@@ -450,9 +508,6 @@ impl AsrEngine {
             Vec::new()
         };
 
-        if m.parakeet_vocab.is_empty() {
-            return false;
-        }
         let want_whisper = !w_enc.is_empty() && !w_dec.is_empty() && !m.whisper_vocab.is_empty();
         let Some(team) = m.team.as_ref() else {
             return false;
@@ -460,8 +515,8 @@ impl AsrEngine {
         // The model files load at once: each is read and checked on its own
         // thread, and their weights' repacking takes turns on the team.
         let kernel = qgemm::kernel();
-        let (pe, pd) = (m.parakeet_enc_path.as_str(), m.parakeet_dec_path.as_str());
-        let (pk, ne, wh) = std::thread::scope(|s| {
+        let paths = &m.japanese_paths;
+        let (ja, ne, wh) = std::thread::scope(|s| {
             let named = |n: &str| std::thread::Builder::new().name(n.into());
             let ne = (!ne_zip.is_empty())
                 .then(|| {
@@ -484,15 +539,12 @@ impl AsrEngine {
                         .ok()
                 })
                 .flatten();
-            let pdh = named("magi-load-p-dec")
-                .spawn_scoped(s, || parakeet::Decoder::load(pd, team, kernel))
-                .ok();
-            let pk_enc = parakeet::Encoder::load(pe, team, kernel);
-            let pk = (pk_enc, joined(pdh));
+            let ja = Japanese::load(paths, team, kernel);
             let wh = want_whisper.then(|| (joined(we), joined(wd)));
-            (pk, joined(ne), wh)
+            (ja, joined(ne), wh)
         });
-        if !Self::accept_parakeet(&mut m, pk.0, pk.1) {
+        m.japanese = ja.ok();
+        if m.japanese.is_none() {
             return false;
         }
         m.nepali = ne.ok();
@@ -508,32 +560,8 @@ impl AsrEngine {
         let Some(team) = m.team.as_ref() else {
             return false;
         };
-        let kernel = qgemm::kernel();
-        let enc = parakeet::Encoder::load(&m.parakeet_enc_path, team, kernel);
-        let dec = parakeet::Decoder::load(&m.parakeet_dec_path, team, kernel);
-        Self::accept_parakeet(m, enc, dec)
-    }
-
-    fn accept_parakeet(
-        m: &mut Models,
-        enc: Result<parakeet::Encoder, String>,
-        dec: Result<parakeet::Decoder, String>,
-    ) -> bool {
-        m.parakeet_enc = None;
-        m.parakeet_dec = None;
-        let (Ok(enc), Ok(dec)) = (enc, dec) else {
-            return false;
-        };
-        // the vocabulary names the decoder's tokens (blank included)
-        if enc.d != dec.enc_dim
-            || dec.tokens != m.parakeet_vocab.len()
-            || m.parakeet_blank >= dec.tokens
-        {
-            return false;
-        }
-        m.parakeet_enc = Some(enc);
-        m.parakeet_dec = Some(dec);
-        true
+        m.japanese = Japanese::load(&m.japanese_paths, team, qgemm::kernel()).ok();
+        m.japanese.is_some()
     }
 
     fn accept_whisper(
@@ -651,9 +679,7 @@ impl AsrEngine {
         *lock(&self.active) = Some(flag.clone());
         if !self.abort.load(Ordering::SeqCst) {
             let res = if lang == "ja" {
-                if (m.parakeet_enc.is_none() || m.parakeet_dec.is_none())
-                    && !Self::load_parakeet(&mut m)
-                {
+                if m.japanese.is_none() && !Self::load_parakeet(&mut m) {
                     Err(Abort)
                 } else {
                     let lexicon = lock(&self.lexicon).clone();
@@ -705,10 +731,14 @@ impl AsrEngine {
     ) -> Result<(), Abort> {
         self.check(flag)?;
         let team = m.team.as_ref().ok_or(Abort)?;
-        let enc = m.parakeet_enc.as_ref().ok_or(Abort)?;
-        let dec = m.parakeet_dec.as_ref().ok_or(Abort)?;
-        let (vocab, blank) = (&m.parakeet_vocab, m.parakeet_blank);
-        let (mel, frames) = fbank::compute_log_mel(pcm, enc.n_mels, true, 0, false, m.threads);
+        let ja = m.japanese.as_ref().ok_or(Abort)?;
+        let (enc, dec, vocab, blank) = (&ja.enc, &ja.dec, &ja.vocab, ja.blank);
+        let mut pcm = std::borrow::Cow::Borrowed(pcm);
+        if ja.terms.is_some() {
+            let n = pcm.len() + TAIL;
+            pcm.to_mut().resize(n, 0.0);
+        }
+        let (mel, frames) = fbank::compute_log_mel(&pcm, enc.n_mels, true, 0, false, m.threads);
         if frames == 0 {
             return Err(Abort);
         }
@@ -720,7 +750,6 @@ impl AsrEngine {
         let enc_len = encoded.len() / enc.d;
         // the joint's projection of every frame, once
         let proj = dec.project_frames(team, &encoded);
-        drop(encoded);
         let hd = dec.hidden;
         let frame = |t: usize| &proj[t * hd..(t + 1) * hd];
         let zero = dec.zero_state();
@@ -771,6 +800,7 @@ impl AsrEngine {
         // `cur`: the prediction network after the last token (it changes only
         // when a token is emitted, so it is computed once per token).
         let mut g_ids: Vec<usize> = Vec::new();
+        let mut g_at: Vec<usize> = Vec::new(); // the frame of each token
         let mut g_score = 0.0f32;
         {
             let mut cur = predict(&[(blank, &zero[..], &zero[..])])?
@@ -796,6 +826,7 @@ impl AsrEngine {
                         break;
                     }
                     g_ids.push(bid);
+                    g_at.push(t);
                     cur = predict(&[(bid, &cur.h[..], &cur.c[..])])?
                         .pop()
                         .ok_or(Abort)?;
@@ -808,7 +839,26 @@ impl AsrEngine {
             }
         }
         res.text = detokenize_sp(&g_ids, vocab);
-        if !ja_refine || res.text.is_empty() {
+        // the care terms of the text whose tokens were written at these frames
+        let put_right = |ids: &[usize], at: &[usize], res: &mut AsrResult| {
+            let written: Vec<(usize, usize)> =
+                ids.iter().copied().zip(at.iter().copied()).collect();
+            let terms = ja.terms.as_ref();
+            let new = terms
+                .and_then(|c| c.repair(&encoded, &written, &vocab[..blank], lexicon, m.threads));
+            if let Some(text) = new {
+                let heard = std::mem::replace(&mut res.text, text);
+                if res.original.is_empty() {
+                    res.original = heard;
+                }
+                res.refined = true;
+            }
+        };
+        if res.text.is_empty() {
+            return Ok(());
+        }
+        if !ja_refine {
+            put_right(&g_ids, &g_at, res);
             return Ok(());
         }
 
@@ -821,6 +871,8 @@ impl AsrEngine {
         #[derive(Clone)]
         struct Hyp {
             ids: Vec<usize>,
+            /// the frame of each
+            at: Vec<usize>,
             last: usize,
             from: Option<Arc<parakeet::Pred>>,
             cur: Option<Arc<parakeet::Pred>>,
@@ -851,6 +903,7 @@ impl AsrEngine {
             0,
             vec![Hyp {
                 ids: vec![],
+                at: vec![],
                 last: blank,
                 from: None,
                 cur: None,
@@ -929,6 +982,7 @@ impl AsrEngine {
                             continue;
                         }
                         nh.ids.push(tok);
+                        nh.at.push(t);
                         nh.from = h.cur.clone();
                         nh.last = tok;
                         nh.cur = None;
@@ -958,6 +1012,7 @@ impl AsrEngine {
             text: res.text.clone(),
             acoustic: g_score,
         }];
+        let mut written = vec![(&g_ids, &g_at)];
         for h in &finished {
             if h.ids == g_ids {
                 continue;
@@ -968,6 +1023,7 @@ impl AsrEngine {
                     text: tx,
                     acoustic: h.score,
                 });
+                written.push((&h.ids, &h.at));
             }
         }
         let scorer = Scorer::new(ctx, lexicon, refine::Params::default());
@@ -978,6 +1034,7 @@ impl AsrEngine {
             res.text = cands[pick].text.clone();
             res.refined = true;
         }
+        put_right(written[pick].0, written[pick].1, res);
         Ok(())
     }
 

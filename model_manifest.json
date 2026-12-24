@@ -13,29 +13,11 @@
     {
       "group": "asr-ja",
       "required": true,
-      "target": "encoder.int8.onnx",
-      "url": "https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx/resolve/4353e7b9e2e9ebdd35e85b8140c7351d03c2219c/encoder-model.int8.onnx",
-      "size": 652467248,
-      "sha256": "3c9f3f8840b105fad60ac743e50a2bbe01e467205ea0978f3a3407b2b18148b2",
-      "license": "CC-BY-4.0 (nvidia/parakeet-tdt_ctc-0.6b-ja)"
-    },
-    {
-      "group": "asr-ja",
-      "required": true,
-      "target": "decoder_joint.int8.onnx",
-      "url": "https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx/resolve/4353e7b9e2e9ebdd35e85b8140c7351d03c2219c/decoder_joint-model.int8.onnx",
-      "size": 11627915,
-      "sha256": "1de334dbbf66233309e18b6242b5dbc34005851f282cd89e36597c3cb8564498",
-      "license": "CC-BY-4.0 (nvidia/parakeet-tdt_ctc-0.6b-ja)"
-    },
-    {
-      "group": "asr-ja",
-      "required": true,
-      "target": "tokens.txt",
-      "url": "https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-0.6b-ja-onnx/resolve/4353e7b9e2e9ebdd35e85b8140c7351d03c2219c/vocab.txt",
-      "size": 28557,
-      "sha256": "732f64c53909f2620c713f4106b487d92e6f54a6915b3cd3d1dbd32f9f4f392a",
-      "license": "CC-BY-4.0 (nvidia/parakeet-tdt_ctc-0.6b-ja)"
+      "target": "Parakeet_ja_v4.zip",
+      "url": "https://github.com/ichirocc/MagiTranslator/releases/download/models-v1/Parakeet_ja_v4.zip",
+      "size": 564980433,
+      "sha256": "c6253c2e219e400a98fad0adf21e1162457085bcfd46de5f11d8a107a8eb773b",
+      "license": "CC-BY-4.0 (dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue, trained further from nvidia/parakeet-tdt_ctc-0.6b-ja)"
     },
     {
       "group": "asr-ne",

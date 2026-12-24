@@ -86,9 +86,7 @@ if (!$SkipModelDownload) {
 
 $reqSpecs = @{
     "plamo-3-translate-0.8b-Q4_K_M.gguf" = 100MB
-    "encoder.int8.onnx"                  = 10MB
-    "decoder_joint.int8.onnx"            = 1MB
-    "tokens.txt"                         = 1KB
+    "Parakeet_ja_v4.zip"                 = 100MB
 }
 $missing = @()
 foreach ($k in $reqSpecs.Keys) {

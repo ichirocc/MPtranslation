@@ -96,6 +96,8 @@ pub struct App {
     /// The user chose Whisper for Nepali rather than downloading the Nepali
     /// model: not asked again until the next start.
     keep_whisper_for_ne: bool,
+    /// Only the earlier Japanese model is there; offer the new one (once per start).
+    offer_japanese: bool,
     /// the folder the running init uses and what Validate said
     init_dir: PathBuf,
     init_check: Option<models::ModelCheck>,
@@ -727,6 +729,7 @@ impl App {
             });
         }
         let paths = check.paths.clone();
+        self.offer_japanese = check.old_japanese;
         self.init_check = Some(check);
         self.status("モデル読込中...");
         let refine = self.settings.ja_refine_enabled;
@@ -933,9 +936,21 @@ impl App {
 
     // ---- user actions ----
 
-    fn mic_ja(&mut self) {
+    fn mic_ja(&mut self) -> Option<Ask> {
         if !self.engine_ready {
-            return;
+            return None;
+        }
+        if std::mem::take(&mut self.offer_japanese) {
+            let dir = PathBuf::from(&self.settings.model_dir);
+            let group = models::GROUP_ASR_JA;
+            let to_get = models::missing_files(&dir, &[group]);
+            if !to_get.is_empty() {
+                return Some(Ask::SpeechDownload {
+                    dir,
+                    group,
+                    bytes: models::total_bytes(&to_get),
+                });
+            }
         }
         if engine::start_listening("ja", &self.target_lang) == 0 {
             self.set_mic_highlight("ja");
@@ -943,6 +958,7 @@ impl App {
             self.set_mic_highlight("none");
             self.status("マイク開始失敗（接続・権限を確認）");
         }
+        None
     }
 
     fn mic_target(&mut self) -> Option<Ask> {
@@ -1291,17 +1307,22 @@ fn run_ask(hwnd: HWND, mut ask: Option<Ask>) {
             }
             Ask::SpeechDownload { dir, group, bytes } => {
                 let nepali = group == models::GROUP_ASR_NE;
+                let japanese = group == models::GROUP_ASR_JA;
                 // With Whisper there, Nepali works without the download, less accurately.
                 let instead = nepali && engine::has_whisper();
                 let q = format!(
                     "{}の音声入力に使うモデルを自動ダウンロードしますか？（約 {:.2} GB）{}",
-                    if nepali {
+                    if japanese {
+                        "日本語"
+                    } else if nepali {
                         "ネパール語"
                     } else {
                         "ベトナム語"
                     },
                     bytes as f64 / 1e9,
-                    if instead {
+                    if japanese {
+                        "\n\n介護の用語を聞き取りやすい新しいモデルです。\n「いいえ」: 今回は今のモデルで聞き取ります"
+                    } else if instead {
                         "\n\n「いいえ」: 今回は Whisper で聞き取ります（正確さは下がります）"
                     } else {
                         ""
@@ -1314,6 +1335,8 @@ fn run_ask(hwnd: HWND, mut ask: Option<Ask>) {
                         }
                     });
                     None
+                } else if japanese {
+                    with_app(|a| a.mic_ja()).flatten()
                 } else if instead {
                     with_app(|a| {
                         a.keep_whisper_for_ne = true;
@@ -1430,7 +1453,7 @@ fn bar_brush() -> HBRUSH {
 
 fn on_command(hwnd: HWND, id: i32, code: u32) {
     let ask = match id {
-        ID_MIC_JA => with_app(|a| a.mic_ja()).and(None),
+        ID_MIC_JA => with_app(|a| a.mic_ja()).flatten(),
         ID_MIC_STOP => {
             with_app(|a| a.set_mic_highlight("none"));
             engine::stop_listening();
@@ -1923,6 +1946,7 @@ pub fn run(smoke: bool) -> i32 {
             min_valid_id: 0,
             last_latency: String::new(),
             keep_whisper_for_ne: false,
+            offer_japanese: false,
             download_cancel: None,
             init_dir: PathBuf::new(),
             init_check: None,

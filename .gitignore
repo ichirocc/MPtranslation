@@ -16,6 +16,7 @@ models/*.onnx
 models/*.onnx_data
 models/*.onnx.data
 models/*.bin
+models/*.zip
 models/*.data
 models/*.model
 models/tokens.txt
