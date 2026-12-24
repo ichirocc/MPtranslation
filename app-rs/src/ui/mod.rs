@@ -13,13 +13,14 @@ use crate::logic;
 use crate::models::{self, ModelFile};
 use crate::overlay::Seen;
 use crate::paste;
+use crate::ppocr;
 use crate::settings::{log, Settings};
 use chat::{Chat, Hit};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use windows::core::{w, HSTRING, PCWSTR, PWSTR};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
@@ -100,6 +101,9 @@ pub struct App {
     reading: Option<u64>,
     /// the last pictures that were read, by bubble, with their translated cells
     pictures: Vec<Kept>,
+    /// the reader for handwriting: asked about, on its way
+    hand_asked: bool,
+    hand_loading: bool,
     /// sentences on their way when their pasted text was stopped
     dropped: HashSet<i64>,
     input_history: Vec<String>,
@@ -148,7 +152,7 @@ impl Kept {
                 m.push("字があるのに読めませんでした。日本語を入れると訳せます".into());
             }
             if !f.doubt.is_empty() {
-                m.push(format!("数字の形：{}", f.doubt.join("、")));
+                m.push(format!("読みの確認：{}", f.doubt.join("、")));
             }
             if f.clipped {
                 m.push("最後の行が途中で切れているかもしれません".into());
@@ -699,7 +703,8 @@ impl App {
                 ms,
             } => self.on_trans(id, src, tr, pair, ms),
             Event::Status(st) => self.on_status(&st),
-            Event::PictureRead { key, page } => self.on_picture(key, page),
+            Event::PictureRead { key, page } => return self.on_picture(key, page),
+            Event::HandReader(r) => self.on_hand_reader(r),
             Event::InitDone { rc } => return self.on_init_done(rc),
             Event::DownloadProgress(s) => self.status(&s),
             Event::DownloadDone(r) => return self.on_download_done(r),
@@ -1258,17 +1263,19 @@ impl App {
         self.update_paste_button();
         self.status(logic::READING);
         self.chat.scroll_to_bottom();
+        let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
         std::thread::spawn(move || {
-            let page = ocr::read(&bytes);
+            let page = ocr::read(&bytes, hand_reader(&dir).as_deref());
             engine::post(Event::PictureRead { key, page });
         });
     }
 
-    fn on_picture(&mut self, key: u64, page: Result<Seen, String>) {
+    fn on_picture(&mut self, key: u64, page: Result<Seen, String>) -> Option<Ask> {
         if self.reading != Some(key) {
-            return; // stopped
+            return None; // stopped
         }
         self.reading = None;
+        let mut ask = None;
         match page {
             Ok(seen) => {
                 let p = &seen.page;
@@ -1284,9 +1291,57 @@ impl App {
                 self.chat.remove(key);
                 self.chat.redraw();
                 self.status(&why);
+                // handwriting, perhaps: asked once
+                if self.can_get_hand_reader() && !std::mem::replace(&mut self.hand_asked, true) {
+                    ask = Some(Ask::HandReader);
+                }
             }
         }
         self.update_paste_button();
+        ask
+    }
+
+    fn can_get_hand_reader(&self) -> bool {
+        let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
+        !self.hand_loading && !models::missing_files(&dir, &[models::GROUP_HAND]).is_empty()
+    }
+
+    /// Gets the reader for handwriting while the app goes on working.
+    fn get_hand_reader(&mut self) {
+        if !self.can_get_hand_reader() {
+            return;
+        }
+        self.hand_loading = true;
+        let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
+        self.status("手書き用の読み取りをダウンロード中...");
+        picture::say("手書き用の読み取りをダウンロード中...");
+        std::thread::spawn(move || {
+            let files = models::missing_files(&dir, &[models::GROUP_HAND]);
+            let r = if !models::has_free_space(&dir, models::total_bytes(&files)) {
+                Err("ディスクの空き容量が不足しています".into())
+            } else {
+                match models::download(&dir, &files, &AtomicBool::new(false), &|_| ()) {
+                    Ok(()) => Ok(()),
+                    Err(models::DlError::Cancelled) => Err("中止しました".into()),
+                    Err(models::DlError::Failed(m)) => {
+                        log(&format!("reader for handwriting: {m}"));
+                        Err("手書き用の読み取りをダウンロードできませんでした".to_string())
+                    }
+                }
+            };
+            engine::post(Event::HandReader(r));
+        });
+    }
+
+    fn on_hand_reader(&mut self, r: Result<(), String>) {
+        self.hand_loading = false;
+        let t = match r {
+            Ok(()) => "手書き用の読み取りが入りました。画像をもう一度貼ると、両方で読みます".into(),
+            Err(e) => e,
+        };
+        self.status(&t);
+        picture::offer(self.can_get_hand_reader());
+        picture::say(&t);
     }
 
     /// `bubble`: that of the picture the text was read from.
@@ -1331,6 +1386,7 @@ impl App {
                     items: frames.zip(p.marks()).map(item).collect(),
                 };
                 picture::show(self.hwnd, self.ui_font, shown);
+                picture::offer(self.can_get_hand_reader());
             }
             Err(e) => {
                 log(&format!("picture not drawn: {e}"));
@@ -1844,6 +1900,30 @@ impl App {
     }
 }
 
+/// The reader for handwriting, loaded once, when a picture comes and its files are there.
+fn hand_reader(dir: &Path) -> Option<Arc<ppocr::Reader>> {
+    static LOADED: Mutex<Option<Arc<ppocr::Reader>>> = Mutex::new(None);
+    let mut l = LOADED.lock().unwrap_or_else(|e| e.into_inner());
+    if l.is_none() && models::missing_files(dir, &[models::GROUP_HAND]).is_empty() {
+        match ppocr::Reader::load(dir) {
+            Ok(r) => *l = Some(Arc::new(r)),
+            Err(e) => log(&format!("reader for handwriting not loaded: {e}")),
+        }
+    }
+    l.clone()
+}
+
+/// Nothing of App is borrowed while the question is open.
+fn ask_hand_reader(hwnd: HWND) {
+    let q = "手書きの字を読みやすくする読み取り（PP-OCR、約 21 MB）をダウンロードしますか？\n\n\
+             ・このパソコンの中だけで動き、画像は外へ出ません\n\
+             ・入れると、Windows の読み取りと両方で読み、数字が食い違った所に印を付けます\n\
+             ・1 枚に 1 秒ほど長くかかります";
+    if message_box(hwnd, q, MB_YESNO | MB_ICONQUESTION) == IDYES {
+        with_app(|a| a.get_hand_reader());
+    }
+}
+
 /// The lines over the text of a picture.
 fn picture_head(p: &crate::page::Page) -> String {
     const SHOWN: usize = 12;
@@ -1852,7 +1932,7 @@ fn picture_head(p: &crate::page::Page) -> String {
     if !d.is_empty() {
         let more = if d.len() > SHOWN { " など" } else { "" };
         let d: Vec<&str> = d.into_iter().take(SHOWN).collect();
-        head += &format!("\n⚠ 数字の形を確認：{}{more}", d.join("、"));
+        head += &format!("\n⚠ 読みを確認：{}{more}", d.join("、"));
     }
     if p.unread() > 0 {
         head += &format!("\n⚠ 読めなかった所が{}か所（「画像」で確認）", p.unread());
@@ -1862,6 +1942,8 @@ fn picture_head(p: &crate::page::Page) -> String {
 
 /// A question for the user, asked with no borrow of App held.
 enum Ask {
+    /// the reader for handwriting could be downloaded
+    HandReader,
     MissingModels {
         dir: PathBuf,
         missing: Vec<String>,
@@ -1928,6 +2010,10 @@ fn run_ask(hwnd: HWND, mut ask: Option<Ask>) {
                     });
                     None
                 }
+            }
+            Ask::HandReader => {
+                ask_hand_reader(hwnd);
+                None
             }
             Ask::SpeechDownload { dir, group, bytes } => {
                 let nepali = group == models::GROUP_ASR_NE;
@@ -2662,6 +2748,8 @@ pub fn run(smoke: bool) -> i32 {
             batch: None,
             batch_done: None,
             pictures: Vec::new(),
+            hand_asked: false,
+            hand_loading: false,
             reading: None,
             dropped: HashSet::new(),
             input_history: Vec::new(),

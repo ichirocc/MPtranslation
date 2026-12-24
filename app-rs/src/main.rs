@@ -5,11 +5,13 @@
 
 mod engine;
 mod logic;
+mod lookalike;
 mod models;
 mod net;
 mod overlay;
 mod page;
 mod paste;
+mod ppocr;
 mod settings;
 #[cfg(windows)]
 mod ui;
