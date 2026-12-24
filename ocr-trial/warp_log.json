@@ -1,0 +1,110 @@
+{
+ "table_tilt": {
+  "paper": true,
+  "angle": 0.0,
+  "wobble": [
+   1.12,
+   1.12,
+   0.53
+  ]
+ },
+ "table_side": {
+  "paper": true,
+  "angle": 0.0,
+  "wobble": [
+   1.12,
+   1.12,
+   0.58
+  ]
+ },
+ "table_curl": {
+  "paper": true,
+  "angle": 0.0,
+  "wobble": [
+   1.11,
+   1.11,
+   0.65
+  ]
+ },
+ "look_tilt": {
+  "paper": true,
+  "angle": 0.0,
+  "wobble": [
+   0.61,
+   0.61,
+   0.41
+  ]
+ },
+ "look_side": {
+  "paper": true,
+  "angle": 0.0,
+  "wobble": [
+   0.55,
+   0.55,
+   0.55
+  ]
+ },
+ "look_curl": {
+  "paper": true,
+  "angle": 0.0,
+  "wobble": [
+   0.84,
+   0.84,
+   0.43
+  ]
+ },
+ "columns_tilt": {
+  "paper": true,
+  "angle": 0.0,
+  "wobble": [
+   0.66,
+   0.66,
+   0.66
+  ]
+ },
+ "columns_side": {
+  "paper": true,
+  "angle": 0.0,
+  "wobble": [
+   0.99,
+   0.99,
+   0.77
+  ]
+ },
+ "columns_curl": {
+  "paper": true,
+  "angle": 0.0,
+  "wobble": [
+   1.63,
+   1.63,
+   0.81
+  ]
+ },
+ "uneven_tilt": {
+  "paper": true,
+  "angle": 0.0,
+  "wobble": [
+   1.25,
+   1.25,
+   0.53
+  ]
+ },
+ "uneven_side": {
+  "paper": true,
+  "angle": 0.0,
+  "wobble": [
+   1.14,
+   1.14,
+   0.55
+  ]
+ },
+ "uneven_curl": {
+  "paper": true,
+  "angle": 0.0,
+  "wobble": [
+   1.3,
+   1.3,
+   0.76
+  ]
+ }
+}

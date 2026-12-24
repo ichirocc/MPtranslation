@@ -1,0 +1,7 @@
+ch_PP-OCRv5_det_mobile.onnx 4819576
+ch_PP-OCRv5_det_server.onnx 88118768
+ch_PP-OCRv5_rec_mobile.onnx 16631306
+ch_PP-OCRv5_rec_server.onnx 84577022
+ch_ppocr_mobile_v2.0_cls_mobile.onnx 585532
+PP-OCRv6_det_small.onnx 9929594
+PP-OCRv6_rec_small.onnx 21234383
