@@ -17,11 +17,10 @@ pub fn read(bytes: &[u8]) -> std::result::Result<String, String> {
     let engine = Language::CreateLanguage(&ja)
         .and_then(|l| OcrEngine::TryCreateFromLanguage(&l))
         .map_err(|_| NO_READER.to_string())?;
-    let lines = lines(&engine, bytes).map_err(|e| {
+    let t = upright(&engine, bytes).map_err(|e| {
         crate::settings::log(&format!("picture not read: {e}"));
         "画像を読めませんでした".to_string()
     })?;
-    let t = paste::text_of(&lines);
     if paste::has_japanese(&t) {
         Ok(t)
     } else {
@@ -29,7 +28,25 @@ pub fn read(bytes: &[u8]) -> std::result::Result<String, String> {
     }
 }
 
-fn lines(engine: &OcrEngine, bytes: &[u8]) -> Result<Vec<Boxed>> {
+/// The text in the direction that reads best. The turn a phone writes into a photo and a
+/// tilt are put right by Windows itself; a sheet that lay sideways or upside down, or a
+/// photo that lost that note on its way, is read in the four directions.
+fn upright(engine: &OcrEngine, bytes: &[u8]) -> Result<String> {
+    let mut texts = vec![paste::text_of(&lines(engine, bytes, 0)?)];
+    if !paste::reads_well(&texts[0]) {
+        for turn in 1..4 {
+            // one direction that fails does not take away the others
+            let l = lines(engine, bytes, turn).unwrap_or_default();
+            texts.push(paste::text_of(&l));
+        }
+    }
+    let i = paste::best_direction(&texts);
+    crate::settings::log(&format!("picture read, turned {} degrees", i * 90));
+    Ok(texts.swap_remove(i))
+}
+
+/// The lines of the picture turned by `turn` quarters, clockwise.
+fn lines(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<Vec<Boxed>> {
     let stream = InMemoryRandomAccessStream::new()?;
     let w = DataWriter::CreateDataWriter(&stream)?;
     w.WriteBytes(bytes)?;
@@ -46,6 +63,7 @@ fn lines(engine: &OcrEngine, bytes: &[u8]) -> Result<Vec<Boxed>> {
     let t = BitmapTransform::new()?;
     t.SetScaledWidth(cx)?;
     t.SetScaledHeight(cy)?;
+    t.SetRotation(BitmapRotation(turn))?;
     t.SetInterpolationMode(BitmapInterpolationMode::Fant)?;
     // A copied window often carries an empty alpha channel: it is not looked at.
     let bmp = dec
@@ -78,6 +96,34 @@ fn lines(engine: &OcrEngine, bytes: &[u8]) -> Result<Vec<Boxed>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The pictures of tests/pictures.py: turned, tilted, turned by EXIF only, like a photo.
+    #[test]
+    #[ignore = "needs Windows with the Japanese reader"]
+    fn directions() {
+        let (mut n, mut bad, mut slowest) = (0, 0, 0);
+        for f in std::fs::read_dir(std::env::var("MAGI_PICTURES").unwrap()).unwrap() {
+            let f = f.unwrap().path();
+            let name = f.file_name().unwrap().to_string_lossy().into_owned();
+            let want = match name.split('_').next().unwrap() {
+                "care" => "血圧は140/90でした",
+                "sign" => "土足厳禁\n関係者以外立入禁止",
+                "list" => "\n・タオル2枚\n",
+                "kana" => "にすわ",
+                _ => "お知らせください。明日の朝食は7時30分からです",
+            };
+            let t0 = std::time::Instant::now();
+            let t = read(&std::fs::read(&f).unwrap());
+            slowest = slowest.max(t0.elapsed().as_millis());
+            n += 1;
+            if !t.as_ref().is_ok_and(|t| t.contains(want)) {
+                bad += 1;
+                println!("BAD {name} {t:?}");
+            }
+        }
+        println!("DIR {n} pictures, {bad} wrong, slowest {slowest} ms");
+        assert!(n > 0 && bad == 0);
+    }
 
     /// On a real Windows with the Japanese reader (.github/workflows/app-windows.yml):
     /// a picture file and the clipboard's picture (put there by the workflow).

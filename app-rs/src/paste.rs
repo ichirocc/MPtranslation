@@ -188,8 +188,10 @@ pub struct Job {
     space: &'static str,
     pub out: String,
     pub failed: usize,
-    /// sentences (from 1) whose translation the checks doubt
-    pub doubt: Vec<usize>,
+    /// the translations by piece
+    parts: Vec<String>,
+    /// pieces whose translation the checks doubt, and what in it
+    doubt: Vec<(usize, String)>,
 }
 
 impl Job {
@@ -200,6 +202,7 @@ impl Job {
             space: if dst == "ja" { "" } else { " " },
             out: String::new(),
             failed: 0,
+            parts: Vec::new(),
             doubt: Vec::new(),
         };
         j.copy_on();
@@ -220,7 +223,7 @@ impl Job {
     }
 
     /// The sentence translated last (copied ones do not count).
-    pub fn last_translated(&self) -> Option<usize> {
+    fn last_translated(&self) -> Option<usize> {
         self.pieces[..self.at].iter().rposition(|p| !p.copy)
     }
 
@@ -232,6 +235,7 @@ impl Job {
             self.out.push_str(self.space);
         }
         self.out.push_str(t);
+        self.parts.push(t.to_string());
         self.at += 1;
     }
 
@@ -256,11 +260,39 @@ impl Job {
         self.copy_on();
     }
 
-    /// The checks doubt the sentence translated last (`position` when it was sent).
-    pub fn doubted(&mut self, at: usize) {
-        if !self.doubt.contains(&(at + 1)) {
-            self.doubt.push(at + 1);
+    /// The checks doubt `what` (否定・数字) in the sentence translated last.
+    pub fn doubted(&mut self, what: &str) {
+        if let Some(at) = self.last_translated() {
+            self.doubt.push((at, what.to_string()));
         }
+    }
+
+    /// The line under the translation: how far it is, where it was stopped, and the
+    /// sentences to look at, in Japanese (`ja_source`: the original is Japanese).
+    pub fn note(&self, stopped: bool, ja_source: bool) -> String {
+        const SHOWN: usize = 5;
+        let mut l = Vec::new();
+        if stopped {
+            l.push(format!("■ 中止：{}/{}文まで", self.at, self.total()));
+        } else if self.current().is_some() {
+            l.push(format!("── 翻訳中 {}/{}文 ──", self.at + 1, self.total()));
+        }
+        for (at, what) in self.doubt.iter().take(SHOWN) {
+            let t = if ja_source {
+                &self.pieces[*at].text
+            } else {
+                &self.parts[*at]
+            };
+            let mut short: String = t.chars().take(40).collect();
+            if short.len() < t.len() {
+                short.push('…');
+            }
+            l.push(format!("⚠ {what}を確認：{short}"));
+        }
+        if self.doubt.len() > SHOWN {
+            l.push(format!("⚠ ほかに{}文", self.doubt.len() - SHOWN));
+        }
+        l.join("\n")
     }
 
     /// What the status line says at the end.
@@ -270,9 +302,7 @@ impl Job {
             s += &format!(" 訳せなかった文: {}", self.failed);
         }
         if !self.doubt.is_empty() {
-            let n: Vec<String> = self.doubt.iter().take(8).map(|n| n.to_string()).collect();
-            let more = if self.doubt.len() > 8 { "など" } else { "" };
-            s += &format!(" ⚠ {}文目{more}の訳を確認してください", n.join("・"));
+            s += &format!(" ⚠ {}文の訳を確認してください", self.doubt.len());
         }
         s
     }
@@ -324,6 +354,89 @@ fn starts_item(t: &str) -> bool {
             .is_some_and(|c| ".．)）、:：".contains(c))
 }
 
+/// How much the text read from a picture looks like Japanese. A picture read upside down or
+/// on its side gives rare kanji and odd signs (。準斛畢当コ。準ユ9 0t乙判Ø白): Windows does not
+/// say how sure it is, so the characters tell the direction.
+pub fn reading_score(t: &str) -> i32 {
+    let mut s = 0;
+    let mut kana = 0; // hiragana in a row
+    for c in t.chars() {
+        let hira = ('ぁ'..='ん').contains(&c);
+        s += match c {
+            // from the second on: words and endings, not one stray sign
+            _ if hira => 1 + 2 * kana.min(1),
+            '。' | '、' | '・' | '「' | '」' | 'ー' | '0'..='9' => 0,
+            _ if is_ja(c) => 1,
+            c if c.is_whitespace() || "()（）：:/.．％%-－~～!?！？+".contains(c) => 0,
+            // a Latin letter alone is as likely misread as meant
+            c if c.is_ascii_alphabetic() => -1,
+            _ => -3,
+        };
+        kana = if hira { kana + 1 } else { 0 };
+    }
+    s
+}
+
+/// Plainly the right way up: the other directions need not be tried.
+pub fn reads_well(t: &str) -> bool {
+    let n = t.chars().filter(|c| c.is_alphabetic()).count() as i32;
+    n >= 8 && reading_score(t) * 10 >= n * 13
+}
+
+/// Which direction to take (index of `texts`, the first is the picture as it is): another
+/// one only when it is clearly better.
+pub fn best_direction(texts: &[String]) -> usize {
+    let as_is = texts.first().map_or(0, |t| reading_score(t)).max(0);
+    let (i, s) = texts
+        .iter()
+        .enumerate()
+        .map(|(i, t)| (i, reading_score(t)))
+        .rev()
+        .max_by_key(|x| x.1)
+        .unwrap_or((0, 0));
+    if s >= 3 && s * 2 > as_is * 3 {
+        i
+    } else {
+        0
+    }
+}
+
+/// Endings after which a new line is a new item, although nothing marks the end.
+const FINISHED: &[&str] = &[
+    "です",
+    "ます",
+    "ました",
+    "ません",
+    "ください",
+    "下さい",
+    "お知らせ",
+    "お願い",
+    "ご案内",
+    "円",
+];
+
+/// The text `a` of a full line can go on in the next one, `b` (as PhotoLines in the Android
+/// app): signs and lists have short lines of the same width.
+fn unfinished(a: &str, b: &str) -> bool {
+    let (Some(last), Some(first)) = (a.chars().last(), b.chars().next()) else {
+        return false;
+    };
+    if last.is_numeric() || FINISHED.iter().any(|e| a.ends_with(e)) {
+        return false;
+    }
+    let hira = |c: char| ('ぁ'..='ん').contains(&c);
+    match a.chars().count() {
+        0..=7 => "をはがにでてのと、".contains(last),
+        8..=15 => {
+            last == '、'
+                || hira(last)
+                || hira(first)
+                || last.is_ascii_alphanumeric() && first.is_ascii_alphanumeric()
+        }
+        _ => true,
+    }
+}
+
 /// The text of a picture: a line that runs to the right edge goes on in the next one (the
 /// sentence was only wrapped); every other line stays a line.
 pub fn text_of(lines: &[Boxed]) -> String {
@@ -339,6 +452,7 @@ pub fn text_of(lines: &[Boxed]) -> String {
             let big = a.h.max(l.h);
             let wrapped = !ended
                 && !starts_item(&l.text)
+                && unfinished(a.text.trim(), l.text.trim())
                 && a.x + a.w > right - 2.5 * a.h
                 && l.y > a.y
                 && l.y - (a.y + a.h) < 1.2 * big
@@ -488,17 +602,25 @@ mod tests {
             } else {
                 format!("<{n}>")
             };
-            let at = j.position();
             j.done(&tr);
             if n == 2 {
-                j.doubted(at);
+                j.doubted("数字");
+                assert_eq!(
+                    j.note(false, false),
+                    "── 翻訳中 3/5文 ──\n⚠ 数字を確認：<2>"
+                );
+                assert_eq!(
+                    j.note(true, true),
+                    "■ 中止：2/5文まで\n⚠ 数字を確認：रक्तचाप: 140/90।"
+                );
             }
         }
+        assert_eq!(j.note(false, false), "⚠ 数字を確認：<2>");
         assert_eq!(j.out, "<1>\n<2>〔訳せませんでした：ज्वरो छैन।〕\n---\n\n<4>");
         assert_eq!((j.total(), j.failed), (5, 1));
         assert_eq!(
             j.summary(),
-            "完了 (5文) 訳せなかった文: 1 ⚠ 2文目の訳を確認してください"
+            "完了 (5文) 訳せなかった文: 1 ⚠ 1文の訳を確認してください"
         );
         let mut j = Job::new("はい。いいえ。", "ja", "ne");
         j.done("हो।");
@@ -546,6 +668,45 @@ mod tests {
             "申し送り\n昼食後に薬を飲んでもらってください。\n・水分は多めにお願いいたします\n・入浴は中止です"
         );
         assert!(has_japanese("薬") && !has_japanese("AB 12ー"));
+    }
+
+    #[test]
+    fn direction_of_a_picture() {
+        // read by Windows from the pictures of tests/pictures.py
+        let best =
+            |t: &[&str]| best_direction(&t.iter().map(|t| t.to_string()).collect::<Vec<_>>());
+        let long = "本日の入浴は中止になりました。体調の悪い方は、早めに職員へお知らせください。";
+        let down = "。準国崖畢当コ。準ユ9 0t乙判Ø白貊。Ⅵ昇〉9コ古、判Ⅵ⑦。角コ下申判YØ白";
+        let side = "。ト都ミ焏リ。ト灸愈LØ田。コ和〉q〈呱リ呻|・こ距Ø。都リ習e(YØ田";
+        assert!(reads_well(long) && !reads_well(down) && !reads_well(side));
+        assert_eq!(best(&[down, side, long, ""]), 2);
+        assert_eq!(best(&[long, down, "", side]), 0);
+        let sign = "土足厳禁\n関係者以外立入禁止";
+        assert_eq!(best(&["", sign, "", "下嶐Y督早当"]), 1);
+        assert_eq!(best(&[sign, "", "下嶐Y督早当", ""]), 0);
+        let kana = "こにすわってまってください\nトイレ";
+        assert_eq!(
+            best(&["「ロ一い蚪0ペ0ペ〈滝ワ", "Ⅵ昇〉ユc聿ユc 4準ココ", "", kana]),
+            3
+        );
+        assert!(reads_well(
+            "申し送り\n昼食後に薬を飲ませてください。\n血圧は140/90でした。"
+        ));
+        // nothing to choose by: as it is
+        assert_eq!(best(&["", "", "", ""]), 0);
+        assert_eq!(best(&["出口", "", "口田", ""]), 0);
+        assert_eq!(best_direction(&[]), 0);
+
+        let l = |t: &str, y: f32| b(t, 0., y, 400., 20.);
+        assert_eq!(
+            text_of(&[
+                l("禁煙", 0.),
+                l("飲食", 30.),
+                l("ここで待ってください", 60.),
+                l("トイレ", 90.)
+            ]),
+            "禁煙\n飲食\nここで待ってください\nトイレ"
+        );
     }
 
     #[test]

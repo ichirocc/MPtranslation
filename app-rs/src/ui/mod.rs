@@ -93,7 +93,7 @@ pub struct App {
     /// the pasted text being translated, sentence by sentence
     batch: Option<Batch>,
     /// the pasted text translated last, while no other translation came after it
-    batch_done: Option<paste::Job>,
+    batch_done: Option<Batch>,
     /// the bubble of the pasted picture being read
     reading: Option<u64>,
     /// sentences on their way when their pasted text was stopped
@@ -1146,14 +1146,14 @@ impl App {
 
     fn update_paste_button(&self) {
         let t = if self.busy_pasting() {
-            "中止"
+            "翻訳を中止"
         } else {
             "貼って訳す"
         };
         set_text(self.c.paste_tr, t);
     }
 
-    /// The button 貼って訳す: the clipboard's text or picture at once; 中止 while one is running.
+    /// The button 貼って訳す: the clipboard's text or picture at once; 翻訳を中止 while one is running.
     fn paste_translate(&mut self) {
         if !self.engine_ready {
             return;
@@ -1203,6 +1203,10 @@ impl App {
         match text {
             Ok(t) => {
                 let t: String = t.chars().take(paste::MAX_PASTE).collect();
+                if let Some(b) = self.chat.get(key) {
+                    b.head = "画像から読んだ文字です。数字と薬の名前を確かめてください。".into();
+                    b.fixable = true;
+                }
                 self.start_batch(&t, "ja".into(), self.target_lang.clone(), Some(key));
             }
             Err(why) => {
@@ -1233,8 +1237,8 @@ impl App {
             dst,
             id: 0,
         });
-        self.batch_send();
         self.chat.scroll_to_bottom();
+        self.batch_send();
     }
 
     /// Sends the sentence whose turn it is, or ends the pasted text.
@@ -1246,35 +1250,68 @@ impl App {
                 let s = format!("翻訳中... {}/{}文", b.job.position() + 1, b.job.total());
                 self.update_paste_button();
                 self.status(&s);
+                self.show_batch(false);
             } else {
                 self.stop_batch();
                 self.status("翻訳受付失敗");
             }
             return;
         }
-        let Some(b) = self.batch.take() else { return };
-        self.show_batch(b.key, &b.job.out);
-        self.status(&b.job.summary());
-        self.batch_done = Some(b.job);
+        self.show_batch(false);
+        self.batch_done = self.batch.take();
+        if let Some(b) = &self.batch_done {
+            self.status(&b.job.summary());
+        }
         self.update_paste_button();
     }
 
-    fn show_batch(&mut self, key: u64, out: &str) {
-        if let Some(bubble) = self.chat.get(key) {
-            if !out.is_empty() {
-                bubble.translated = out.to_string();
-                bubble.invalidate();
+    /// The bubble of the pasted text (running, or done last) as it stands now.
+    fn show_batch(&mut self, stopped: bool) {
+        let Some(b) = self.batch.as_ref().or(self.batch_done.as_ref()) else {
+            return;
+        };
+        let j = &b.job;
+        let follow = self.chat.at_bottom();
+        if let Some(bubble) = self.chat.get(b.key) {
+            if !j.out.is_empty() {
+                bubble.translated.clone_from(&j.out);
+            } else if stopped {
+                bubble.translated = "(中止)".into();
+            }
+            bubble.note = j.note(stopped, b.src == "ja");
+            bubble.partial = j
+                .current()
+                .map(|_| format!("{}/{}文", j.position(), j.total()));
+            bubble.invalidate();
+        }
+        if follow {
+            self.chat.scroll_to_bottom();
+        } else {
+            self.chat.redraw();
+        }
+    }
+
+    /// The text read from a picture goes into the input box, to be put right and sent.
+    fn fix_original(&mut self, t: &str) {
+        if !get_text(self.c.input).trim().is_empty() {
+            self.status("入力欄に文字が残っています。消してから「直す」を押してください");
+        } else if t.encode_utf16().count() > MAX_INPUT {
+            self.status(&format!(
+                "{MAX_INPUT}文字を超えるので入力欄に入りません。「原文」でコピーして直してください"
+            ));
+        } else {
+            self.restore_input(t);
+            self.status("原文を入力欄に入れました。直して「翻訳」を押してください");
+            unsafe {
+                let _ = SetFocus(Some(self.c.input));
             }
         }
-        self.chat.redraw();
     }
 
     fn batch_next(&mut self, tr: &str, not_taken: bool) {
         let Some(b) = &mut self.batch else { return };
         if !not_taken {
             b.job.done(tr);
-            let (key, out) = (b.key, b.job.out.clone());
-            self.show_batch(key, &out);
         }
         // a sentence pushed out of the full queue by speech goes again
         self.batch_send();
@@ -1285,16 +1322,13 @@ impl App {
             self.chat.remove(key);
             self.status("中止しました");
         }
+        if self.batch.is_some() {
+            self.show_batch(true);
+        }
         if let Some(b) = self.batch.take() {
             if b.id > 0 {
                 self.dropped.insert(b.id);
             }
-            let out = if b.job.out.is_empty() {
-                "(中止)"
-            } else {
-                b.job.out.as_str()
-            };
-            self.show_batch(b.key, out);
             self.status(&format!(
                 "中止しました（{}/{}文まで）",
                 b.job.position(),
@@ -1308,26 +1342,24 @@ impl App {
     /// The core's status while a pasted text is translated, or just was: its progress and
     /// doubts are shown together. A doubt comes right after its translation.
     fn batch_status(&mut self, st: &str) -> bool {
-        let doubt = st.starts_with("check_") || st == "output_truncated";
-        if let Some(b) = &mut self.batch {
-            if doubt {
-                if let Some(at) = b.job.last_translated() {
-                    b.job.doubted(at);
-                }
-            }
-            return doubt || matches!(st, "translating" | "idle" | "listening");
+        let running = self.batch.is_some();
+        let Some(b) = self.batch.as_mut().or(self.batch_done.as_mut()) else {
+            return false;
+        };
+        let doubt = logic::doubt_kinds(st);
+        if let Some(what) = &doubt {
+            b.job.doubted(what);
         }
-        if let Some(j) = &mut self.batch_done {
-            if doubt {
-                if let Some(at) = j.last_translated() {
-                    j.doubted(at);
-                }
-            }
-            if doubt || matches!(st, "idle" | "listening") {
-                let s = j.summary();
-                self.status(&s);
-                return true;
-            }
+        let summary = b.job.summary();
+        if doubt.is_some() {
+            self.show_batch(false);
+        }
+        if running {
+            return doubt.is_some() || matches!(st, "translating" | "idle" | "listening");
+        }
+        if doubt.is_some() || matches!(st, "idle" | "listening") {
+            self.status(&summary);
+            return true;
         }
         false
     }
@@ -1542,8 +1574,17 @@ impl App {
                     "コピーに失敗しました".to_string()
                 }
             }
-            Some(Hit::CopyTranslated(t)) => {
+            Some(Hit::Fix(t)) => {
+                let t = t.clone();
+                self.fix_original(&t);
+                return;
+            }
+            Some(Hit::CopyTranslated(t, partial)) => {
                 if set_clipboard(self.hwnd, t) {
+                    if let Some(p) = partial {
+                        self.status(&format!("⚠ コピーした訳は途中まで（{p}）です"));
+                        return;
+                    }
                     "翻訳結果をコピーしました".to_string()
                 } else {
                     "コピーに失敗しました".to_string()
@@ -1707,7 +1748,15 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
         }
         WM_GETMINMAXINFO => {
             let mmi = unsafe { &mut *(lp.0 as *mut MINMAXINFO) };
-            mmi.ptMinTrackSize = POINT { x: 420, y: 480 };
+            // in DIPs, so that nothing overlaps on an enlarged screen; the height never more
+            // than most of the screen
+            unsafe {
+                let k = GetDpiForWindow(hwnd).max(96) as f32 / 96.0;
+                mmi.ptMinTrackSize = POINT {
+                    x: (420.0 * k) as i32,
+                    y: ((480.0 * k) as i32).min(GetSystemMetrics(SM_CYSCREEN) * 4 / 5),
+                };
+            }
             LRESULT(0)
         }
         WM_COMMAND => {
@@ -1910,7 +1959,7 @@ fn input_menu(hwnd: HWND, lp: LPARAM) {
             (MENU_CUT, w!("切り取り(&T)"), on(b > a)),
             (MENU_COPY, w!("コピー(&C)"), on(b > a)),
             (MENU_PASTE, w!("貼り付け(&P)"), on(true)),
-            (MENU_PASTE_TR, w!("貼って訳す(&R)"), on(free)),
+            (MENU_PASTE_TR, w!("貼って訳す(&R)\tCtrl+Shift+V"), on(free)),
             (MENU_ALL, w!("すべて選択(&A)"), on(true)),
         ] {
             let _ = AppendMenuW(menu, flags, id, name);
@@ -2278,7 +2327,7 @@ pub fn run(smoke: bool) -> i32 {
                 ID_INPUT,
             ),
             mic_ja: mic("あ (日本語)", ID_MIC_JA),
-            mic_stop: mic("停止", ID_MIC_STOP),
+            mic_stop: mic("マイク停止", ID_MIC_STOP),
             mic_target: mic("ने (相手)", ID_MIC_TARGET),
             tooltip: CreateWindowExW(
                 WS_EX_TOPMOST,
@@ -2394,7 +2443,7 @@ pub fn run(smoke: bool) -> i32 {
         app.set_tip(app.c.paste, "コピーした文字を入力欄に入れます（Ctrl+V）");
         app.set_tip(
             app.c.paste_tr,
-            "コピーした文章を1文ずつ、日本語の画像は文字を読み取って訳します",
+            "コピーした文章を1文ずつ、日本語の画像は文字を読み取って訳します（Ctrl+Shift+V）",
         );
         app.update_lora_button(None);
         app.set_controls_enabled(false);
@@ -2438,6 +2487,18 @@ pub fn run(smoke: bool) -> i32 {
             }
             if r.0 == -1 {
                 break;
+            }
+            if msg.message == WM_KEYDOWN && msg.wParam.0 == VK_V.0 as usize {
+                let down = |k: VIRTUAL_KEY| GetKeyState(k.0 as i32) < 0;
+                if down(VK_CONTROL) && down(VK_SHIFT) && !down(VK_MENU) {
+                    // held down or pressed twice, it does not stop what it started
+                    with_app(|a| {
+                        if !a.busy_pasting() {
+                            a.paste_translate();
+                        }
+                    });
+                    continue;
+                }
             }
             if !IsDialogMessageW(hwnd, &msg).as_bool() {
                 let _ = TranslateMessage(&msg);
