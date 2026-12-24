@@ -560,6 +560,30 @@ fn unfinished(a: &str, b: &str) -> bool {
     }
 }
 
+/// Signs that never begin a line of Japanese.
+const NO_START: [char; 24] = [
+    '。', '、', '」', '』', '）', '】', '！', '？', '，', '．', 'ー', '々', 'っ', 'ゃ', 'ゅ', 'ょ',
+    'ッ', 'ャ', 'ュ', 'ョ', 'ァ', 'ィ', 'ェ', 'ォ',
+];
+
+/// Without the small kana printed over a line to tell how it is read (furigana): inside the
+/// text they would tear the sentences apart.
+pub fn without_furigana(lines: &mut Vec<Boxed>) {
+    let kana = |c: char| ('ぁ'..='ヿ').contains(&c) || c.is_whitespace();
+    let all = lines.clone();
+    lines.retain(|l| {
+        let under = |b: &Boxed| {
+            let gap = b.y - (l.y + l.h);
+            l.h < 0.65 * b.h
+                && gap.abs() < 0.4 * b.h
+                && l.x > b.x - 0.5 * b.h
+                && l.x + l.w < b.x + b.w + 0.5 * b.h
+                && b.text.contains(|c: char| ('一'..='龥').contains(&c))
+        };
+        !(l.text.chars().all(kana) && all.iter().any(under))
+    });
+}
+
 /// The text of a picture: a line that runs to the right edge goes on in the next one (the
 /// sentence was only wrapped); every other line stays a line.
 pub fn text_of(lines: &[Boxed]) -> String {
@@ -573,14 +597,17 @@ pub fn text_of(lines: &[Boxed]) -> String {
                 .trim_end()
                 .ends_with(['。', '！', '？', '!', '?', '：', ':', '」', '）', ')']);
             let big = a.h.max(l.h);
-            let wrapped = !ended
+            // 。 and small ゃ never begin a line of Japanese, 「 never ends one: a narrow box
+            // of an old program cut the sentence there
+            let cut = l.text.trim_start().starts_with(NO_START)
+                || a.text.trim_end().ends_with(['「', '『', '（', '【']);
+            let near = l.y > a.y && l.y - (a.y + a.h) < 1.2 * big && l.x < a.x + 3.0 * a.h;
+            let whole = !ended
                 && !starts_item(&l.text)
                 && unfinished(a.text.trim(), l.text.trim())
                 && a.x + a.w > right - 2.5 * a.h
-                && l.y > a.y
-                && l.y - (a.y + a.h) < 1.2 * big
-                && (a.h - l.h).abs() < 0.4 * big
-                && l.x < a.x + 3.0 * a.h;
+                && (a.h - l.h).abs() < 0.4 * big;
+            let wrapped = near && (cut || whole);
             if !wrapped {
                 out.push('\n');
             } else if out.ends_with(|c: char| c.is_ascii_alphanumeric())
@@ -669,6 +696,33 @@ mod tests {
 
     fn texts(t: &str, src: &str) -> Vec<String> {
         pieces(t, src).into_iter().map(|p| p.text).collect()
+    }
+
+    #[test]
+    fn japanese_lines() {
+        let l = |t: &str, x: f32, y: f32, w: f32, h: f32| Boxed {
+            text: t.into(),
+            x,
+            y,
+            w,
+            h,
+        };
+        // a sign that cannot begin a line; a bracket that cannot end one
+        let t = [
+            l("微熱のため入浴は中止", 10.0, 10.0, 200.0, 20.0),
+            l("。", 10.0, 36.0, 6.0, 6.0),
+            l("本人は「", 10.0, 62.0, 80.0, 20.0),
+            l("寒い」と話す", 10.0, 88.0, 120.0, 20.0),
+        ];
+        assert_eq!(text_of(&t), "微熱のため入浴は中止。\n本人は「寒い」と話す");
+        let mut f = vec![
+            l("びねつ", 10.0, 0.0, 40.0, 9.0),
+            l("微熱のため中止", 10.0, 10.0, 140.0, 20.0),
+            l("おふろ", 10.0, 40.0, 60.0, 20.0),
+        ];
+        without_furigana(&mut f);
+        let f: Vec<&str> = f.iter().map(|b| b.text.as_str()).collect();
+        assert_eq!(f, ["微熱のため中止", "おふろ"]);
     }
 
     #[test]

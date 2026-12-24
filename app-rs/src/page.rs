@@ -298,6 +298,15 @@ impl Page {
         self.frames.iter().filter(|f| f.text.is_empty()).count()
     }
 
+    /// What came into the frames of `read`: words can get lost on the way (a sign alone, one
+    /// taken for furigana), and their places are then unread.
+    pub fn shown(&self, read: &Read) -> Read {
+        Read {
+            lines: self.frames.iter().map(|f| f.parts.clone()).collect(),
+            ..*read
+        }
+    }
+
     pub fn doubts(&self) -> Vec<&str> {
         let all = self.frames.iter().flat_map(|f| &f.doubt);
         all.map(String::as_str).collect()
@@ -366,6 +375,13 @@ impl Read {
                 .map(|l| around(l).h)
                 .collect(),
         )
+    }
+
+    /// The same where the lines climb or fall: by the highest word of each.
+    pub fn word_height(&self) -> f32 {
+        let high = |l: &Vec<Boxed>| l.iter().map(|b| b.h).fold(0.0, f32::max);
+        let lines = self.lines.iter().filter(|l| !l.is_empty());
+        median(lines.map(high).collect())
     }
 
     /// Most lines stand upright: vertical writing.
@@ -547,7 +563,7 @@ pub fn unread(g: &Gray, read: &Read) -> Vec<Boxed> {
 // ---------------- ruled lines ----------------
 
 /// Runs of the numbers for which `on` holds: (first, last).
-fn runs(n: usize, on: impl Fn(usize) -> bool) -> Vec<(usize, usize)> {
+pub fn runs(n: usize, on: impl Fn(usize) -> bool) -> Vec<(usize, usize)> {
     let mut out: Vec<(usize, usize)> = Vec::new();
     for i in (0..n).filter(|&i| on(i)) {
         match out.last_mut() {
@@ -659,6 +675,52 @@ pub fn rules(g: &Gray) -> Rules {
     }
 }
 
+impl Rules {
+    /// The first line of a table can be missing, where a photo from the side leaves it slanted:
+    /// words left of the others in most of the rows are a column all the same.
+    fn with_first_column(&self, lines: &[Vec<Boxed>]) -> Rules {
+        let mut all = self.clone();
+        let Some(&first) = self.down.first().filter(|_| self.down.len() >= 2) else {
+            return all;
+        };
+        let (mut left, mut rows) = (Vec::new(), Vec::new());
+        let mut edge = f32::MAX;
+        for b in lines.iter().flatten() {
+            let Some(row) = between(&self.across, mid_y(b)) else {
+                continue;
+            };
+            rows.push(row);
+            if mid_x(b) < first {
+                left.push(row);
+                edge = edge.min(b.x);
+            }
+        }
+        for v in [&mut left, &mut rows] {
+            v.sort_unstable();
+            v.dedup();
+        }
+        if left.len() >= 2 && 2 * left.len() > rows.len() {
+            all.down.insert(0, edge - 1.0);
+        }
+        all
+    }
+
+    /// Lines to write on, all as far apart, with a margin line at most: no table. What
+    /// stands on them is running text.
+    /// Squares for one letter each (a sheet for compositions, the boxes of a form) neither.
+    fn is_notebook(&self, letter: f32) -> bool {
+        let gaps: Vec<f32> = self.across.windows(2).map(|w| w[1] - w[0]).collect();
+        let usual = median(gaps.clone());
+        let wide = median(self.down.windows(2).map(|w| w[1] - w[0]).collect());
+        if self.down.len() >= 5 && wide < 1.9 * letter {
+            return true;
+        }
+        self.down.len() <= 2
+            && gaps.len() >= 3
+            && gaps.iter().all(|g| (g - usual).abs() < 0.12 * usual)
+    }
+}
+
 /// Between which two lines `v` lies.
 fn between(lines: &[f32], v: f32) -> Option<usize> {
     let i = lines.iter().filter(|&&l| l <= v).count();
@@ -671,7 +733,13 @@ fn between(lines: &[f32], v: f32) -> Option<usize> {
 pub fn compose(read: &Read, rules: &Rules) -> Page {
     let (lines, in_picture) = read.level();
     let none = Rules::default();
-    let rules = if in_picture { rules } else { &none };
+    let rules = if in_picture && !rules.is_notebook(read.letter_height()) {
+        rules
+    } else {
+        &none
+    };
+    let whole = rules.with_first_column(&lines);
+    let rules = &whole;
     let grid = rules.across.len() >= 2
         && rules.down.len() >= 2
         && rules.across.len() + rules.down.len() >= 5;
@@ -679,7 +747,12 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
         let c = grid.then(|| {
             (
                 between(&rules.across, mid_y(b)),
-                between(&rules.down, mid_x(b)),
+                // the last line can lie outside a photo that cuts the table
+                between(&rules.down, mid_x(b)).or_else(|| {
+                    let last = rules.down.last();
+                    last.filter(|&&l| mid_x(b) > l)
+                        .map(|_| rules.down.len() - 1)
+                }),
             )
         });
         c.and_then(|(r, c)| Some((r?, c?)))
@@ -703,6 +776,10 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
             }
         }
     }
+
+    let mut own: Vec<Boxed> = parts.iter().map(|p| p.1.clone()).collect();
+    paste::without_furigana(&mut own);
+    parts.retain(|p| own.contains(&p.1));
 
     let mut page = Page {
         tilt: if in_picture { 0.0 } else { read.angle },
@@ -1187,6 +1264,78 @@ mod tests {
         out.clear();
         mean(&[3.0, 0.0, 6.0], 1, &mut out);
         assert_eq!(out, [2.0, 3.0, 4.0]);
+    }
+
+    #[test]
+    fn a_notebook_is_no_table() {
+        let line = |t: &str, y: f32| {
+            let one = |(i, c): (usize, char)| Boxed {
+                text: c.into(),
+                x: 60.0 + 24.0 * i as f32,
+                y: y + 1.5 * i as f32, // written down hill, over the line
+                w: 22.0,
+                h: 24.0,
+            };
+            t.chars().enumerate().map(one).collect::<Vec<_>>()
+        };
+        let read = Read {
+            lines: vec![
+                line("水分を多めにとって休ん", 70.0),
+                line("でください。", 110.0),
+            ],
+            angle: 0.0,
+            w: 400.0,
+            h: 300.0,
+        };
+        let mut rules = Rules {
+            across: vec![60.0, 100.5, 140.0, 180.0, 220.0],
+            down: vec![40.0, 380.0],
+        };
+        let p = compose(&read, &rules);
+        assert_eq!(p.text(), "水分を多めにとって休んでください。");
+        assert_eq!(p.frames[0].cell, None);
+        rules.across[2] = 160.0;
+        assert!(compose(&read, &rules).frames[0].cell.is_some());
+        // a square for every letter
+        rules.down = (0..14).map(|i| 58.0 + 24.0 * i as f32).collect();
+        assert_eq!(compose(&read, &rules).frames[0].cell, None);
+    }
+
+    #[test]
+    fn a_table_whose_first_line_was_not_found() {
+        let word = |t: &str, x: f32, y: f32| {
+            vec![Boxed {
+                text: t.into(),
+                x,
+                y,
+                w: 60.0,
+                h: 20.0,
+            }]
+        };
+        let mut lines = Vec::new();
+        for (i, (a, b)) in [("時刻", "項目"), ("7:30", "検温"), ("9:00", "入浴")]
+            .iter()
+            .enumerate()
+        {
+            lines.push(word(b, 120.0, 30.0 + 40.0 * i as f32));
+            lines.push(word(a, 20.0, 30.0 + 40.0 * i as f32));
+        }
+        let rules = Rules {
+            across: vec![20.0, 60.0, 100.0, 140.0],
+            down: vec![100.0, 200.0],
+        };
+        let mut read = Read {
+            lines,
+            angle: 0.0,
+            w: 300.0,
+            h: 200.0,
+        };
+        let text = "時刻\t項目\n7:30\t検温\n9:00\t入浴";
+        assert_eq!(compose(&read, &rules).text(), text);
+        // a single note beside the table is no column
+        read.lines.remove(1);
+        read.lines.remove(2);
+        assert_eq!(rules.with_first_column(&read.lines), rules);
     }
 
     #[test]

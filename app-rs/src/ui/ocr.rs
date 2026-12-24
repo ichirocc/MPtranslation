@@ -1,8 +1,9 @@
 //! The Japanese text of a picture, read by the reader built into Windows (Windows.Media.Ocr):
 //! on this computer, without a network.
 use crate::overlay::{Picture, Seen};
-use crate::page::{self, Page, Read, Rules};
+use crate::page::{self, Gray, Page, Read, Rules};
 use crate::paste::{self, Boxed};
+use crate::warp;
 use windows::core::{Result, HSTRING};
 use windows::Globalization::Language;
 use windows::Graphics::Imaging::*;
@@ -30,30 +31,30 @@ pub fn read(bytes: &[u8]) -> std::result::Result<Seen, String> {
     }
 }
 
-/// The page in the direction that reads best. The turn a phone writes into a photo and a
-/// tilt are put right by Windows itself; a sheet that lay sideways or upside down, or a
-/// photo that lost that note on its way, is read in the four directions.
+/// The large things are settled first, single letters last: which way up, then (`page`) the
+/// direction of writing, the slant of the photo, tables and lines, what was left out.
 fn upright(engine: &OcrEngine, bytes: &[u8]) -> Result<Seen> {
-    let mut pages = vec![page(engine, bytes, 0)?];
-    let mut texts = vec![pages[0].0.text()];
+    let plain = |r: &(Read, Picture)| page::compose(&r.0, &Rules::default()).text();
+    let mut reads = vec![words(engine, bytes, 0)?];
+    let mut texts = vec![plain(&reads[0])];
     if !paste::reads_well(&texts[0]) {
         for turn in 1..4 {
             // one direction that fails does not take away the others
-            let p = page(engine, bytes, turn).unwrap_or_default();
-            texts.push(p.0.text());
-            pages.push(p);
+            let r = words(engine, bytes, turn).unwrap_or_default();
+            texts.push(plain(&r));
+            reads.push(r);
         }
     }
     let i = paste::best_direction(&texts);
     crate::settings::log(&format!("picture read, turned {} degrees", i * 90));
-    let (page, picture) = pages.swap_remove(i);
+    let (read, picture) = reads.swap_remove(i);
+    let (page, picture) = page(engine, read, picture)?;
     let picture = picture.levelled(page.tilt);
     Ok(Seen { page, picture })
 }
 
 /// The page of the picture turned by `turn` quarters, clockwise, and that picture.
-fn page(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Page, Picture)> {
-    let (read, picture) = words(engine, bytes, turn)?;
+fn page(engine: &OcrEngine, read: Read, picture: Picture) -> Result<(Page, Picture)> {
     if !read.is_vertical() {
         return level(engine, &read, &picture);
     }
@@ -71,30 +72,64 @@ fn page(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Page, Picture)> 
 
 /// Horizontal writing. Coloured bands, shadow and white print on a dark ground make the reader
 /// leave out whole lines: where ink stands and nothing was read, it reads again.
+/// A picture taken from the side is made straight first, and kept so if it reads as well.
 fn level(engine: &OcrEngine, read: &Read, picture: &Picture) -> Result<(Page, Picture)> {
-    let (mut read, angle) = read.levelled();
+    let (read, angle) = read.levelled();
     let picture = picture.levelled(angle);
-    let gray = picture.gray();
     let h = read.letter_height();
-    let r = 8.max((1.1 * h) as usize);
-    // colour, shadow and white print made black on white: lines and gaps are found there
-    let clear = gray.dark_on_light(r).flat(r).evened(r);
-    let rules = page::rules(&clear);
-    let page = page::compose(&read, &rules);
-    // not in the wrong direction: there everything is unread
-    if h < 4.0 || !paste::reads_well(&page.text()) {
-        return Ok((page, picture));
+    let there = page::compose(&read, &Rules::default()).text();
+    // the direction is settled: not `reads_well`, which a table of numbers and short words
+    // fails; only where nothing at all reads as Japanese there is nothing to go by
+    if h < 4.0 || paste::reading_score(&there) <= 0 {
+        return Ok((page::compose(&read, &Rules::default()), picture));
     }
+    let r = 8.max((1.1 * h) as usize);
+    let flat = picture.gray().dark_on_light(r).flat(r);
+    if let Some(w) = warp::find(&flat, &read) {
+        let straight = w.apply(&picture);
+        let (again, _) = words(engine, &straight.gray().bmp(), 0)?;
+        let again = again.levelled().0;
+        let fine = as_good(&page::compose(&again, &Rules::default()).text(), &there);
+        crate::settings::log(&format!("picture made straight, used: {fine}"));
+        if fine && !again.is_vertical() {
+            return gaps(engine, again, straight);
+        }
+    }
+    gaps(engine, read, picture)
+}
+
+/// Colour, shadow and white print made black on white: lines and gaps are found there.
+fn clear_print(p: &Picture, h: f32) -> Gray {
+    let r = 8.max((1.1 * h) as usize);
+    p.gray().dark_on_light(r).flat(r).evened(r)
+}
+
+/// `read` stands level in `picture`: what the reader left out there is read again.
+fn gaps(engine: &OcrEngine, mut read: Read, picture: Picture) -> Result<(Page, Picture)> {
+    let h = read.letter_height();
+    let clear = clear_print(&picture, h);
+    // the lines of a notebook run through the letters: without them it reads better
+    let bare = warp::without_lines(&clear, read.word_height());
+    if let Some(sheet) = warp::slanted_lines(&bare, &read) {
+        let again = words(engine, &sheet.page.bmp(), 0)?.0.levelled().0;
+        let score = paste::reading_score;
+        sheet.put_back(&mut read, &again, |new, old| {
+            score(new) > score(old) && digits(new) >= digits(old)
+        });
+    }
+    let rules = page::rules(&clear);
+    let mut page = page::compose(&read, &rules);
     let gaps = page::unread(&clear, &read);
     if gaps.is_empty() {
+        page.add_unread(page::unread(&clear, &page.shown(&read)));
         return Ok((page, picture));
     }
     let limit = OcrEngine::MaxImageDimension()?;
-    let k = paste::reading_scale(gray.w as u32, gray.h as u32, limit, Some(h));
-    let again = recognize(engine, &bitmap(&open(&clear.bmp())?, k, 0)?)?.shrunk(k as f32);
+    let k = paste::reading_scale(clear.w as u32, clear.h as u32, limit, Some(h));
+    let again = recognize(engine, &bitmap(&open(&bare.bmp())?, k, 0)?)?.shrunk(k as f32);
     read.fill(&gaps, again.levelled().0);
     let mut page = page::compose(&read, &rules);
-    let left = page::unread(&clear, &read);
+    let left = page::unread(&clear, &page.shown(&read));
     crate::settings::log(&format!(
         "picture: {} gaps, {} left",
         gaps.len(),
@@ -108,6 +143,12 @@ fn level(engine: &OcrEngine, read: &Read, picture: &Picture) -> Result<(Page, Pi
 /// tells Japanese from nonsense, not a small misreading.
 fn as_good(t: &str, than: &str) -> bool {
     5 * paste::reading_score(t) >= 4 * paste::reading_score(than)
+        && 10 * digits(t) >= 9 * digits(than)
+}
+
+/// Numbers go first: doses, times and temperatures must not get lost in a second reading.
+fn digits(t: &str) -> usize {
+    t.chars().filter(char::is_ascii_digit).count()
 }
 
 fn open(bytes: &[u8]) -> Result<BitmapDecoder> {
