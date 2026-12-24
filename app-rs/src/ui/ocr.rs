@@ -229,60 +229,6 @@ mod tests {
         assert!(n > 0 && bad == 0);
     }
 
-    #[test]
-    #[ignore]
-    fn variants() {
-        let engine = OcrEngine::TryCreateFromLanguage(
-            &Language::CreateLanguage(&HSTRING::from("ja")).unwrap(),
-        )
-        .unwrap();
-        for f in std::fs::read_dir(std::env::var("MAGI_VARIANTS").unwrap()).unwrap() {
-            let f = f.unwrap().path();
-            if f.extension().is_none_or(|e| e != "txt") {
-                continue;
-            }
-            let want = std::fs::read_to_string(&f).unwrap();
-            let bytes = std::fs::read(f.with_extension("png")).unwrap();
-            let dec = open(&bytes).unwrap();
-            let read = |k: f64, print: f32| {
-                let bmp = bitmap(&dec, k, 0).unwrap();
-                if k == 1.0 {
-                    return recognize(&engine, &bmp).unwrap();
-                }
-                let even = gray(&bmp)
-                    .unwrap()
-                    .evened((1.1 * k as f32 * print) as usize);
-                recognize(
-                    &engine,
-                    &bitmap(&open(&even.bmp()).unwrap(), 1.0, 0).unwrap(),
-                )
-                .unwrap()
-            };
-            let print = read(1.0, 0.0).letter_height();
-            let rel = 26.0 / print.max(6.5) as f64;
-            let mut line = format!(
-                "VAR {} print {print:.1}",
-                f.file_stem().unwrap().to_string_lossy()
-            );
-            for (how, k) in [
-                ("1", 1.0),
-                ("1.5", 1.5),
-                ("2", 2.0),
-                ("3", 3.0),
-                ("4", 4.0),
-                ("to20", rel * 20.0 / 26.0),
-                ("to26", rel),
-                ("to32", rel * 32.0 / 26.0),
-                ("to40", rel * 40.0 / 26.0),
-            ] {
-                let t = page::compose(&read(k, print), &Rules::default()).text();
-                let share = page::share_right(&t, want.split_once('\n').unwrap().1);
-                line += &format!(" {how}:{share}");
-            }
-            println!("{line}");
-        }
-    }
-
     /// On a real Windows with the Japanese reader (.github/workflows/app-windows.yml):
     /// a picture file and the clipboard's picture (put there by the workflow).
     #[test]
