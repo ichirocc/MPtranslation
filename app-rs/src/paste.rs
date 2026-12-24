@@ -601,12 +601,18 @@ pub fn is_picture(path: &str) -> bool {
 /// handwriting gets much worse (91% -> 33% in docs/picture-translation.md).
 pub const SMALL_PRINT: f32 = 20.0;
 
-/// How much smaller or larger a picture of this size can be read: 1 at most, less over the
+/// The height that small print is brought to: phones and screens differ in their pixels, the
+/// reader wants letters of one size.
+const GOOD_PRINT: f32 = 26.0;
+
+/// How much smaller or larger a picture of this size is read: as it is, less over the
 /// reader's limit; `print`: the height of its print, once it was read (0: nothing found).
+/// Small print is enlarged as far as it needs, whatever the size of the picture.
 pub fn reading_scale(w: u32, h: u32, limit: u32, print: Option<f32>) -> f64 {
     let fits = limit as f64 / w.max(h).max(1) as f64;
     match print {
-        Some(p) if p < SMALL_PRINT => 2.0f64.min(fits),
+        Some(p) if p <= 0.0 => 2.0f64.min(fits),
+        Some(p) if p < SMALL_PRINT => ((GOOD_PRINT / p) as f64).min(4.0).min(fits),
         _ => 1.0f64.min(fits),
     }
 }
@@ -838,5 +844,9 @@ mod tests {
         assert_eq!(reading_scale(800, 600, 2600, Some(26.0)), 1.0);
         assert_eq!(reading_scale(800, 600, 2600, Some(13.0)), 2.0);
         assert_eq!(reading_scale(2000, 600, 2600, Some(13.0)), 1.3);
+        assert_eq!(reading_scale(800, 600, 9000, Some(6.5)), 4.0);
+        assert_eq!(reading_scale(800, 600, 9000, Some(2.0)), 4.0);
+        assert!((reading_scale(800, 600, 9000, Some(18.0)) - 1.444).abs() < 0.01);
+        assert_eq!(reading_scale(800, 600, 9000, Some(0.0)), 2.0);
     }
 }

@@ -71,4 +71,7 @@ jobs:
           cat "$RUNNER_TEMP/out.txt"
           grep "^PAGE " "$RUNNER_TEMP/out.txt" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0} END {print ""}' | sed 's/^/::notice::/'
           grep "^DIR \|^BAD \|panicked" "$RUNNER_TEMP/out.txt" | head -8 | sed 's/%/%25/g; s/^/::notice::/'
+          mkdir "$RUNNER_TEMP/var"
+          python tests/variants.py "$RUNNER_TEMP/var" C:/Windows/Fonts/{YuGothR,msgothic}.ttc
+          MAGI_VARIANTS="$RUNNER_TEMP/var" cargo test --release --locked variants -- --ignored --nocapture 2>&1 | grep "^VAR\|panick"
           exit $code
