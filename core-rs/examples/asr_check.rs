@@ -2,6 +2,7 @@
 //! Usage: asr_check MODEL_DIR LANG REFINE(0|1) LIST
 //! LIST lines: WAV_PATH [TAB CONTEXT1|CONTEXT2...]
 //! Prints: WAV TAB TEXT TAB ORIGINAL TAB REFINED TAB N_TOKENS TAB AVG_LOGPROB
+//! (and the time of each file to stderr). MAGI_THREADS: threads (default 4).
 use magi_core::asr::AsrEngine;
 use magi_core::refine::ContextItem;
 
@@ -36,7 +37,11 @@ fn main() {
         &format!("{d}/Whisper_encoder.onnx"),
         &format!("{d}/Whisper_decoder.onnx"),
         &format!("{d}/whisper_tokens.txt"),
-        4,
+        // MAGI_THREADS: threads of the speech models (default 4)
+        std::env::var("MAGI_THREADS")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(4),
     );
     eprintln!(
         "init {ok} nepali {} whisper {}",
@@ -57,7 +62,9 @@ fn main() {
                 weight: 1.0,
             })
             .collect();
+        let t0 = std::time::Instant::now();
         let r = e.transcribe_ex(&read_wav(wav), &a[2], refine, &ctx);
+        eprintln!("{wav}\t{} ms", t0.elapsed().as_millis());
         println!(
             "{wav}\t{}\t{}\t{}\t{}\t{:.4}{}",
             r.text,

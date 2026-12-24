@@ -46,6 +46,27 @@ if ($app.ExitCode -ne 0 -or !$line.StartsWith("OK")) {
 }
 $summary = @("### Install smoke test", "", "- Silent per-user install: OK", "- MagiTranslator.exe --smoke: ``$line``")
 
+# With the models bundled: the speed check (--bench), on the AVX2 path that
+# PCs without AVX-512 take (the runner has AVX-512).
+if ($line -match "whisper=1") {
+    $bench = Join-Path ([System.IO.Path]::GetTempPath()) "magi_bench.txt"
+    if (Test-Path $bench) { Remove-Item $bench -Force }
+    $env:MAGI_NO_AVX512 = "1"
+    $env:MAGI_NN_KERNEL = "avx2"
+    $b = Start-Process -FilePath $exe -ArgumentList @("--bench", "`"$bench`"") -PassThru
+    if (!$b.WaitForExit(1800000)) {
+        Stop-Process -Id $b.Id -Force -ErrorAction SilentlyContinue
+        Write-Warning "MagiTranslator --bench timed out"
+    } elseif ($b.ExitCode -ne 0 -or !(Test-Path $bench)) {
+        throw "MagiTranslator --bench failed (exit $($b.ExitCode))"
+    } else {
+        $report = (Get-Content $bench -Raw -Encoding utf8).Trim()
+        Write-Host $report
+        $summary += @("", "### Speed check (--bench, AVX2 path)", "", '```', $report, '```')
+    }
+    Remove-Item Env:MAGI_NO_AVX512, Env:MAGI_NN_KERNEL -ErrorAction SilentlyContinue
+}
+
 Write-Host "Uninstalling ..."
 $unins = Join-Path $InstallDir "unins000.exe"
 if (Test-Path $unins) {

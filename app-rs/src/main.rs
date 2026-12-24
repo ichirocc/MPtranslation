@@ -23,6 +23,9 @@ fn main() {
     if args.get(1).map(String::as_str) == Some("--download-models") {
         std::process::exit(download_models_cli(&args[2..]));
     }
+    if args.get(1).map(String::as_str) == Some("--bench") {
+        std::process::exit(bench_cli(args.get(2).map(std::path::PathBuf::from)));
+    }
     let smoke = args.iter().any(|a| a == "--smoke");
     // One instance: a second start brings the first window forward.
     let _mutex =
@@ -123,6 +126,101 @@ fn download_models_cli(args: &[String]) -> i32 {
             1
         }
     }
+}
+
+/// `MagiTranslator.exe --bench` (Start menu: "MagiTranslator 速さの測定"):
+/// times the installed models on this PC in a console window, then saves the
+/// report to %LOCALAPPDATA%\MagiTranslator\speed_check.txt and opens it.
+/// `--bench OUT.txt` (the build's check): writes the report to OUT.txt only,
+/// without a window, Notepad or waiting.
+#[cfg(windows)]
+fn bench_cli(out: Option<std::path::PathBuf>) -> i32 {
+    use magi_core::bench as core_bench;
+    use std::io::Write;
+    use windows::core::w;
+    use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
+    use windows::Win32::System::Console::{AllocConsole, AttachConsole, SetConsoleOutputCP};
+    use windows::Win32::System::Threading::CreateMutexW;
+    use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONINFORMATION, MB_OK};
+    // The app itself would share the cores and skew the numbers.
+    let _mutex =
+        unsafe { CreateMutexW(None, true, w!("MagiTranslator_Win_SingleInstance_8E74A2D1")) };
+    let quiet = out.is_some();
+    if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
+        if quiet {
+            return 1;
+        }
+        unsafe {
+            MessageBoxW(
+                None,
+                w!("MagiTranslator を閉じてから、もう一度「速さの測定」を開いてください。"),
+                w!("MagiTranslator 速さの測定"),
+                MB_OK | MB_ICONINFORMATION,
+            );
+        }
+        return 1;
+    }
+    unsafe {
+        if AttachConsole(u32::MAX).is_err() && !quiet {
+            let _ = AllocConsole();
+        }
+        let _ = SetConsoleOutputCP(65001);
+    }
+    let console = std::fs::OpenOptions::new().write(true).open("CONOUT$").ok();
+    let console = std::sync::Mutex::new(console);
+    let say = |s: &str| {
+        if let Some(f) = console.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+            let _ = writeln!(f, "{s}");
+        }
+    };
+    let st = settings::Settings::load();
+    let check = models::validate(std::path::Path::new(&st.model_dir), None, true);
+    if !check.is_ready {
+        say("モデルがそろっていません。MagiTranslator を一度起動して、ダウンロードを済ませてください。");
+        if !quiet {
+            std::thread::sleep(std::time::Duration::from_secs(20));
+        }
+        return 1;
+    }
+    let p = &check.paths;
+    let paths = core_bench::BenchPaths {
+        plamo: p.plamo.clone(),
+        p_enc: p.p_enc.clone(),
+        p_dec: p.p_dec.clone(),
+        p_vocab: p.p_vocab.clone(),
+        w_enc: p.w_enc.clone().unwrap_or_default(),
+        w_dec: p.w_dec.clone().unwrap_or_default(),
+        w_vocab: p.w_vocab.clone().unwrap_or_default(),
+    };
+    say("測定には 5 分ほどかかります。そのあいだ、ほかのアプリはなるべく閉じておいてください。");
+    say("終わると、結果がメモ帳で開きます。");
+    say("");
+    let report = core_bench::run(&paths, &mut |s| say(s));
+    let file = out.clone().unwrap_or_else(|| {
+        let dir = settings::app_data_dir();
+        let _ = std::fs::create_dir_all(&dir);
+        dir.join("speed_check.txt")
+    });
+    let version = env!("CARGO_PKG_VERSION");
+    // CRLF and a BOM so that Notepad on any Windows shows it right
+    let text = format!("\u{feff}{report}アプリ {version}\n").replace('\n', "\r\n");
+    match std::fs::write(&file, text) {
+        Ok(()) if quiet => return 0,
+        Ok(()) => {
+            say("");
+            say(&format!("保存しました: {}", file.display()));
+            let _ = std::process::Command::new("notepad.exe").arg(&file).spawn();
+        }
+        Err(e) => {
+            say(&format!("保存できませんでした: {e}"));
+            if quiet {
+                return 1;
+            }
+        }
+    }
+    say("このウィンドウは 1 分後に閉じます。");
+    std::thread::sleep(std::time::Duration::from_secs(60));
+    0
 }
 
 #[cfg(not(windows))]

@@ -236,7 +236,13 @@ impl Japanese {
             (enc, joined(dec))
         });
         let (enc, dec) = (enc?, dec?);
-        let (mut vocab, mut terms) = (load_vocab(vocab), None);
+        // With the archive, `vocab` is the archive itself (the app passes its
+        // path three times): reading it as a token list would hold about 2 GB
+        // for a moment and leave that much in the heap. Its own list is inside.
+        let (mut vocab, mut terms) = match &zip {
+            Some(_) => (Vec::new(), None),
+            None => (load_vocab(vocab), None),
+        };
         if let Some(z) = &zip {
             let names = z.bytes("vocab.txt")?;
             vocab = String::from_utf8_lossy(&names)
@@ -478,7 +484,7 @@ impl AsrEngine {
         self.whisper_unsupported.store(false, Ordering::SeqCst);
         // Words of the previous model folder's care_lexicon_ja.txt do not carry over.
         *lock(&self.lexicon) = refine::default_lexicon();
-        m.threads = threads.clamp(1, 4);
+        m.threads = threads.clamp(1, 8);
         match Team::new(m.threads, "magi-asr") {
             Ok(t) => m.team = Some(t),
             Err(_) => return false,

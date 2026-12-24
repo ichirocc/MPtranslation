@@ -80,6 +80,7 @@ Name: "{app}\models"
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{group}\{#MyAppName} 速さの測定"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--bench"; Comment: "このパソコンでの翻訳と聞き取りの速さを測ります（5 分ほど）"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
@@ -91,6 +92,7 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChang
 Type: filesandordirs; Name: "{app}\models"
 Type: filesandordirs; Name: "{localappdata}\MagiTranslator\models"
 Type: files; Name: "{localappdata}\MagiTranslator\magi.log"
+Type: files; Name: "{localappdata}\MagiTranslator\speed_check.txt"
 Type: files; Name: "{localappdata}\MagiTranslator\magi.log.1"
 Type: files; Name: "{localappdata}\MagiTranslator\settings.json"
 Type: dirifempty; Name: "{localappdata}\MagiTranslator"
