@@ -581,6 +581,7 @@ impl Translator {
             }
             if self.rules.fixed_terms {
                 t = hints::fixed(src_code, dst_code, &text, t);
+                t = hints::own(src_code, dst_code, &text, t);
             }
             if self.rules.names {
                 t = crate::rewrite::names::add(src_code, dst_code, &text, t);

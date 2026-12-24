@@ -9,6 +9,8 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, OnceLock};
 
 const FIXED: &str = include_str!("../rules/fixed_terms.tsv");
+/// this version only: the Android tables are written over at each sync
+const OWN: &str = include_str!("../rules/fixed_terms_own.tsv");
 const SKIP: &str = include_str!("../rules/hint_skip.tsv");
 const WORDS: &str = include_str!("../rules/hint_words.tsv");
 /// Hints for everyday words in one text.
@@ -49,9 +51,14 @@ struct Rule {
     unless: Option<Lazy>,
 }
 
-static RULES: LazyLock<HashMap<String, Vec<Rule>>> = LazyLock::new(|| {
+type Fixed = HashMap<String, Vec<Rule>>;
+
+static RULES: LazyLock<Fixed> = LazyLock::new(|| read(FIXED));
+static OWN_RULES: LazyLock<Fixed> = LazyLock::new(|| read(OWN));
+
+fn read(rows: &'static str) -> Fixed {
     let mut m: HashMap<String, Vec<Rule>> = HashMap::new();
-    for l in tables::lines(FIXED) {
+    for l in tables::lines(rows) {
         let c: Vec<&str> = l.split('\t').collect();
         m.entry(way(c[0], c[1])).or_default().push(Rule {
             re: Lazy::new(c[2].to_string()),
@@ -60,11 +67,20 @@ static RULES: LazyLock<HashMap<String, Vec<Rule>>> = LazyLock::new(|| {
         });
     }
     m
-});
+}
 
 /// `terms` and the hints for the fixed expressions of `text`.
-pub fn fixed(src: &str, tgt: &str, text: &str, mut terms: Vec<Term>) -> Vec<Term> {
-    let Some(rules) = RULES.get(&way(src, tgt)) else {
+pub fn fixed(src: &str, tgt: &str, text: &str, terms: Vec<Term>) -> Vec<Term> {
+    add_fixed(&RULES, src, tgt, text, terms)
+}
+
+/// The same for the expressions only this version has.
+pub fn own(src: &str, tgt: &str, text: &str, terms: Vec<Term>) -> Vec<Term> {
+    add_fixed(&OWN_RULES, src, tgt, text, terms)
+}
+
+fn add_fixed(all: &Fixed, src: &str, tgt: &str, text: &str, mut terms: Vec<Term>) -> Vec<Term> {
+    let Some(rules) = all.get(&way(src, tgt)) else {
         return terms;
     };
     let glossary = terms.len();
