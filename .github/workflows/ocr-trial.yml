@@ -5,7 +5,7 @@ name: OCR trial (made-up pictures)
 on:
   push:
     branches: [ "claude/project-thread-po05sm" ]
-    paths: [ "ocr-trial/make.py", "ocr-trial/warp.py", "app-rs/examples/ocr_dump.rs", ".github/workflows/ocr-trial.yml" ]
+    paths: [ "ocr-trial/make.py", "ocr-trial/warp.py", "ocr-trial/ppocr_run.py", "app-rs/examples/ocr_dump.rs", ".github/workflows/ocr-trial.yml" ]
 
 permissions:
   contents: write
@@ -32,6 +32,11 @@ jobs:
         run: |
           pip install -q pillow numpy scipy opencv-python-headless
           ls C:/Windows/Fonts | grep -i -E "gothic|meiryo|yu" || true
+          mkdir -p "$RUNNER_TEMP/fonts"
+          for f in yomogi/Yomogi-Regular.ttf zenkurenaido/ZenKurenaido-Regular.ttf; do
+            curl -sfL -o "$RUNNER_TEMP/fonts/${f#*/}" "https://raw.githubusercontent.com/google/fonts/main/ofl/$f"
+          done
+          export HANDFONTS="$RUNNER_TEMP/fonts/Yomogi-Regular.ttf;$RUNNER_TEMP/fonts/ZenKurenaido-Regular.ttf"
           python ocr-trial/make.py "$RUNNER_TEMP/pics" C:/Windows/Fonts/msgothic.ttc C:/Windows/Fonts/meiryo.ttc
           python ocr-trial/warp.py "$RUNNER_TEMP/pics"
           cp "$RUNNER_TEMP/pics/warp_log.json" ocr-trial/
@@ -39,12 +44,20 @@ jobs:
         shell: bash
         working-directory: app-rs
         run: cargo run --release --locked --example ocr_dump -- "$RUNNER_TEMP/pics" > ../ocr-trial/results.jsonl
+      - name: PP-OCRv5 on the same pictures
+        shell: bash
+        run: |
+          pip install -q rapidocr onnxruntime
+          for k in mobile server; do
+            python ocr-trial/ppocr_run.py $k "$RUNNER_TEMP"/pics/*.png 2> /dev/null > ocr-trial/ppocr_$k.jsonl || true
+          done
+          python -c "import rapidocr,os,glob;[print(os.path.basename(f), os.path.getsize(f)) for f in glob.glob(os.path.dirname(rapidocr.__file__)+'/models/*.onnx')]" | tee ocr-trial/ppocr_models.txt
       - name: Commit the results
         shell: bash
         run: |
           cp "$RUNNER_TEMP/pics/truth.json" ocr-trial/truth.json
           git config user.name "github-actions[bot]"
           git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
-          git add ocr-trial/results.jsonl ocr-trial/truth.json ocr-trial/warp_log.json
+          git add ocr-trial/results.jsonl ocr-trial/truth.json ocr-trial/warp_log.json ocr-trial/ppocr_*
           git commit -m "ocr-trial: results"
           git push origin HEAD:${{ github.ref_name }}

@@ -248,5 +248,35 @@ def restack(im):
 im, rows = vertical([ART1, ART2])
 st = restack(im)
 save("paper", im, rows, {"raw": im, "x2": scale(im, 2), "restack": st, "restack_x2": scale(st, 2)})
+# a page of a notebook written by hand: fonts that look handwritten, each character a
+# little turned, larger or smaller, off the line (real handwriting is harder than this)
+HAND = ["12/24 申し送り", "朝食後の薬は飲めました。", "昼から37.4℃の熱あり。", "水分を多めにとってください。", "夜間はトイレ2回。"]
+
+
+def notebook(lines, path, size=34, seed=3):
+    rnd = np.random.default_rng(seed)
+    f = ImageFont.truetype(path, size)
+    gap = int(size * 1.9)
+    im = Image.new("RGB", (int(size * 17), gap * (len(lines) + 1)), (252, 252, 246))
+    d = ImageDraw.Draw(im)
+    for i in range(1, len(lines) + 1):
+        d.line([(0, i * gap + 6), (im.width, i * gap + 6)], fill=(150, 180, 220), width=2)
+    for i, l in enumerate(lines):
+        x, y = size * 0.6, i * gap + gap * 0.35 + rnd.normal(0, 2)
+        for ch in l:
+            k = size * rnd.uniform(0.9, 1.1)
+            g = Image.new("L", (int(k * 1.6), int(k * 1.6)), 0)
+            ImageDraw.Draw(g).text((k * 0.3, k * 0.2), ch, font=ImageFont.truetype(path, int(k)), fill=255)
+            g = g.rotate(rnd.normal(0, 4), resample=Image.BICUBIC)
+            im.paste((40, 40, 60), (int(x), int(y + rnd.normal(0, 1.5))), g)
+            x += f.getlength(ch) * rnd.uniform(0.95, 1.1)
+            y += rnd.normal(0, 0.6)
+    return im
+
+
+for i, path in enumerate(os.environ.get("HANDFONTS", "").split(";")):
+    if path and os.path.exists(path):
+        im = notebook(HAND, path)
+        save(f"hand{i}", im, [[l] for l in HAND], {"raw": im, "x2": scale(im, 2)})
 json.dump(truth, open(f"{out}/truth.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print(len(os.listdir(out)), "files")
