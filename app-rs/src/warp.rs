@@ -414,6 +414,15 @@ fn curl(warp: &mut Warp, level: &[Line], h: f32) -> f32 {
         if at.iter().any(|p| (p.1 - want).abs() > 3.0 * h) {
             continue;
         }
+        // paper bends little by little: at a jump it went on to another line, such as from the
+        // last line of a table to the edge of the sheet
+        let jumps = |p: &[(f32, f32)]| {
+            let step = (p[1].1 - p[0].1).abs();
+            step > 0.15 * h && step > 0.18 * (p[1].0 - p[0].0)
+        };
+        if at.windows(2).any(jumps) {
+            continue;
+        }
         longest = longest.max(l.long() * half);
         before += at.iter().map(|p| (p.1 - want).abs()).sum::<f32>();
         off.extend(at.iter().map(|p| (p.0, want, p.1 - want)));
@@ -619,6 +628,40 @@ mod tests {
             w: W as f32,
             h: H as f32,
         }
+    }
+
+    #[test]
+    fn a_line_that_jumps_is_no_curl() {
+        let page = || Warp {
+            mid: (400.0, 300.0),
+            half: 400.0,
+            across: (0.0, 0.0),
+            down: (0.0, 0.0),
+            from: (-1.0, -0.75),
+            w: W,
+            h: H,
+            map: Vec::new(),
+        };
+        let line = |y: f32, off: &dyn Fn(f32) -> f32| Line {
+            at: (1..32)
+                .map(|k| 24.0 * k as f32)
+                .map(|x| ((x - 400.0) / 400.0, (y + off(x) - 300.0) / 400.0))
+                .collect(),
+        };
+        // from the last line of a table on to the edge of the sheet, 40 lower
+        let other = |x: f32| {
+            if x < 400.0 {
+                0.0
+            } else {
+                (0.33 * (x - 400.0)).min(40.0)
+            }
+        };
+        let jump = [line(300.0, &|_| 0.0), line(500.0, &other)];
+        assert_eq!(curl(&mut page(), &jump, 20.0), 0.0);
+        // paper that bends as much is made straight
+        let bent = |x: f32| 40.0 * (std::f32::consts::PI * x / 800.0).sin();
+        let curled = [line(300.0, &bent), line(500.0, &bent)];
+        assert!(curl(&mut page(), &curled, 20.0) > 20.0);
     }
 
     #[test]

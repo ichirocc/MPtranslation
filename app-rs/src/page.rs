@@ -676,6 +676,35 @@ pub fn rules(g: &Gray) -> Rules {
 }
 
 impl Rules {
+    /// The first line of a table can be missing, where a photo from the side leaves it slanted:
+    /// words left of the others in most of the rows are a column all the same.
+    fn with_first_column(&self, lines: &[Vec<Boxed>]) -> Rules {
+        let mut all = self.clone();
+        let Some(&first) = self.down.first().filter(|_| self.down.len() >= 2) else {
+            return all;
+        };
+        let (mut left, mut rows) = (Vec::new(), Vec::new());
+        let mut edge = f32::MAX;
+        for b in lines.iter().flatten() {
+            let Some(row) = between(&self.across, mid_y(b)) else {
+                continue;
+            };
+            rows.push(row);
+            if mid_x(b) < first {
+                left.push(row);
+                edge = edge.min(b.x);
+            }
+        }
+        for v in [&mut left, &mut rows] {
+            v.sort_unstable();
+            v.dedup();
+        }
+        if left.len() >= 2 && 2 * left.len() > rows.len() {
+            all.down.insert(0, edge - 1.0);
+        }
+        all
+    }
+
     /// Lines to write on, all as far apart, with a margin line at most: no table. What
     /// stands on them is running text.
     /// Squares for one letter each (a sheet for compositions, the boxes of a form) neither.
@@ -709,6 +738,8 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
     } else {
         &none
     };
+    let whole = rules.with_first_column(&lines);
+    let rules = &whole;
     let grid = rules.across.len() >= 2
         && rules.down.len() >= 2
         && rules.across.len() + rules.down.len() >= 5;
@@ -1268,6 +1299,43 @@ mod tests {
         // a square for every letter
         rules.down = (0..14).map(|i| 58.0 + 24.0 * i as f32).collect();
         assert_eq!(compose(&read, &rules).frames[0].cell, None);
+    }
+
+    #[test]
+    fn a_table_whose_first_line_was_not_found() {
+        let word = |t: &str, x: f32, y: f32| {
+            vec![Boxed {
+                text: t.into(),
+                x,
+                y,
+                w: 60.0,
+                h: 20.0,
+            }]
+        };
+        let mut lines = Vec::new();
+        for (i, (a, b)) in [("時刻", "項目"), ("7:30", "検温"), ("9:00", "入浴")]
+            .iter()
+            .enumerate()
+        {
+            lines.push(word(b, 120.0, 30.0 + 40.0 * i as f32));
+            lines.push(word(a, 20.0, 30.0 + 40.0 * i as f32));
+        }
+        let rules = Rules {
+            across: vec![20.0, 60.0, 100.0, 140.0],
+            down: vec![100.0, 200.0],
+        };
+        let mut read = Read {
+            lines,
+            angle: 0.0,
+            w: 300.0,
+            h: 200.0,
+        };
+        let text = "時刻\t項目\n7:30\t検温\n9:00\t入浴";
+        assert_eq!(compose(&read, &rules).text(), text);
+        // a single note beside the table is no column
+        read.lines.remove(1);
+        read.lines.remove(2);
+        assert_eq!(rules.with_first_column(&read.lines), rules);
     }
 
     #[test]
