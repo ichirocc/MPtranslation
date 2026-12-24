@@ -61,7 +61,7 @@ NeNumberNormalizer.ANSWER	w	अँ	ठिक	ठीक	बुझेँ	बुझ
 NeNumberNormalizer.FIRST_PERSON	w	म	मलाई	मेरो	मैले	हामी	हामीलाई	हामीले	हाम्रो
 NeNumberNormalizer.MEDICINE	w	ओखती	औषधि	औषधी	गोली	दबाइ	दबाई
 NeNumberNormalizer.POINT	w	दशमलव	पोइण्ट	पोइन्ट	प्वाइन्ट
-NeNumberNormalizer.MANY	w	कयौं	करिब	केही	कैयन	कैयौं	झन्डै	थुप्रै	प्रति	प्रत्येक	हरेक
+NeNumberNormalizer.MANY	w	आधा	कयौं	करिब	केही	कैयन	कैयौं	झन्डै	थुप्रै	प्रति	प्रत्येक	हरेक
 NeNumberNormalizer.ENDING_ON	p	((?:सय|हजार|लाख|करोड)\s+[0-9]{1,3})(?=[\u0900-\u0963\u0970-\u097F])|((?:हजार|लाख|करोड)\s+[0-9\u0900-\u0963\u0970-\u097F]+\s+(?:सय|हजार|लाख))(?=(?:को|का|की|ले|लाई|मा|बाट|देखि|सम्म|भन्दा|भित्र|वटा|जना|जति)(?![\u0900-\u0963\u0970-\u097F]))
 NeNumberNormalizer.ENDINGS	w	को	का	की	ले	लाई	मा	बाट	देखि	सम्म	भन्दा	भित्र	पछि	अघि	मध्ये	तिर	जति	मै
 NeNumberNormalizer.NOW	w	अब	अहिले	ए	ल	लौ

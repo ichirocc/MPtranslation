@@ -746,15 +746,17 @@ impl Run {
     /// सय 18: one hundred and eighteen with एक left out (speech recognition writes what is
     /// said), and its last word; not सय 2 सय (one or two hundred).
     fn lone_hundred(&self, k: usize) -> Option<(i64, usize)> {
-        let n = self.at(k + 1);
-        let ok = self.tok.get(k).is_some_and(|t| t == "सय")
-            && n.len() <= 2
-            && all_digits(n)
-            && scale(self.at(k + 2)) == 0
-            && !self.counted(k);
-        ok.then(|| n.parse().ok())
-            .flatten()
-            .map(|n: i64| (100 + n, k + 1))
+        let (t, after) = (self.at(k + 1), self.at(k + 2));
+        if self.tok.get(k).is_none_or(|t| t != "सय") || scale(after) > 0 || self.counted(k) {
+            return None;
+        }
+        if t.len() <= 2 && all_digits(t) {
+            return t.parse().ok().map(|n: i64| (100 + n, k + 1));
+        }
+        // in words (सय अठार): not एक ("a"), nor छ ("is": सुगर सय छ), nor one of two small numbers
+        // (सय दुई तीन)
+        let n = word(t).filter(|n| (2..=99).contains(n) && t != "छ")?;
+        (n >= 10 || after == "छ" || number(after).is_none()).then_some((100 + n, k + 1))
     }
 
     /// हजार 5 सय: one thousand five hundred, said without एक and read as 500.
