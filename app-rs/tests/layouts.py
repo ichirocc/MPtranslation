@@ -1,12 +1,13 @@
 """Made-up pictures with a layout (no real records) for the test of the Windows reader: a
 ruled table, one with lines across only, two columns, a screen, vertical writing, small and
-normal print. layouts.py <folder> <font.ttc>; <name>.txt beside each picture: the least
+normal print. layouts.py <folder> <font.ttc> <screen font.ttc>; <name>.txt beside each picture: the least
 share (%) of characters that must be right and in order, then the text."""
 import sys
 from PIL import Image, ImageDraw, ImageFont
 
 out, path = sys.argv[1], sys.argv[2]
-font = lambda size: ImageFont.truetype(path, size)
+ui = sys.argv[3] if len(sys.argv) > 3 else path
+font = lambda size, p=path: ImageFont.truetype(p, size)
 
 
 def save(name, im, least, rows):
@@ -67,15 +68,15 @@ def columns():
 def screen():
     im, d = page(560, 250, (245, 246, 248))
     d.rectangle([0, 0, 560, 30], fill=(40, 70, 130))
-    d.text((10, 7), "記録入力 - 2号室", font=font(14), fill="white")
+    d.text((10, 7), "記録入力 - 2号室", font=font(14, ui), fill="white")
     rows = [["体温", "36.8℃"], ["SpO2", "97%"], ["入浴", "中止"], ["食事量", "主食8割 副食5割"], ["備考", "夕方より咳あり"]]
     for i, (k, v) in enumerate(rows):
         y = 44 + i * 36
         if i == 2:
             d.rectangle([6, y - 5, 554, y + 22], fill=(255, 243, 190))
-        d.text((16, y), k, font=font(14), fill=(110, 110, 110))
-        d.text((140, y), v, font=font(14), fill=(20, 20, 20))
-    d.text((16, 228), "最終更新 12/24 8:30", font=font(12), fill=(150, 150, 150))
+        d.text((16, y), k, font=font(14, ui), fill=(110, 110, 110))
+        d.text((140, y), v, font=font(14, ui), fill=(20, 20, 20))
+    d.text((16, 228), "最終更新 12/24 8:30", font=font(12, ui), fill=(150, 150, 150))
     return im, ["記録入力 - 2号室"] + rows + ["最終更新 12/24 8:30"]
 
 

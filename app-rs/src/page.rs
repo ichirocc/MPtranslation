@@ -219,8 +219,8 @@ fn runs(n: usize, on: impl Fn(usize) -> bool) -> Vec<(usize, usize)> {
     out
 }
 
-/// The places of the ruled lines: thin rows and columns that are dark for more than half
-/// of the picture.
+/// The places of the ruled lines: thin rows and columns with a dark stroke along more than
+/// half of the picture. Without a break: print and a dark table around the paper do not add up.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Rules {
     pub across: Vec<f32>,
@@ -228,22 +228,34 @@ pub struct Rules {
 }
 
 pub fn rules(g: &Gray) -> Rules {
-    let mut row = vec![0u32; g.h];
-    let mut col = vec![0u32; g.w];
+    /// the longest dark stroke of each row or column; a speck of light does not end it
+    struct Stroke(Vec<(usize, usize, usize)>); // from, last dark, longest
+    impl Stroke {
+        fn dark(&mut self, i: usize, at: usize) {
+            let s = &mut self.0[i];
+            if at > s.1 + 3 {
+                s.0 = at;
+            }
+            s.1 = at;
+            s.2 = s.2.max(at + 1 - s.0);
+        }
+    }
+    let mut row = Stroke(vec![(0, 0, 0); g.h]);
+    let mut col = Stroke(vec![(0, 0, 0); g.w]);
     for (y, line) in g.px.chunks_exact(g.w.max(1)).enumerate().take(g.h) {
         for (x, &p) in line.iter().enumerate() {
             if p < 128 {
-                row[y] += 1;
-                col[x] += 1;
+                row.dark(y, x);
+                col.dark(x, y);
             }
         }
     }
     // a dark band (the title of a window) is no line
     let thick = 6.max(g.h.max(g.w) / 200);
-    let lines = |n: &[u32], whole: usize| {
-        runs(n.len(), |i| 2 * n[i] as usize > whole)
+    let lines = |s: &Stroke, whole: usize| {
+        runs(s.0.len(), |i| 2 * s.0[i].2 > whole)
             .into_iter()
-            .filter(|r| r.1 - r.0 < thick)
+            .filter(|r| r.1 - r.0 < thick && r.0 > 0 && r.1 + 1 < s.0.len())
             .map(|r| (r.0 + r.1) as f32 / 2.0)
             .collect()
     };
@@ -745,6 +757,44 @@ mod tests {
         ] {
             assert_eq!(d(t), "", "{t}");
         }
+    }
+
+    #[test]
+    fn ruled_lines() {
+        let mut g = Gray {
+            w: 300,
+            h: 200,
+            px: vec![230; 300 * 200],
+        };
+        let mut fill = |x: usize, y: usize, w: usize, h: usize| {
+            for r in y..y + h {
+                g.px[r * 300 + x..r * 300 + x + w].fill(60);
+            }
+        };
+        for y in [20, 100, 180] {
+            fill(20, y, 260, 2);
+        }
+        for x in [20, 150, 278] {
+            fill(x, 20, 2, 162);
+        }
+        let r = rules(&g);
+        assert_eq!(
+            (&r.across[..], &r.down[..]),
+            (&[20.5, 100.5, 180.5][..], &[20.5, 150.5, 278.5][..])
+        );
+        // paper on a dark table, a column of print between: 45% + print is no line
+        g.px = vec![230; 300 * 200];
+        let mut fill = |x: usize, y: usize, w: usize, h: usize| {
+            for r in y..y + h {
+                g.px[r * 300 + x..r * 300 + x + w].fill(60);
+            }
+        };
+        fill(0, 0, 300, 45);
+        fill(0, 155, 300, 45);
+        for y in [60, 85, 110, 135] {
+            fill(100, y, 3, 14);
+        }
+        assert_eq!(rules(&g), Rules::default());
     }
 
     /// Two tiers of vertical lines drawn as blocks: 3 and 2 characters, then 2.

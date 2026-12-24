@@ -60,12 +60,18 @@ fn page(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<Page> {
     };
     let (read, _) = words(engine, &laid.page.bmp(), 0)?;
     let stood = laid.compose(&read);
-    let better = paste::reading_score(&stood.text()) > paste::reading_score(&flat.text());
-    Ok(if better { stood } else { flat })
+    // the score does not see the order, which is what the laid page puts right
+    let fine = as_good(&stood.text(), &flat.text());
+    Ok(if fine { stood } else { flat })
 }
 
-/// The words of the picture as it is; small print once more at twice the size, the better
-/// reading of the two. With the picture in grey, in the same measure.
+/// `t` was meant to read better than `than`, and did not come out worse: the score only
+/// tells Japanese from nonsense, not a small misreading.
+fn as_good(t: &str, than: &str) -> bool {
+    5 * paste::reading_score(t) >= 4 * paste::reading_score(than)
+}
+
+/// The words of the picture as it is; small print once more at twice the size. With the picture in grey, in the same measure.
 fn words(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Read, Gray)> {
     let stream = InMemoryRandomAccessStream::new()?;
     let w = DataWriter::CreateDataWriter(&stream)?;
@@ -83,8 +89,8 @@ fn words(engine: &OcrEngine, bytes: &[u8], turn: i32) -> Result<(Read, Gray)> {
     let large = paste::reading_scale(cx, cy, limit, Some(read.letter_height()));
     if large > plain {
         let again = recognize(engine, &bitmap(&dec, large, turn)?)?.shrunk((large / plain) as f32);
-        let score = |r: &Read| paste::reading_score(&page::compose(r, &Rules::default()).text());
-        if score(&again) >= score(&read) {
+        let text = |r: &Read| page::compose(r, &Rules::default()).text();
+        if as_good(&text(&again), &text(&read)) {
             read = again;
         }
     }
@@ -97,7 +103,11 @@ fn bitmap(dec: &BitmapDecoder, scale: f64, turn: i32) -> Result<SoftwareBitmap> 
     t.SetScaledWidth(s(dec.PixelWidth()?))?;
     t.SetScaledHeight(s(dec.PixelHeight()?))?;
     t.SetRotation(BitmapRotation(turn))?;
-    t.SetInterpolationMode(BitmapInterpolationMode::Fant)?;
+    t.SetInterpolationMode(if scale > 1.0 {
+        BitmapInterpolationMode::Cubic
+    } else {
+        BitmapInterpolationMode::Fant
+    })?;
     // A copied window often carries an empty alpha channel: it is not looked at.
     dec.GetSoftwareBitmapTransformedAsync(
         BitmapPixelFormat::Bgra8,
