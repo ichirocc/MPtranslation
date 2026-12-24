@@ -124,6 +124,7 @@ struct Punctuation {
     order: Regex,
     yes_no: Regex,
     has_end: Regex,
+    mark: Regex,
 }
 
 static P: LazyLock<Punctuation> = LazyLock::new(|| {
@@ -134,16 +135,26 @@ static P: LazyLock<Punctuation> = LazyLock::new(|| {
         order: p("ORDER"),
         yes_no: p("YES_NO"),
         has_end: p("HAS_END"),
+        mark: p("MARK"),
     }
 });
 
-/// "?" or the danda at the end of a sentence that has no mark.
+/// "?" or the danda at the end of a text that has no mark, and between the sentences of one that
+/// has none at all.
 pub fn restore(ne: &str) -> String {
     let t = j::trim(ne);
     let devanagari = |c: char| ('\u{0900}'..='\u{097F}').contains(&c);
     if t.is_empty() || j::is_match(&P.has_end, t) || !t.chars().any(devanagari) {
         return ne.to_string();
     }
+    if j::is_match(&P.mark, t) {
+        return end(t);
+    }
+    let all: Vec<String> = super::stops::split(t).iter().map(|s| end(s)).collect();
+    all.join(" ")
+}
+
+fn end(t: &str) -> String {
     let asks = !j::is_match(&P.order, t)
         && (j::is_match(&P.yes_no, t)
             || (j::is_match(&P.question, t) && !j::is_match(&P.embedded, t)));

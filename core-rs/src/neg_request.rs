@@ -87,10 +87,11 @@ static NE_PARTICLE_REQUEST: LazyLock<Regex> = LazyLock::new(|| {
 /// request (माफी नमाग्नुहोस्, नछुनुहोस्). None when there is nothing to change.
 ///
 /// Two negations (झ्याल नखोल्नु हुँदैन "you must not not open"), and "need not" (यहाँ खानु
-/// नपर्छ) are made the plain negative request too (`plain`).
+/// नपर्छ) are made the plain negative request too (`plain`). "You may" and "you need not" that
+/// came out as the opposite are put right (`free`).
 pub fn repair(ja: &str, ne: &str) -> Option<String> {
     if !ja_asks_not_to(ja) && !is_match(&JA_SO_AS_NOT, ja) {
-        return None;
+        return free(ja, ne);
     }
     let (j, n) = (sentences(ja), sentences(ne));
     let mut b = String::with_capacity(ne.len() + 8);
@@ -132,7 +133,7 @@ static JA_NOT_TO_END: LazyLock<Regex> = LazyLock::new(|| {
 /// (नखोल्नु हुँदैन, खानु नपर्छ, उठ्नु नगर्नुहोस्).
 static NE_NOT_NOT: LazyLock<Regex> = LazyLock::new(|| {
     j::p(
-        r"(?:^|(?<=\s))([\u0900-\u0963]+)नु\s?(?:कृपया\s)?(हुँदैन|हुदैन|हुन्न|नहुन्छ|नहुनुहोस्|नहोस्|नपर्छ|नपर्नुहोस्|नगर्नुहोस्|नगर्नुहोला|नगर्नु)(?=(?:\s+(?:है|न|नि|कृपया))?\s*$)",
+        r"(?:^|(?<=\s))([\u0900-\u0963]+)नु\s?(?:कृपया\s)?(हुँदैन|हुदैन|हुन्न|नहुन्छ|नहुनेछ|नहुनुहोस्|नहोस्|नपर्छ|नपर्नुहोस्|नगर्नुहोस्|नगर्नुहोला|नगर्नु)(?=(?:\s+(?:है|न|नि|कृपया))?\s*$)",
     )
 });
 
@@ -152,6 +153,65 @@ static SENTENCE: LazyLock<Regex> = LazyLock::new(|| j::p(r"[^。！!？?।\n]*[
 /// such request.
 static JA_SO_AS_NOT: LazyLock<Regex> = LazyLock::new(|| j::p("ないように(?:して|お願い)"));
 
+macro_rules! fine {
+    () => {
+        r"(?:いい|良い|よい|かまいません|構いません|かまわない|構わない|大丈夫)(?:です|から|よ|ね|な)*[。！!\s]*$"
+    };
+}
+/// 〜てもいいです: you may; 〜なくてもいいです: you need not.
+static JA_MAY: LazyLock<Regex> = LazyLock::new(|| j::p(concat!("(?<!なく)[てで]も", fine!())));
+static JA_NEED_NOT: LazyLock<Regex> = LazyLock::new(|| j::p(concat!("なくても?", fine!())));
+static JA_FREE: LazyLock<Regex> =
+    LazyLock::new(|| j::p(concat!("(?:なくても?|[てで]も)", fine!())));
+
+/// The last verb and "must not" (हुँदैन) or "need not" (पर्दैन).
+static NE_LAST_NOT: LazyLock<Regex> = LazyLock::new(|| {
+    j::p(
+        r"(?:^|(?<=\s))([\u0900-\u0963]+)नु\s?(हुँदैन|हुदैन|हुन्न|नहुन्छ|पर्दैन|नपर्छ)(?=(?:\s+(?:है|न|नि))?[।.!\s]*$)",
+    )
+});
+
+/// Something else is said besides the permission: お酒はだめですが、水は飲んでもいいです. The last "must
+/// not" may belong to that, and a ban must never become a permission.
+static JA_MORE: LazyLock<Regex> = LazyLock::new(|| {
+    j::p(concat!(
+        r"だめ|ダメ|駄目|いけ(?:ない|ません|なく)|な(?:らない|りません)|ないで|禁止|でき(?:ない|ません)|控え|避け|やめて(?:[、,]|くだ|下さ|おい)|以外|しか|ただ|けど|けれど|のに|でも[、,]|(?<=[ぁ-ん])が[、,\s]",
+        r"|ない(?:です)?(?:[。、,]|が|し)|ません"
+    ))
+});
+static NE_MORE: LazyLock<Regex> = LazyLock::new(|| {
+    j::p(
+        r"(?:^|\s)(?:तर|किनभने|बरु|नत्र)(?=\s)|[,;।!?]|हुन्छ|सकिन्छ|सक्छ|मिल्छ|पाइन्छ|पर्छ|हुँदैन|हुन्न|पर्दैन|नुहोस्",
+    )
+});
+static NE_YES: LazyLock<Regex> =
+    LazyLock::new(|| j::p(r"^(?:हो|हजुर|अँ|होइन|हुन्छ|ठीक छ|ठिक छ|अहँ)[,।!]\s*"));
+
+/// 忘れてもいいですよ: बिर्सिनु हुँदैन (you must not forget) -> बिर्सिन सक्नुहुन्छ; 全部食べなくてもいいです:
+/// सबै नखानु पर्दैन (you need not leave it), सबै खानु हुँदैन -> सबै खानु पर्दैन. None when there is
+/// nothing to change, or when more than that is said.
+fn free(ja: &str, ne: &str) -> Option<String> {
+    let c = j::captures(&NE_LAST_NOT, ne)?;
+    let all = c.get(0)?;
+    let before = &ne[..all.start()];
+    if j::is_match(&JA_MORE, &j::replace(&JA_FREE, ja, "", 1))
+        || j::is_match(&NE_MORE, &j::replace(&NE_YES, before, "", 1))
+    {
+        return None;
+    }
+    let (verb, not) = (j::group(&c, 1), j::group(&c, 2));
+    let after = &ne[all.end()..];
+    let need_not = not.ends_with("पर्दैन") || not.ends_with("पर्छ");
+    if !need_not && j::is_match(&JA_MAY, ja) {
+        return Some(format!("{before}{verb}न सक्नुहुन्छ{after}"));
+    }
+    if (need_not && !negated(verb)) || !j::is_match(&JA_NEED_NOT, ja) {
+        return None;
+    }
+    let bare = verb.strip_prefix('न').filter(|_| negated(verb));
+    Some(format!("{before}{}नु पर्दैन{after}", bare.unwrap_or(verb)))
+}
+
 fn sentences(text: &str) -> Vec<&str> {
     SENTENCE
         .find_iter(text)
@@ -166,8 +226,8 @@ fn java_space(c: char) -> bool {
 }
 
 /// झ्याल नखोल्नु हुँदैन -> झ्याल नखोल्नुहोस्, ढोका नबन्द गर्नु नहुन्छ -> ढोका बन्द नगर्नुहोस्, यहाँ खानु
-/// नपर्छ -> यहाँ नखानुहोस्; one negation (खानु हुँदैन, चिन्ता नगर्नुहोस्) stays, only नहुन्छ is
-/// written हुँदैन.
+/// नपर्छ -> यहाँ नखानुहोस्; one negation (खानु हुँदैन, चिन्ता नगर्नुहोस्) stays, only नहुन्छ and
+/// नहुनेछ are written हुँदैन.
 fn plain(ja: &str, ne: &str) -> String {
     let ja = ja.trim_end_matches(|c| "。！!".contains(c) || java_space(c));
     if !is_match(&JA_NOT_TO_END, ja) {
@@ -182,7 +242,7 @@ fn plain(ja: &str, ne: &str) -> String {
     let mut before = end[..all.start()].to_string();
     let verb = j::group(c, 1);
     let after = format!("{}{stop}", &end[all.end()..]);
-    let not_ok = second.as_str() == "नहुन्छ";
+    let not_ok = matches!(second.as_str(), "नहुन्छ" | "नहुनेछ");
     let must_not = second.as_str().starts_with("हु") || not_ok;
     let one = if not_ok {
         format!("{}हुँदैन{after}", &end[..second.start()])

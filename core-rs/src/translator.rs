@@ -74,6 +74,14 @@ pub struct Rules {
     pub hint_words: bool,
     /// glossary entries left out (chosen on the Android app's model)
     pub hint_skip: bool,
+    /// hints for people's names (प्रकाशले -> プラカシュさん)
+    pub names: bool,
+    /// 私は written in for the Japanese speaker, and "and you?" after the answer
+    pub subject: bool,
+    /// the person spoken to taken off the Nepali sentence (दिदी म घर जान्छु)
+    pub calls: bool,
+    /// somebody's own words in quotation marks (Nepali)
+    pub quotes: bool,
 }
 
 impl Rules {
@@ -86,6 +94,10 @@ impl Rules {
         fixed_terms: false,
         hint_words: false,
         hint_skip: false,
+        names: false,
+        subject: false,
+        calls: false,
+        quotes: false,
     };
 }
 
@@ -100,6 +112,10 @@ impl Default for Rules {
             fixed_terms: true,
             hint_words: true,
             hint_skip: false,
+            names: true,
+            subject: true,
+            calls: true,
+            quotes: true,
         }
     }
 }
@@ -408,11 +424,27 @@ impl Translator {
                     .or_else(|| self.phrases.lookup_ne_ja(&text)),
                 _ => self.short_phrase(&pair, &text, src).or_else(|| {
                     ((src_code, dst_code) == ("ja", "vi"))
-                        .then(|| self.vi_phrases.lookup_ja_vi(&text).map(str::to_string))
+                        .then(|| self.vi_phrases.lookup_ja_vi(&text))
                         .flatten()
                 }),
             }
         };
+        // The person a Nepali sentence is said to (दिदी म घर जान्छु) is taken off and given back in
+        // front of the translation; only a call, or a phrase of the book after it, is answered at once.
+        let spoken_to = Some(crate::rewrite::ne_call(&text)).filter(|(call, rest)| {
+            self.rules.calls
+                && (src_code, dst_code) == ("ne", "ja")
+                && !(call.is_empty() && *rest == text)
+        });
+        let hit = hit.or_else(|| {
+            let (call, rest) = spoken_to
+                .as_ref()
+                .filter(|(c, _)| self.phrase_answers && !c.is_empty())?;
+            if rest.is_empty() {
+                return Some(call.replace('、', "。"));
+            }
+            Some(format!("{call}{}", self.phrases.lookup_ne_ja(rest)?))
+        });
         // Counting aloud (十五十六十七) in digits, not by the model, which lost and added numbers.
         let counted = match (hit.is_none() && !written_out, src_code, dst_code) {
             (true, "ja", "ne") => crate::rewrite::counting::to_ne(&text),
@@ -472,29 +504,45 @@ impl Translator {
         // taken off (the model wrote दाइ as お父さん) and given back as すみません、 / ねえ、;
         // के हेर्ने? asked as "what should I look at" (के हेर्नुपर्छ?).
         let mut call = None;
+        // 元気です。あなたは？: "and you?" is written after the translation of the rest
+        let mut back = false;
         let text = match src_code {
             "ja" => {
                 let t = crate::prep::ja_model_input(answered.as_deref().unwrap_or(&text), None);
-                if self.rules.ja_input {
+                let t = match (self.rules.ja_input, dst_code) {
+                    (false, _) => t,
+                    (true, "vi") => crate::rewrite::ja_input_vi(&t),
                     // 8時10分前 -> 7時50分, 〜てもらっていい？ -> 〜てもらえますか？
-                    crate::rewrite::ja_input(&t)
+                    (true, _) => crate::rewrite::ja_input(&t),
+                };
+                if self.rules.subject && dst_code == "ne" {
+                    use crate::rewrite::subject;
+                    let rest = subject::without_back(&t);
+                    back = rest.len() < t.len();
+                    // 担々麺を食べました after 何を食べましたか？ came out as "you ate"
+                    subject::add(&rest, question.as_deref(), &self.turns_ja_ne(now))
                 } else {
                     t
                 }
             }
             "vi" if self.rules.vi_input => crate::rewrite::vi_input(&text),
             "ne" => {
-                let q = match crate::prep::ne_call(&text) {
-                    Some((rest, c)) => {
+                let q = match spoken_to {
+                    Some((c, rest)) => {
                         call = Some(c);
-                        rest.to_string()
+                        rest
                     }
                     None => text,
                 };
                 let q = crate::prep::deliberative(&q);
-                if self.rules.ne_input {
-                    // खोलिदिनु पर्‍यो "please open" was read as something past
+                // खोलिदिनु पर्‍यो "please open" was read as something past
+                let q = if self.rules.ne_input {
                     crate::rewrite::ne_input(&q)
+                } else {
+                    q
+                };
+                if self.rules.quotes {
+                    crate::rewrite::ne_quotes(&q)
                 } else {
                     q
                 }
@@ -524,6 +572,9 @@ impl Translator {
             }
             if self.rules.fixed_terms {
                 t = hints::fixed(src_code, dst_code, &text, t);
+            }
+            if self.rules.names {
+                t = crate::rewrite::names::add(src_code, dst_code, &text, t);
             }
             if self.rules.hint_words {
                 t = hints::everyday(src_code, dst_code, &text, t);
@@ -845,13 +896,18 @@ impl Translator {
                 check(&mut best);
             }
         }
-        if let Some(call) = call.filter(|c| !best.out.is_empty() && !best.out.starts_with(c)) {
+        if let Some(call) = call
+            .filter(|c| !c.is_empty() && !best.out.is_empty() && !best.out.starts_with(c.as_str()))
+        {
             best.out = format!("{call}{}", best.out);
             if let (Some(v), true) = (validate, best.score >= 0) {
                 let r = v(&said, src_code, &best.out, dst_code);
                 best.score = r.score.max(-1);
                 best.issues = r.issues;
             }
+        }
+        if back && best.ended && !best.out.is_empty() {
+            best.out = format!("{} {}", best.out, crate::rewrite::subject::AND_YOU);
         }
         res.steps = format!("{}{}", if copied { "copied>" } else { "" }, best.label);
         if best.score > 0 {
@@ -886,6 +942,18 @@ impl Translator {
         }
         res.err = err;
         res
+    }
+
+    /// The conversation in both directions, oldest first, as (Japanese, Nepali).
+    fn turns_ja_ne(&self, now: Instant) -> Vec<(&str, &str)> {
+        let turns = |pair: &str| self.history.get(pair).into_iter().flatten();
+        let mut all: Vec<(Instant, &str, &str)> = turns("ja->ne")
+            .map(|h| (h.ts, h.input.as_str(), h.output.as_str()))
+            .chain(turns("ne->ja").map(|h| (h.ts, h.output.as_str(), h.input.as_str())))
+            .filter(|t| now.saturating_duration_since(t.0) <= HISTORY_TTL)
+            .collect();
+        all.sort_by_key(|t| t.0);
+        all.into_iter().map(|(_, ja, ne)| (ja, ne)).collect()
     }
 
     /// PLaMo 3 Translate prompt (PFML3), as in the model card:

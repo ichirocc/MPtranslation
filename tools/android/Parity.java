@@ -17,6 +17,17 @@ public final class Parity {
             case "punct": return NePunctuation.restore(c[1]);
             case "nereq": return SourceWords.ne(NeRequests.rewrite(c[1]));
             case "viin": return ViNormalizer.normalize(c[1]);
+            case "call": return String.join("|", NeCalls.split(c[1]));
+            case "last": return NeCalls.withoutLast(c[1]);
+            case "quote": return NeQuotes.mark(c[1]);
+            case "phrvi": return JaNumberPhrases.forVietnamese(c[1]);
+            case "back": return JaSubject.withoutBack(c[1]);
+            case "subj": {
+                List<String[]> turns = new ArrayList<>();
+                for (int i = 3; i + 1 < c.length; i += 2) turns.add(new String[]{c[i], c[i + 1]});
+                return JaSubject.add(c[1], c[2].isEmpty() ? null : c[2], turns);
+            }
+            case "usual": return PhraseBook.phraseKey(c[1]);
             case "count": return orDash(CountingNumbers.toNe(c[1]));
             case "neg": return orDash(NegRequest.repair(c[1], c[2]));
             case "hint": {

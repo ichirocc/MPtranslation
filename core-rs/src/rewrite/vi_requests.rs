@@ -37,6 +37,13 @@ const SETS: &[&str] = &[
     "CHILD",
     "ELDER",
     "TOLD_SELF",
+    "CLOSER",
+    "BODY",
+    "NOT_OFFERED",
+    "DRESS",
+    "POSTURE",
+    "A_LITTLE",
+    "STAFF",
 ];
 
 static T: LazyLock<HashMap<&'static str, HashSet<&'static str>>> = LazyLock::new(|| {
@@ -46,6 +53,14 @@ static T: LazyLock<HashMap<&'static str, HashSet<&'static str>>> = LazyLock::new
 });
 // the southern giùm, dùm is read as an umbrella (dù)
 static GIUM: LazyLock<Regex> = LazyLock::new(|| tables::pattern("ViRequests.GIUM"));
+
+static YOUNGER: LazyLock<Regex> = LazyLock::new(|| tables::pattern("ViRequests.YOUNGER"));
+
+/// em, con, cháu when `before` ends by calling somebody younger (em ơi, ...): that word is then
+/// the listener and not the speaker.
+fn younger(before: &str) -> Option<String> {
+    j::captures(&YOUNGER, before).map(|c| j::group(&c, 1).to_lowercase())
+}
 
 fn is(set: &str, w: &str) -> bool {
     T[set].contains(w)
@@ -93,11 +108,12 @@ pub fn rewrite(text: &str) -> String {
             .chars()
             .next_back()
             .is_none_or(|c| ".!?\n".contains(c));
-        let asked = own_deed(part, first).or_else(|| {
+        let called = younger(&text[..from]);
+        let asked = own_deed(part, first, called.as_deref()).or_else(|| {
             if mark == Some('?') {
                 None
             } else {
-                clause(part)
+                clause(part, called.is_some())
             }
         });
         if let Some(asked) = asked {
@@ -117,7 +133,7 @@ pub fn rewrite(text: &str) -> String {
 
 /// "Để em lấy giúp bà cái khăn" -> "Em sẽ lấy cái khăn cho bà"; "Cho tôi về nhà" -> "Tôi về nhà
 /// được không ạ?"; `first`: the sentence starts here.
-fn own_deed(part: &str, first: bool) -> Option<String> {
+fn own_deed(part: &str, first: bool, called: Option<&str>) -> Option<String> {
     let body = j::trim(part);
     let mut w = split(body);
     let low = lower(&w);
@@ -175,6 +191,12 @@ fn own_deed(part: &str, first: bool) -> Option<String> {
     if own {
         if l(verb) == "về" {
             return None; // em về trước được không ạ? is read right as it stands
+        }
+        let call = younger(&low[..from].join(" "));
+        let called = if from > 0 { call.as_deref() } else { called };
+        if !leave && !may && called != Some(l(me)) && offers(&low, me, last) {
+            w.insert(verb, "sẽ".to_string());
+            return Some(put(part, body, 0, &w));
         }
         // em đo huyết áp cho bà được không ạ? (may I ...), con xin phép thay tã cho bác nhé:
         // somebody younger speaks politely
@@ -244,6 +266,44 @@ fn own_deed(part: &str, first: bool) -> Option<String> {
     Some(put(part, body, from, &out))
 }
 
+/// "em tắt đèn nhé": the speaker offers to do it, read as asked of the listener; "em ơi, em
+/// tắt đèn nhé" is asked. giữ sức khỏe nhé, đưa tay ra nhé: the listener does it.
+fn offers(low: &[String], me: usize, last: usize) -> bool {
+    let l = |i: usize| low.get(i).map_or("", String::as_str);
+    let what = l(me + 1);
+    let whom = low.iter().position(|x| x == "cho").unwrap_or(0);
+    let elder = whom > me && whom < last && is("ELDER", l(whom + 1));
+    if l(me) == "mình"
+        || !is("CLOSER", l(low.len() - 1))
+        || !(is("HELP", what) || (elder && is("DRESS", what)))
+        || is("NOT_OFFERED", what)
+        || (what == "bỏ" && l(me + 2) == "qua")
+        || l(last) == "đi"
+        // em lấy giúp chị cái khăn nhé: chị asks
+        || (me + 2..last).any(|i| is("FOR", l(i)) && is("COLLEAGUE", l(i + 1)))
+    {
+        return false;
+    }
+    elder || last < me + 2 || !is("BODY", l(me + 2))
+}
+
+/// "bác há miệng ra ạ": a direction and ạ ask for it (read as 口を開けています without hãy);
+/// without ạ it may be told of him (ông ngồi xuống).
+fn politely(low: &[String], verb: usize, last: usize, who: bool) -> bool {
+    if last == verb || !is("ONESELF", &low[verb]) {
+        return false;
+    }
+    let end = low[last].as_str();
+    let turn = low[verb + 1..=last]
+        .iter()
+        .any(|x| is("TURN", x) || x == "sang");
+    if low.last().is_some_and(|x| x == "ạ") {
+        is("TURN", end) || (who && (turn || is("POSTURE", end)))
+    } else {
+        who && turn && is("A_LITTLE", end)
+    }
+}
+
 /// The words up to the call, then "tôi ... được không ạ?"; a day said last (về sớm hôm nay)
 /// goes first, or it is read as asked of the listener.
 fn joined(part: &str, body: &str, call: &[String], what: &[String]) -> String {
@@ -295,7 +355,7 @@ fn opened(low: &[String], from: usize) -> usize {
     }
 }
 
-fn clause(part: &str) -> Option<String> {
+fn clause(part: &str, young: bool) -> Option<String> {
     let body = j::trim(part);
     let mut w = split(body);
     let low = lower(&w);
@@ -349,8 +409,12 @@ fn clause(part: &str) -> Option<String> {
     let with =
         last > verb && l(last) == "với" && !(l(verb) == "cho" && is("GO_ALONG", l(last - 1)));
     if let Some(help) = help {
+        // em ơi lấy giúp chị cái khăn: the elder one speaks
+        let elder = help < last
+            && is("LISTENER", l(help + 1))
+            && (young || younger(&low[..open].join(" ")).is_some());
         let me = help < last
-            && is("SPEAKER", l(help + 1))
+            && (elder || is("SPEAKER", l(help + 1)))
             && !(help + 2 < size && (is("OTHER", l(help + 2)) || starts_upper(&w[help + 2])));
         // chị lấy giúp bà cái khăn: she does it for her; bà gấp quần áo giúp em: she does,
         // unless a particle asks for it
@@ -381,6 +445,8 @@ fn clause(part: &str) -> Option<String> {
         }
     } else if with {
         w[last].clear();
+    } else if politely(&low, verb, last, who) && !(verb == from + 2 && is("STAFF", l(from + 1))) {
+        // hãy is added below; bác sĩ quay lại ạ: the doctor came back
     } else if !please
         && (last == verb
             || l(last) != "đi"

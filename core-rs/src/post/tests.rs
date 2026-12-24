@@ -421,18 +421,3 @@ fn nepali_output() {
         "आँखा जुधाएर कुरा गर्नुहोस् है।"
     );
 }
-
-#[test]
-fn nepali_call() {
-    use crate::prep::ne_call;
-    assert_eq!(
-        ne_call("दिदी, यो के हो?"),
-        Some(("यो के हो?", "すみません、"))
-    );
-    assert_eq!(ne_call("ए बाबु, खाना खाऊ।"), Some(("खाना खाऊ।", "ねえ、")));
-    assert_eq!(ne_call("दाइ ! आउनुहोस्"), Some(("आउनुहोस्", "すみません、")));
-    assert_eq!(ne_call("दिदी,"), None, "nothing after the call");
-    assert_eq!(ne_call("आमा, खाना खानुभयो?"), None, "parents are left in");
-    assert_eq!(ne_call("ए, के भयो?"), None, "a bare ए is an exclamation");
-    assert_eq!(ne_call("दिदी आउनुभयो।"), None, "दिदी as a subject");
-}

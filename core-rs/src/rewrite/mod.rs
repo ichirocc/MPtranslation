@@ -1,7 +1,8 @@
 //! Set expressions the translation model misreads, and hints for the words it does not
 //! know: the Android app's JaNumberPhrases, JaRequests, NeRequests, SourceWords,
-//! NeSpelling, NePunctuation, NeNumberNormalizer, ViDialect, ViNormalizer, ViRequests, CountingNumbers, FixedTerms, HintSkip
-//! and HintWords (package jane).
+//! NeSpelling, NePunctuation, NeStops, NeCalls, NeQuotes, NeNumberNormalizer, ViDialect,
+//! ViCapitals, ViNormalizer, ViRequests, JaSubject, CountingNumbers, FixedTerms, PersonNames,
+//! NeVerbHint, HintSkip and HintWords (package jane).
 //!
 //! What the model reads is written anew with the same meaning (8時10分前 -> 7時50分, सत्तरी
 //! -> 70, thứ ba -> thứ Ba); the screen and the history keep what was said. Words are
@@ -9,21 +10,31 @@
 //!
 //! The rule tables are in `rules/*.tsv`, written from the Android sources by
 //! tools/android/sync_rules.sh; only the code that applies them is ported by hand.
+mod calls;
+mod capitals;
 pub mod counting;
 pub mod hints;
+pub mod names;
 mod ne_numbers;
 mod ne_spelling;
 mod num;
+mod quotes;
 mod requests;
 mod source_words;
+mod stops;
+pub mod subject;
 pub mod tables;
+mod verb_hint;
 mod vi_numbers;
 mod vi_requests;
 
+pub use calls::{split as ne_call, without_last as ne_without_last};
 pub use ne_numbers::normalize as ne_numbers;
 pub use ne_spelling::{restore as ne_punctuation, usual as ne_spelling};
+pub use quotes::mark as ne_quotes;
 pub use requests::{ja as ja_requests, ne as ne_requests};
 pub use source_words::{ja as ja_words, ne as ne_words, vi as vi_words};
+pub(crate) use source_words::{rules, Rules};
 pub use vi_requests::rewrite as vi_requests;
 
 use crate::check::jregex as j;
@@ -43,7 +54,9 @@ static SHARE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrase
 /// JaNumberPhrases.apply: Japanese for ja -> ne and ja -> vi. Casual requests (〜てもらって
 /// いい？ -> 〜てもらえますか？), misread words, days, clock times and fractions.
 pub fn ja_input(ja: &str) -> String {
-    let mut t = ja_words(&ja_requests(ja));
+    // idioms and older words: done for Nepali before this (crate::prep), a second time changes nothing
+    let t = crate::prep::rewrite(&crate::prep::modernize(ja));
+    let mut t = ja_words(&ja_requests(&t));
     for (r, with) in PHRASES.iter() {
         t = j::replace_java(r, &t, with, 0);
     }
@@ -67,11 +80,17 @@ pub fn ja_input(ja: &str) -> String {
     })
 }
 
+/// JaNumberPhrases.forVietnamese: also says who acts in an offer (窓を閉めましょうか ->
+/// 私が窓を閉めましょうか).
+pub fn ja_input_vi(ja: &str) -> String {
+    subject::add(&requests::ja_for_vi(&ja_input(ja)), None, &[])
+}
+
 /// PlamoTranslator.written: Nepali as the model knows it, in the usual spelling (हिड्ने ->
 /// हिँड्ने, तपाई -> तपाईं) and with the final mark, which the speech recognition leaves out
-/// (a question came out as a statement).
+/// (a question came out as a statement); without the person it is said to at its end.
 pub fn ne_written(ne: &str) -> String {
-    ne_punctuation(&ne_spelling(ne))
+    ne_punctuation(&ne_without_last(&ne_spelling(ne)))
 }
 
 /// Nepali requests that were read as something past, and misread words
@@ -84,7 +103,8 @@ pub fn ne_input(ne: &str) -> String {
 /// weekdays, numbers, times. The text as given when nothing changes.
 pub fn vi_input(vi: &str) -> String {
     let nfc = j::nfc(vi);
-    let t = vi_numbers::normalize(&vi_requests(&vi_words(&nfc)));
+    let t = vi_numbers::spelled_out(&capitals::restore(&nfc));
+    let t = vi_numbers::normalize(&vi_requests(&vi_words(&t)));
     if t == nfc {
         vi.to_string()
     } else {

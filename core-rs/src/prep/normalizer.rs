@@ -1,6 +1,5 @@
 //! jane.JaNormalizer: Japanese input (often speech recognition output) cleaned
 //! before translation.
-use super::modern::MODERN;
 use crate::check::jregex::{self as j, p};
 use crate::check::numbers;
 use fancy_regex::Regex;
@@ -37,15 +36,17 @@ pub fn normalize(text: &str) -> String {
     }
 }
 
-static MODERN_P: LazyLock<Vec<(Regex, &'static str)>> =
-    LazyLock::new(|| MODERN.iter().map(|&(f, t)| (p(f), t)).collect());
+/// Older and literary forms, Shinshu dialect, slang, onomatopoeia, hiragana care words and
+/// spoken contractions, each with its one modern reading.
+static MODERN: LazyLock<crate::rewrite::Rules> =
+    LazyLock::new(|| crate::rewrite::rules("ja-modern"));
 
 /// JaNormalizer.modernize: older, literary, dialect and slang forms in today's
 /// Japanese, for the text the model reads (お出でだ was read as "came", ガン見 as
 /// cancer). Only forms with one modern reading.
 pub fn modernize(ja: &str) -> String {
     let mut t = ja.to_string();
-    for (r, to) in MODERN_P.iter() {
+    for (r, to) in MODERN.iter() {
         // most rules find nothing: the text is copied only when one does
         if j::is_match(r, &t) {
             t = j::replace_java(r, &t, to, 0);

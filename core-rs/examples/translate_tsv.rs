@@ -4,8 +4,8 @@
 //! the translation TAB the hard issue kinds TAB milliseconds TAB how it was
 //! made. `plain`: Japanese output without the polite form; `noex`: no phrase-book
 //! examples in the prompt; `nophrase`: no sentence answered from a phrase book;
-//! `rules=none` or `rules=ja,ne,vi,written,nenum,fixed,words,skip`: only these rules of
-//! crate::rewrite.
+//! `rules=none` or `rules=ja,ne,vi,written,nenum,fixed,words,skip,names,subject,calls,quotes`:
+//! only these rules of crate::rewrite.
 use magi_core::translator::{Rules, Translator, Verdict};
 use std::io::Write;
 use std::time::Instant;
@@ -35,6 +35,10 @@ fn main() {
             fixed_terms: on("fixed"),
             hint_words: on("words"),
             hint_skip: on("skip"),
+            names: on("names"),
+            subject: on("subject"),
+            calls: on("calls"),
+            quotes: on("quotes"),
         });
     }
     tr.sync_history(1);
