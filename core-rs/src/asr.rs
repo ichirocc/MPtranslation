@@ -16,6 +16,7 @@ use crate::nn::{parakeet, qgemm, whisper};
 use crate::refine::{self, Candidate, ContextItem, Scorer};
 use crate::team::Team;
 use crate::terms::CareTerms;
+use crate::vietnamese::Vietnamese;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
@@ -284,6 +285,7 @@ struct Models {
     japanese_paths: [String; 3],
     japanese: Option<Japanese>,
     nepali: Option<Nepali>,
+    vietnamese: Option<Vietnamese>,
     whisper_enc: Option<whisper::Encoder>,
     whisper_dec: Option<whisper::Decoder>,
     whisper_vocab: Vec<String>,
@@ -301,6 +303,7 @@ pub struct AsrEngine {
     active: Mutex<Option<Arc<AtomicBool>>>,
     abort: AtomicBool,
     has_nepali: AtomicBool,
+    has_vietnamese: AtomicBool,
     has_whisper: AtomicBool,
     whisper_unsupported: AtomicBool,
 }
@@ -313,6 +316,7 @@ impl Default for AsrEngine {
             active: Mutex::new(None),
             abort: AtomicBool::new(false),
             has_nepali: AtomicBool::new(false),
+            has_vietnamese: AtomicBool::new(false),
             has_whisper: AtomicBool::new(false),
             whisper_unsupported: AtomicBool::new(false),
         }
@@ -459,11 +463,13 @@ const WHISPER_MIN_LOGPROB: f32 = -1.0;
 /// Nepali model: of texts below it, about half the letters are wrong.
 const WHISPER_SURE: f32 = -0.7;
 const NEPALI_SURE: f32 = -0.5;
+/// VietASR: the Android app counts a text as Vietnamese from this score on.
+const VIETNAMESE_SURE: f32 = -0.3;
 
 impl AsrEngine {
-    /// Loads the models (the Nepali model and Whisper only when their paths
-    /// are given) and starts the engine's `threads` (1-4) threads. False when
-    /// Parakeet cannot be loaded.
+    /// Loads the models (the Nepali model, VietASR (the folder of its four
+    /// files) and Whisper only when their paths are given) and starts the
+    /// engine's `threads` (1-8) threads. False when Parakeet cannot be loaded.
     #[allow(clippy::too_many_arguments)]
     pub fn init(
         &self,
@@ -471,6 +477,7 @@ impl AsrEngine {
         p_dec: &str,
         p_vocab: &str,
         ne_zip: &str,
+        vi_dir: &str,
         w_enc: &str,
         w_dec: &str,
         w_vocab: &str,
@@ -480,6 +487,7 @@ impl AsrEngine {
         self.abort.store(false, Ordering::SeqCst);
         *m = Models::default();
         self.has_nepali.store(false, Ordering::SeqCst);
+        self.has_vietnamese.store(false, Ordering::SeqCst);
         self.has_whisper.store(false, Ordering::SeqCst);
         self.whisper_unsupported.store(false, Ordering::SeqCst);
         // Words of the previous model folder's care_lexicon_ja.txt do not carry over.
@@ -522,12 +530,19 @@ impl AsrEngine {
         // thread, and their weights' repacking takes turns on the team.
         let kernel = qgemm::kernel();
         let paths = &m.japanese_paths;
-        let (ja, ne, wh) = std::thread::scope(|s| {
+        let (ja, ne, vi, wh) = std::thread::scope(|s| {
             let named = |n: &str| std::thread::Builder::new().name(n.into());
             let ne = (!ne_zip.is_empty())
                 .then(|| {
                     named("magi-load-ne")
                         .spawn_scoped(s, || Nepali::load(ne_zip, team, kernel))
+                        .ok()
+                })
+                .flatten();
+            let vi = (!vi_dir.is_empty())
+                .then(|| {
+                    named("magi-load-vi")
+                        .spawn_scoped(s, || Vietnamese::load_dir(vi_dir, team, kernel))
                         .ok()
                 })
                 .flatten();
@@ -547,7 +562,7 @@ impl AsrEngine {
                 .flatten();
             let ja = Japanese::load(paths, team, kernel);
             let wh = want_whisper.then(|| (joined(we), joined(wd)));
-            (ja, joined(ne), wh)
+            (ja, joined(ne), joined(vi), wh)
         });
         m.japanese = ja.ok();
         if m.japanese.is_none() {
@@ -555,6 +570,9 @@ impl AsrEngine {
         }
         m.nepali = ne.ok();
         self.has_nepali.store(m.nepali.is_some(), Ordering::SeqCst);
+        m.vietnamese = vi.ok();
+        self.has_vietnamese
+            .store(m.vietnamese.is_some(), Ordering::SeqCst);
         if let Some((e, d)) = wh {
             self.accept_whisper(&mut m, e, d, w_enc, w_dec);
         }
@@ -596,12 +614,18 @@ impl AsrEngine {
     pub fn has_nepali(&self) -> bool {
         self.has_nepali.load(Ordering::SeqCst)
     }
+    pub fn has_vietnamese(&self) -> bool {
+        self.has_vietnamese.load(Ordering::SeqCst)
+    }
     pub fn has_whisper(&self) -> bool {
         self.has_whisper.load(Ordering::SeqCst)
     }
     /// Whether speech in `lang` can be recognised with the models loaded.
     pub fn hears(&self, lang: &str) -> bool {
-        lang == "ja" || self.has_whisper() || (lang == "ne" && self.has_nepali())
+        lang == "ja"
+            || self.has_whisper()
+            || (lang == "ne" && self.has_nepali())
+            || (lang == "vi" && self.has_vietnamese())
     }
     pub fn whisper_unsupported(&self) -> bool {
         self.whisper_unsupported.load(Ordering::SeqCst)
@@ -672,8 +696,11 @@ impl AsrEngine {
             return r;
         }
         // Whisper writes video-outro phrases for noise (voice.rs); no voice, no
-        // recognition. The other two write nothing for noise by themselves.
-        let own_model = lang == "ja" || (lang == "ne" && self.has_nepali());
+        // recognition. The others write nothing for noise by themselves
+        // (VietASR checks its lone filler words itself).
+        let own_model = lang == "ja"
+            || (lang == "ne" && self.has_nepali())
+            || (lang == "vi" && self.has_vietnamese());
         if !own_model && !crate::voice::has_voice(pcm) {
             return r;
         }
@@ -693,6 +720,8 @@ impl AsrEngine {
                 }
             } else if let (Some(ne), "ne") = (&m.nepali, lang) {
                 self.run_nepali(&m, ne, &flag, pcm, &mut r)
+            } else if let (Some(vi), "vi") = (&m.vietnamese, lang) {
+                self.run_vietnamese(&m, vi, &flag, pcm, &mut r)
             } else if m.whisper_enc.is_some() && m.whisper_dec.is_some() {
                 self.run_whisper(&m, &flag, pcm, lang, &mut r)
             } else {
@@ -1056,6 +1085,24 @@ impl AsrEngine {
         let cancel = || self.cancelled(flag);
         let heard = model.hear(team, pcm, &cancel).map_err(|_| Abort)?;
         res.sure = heard.n_tokens > 0 && heard.avg_logprob >= NEPALI_SURE;
+        res.avg_logprob = heard.avg_logprob;
+        res.n_tokens = heard.n_tokens;
+        res.text = heard.text;
+        Ok(())
+    }
+
+    fn run_vietnamese(
+        &self,
+        m: &Models,
+        model: &Vietnamese,
+        flag: &AtomicBool,
+        pcm: &[f32],
+        res: &mut AsrResult,
+    ) -> Result<(), Abort> {
+        let team = m.team.as_ref().ok_or(Abort)?;
+        let cancel = || self.cancelled(flag);
+        let heard = model.hear(team, pcm, &cancel).map_err(|_| Abort)?;
+        res.sure = heard.n_tokens > 0 && heard.avg_logprob >= VIETNAMESE_SURE;
         res.avg_logprob = heard.avg_logprob;
         res.n_tokens = heard.n_tokens;
         res.text = heard.text;

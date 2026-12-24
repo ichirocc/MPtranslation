@@ -81,6 +81,8 @@ pub struct Config {
     pub parakeet_dec_path: String,
     pub parakeet_vocab_path: String,
     pub nepali_path: String,
+    /// folder of VietASR's four files (vietnamese::FILE_NAMES); empty = none
+    pub vietnamese_dir: String,
     pub whisper_enc_path: String,
     pub whisper_dec_path: String,
     pub whisper_vocab_path: String,
@@ -356,6 +358,7 @@ impl Runtime {
                 &cfg.parakeet_dec_path,
                 &cfg.parakeet_vocab_path,
                 &cfg.nepali_path,
+                &cfg.vietnamese_dir,
                 &cfg.whisper_enc_path,
                 &cfg.whisper_dec_path,
                 &cfg.whisper_vocab_path,
@@ -459,6 +462,9 @@ impl Runtime {
 
     pub fn has_nepali(&self) -> bool {
         self.asr.has_nepali()
+    }
+    pub fn has_vietnamese(&self) -> bool {
+        self.asr.has_vietnamese()
     }
     pub fn has_whisper(&self) -> bool {
         self.asr.has_whisper()

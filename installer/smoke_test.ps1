@@ -48,7 +48,7 @@ $summary = @("### Install smoke test", "", "- Silent per-user install: OK", "- M
 
 # With the models bundled: the speed check (--bench), on the AVX2 path that
 # PCs without AVX-512 take (the runner has AVX-512).
-if ($line -match "whisper=1") {
+if ($line -match "whisper=1" -or $line -match "vietnamese=1") {
     $bench = Join-Path ([System.IO.Path]::GetTempPath()) "magi_bench.txt"
     if (Test-Path $bench) { Remove-Item $bench -Force }
     $env:MAGI_NO_AVX512 = "1"

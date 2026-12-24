@@ -16,6 +16,8 @@ pub struct BenchPaths {
     pub p_enc: String,
     pub p_dec: String,
     pub p_vocab: String,
+    /// folder of VietASR's files; empty = none
+    pub vi_dir: String,
     pub w_enc: String,
     pub w_dec: String,
     pub w_vocab: String,
@@ -259,7 +261,7 @@ pub fn run(p: &BenchPaths, say: &mut dyn FnMut(&str)) -> String {
         } else {
             ("", "", "")
         };
-        if !e.init(&p.p_enc, &p.p_dec, &p.p_vocab, "", we, wd, wv, t) {
+        if !e.init(&p.p_enc, &p.p_dec, &p.p_vocab, "", &p.vi_dir, we, wd, wv, t) {
             put("  聞き取りのモデルを読めませんでした", &mut report);
             break;
         }
@@ -269,11 +271,16 @@ pub fn run(p: &BenchPaths, say: &mut dyn FnMut(&str)) -> String {
         let ja = t0.elapsed().as_secs_f64();
         ja_texts.push(r.text);
         let mut line = format!("  {}: 日本語 {ja:.2} 秒", label(t));
-        if e.has_whisper() {
+        if e.hears("vi") {
             let t0 = Instant::now();
             let r = e.transcribe_ex(&pcm, "vi", false, &[]);
             line.push_str(&format!(
-                "、ベトナム語 {:.1} 秒",
+                "、ベトナム語（{}） {:.2} 秒",
+                if e.has_vietnamese() {
+                    "VietASR"
+                } else {
+                    "Whisper"
+                },
                 t0.elapsed().as_secs_f64()
             ));
             vi_texts.push(r.text);
@@ -308,7 +315,7 @@ pub fn run(p: &BenchPaths, say: &mut dyn FnMut(&str)) -> String {
         );
         for (t, m) in kept.iter_mut() {
             let e = AsrEngine::default();
-            if !e.init(&p.p_enc, &p.p_dec, &p.p_vocab, "", "", "", "", *t) {
+            if !e.init(&p.p_enc, &p.p_dec, &p.p_vocab, "", "", "", "", "", *t) {
                 break;
             }
             // the old split: each part has its half and keeps it
