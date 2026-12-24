@@ -357,3 +357,33 @@ ne-ja	चिकेन खान्छु	いやいや、行きます。
 ne-ja	दुई हप्ता अगाडि	丸飲みしてください。	HARD NUMBER_LOST(2);
 ne-ja	माइनस पाँच डिग्री	鶏肉を食べます。	HARD NUMBER_LOST(-5);
 ja-ne	いやいや、行きます。	कहाँबाट धुवाँ आयो जाँच गर्नुहोस्।	
+ja-ne	大丈夫です、必要ありません。	ठीक छ, पर्दैन।	
+ja-ne	はい、問題ありません。	ठीक छ, पर्दैन।	
+ja-ne	大丈夫です、必要ありません。	पर्दैन, धन्यवाद।	
+ja-ne	はい、問題ありません。	पर्दैन, धन्यवाद।	
+ja-ne	大丈夫です、必要ありません。	चाहिँदैन।	
+ja-ne	はい、問題ありません。	चाहिँदैन।	
+ja-ne	大丈夫です、必要ありません。	ठीक छ, आवश्यक छैन।	
+ja-ne	はい、問題ありません。	ठीक छ, आवश्यक छैन।	
+ja-ne	大丈夫です、必要ありません。	ठीक छ, धन्यवाद।	HARD NEGATION_LOST;
+ja-ne	はい、問題ありません。	ठीक छ, धन्यवाद।	HARD NEGATION_LOST;
+ja-ne	大丈夫です、必要ありません。	पुग्छ, धन्यवाद	HARD NEGATION_LOST;
+ja-ne	はい、問題ありません。	पुग्छ, धन्यवाद	HARD NEGATION_LOST;
+ja-ne	大丈夫です、必要ありません。	ठिकै छ।	HARD NEGATION_LOST;
+ja-ne	はい、問題ありません。	ठिकै छ।	HARD NEGATION_LOST;
+ja-ne	大丈夫です、必要ありません。	धन्यवाद।	HARD NEGATION_LOST;
+ja-ne	はい、問題ありません。	धन्यवाद।	HARD NEGATION_LOST;
+ja-ne	大丈夫です、必要ありません。	चिन्ता नगर्नुहोस्।	
+ja-ne	はい、問題ありません。	चिन्ता नगर्नुहोस्।	HARD ANSWER_FLIPPED(consent);
+ja-ne	大丈夫です、必要ありません。	दिनुहोस्।	HARD ANSWER_FLIPPED(decline);
+ja-ne	はい、問題ありません。	दिनुहोस्।	HARD NEGATION_LOST;
+ja-ne	大丈夫です、必要ありません。	गरिदिनुहोस्।	HARD ANSWER_FLIPPED(decline);
+ja-ne	はい、問題ありません。	गरिदिनुहोस्।	HARD NEGATION_LOST;
+ja-ne	大丈夫です、必要ありません。	कृपया मद्दत गर्नुहोस्।	HARD ANSWER_FLIPPED(decline);
+ja-ne	はい、問題ありません。	कृपया मद्दत गर्नुहोस्।	HARD NEGATION_LOST;
+ja-ne	大丈夫です、必要ありません。	पर्दैन, प्रयोग गर्नुस्।	
+ja-ne	はい、問題ありません。	पर्दैन, प्रयोग गर्नुस्।	
+ja-ne	大丈夫です、必要ありません。	अहँ, पर्दैन।	
+ja-ne	はい、問題ありません。	अहँ, पर्दैन।	HARD ANSWER_FLIPPED(consent);
+ja-ne	大丈夫です、必要ありません。	नाइँ।	HARD NEGATION_LOST;
+ja-ne	はい、問題ありません。	नाइँ।	HARD ANSWER_FLIPPED(consent);

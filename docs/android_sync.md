@@ -1,6 +1,6 @@
 # Android 版（MagiTranslator）との同期
 
-最後の同期：2026-12-24、Android 版 `8b5240d9`（magi.460）。その前は `24bf82f3`（magi.456 と PR 162）、`ad64669d`（magi.454）、`ea963a57`（magi.441）、`4f3df1ee`（magi.440）、`39546333`（magi.393）。
+最後の同期：2026-12-24、Android 版 `746c41ad`（magi.473）。その前は `8b5240d9`（magi.460）、`24bf82f3`（magi.456 と PR 162）、`ad64669d`（magi.454）、`ea963a57`（magi.441）、`4f3df1ee`（magi.440）、`39546333`（magi.393）。
 
 日本語の聞き取りの用語の直し（PR 159・164）と日本語の音声モデル（`Parakeet_ja_v4.zip`）は、Android 版 magi.460 と同じです。`core-rs/src/terms/` は `rtranslator-native/src/` の `sound_repair.rs`・`sentence_repair.rs`・`char_model.rs`・`sound_reader.rs`、`core/data/` の `asr_sentence_terms.bin`・`asr_sound_*`・`kanji_yomi.tsv` は `rtranslator-native/data/` の写しです。
 
@@ -23,12 +23,16 @@
 | `Glossary.longestHints`（日→越の用語はいちばん長いものだけ） | 前から同じ動き（`terms_ja`）。違いは並びだけで、この版は文に出る順、Android 版は表の順 |
 | NumberRepair・JaBelowZero・CountingNumbers.followNe | Android 版でも既定でオフ |
 | 長い発話を先に 1 文ずつ訳す（longTurn） | スマホの待ち時間のための変更。この版では未測定 |
+| 利用者が画面で直す辞書（DictOverlay）と、その名前の表への反映 | Android 専用の画面。この版は `glossary.tsv` などのファイルで足す |
+| ネパール語の複数の文を 1 文ずつ訳す（TextParts） | この版の貼り付けの処理（`app-rs/src/paste.rs` の `pieces`）がもと。同じ動き |
+| 写真の読む順番（PhotoOrder） | この版は枠と行の読み取り（`app-rs/src/page.rs`）が別にある |
 | 画面・設定・端末の処理、写真、端末での訳し直し（`JaNeTranslator.worst`） | Android 専用 |
 | 音声認識の新しいモデルと雑音の対策（ベトナム語の VietASR、無音の扱い） | 音声認識側の変更。未検討 |
 
 ## この版だけにあるもの
 
 - 「〜しないでください」の否定が訳から消えたときの訳し直し（`Rules::keep_requests`）。
+- 公開モデルのためのヒント（`core-rs/src/rules/fixed_terms_own.tsv`）。同期で上書きされません。いまは越→日の「便」と「血便が出る」だけです：Android 版の血便の言い換え（đi ngoài ra máu → phân có lẫn máu）を、公開モデルは「真空」「おなら」「お葬式」と訳したため（24 文、2026-12-24）。
 
 ## この版から Android 版へ
 

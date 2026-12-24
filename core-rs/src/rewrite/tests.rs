@@ -170,6 +170,30 @@ fn hints_beside_the_text() {
     assert_eq!(hints::vi_tone("Hoà, khoẻ, thuỷ"), "Hòa, khỏe, thủy");
 }
 
+#[test]
+fn stool_is_named_for_the_public_model() {
+    let own = |t: &str| hints::own("vi", "ja", &vi_input(t), vec![]);
+    for t in [
+        "Đi ngoài có máu không?",
+        "Bà đi ngoài không có máu.",
+        "Phân của cụ không lẫn máu.",
+        "Phân không lẫn nhầy.",
+    ] {
+        let h = own(t);
+        assert!(h.len() == 1 && h[0].target == "便", "{t}: {h:?}");
+    }
+    let h = own("Hôm nay bà đi ngoài ra máu.");
+    assert!(h.len() == 1 && h[0].target == "血便が出る", "{h:?}");
+    for t in [
+        "Bà đi ngoài về có máu ở chân.",
+        "Nước tiểu không có máu.",
+        "Phân công không có tên em.",
+        "Phân mềm.",
+    ] {
+        assert!(own(t).is_empty(), "{t}");
+    }
+}
+
 /// Outputs of the Android app's Java on the same lines (tools/android/Parity.java).
 #[test]
 fn java_parity() {

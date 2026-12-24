@@ -9,6 +9,8 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, OnceLock};
 
 const FIXED: &str = include_str!("../rules/fixed_terms.tsv");
+/// this version only: the Android tables are written over at each sync
+const OWN: &str = include_str!("../rules/fixed_terms_own.tsv");
 const SKIP: &str = include_str!("../rules/hint_skip.tsv");
 const WORDS: &str = include_str!("../rules/hint_words.tsv");
 /// Hints for everyday words in one text.
@@ -49,9 +51,14 @@ struct Rule {
     unless: Option<Lazy>,
 }
 
-static RULES: LazyLock<HashMap<String, Vec<Rule>>> = LazyLock::new(|| {
+type Fixed = HashMap<String, Vec<Rule>>;
+
+static RULES: LazyLock<Fixed> = LazyLock::new(|| read(FIXED));
+static OWN_RULES: LazyLock<Fixed> = LazyLock::new(|| read(OWN));
+
+fn read(rows: &'static str) -> Fixed {
     let mut m: HashMap<String, Vec<Rule>> = HashMap::new();
-    for l in tables::lines(FIXED) {
+    for l in tables::lines(rows) {
         let c: Vec<&str> = l.split('\t').collect();
         m.entry(way(c[0], c[1])).or_default().push(Rule {
             re: Lazy::new(c[2].to_string()),
@@ -60,11 +67,20 @@ static RULES: LazyLock<HashMap<String, Vec<Rule>>> = LazyLock::new(|| {
         });
     }
     m
-});
+}
 
 /// `terms` and the hints for the fixed expressions of `text`.
-pub fn fixed(src: &str, tgt: &str, text: &str, mut terms: Vec<Term>) -> Vec<Term> {
-    let Some(rules) = RULES.get(&way(src, tgt)) else {
+pub fn fixed(src: &str, tgt: &str, text: &str, terms: Vec<Term>) -> Vec<Term> {
+    add_fixed(&RULES, src, tgt, text, terms)
+}
+
+/// The same for the expressions only this version has.
+pub fn own(src: &str, tgt: &str, text: &str, terms: Vec<Term>) -> Vec<Term> {
+    add_fixed(&OWN_RULES, src, tgt, text, terms)
+}
+
+fn add_fixed(all: &Fixed, src: &str, tgt: &str, text: &str, mut terms: Vec<Term>) -> Vec<Term> {
+    let Some(rules) = all.get(&way(src, tgt)) else {
         return terms;
     };
     let glossary = terms.len();
@@ -374,6 +390,37 @@ fn find(hay: &[char], needle: &[char], from: usize) -> Option<usize> {
         .map(|i| i + from)
 }
 
+struct OneOfTwo {
+    body: Regex,
+    thing: Regex,
+    only: Regex,
+    acts: Regex,
+}
+
+static ONE_OF_TWO: LazyLock<OneOfTwo> = LazyLock::new(|| {
+    let p = |n: &str| tables::pattern(&format!("HintWords.{n}"));
+    OneOfTwo {
+        body: p("ONE_OF_BODY"),
+        thing: p("ONE_THING"),
+        only: p("ONLY_ONE"),
+        acts: p("ONE_ACTS"),
+    }
+});
+
+/// 片方 as "một chiếc" is one of a pair of things (靴, 補聴器), not a hand that does not move or
+/// one of the parents.
+fn one_of_things(text: &str) -> bool {
+    let r = &*ONE_OF_TWO;
+    let has = |re: &Regex| j::is_match(re, text);
+    !has(&r.body)
+        && (has(&r.thing)
+            || if text.contains("片方しか") {
+                has(&r.only)
+            } else {
+                !has(&r.acts)
+            })
+}
+
 /// `terms` and the hints for the everyday words of `text`. A span that is a term already
 /// (車椅子) is not read again for a shorter word (椅子); a term inside a longer word of the
 /// table (体温 in 体温計) gives way to that word.
@@ -433,6 +480,10 @@ pub fn everyday(src: &str, tgt: &str, text: &str, terms: Vec<Term>) -> Vec<Term>
     for w in list {
         // cheap test before the pattern
         if !key_text.contains(&w.key) {
+            continue;
+        }
+        let one = tgt == "vi" && matches!(w.key.as_str(), "片方" | "片方しか");
+        if one && !one_of_things(&nfc) {
             continue;
         }
         // one at a time: a blanked match can free or stop the next one

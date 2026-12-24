@@ -1921,3 +1921,123 @@ declines	いいです、自分でいいですよ。	いいです、自分でい�
 declines	いいです、自分でできますね。	いいです、自分でできますね。
 declines	いいです、自分でやっていいですよ。	いいです、自分でやっていいですよ。
 declines	いいです、自分でできるようになりましたね。	いいです、自分でできるようになりましたね。
+phrvi	鍵をかけないで、出かけないでください。	鍵をかけないで、出かけないでください。
+phrvi	鍵をかけないで出かけないで済みました。	鍵をかけないで出かけないで済みました。
+phrvi	危ないので、鍵をかけないで、一人で出かけないでください。	危ないので、鍵をかけないで、一人で出かけないでください。
+phrvi	鍵を閉めないで出かけないでね。	鍵を閉めてから出かけてね。
+phrvi	手を洗わないで、傷口に触らないでください。	手を洗わずに傷口に触らないでください。
+viin	Hai tháng trước nữa bà ngã.	Hai tháng trước nữa bà ngã.
+hint	vi	ja	Hai tháng trước nữa bà ngã.	
+viin	Ba năm trước nữa bà nhập viện.	Ba năm trước nữa bà nhập viện.
+hint	vi	ja	Ba năm trước nữa bà nhập viện.	
+viin	Hai năm sau nữa em về nước.	Hai năm sau nữa em về nước.
+hint	vi	ja	Hai năm sau nữa em về nước.	
+viin	Hết ga điều hòa rồi.	Hết ga điều hòa rồi.
+hint	vi	ja	Hết ga điều hòa rồi.	
+viin	Bật ga điều hòa.	Bật ga điều hòa.
+hint	vi	ja	Bật ga điều hòa.	
+viin	Nước tiểu có máu.	Nước tiểu có máu.
+hint	vi	ja	Nước tiểu có máu.	
+viin	Nước tiểu không có máu.	Trong nước tiểu không có máu.
+hint	vi	ja	Nước tiểu không có máu.	
+viin	Nước tiểu của bà không có máu.	Trong nước tiểu của bà không có máu.
+hint	vi	ja	Nước tiểu của bà không có máu.	
+viin	Nước tiểu không có mùi, có máu.	Nước tiểu không có mùi, có máu.
+hint	vi	ja	Nước tiểu không có mùi, có máu.	
+viin	Nước tiểu có máu không?	Nước tiểu có máu không?
+hint	vi	ja	Nước tiểu có máu không?	
+viin	Đi ngoài có máu không?	Phân có lẫn máu không?
+hint	vi	ja	Đi ngoài có máu không?	Đi ngoài=便が出る
+viin	Bà đi ngoài có máu.	Phân của bà có lẫn máu.
+hint	vi	ja	Bà đi ngoài có máu.	đi ngoài=便が出る
+viin	Bà đi ngoài không có máu.	Phân của bà không có máu.
+hint	vi	ja	Bà đi ngoài không có máu.	đi ngoài=便が出る
+viin	Hôm nay bà đi ngoài ra máu.	Hôm nay bà đi ngoài ra máu.
+hint	vi	ja	Hôm nay bà đi ngoài ra máu.	
+viin	Đi ngoài không ra máu nữa.	Phân không có máu nữa.
+hint	vi	ja	Đi ngoài không ra máu nữa.	Đi ngoài=便が出る
+viin	Phân không lẫn máu nhưng có đờm.	Phân không có máu nhưng có đờm.
+hint	vi	ja	Phân không lẫn máu nhưng có đờm.	đờm=痰
+viin	Bà đi ngoài về có máu ở chân.	Bà đi ngoài về có máu ở chân.
+hint	vi	ja	Bà đi ngoài về có máu ở chân.	đi ngoài=便が出る
+viin	Em đi ngoài đường thấy máu.	Em đi ra ngoài đường thấy máu.
+hint	vi	ja	Em đi ngoài đường thấy máu.	
+viin	Tuần sau nữa em nghỉ.	Tuần sau nữa em nghỉ.
+hint	vi	ja	Tuần sau nữa em nghỉ.	Tuần sau nữa=再来週
+viin	Hai tuần sau nữa em nghỉ.	Hai tuần sau nữa em nghỉ.
+hint	vi	ja	Hai tuần sau nữa em nghỉ.	
+viin	Hai tuần trước nữa bà ngã.	Hai tuần trước nữa bà ngã.
+hint	vi	ja	Hai tuần trước nữa bà ngã.	
+viin	Một tháng trước nữa bà nhập viện.	Một tháng trước nữa bà nhập viện.
+hint	vi	ja	Một tháng trước nữa bà nhập viện.	
+viin	Tuần trước nữa bà ngã.	Tuần trước nữa bà ngã.
+hint	vi	ja	Tuần trước nữa bà ngã.	Tuần trước nữa=先々週
+viin	Tháng sau nữa thôi là xong.	Tháng sau nữa thôi là xong.
+hint	vi	ja	Tháng sau nữa thôi là xong.	Tháng sau nữa=再来月
+viin	Tuần sau nữa mới có kết quả.	Tuần sau nữa mới có kết quả.
+hint	vi	ja	Tuần sau nữa mới có kết quả.	Tuần sau nữa=再来週
+viin	Năm kia em sang Nhật.	Năm kia em sang Nhật.
+hint	vi	ja	Năm kia em sang Nhật.	Năm kia=おととし
+viin	Bà mất hôm kìa.	Bà mất 3 ngày trước.
+hint	vi	ja	Bà mất hôm kìa.	hôm kìa=さきおととい
+viin	Hôm kia bà ngã.	Hôm kia bà ngã.
+hint	vi	ja	Hôm kia bà ngã.	Hôm kia=おととい
+viin	Em chưa tắt ga.	Em chưa tắt bếp ga.
+hint	vi	ja	Em chưa tắt ga.	
+viin	Anh tắt ga điều hòa chưa?	Anh đã tắt ga điều hòa chưa?
+hint	vi	ja	Anh tắt ga điều hòa chưa?	
+viin	Em mở ga giường ra.	Em mở ga giường ra.
+hint	vi	ja	Em mở ga giường ra.	
+viin	Đừng mở ga.	Đừng mở bếp ga.
+hint	vi	ja	Đừng mở ga.	
+viin	Có mùi ga.	Có mùi ga.
+hint	vi	ja	Có mùi ga.	mùi ga=ガスのにおい
+viin	Có mùi gà.	Có mùi gà.
+hint	vi	ja	Có mùi gà.	
+viin	Mùi ga giường khó chịu.	Mùi ga giường khó chịu.
+hint	vi	ja	Mùi ga giường khó chịu.	
+viin	Năm thứ ba em ở Nhật.	Đây là năm thứ ba em ở Nhật.
+hint	vi	ja	Năm thứ ba em ở Nhật.	
+viin	Năm thứ ba em làm ở đây rồi.	Năm thứ ba em làm ở đây rồi.
+hint	vi	ja	Năm thứ ba em làm ở đây rồi.	
+phrvi	ブレーキをかけないで、離れないでください。	ブレーキをかけずに離れないでください。
+phrvi	ブレーキをかけないで、そばを離れないでください。	ブレーキをかけずに離れないでください。
+phrvi	手を洗わないで、食べないでください。	手を洗わずに食べないでください。
+phrvi	手を洗わないで、傷に触らないでください。	手を洗わずに傷に触らないでください。
+phrvi	手袋をしないで触らないでください。	手袋をせずに触らないでください。
+phrvi	手袋をしないで、素手で触らないでください。	手袋をせずに素手で触らないでください。
+phrvi	鍵をかけないで出かけないでください。	鍵をかけてから出かけてください。
+phrvi	今日は鍵をかけないで、外出しないでください。	今日は鍵をかけないで、外出しないでください。
+phrvi	鍵をかけないで外出しないようにしてください。	鍵をかけないで外出しないようにしてください。
+phrvi	走らないで、押さないでください。	走らないで、押さないでください。
+phrvi	鍵をかけないでください。出かけないでください。	鍵をかけないでください。出かけないでください。
+phrvi	片方しか靴がありません。	片方しか靴がありません。
+nereq	भोलि आउन नबिर्स्नुहोला।	भोलि आउन नबिर्सनुहोस्।
+hint	ne	ja	भोलि आउन नबिर्स्नुहोला।	
+nereq	भोलि नआउनुहोला।	भोलि नआउनुहोला।
+hint	ne	ja	भोलि नआउनुहोला।	
+nereq	मास्क लगाउन बिर्सनुभएन।	मास्क लगाउन बिर्सनुभएन।
+hint	ne	ja	मास्क लगाउन बिर्सनुभएन।	मास्क लगाउन=マスクを着ける
+nereq	मास्क लगाउन बिर्सनुभयो।	मास्क लगाउन बिर्सनुभयो।
+hint	ne	ja	मास्क लगाउन बिर्सनुभयो।	
+nereq	चिलाएको छैन।	चिलाएको छैन।
+hint	ne	ja	चिलाएको छैन।	चिलाएको छैन=かゆくない
+nereq	चिलाएको छ।	चिलाएको छ।
+hint	ne	ja	चिलाएको छ।	
+nereq	ग्यासको गन्ध आयो।	ग्यासको गन्ध आयो।
+hint	ne	ja	ग्यासको गन्ध आयो।	ग्यासको गन्ध=ガスのにおい
+phrvi	手袋をはめないで料理しないでください。	手袋をはめずに料理しないでください。
+phrvi	ブレーキを掛けないで側を離れないで。	ブレーキを掛けずに離れないで。
+phrvi	鍵を閉めないで外出しないでください。	鍵を閉めてから外出してください。
+phrvi	鍵を閉めないで出かけないでくださいました。	鍵を閉めないで出かけないでくださいました。
+hint	ja	vi	手は片方しか動きません。	
+hint	ja	vi	靴が片方しかありません。	片方しか=chỉ có một chiếc
+hint	ja	vi	片方の補聴器がない。	片方=một chiếc
+hint	ja	vi	親の片方が来ません。	
+hint	ja	vi	片方だけ見えます。	
+hint	ja	vi	足は片方が痛いです。	
+hint	ja	vi	片方しか見つかりません。	片方しか=chỉ có một chiếc
+hint	ja	vi	手袋の片方を落としました。	片方=một chiếc
+hint	ja	vi	耳は片方しか聞こえない。	
+hint	ja	vi	片方の人が来ました。	
+hint	ja	vi	片方しか靴がありません。	

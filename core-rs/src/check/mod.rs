@@ -9,6 +9,7 @@
 //! Every pattern is compiled once (LazyLock) and is Send + Sync, so the
 //! checks run on any thread at the same time, with no lock and no call into
 //! the host: the translation thread calls them directly.
+pub mod answer;
 pub mod ir;
 pub mod ja;
 pub mod jregex;
@@ -58,6 +59,8 @@ pub enum Kind {
     ANTONYM_SWAPPED,
     ALTERNATIVE_LOST,
     SEASONAL_REVERSED,
+    /// a short answer came out the other way (`answer::flipped`)
+    ANSWER_FLIPPED,
 }
 
 impl Kind {
@@ -242,6 +245,15 @@ pub fn validate_ja_to_ne(src: &str, out: &str, required: &[String]) -> Vec<Issue
         && !(j::is_match(&JA_POTENTIAL_NEG, &s.original) && j::is_match(&NE_DIFFICULT, out))
     {
         add(&mut v, Kind::NEGATION_LOST, true, None);
+    }
+    if let Some(m) = crate::prep::meant(src).filter(|m| answer::flipped(*m, out, "ne")) {
+        // the more precise of the two
+        v.retain(|i| i.kind != Kind::NEGATION_LOST);
+        let what = match m {
+            crate::prep::Meant::Decline => "decline",
+            crate::prep::Meant::Consent => "consent",
+        };
+        add(&mut v, Kind::ANSWER_FLIPPED, true, Some(what));
     }
     if !s.negated && t.negated {
         add(&mut v, Kind::NEGATION_ADDED, false, None);
@@ -557,7 +569,7 @@ pub fn severity_of(k: Kind) -> i64 {
     use Kind::*;
     match k {
         EMPTY => 1000,
-        NUMBER_LOST | NEGATION_LOST => 250,
+        NUMBER_LOST | NEGATION_LOST | ANSWER_FLIPPED => 250,
         CURRENCY_MISMATCH | PLACE_ADDED | PLACE_MISSING => 100,
         QUESTION_WORD_LOST
         | WH_LOST

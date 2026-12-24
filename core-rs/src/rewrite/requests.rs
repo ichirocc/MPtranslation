@@ -33,6 +33,8 @@ struct Ja {
     so_that_not: Regex,
     quit: Regex,
     wait: Regex,
+    without: Regex,
+    lock: Regex,
 }
 
 static JA: LazyLock<Ja> = LazyLock::new(|| {
@@ -63,6 +65,8 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
         so_that_not: p("SO_THAT_NOT"),
         quit: p("QUIT"),
         wait: p("WAIT"),
+        without: p("WITHOUT"),
+        lock: p("LOCK"),
     }
 });
 
@@ -96,6 +100,15 @@ pub fn ja_for_vi(ja: &str) -> String {
         if !j::is_match(&r.own, &t) {
             t = j::replace(&r.you_may, &t, "いいですよ", 0);
         }
+    }
+    if t.contains("ないで") {
+        // ブレーキをかけないで、離れないでください came out as two bans ("do not lock the brake")
+        t = j::replace_all_with(&r.without, &t, |c| match j::group(c, 1) {
+            own if own.ends_with('し') => "手袋をせずに".to_string(),
+            own => format!("{own}ずに"),
+        });
+        // 鍵をかけないで出かけないでください: "do not lock and go out"
+        t = j::replace_java(&r.lock, &t, "$1てから$2て", 0);
     }
     t = j::replace(&r.patient, &t, "本人は", 0);
     t = j::replace(&r.beside, &t, "私は", 0);
