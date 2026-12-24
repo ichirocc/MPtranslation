@@ -1,7 +1,7 @@
 //! Glossary hints beside the text: fixed expressions (FixedTerms: 明後日 -> पर्सि, अस्ति ->
 //! おととい), everyday words the model does not know (HintWords, `rules/hint_words.tsv`), and
 //! the glossary entries that make this model's translation worse (HintSkip).
-use super::tables;
+use super::{tables, verb_hint};
 use crate::check::jregex as j;
 use crate::glossary::Term;
 use fancy_regex::Regex;
@@ -92,6 +92,8 @@ pub fn fixed(src: &str, tgt: &str, text: &str, mut terms: Vec<Term>) -> Vec<Term
         }
         let target = if r.out.contains("$1") {
             r.out.replace("$1", &j::nfkc(j::group(&c, 1)))
+        } else if tgt == "ne" {
+            verb_hint::fit(text, said, r.out)
         } else {
             r.out.to_string()
         };
@@ -378,10 +380,11 @@ pub fn everyday(src: &str, tgt: &str, text: &str, terms: Vec<Term>) -> Vec<Term>
     let Some(list) = WORD_LISTS.get(way(src, tgt).as_str()) else {
         return terms;
     };
-    let t = j::nfc(text);
+    let nfc = j::nfc(text);
+    let t = nfc.as_str();
     let read: Vec<char> = if src == "vi" {
         // matched on the new tone placement; as many characters as in t
-        vi_tone(&t).chars().collect()
+        vi_tone(t).chars().collect()
     } else {
         t.chars().collect()
     };
@@ -440,13 +443,13 @@ pub fn everyday(src: &str, tgt: &str, text: &str, terms: Vec<Term>) -> Vec<Term>
             from = b;
         }
         if let Some((a, b)) = first {
-            found.push((
-                a,
-                Term {
-                    source: t[a..b].iter().collect(), // as written
-                    target: w.target.to_string(),
-                },
-            ));
+            let source: String = t[a..b].iter().collect(); // as written
+            let target = if tgt == "ne" {
+                verb_hint::fit(&nfc, &source, w.target)
+            } else {
+                w.target.to_string()
+            };
+            found.push((a, Term { source, target }));
         }
     }
     found.sort_by_key(|f| f.0); // in the order of the text

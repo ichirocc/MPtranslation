@@ -7,10 +7,10 @@
 //!     prep_tsv <in.tsv> <out.tsv>
 //!
 //! Input lines: kind TAB argument(s). Kinds: `norm`, `modern`, `idioms`,
-//! `declines`, `hindi`, `last`, `isq`, `nein` (text); `clarify` (question,
+//! `declines`, `hindi`, `lasts`, `isq`, `nein` (text); `clarify` (question,
 //! answer); `particles` (Japanese, Nepali); `model` (question or "", text).
 //! Output finishing: `fja`, `strip`, `collapse`, `edit`, `p2d`, `wfix`, `delib`,
-//! `voc`, `note` (text); the retries (crate::retry): `jperson`, `rov`,
+//! `note` (text); the retries (crate::retry): `jperson`, `rov`,
 //! `watashi`, `fpp`, `maxtok`, `jarep`, `sentj`, `sentn` (text); `jsubj` (Japanese,
 //! person); `contra` (person, Nepali); `tlost` (Nepali, Japanese); `dice` (a, b);
 //! `dropj` / `dropn` (source, output); `loop` (text, source repeats); `copied`,
@@ -18,8 +18,9 @@
 //! Japanese source); `care`, `neout` (Japanese source, Nepali).
 //! Rules shared with the Android app (crate::rewrite): `phr` (Japanese), `spell`, `punct`, `nenum`,
 //! `nereq` (Nepali), `viin` (Vietnamese), `count` (Japanese), `hint` (language from,
-//! to, text; its parts `fixed`, `words`), `neg` (Japanese, Nepali),
-//! `keyja` (Japanese); compared by tools/android/Parity.java.
+//! to, text; its parts `fixed`, `names`, `words`), `neg` (Japanese, Nepali),
+//! `keyja`, `usual`, `phrvi`, `back` (Japanese), `call`, `last`, `quote` (Nepali), `subj` (Japanese,
+//! question or "", then turns as Japanese TAB Nepali); compared by tools/android/Parity.java.
 //! Lines are run on every core; the output keeps the input order.
 use std::io::Write;
 
@@ -73,8 +74,10 @@ fn run(line: &str) -> String {
         "count" => rewrite::counting::to_ne(arg(1)).unwrap_or("-".to_string()),
         "hint" => {
             let t = rewrite::hints::fixed(arg(1), arg(2), arg(3), Vec::new());
+            let t = rewrite::names::add(arg(1), arg(2), arg(3), t);
             terms(rewrite::hints::everyday(arg(1), arg(2), arg(3), t))
         }
+        "names" => terms(rewrite::names::add(arg(1), arg(2), arg(3), Vec::new())),
         "fixed" => terms(rewrite::hints::fixed(arg(1), arg(2), arg(3), Vec::new())),
         "words" => terms(rewrite::hints::everyday(arg(1), arg(2), arg(3), Vec::new())),
         "neg" => neg_request::repair(arg(1), arg(2)).unwrap_or("-".to_string()),
@@ -86,7 +89,7 @@ fn run(line: &str) -> String {
         "clarify" => prep::clarify(arg(1), arg(2)),
         "hindi" => prep::hindi_to_ne(arg(1)),
         "particles" => prep::ne_particles(arg(1), arg(2)),
-        "last" => prep::last_sentence(arg(1)).to_string(),
+        "lasts" => prep::last_sentence(arg(1)).to_string(),
         "isq" => prep::is_question_ja(arg(1)).to_string(),
         "model" => {
             let norm = prep::normalize(arg(2));
@@ -134,10 +137,20 @@ fn run(line: &str) -> String {
         },
         "maxtok" => retry::max_tokens(arg(1)).to_string(),
         "jarep" => magi_core::check::traps::ja_repeats(arg(1)).to_string(),
-        "voc" => match prep::ne_call(arg(1)) {
-            Some((rest, call)) => format!("{rest}|{call}"),
-            None => "-".to_string(),
-        },
+        "call" => {
+            let (call, rest) = rewrite::ne_call(arg(1));
+            format!("{call}|{rest}")
+        }
+        "last" => rewrite::ne_without_last(arg(1)),
+        "quote" => rewrite::ne_quotes(arg(1)),
+        "phrvi" => rewrite::ja_input_vi(arg(1)),
+        "back" => rewrite::subject::without_back(arg(1)),
+        "subj" => {
+            let turns: Vec<(&str, &str)> = c[3..].chunks_exact(2).map(|p| (p[0], p[1])).collect();
+            let q = Some(arg(2)).filter(|q| !q.is_empty());
+            rewrite::subject::add(arg(1), q, &turns)
+        }
+        "usual" => phrases::phrase_key(arg(1)),
         _ => "?".to_string(),
     };
     format!("{line}\t{r}")

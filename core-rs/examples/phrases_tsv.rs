@@ -56,7 +56,7 @@ fn main() {
             } else {
                 exs.join("\u{2016}")
             },
-            dash(v)
+            dash(v.as_deref())
         )
         .expect("write");
     }

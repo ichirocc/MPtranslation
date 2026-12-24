@@ -82,6 +82,67 @@ pub fn key_ja(s: &str) -> String {
     t
 }
 
+/// Everyday sentences are written in kana or kanji and with a drawn-out end (いいですねぇ,
+/// こんにちはー); for whole sentences only: the example bank compares them as written.
+static JA_USUAL: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
+    [
+        (r"ー(?=\??$)", ""),
+        (r"(?<=です|ます|した|よ)ね[えぇ](?=\??$)", "ね"),
+        ("良い", "いい"),
+        ("良かっ", "よかっ"),
+        (r"(?<=いい)なぁ?(?=\??$)", "なあ"),
+        ("(?<=こちらこそ)、", ""),
+        ("初めまして", "はじめまして"),
+        ("(?<=こんにち|こんばん)わ", "は"),
+        ("おねがい", "お願い"),
+        ("是非", "ぜひ"),
+        ("美味し", "おいし"),
+        ("羨まし", "うらやまし"),
+        ("懐かし", "なつかし"),
+        ("凄", "すご"),
+        ("可愛", "かわい"),
+        ("面白", "おもしろ"),
+        ("一緒", "いっしょ"),
+        ("だいすき", "大好き"),
+        ("まったく", "全く"),
+        ("本当|ほんとう", "ほんと"),
+    ]
+    .into_iter()
+    .map(|(r, with)| (p(r), with))
+    .collect()
+});
+
+/// The key of a whole sentence: `key_ja` in the usual spelling.
+pub fn phrase_key(s: &str) -> String {
+    JA_USUAL
+        .iter()
+        .fold(key_ja(s), |t, (r, with)| j::replace(r, &t, with, 0))
+}
+
+/// A greeting and what is said after it. Other pairs stay with the model: お水、お願いします is one
+/// request.
+static GREETING: LazyLock<Regex> = LazyLock::new(|| {
+    p(
+        r"^((?:こんにち|こんばん)[はわ]|おはよう(?:ございます)?|(?:はじめ|初め)まして|お?(?:疲れ|つかれ)(?:さま|様)(?:です|でした)?|お世話になっております)ー?[、。！!\s]+(\S.*)$",
+    )
+});
+static WELL: LazyLock<Regex> = LazyLock::new(|| p(r"^どうも[、。！!\s]+(?=\S)"));
+static STOP: LazyLock<Regex> = LazyLock::new(|| p(r"[\s।.!]+$"));
+
+/// こんばんは、よろしくお願いします from the two phrases of the book: in one piece the model made
+/// "happy holidays together" of it.
+fn greeting(ja: &str, lookup: impl Fn(&str) -> Option<String>, stop: &str) -> Option<String> {
+    let whole = crate::prep::normalize(ja);
+    let t = j::replace(&WELL, &whole, "", 1);
+    if t != whole {
+        return lookup(&t); // どうも、はじめまして
+    }
+    let c = j::captures(&GREETING, &t)?;
+    let first = lookup(j::group(&c, 1))?;
+    let rest = lookup(j::group(&c, 2))?;
+    Some(format!("{}{stop}{rest}", j::replace(&STOP, &first, "", 0)))
+}
+
 /// The lookup key of a Nepali sentence: the spelling variants Nepali writers mix
 /// freely made one (candrabindu / anusvara, long / short i and u, ZWJ / ZWNJ),
 /// spaces made one, the final punctuation left out, a question kept apart.
@@ -136,6 +197,9 @@ pub struct Pair {
 #[derive(Default)]
 pub struct PhraseBook {
     ja_ne: HashMap<String, String>,
+    /// by the usual spelling (`phrase_key`), asked after `ja_ne`: 可愛いです and かわいいです may both
+    /// have their own line
+    ja_ne_usual: HashMap<String, String>,
     ne_ja: HashMap<String, String>,
     ambiguous_ne: HashSet<String>,
     /// Nepali key -> Japanese key of ja>ne lines, kept only to tell ambiguity
@@ -155,6 +219,19 @@ impl PhraseBook {
     }
 
     pub fn add(&mut self, ja: &str, ne: &str, ja_to_ne_only: bool, ne_to_ja_only: bool) {
+        self.add_line(ja, ne, ja_to_ne_only, ne_to_ja_only, true);
+    }
+
+    /// `example`: false for the whole sentence only (一緒です = the same here), not an example for
+    /// similar ones (息子と一緒です).
+    fn add_line(
+        &mut self,
+        ja: &str,
+        ne: &str,
+        ja_to_ne_only: bool,
+        ne_to_ja_only: bool,
+        example: bool,
+    ) {
         if ja_to_ne_only && ne_to_ja_only {
             return;
         }
@@ -163,18 +240,23 @@ impl PhraseBook {
             return;
         }
         let (ja, ne) = (j::trim(ja).to_string(), j::trim(ne).to_string());
-        self.pairs.push(Pair {
-            ja: ja.clone(),
-            ne: ne.clone(),
-            ja_to_ne_only,
-            ne_to_ja_only,
-        });
+        if example {
+            self.pairs.push(Pair {
+                ja: ja.clone(),
+                ne: ne.clone(),
+                ja_to_ne_only,
+                ne_to_ja_only,
+            });
+        }
         self.examples = OnceLock::new();
         self.ja_share
             .get_mut()
             .unwrap_or_else(|e| e.into_inner())
             .clear();
         if !ne_to_ja_only {
+            self.ja_ne_usual
+                .entry(phrase_key(&ja))
+                .or_insert_with(|| ne.clone());
             self.ja_ne.entry(kj.clone()).or_insert(ne);
         }
         if self.ambiguous_ne.contains(&kn) {
@@ -243,10 +325,16 @@ impl PhraseBook {
     }
 
     pub fn lookup_ja_ne(&self, ja: &str) -> Option<String> {
-        if let Some(v) = self.ja_ne.get(&key_ja(ja)) {
+        self.entry_ja_ne(ja)
+            .or_else(|| greeting(ja, |t| self.lookup_ja_ne(t), "। "))
+    }
+
+    fn entry_ja_ne(&self, ja: &str) -> Option<String> {
+        let hit = self.ja_ne.get(&key_ja(ja));
+        if let Some(v) = hit.or_else(|| self.ja_ne_usual.get(&phrase_key(ja))) {
             return question_guard(ja, v, true);
         }
-        self.fallback.as_ref()?.lookup_ja_ne(ja)
+        self.fallback.as_ref()?.entry_ja_ne(ja)
     }
 
     pub fn lookup_ne_ja(&self, ne: &str) -> Option<String> {
@@ -267,7 +355,13 @@ impl PhraseBook {
         let parsed = parse(text);
         let mut b = PhraseBook::default();
         for e in &parsed.entries {
-            b.add(&e.source, &e.target, e.ja_to_ne_only, e.ne_to_ja_only);
+            b.add_line(
+                &e.source,
+                &e.target,
+                e.ja_to_ne_only,
+                e.ne_to_ja_only,
+                !e.whole_only,
+            );
         }
         (b, parsed)
     }
@@ -295,6 +389,8 @@ pub struct Entry {
     pub target: String,
     pub ja_to_ne_only: bool,
     pub ne_to_ja_only: bool,
+    /// `ja>ne=`: for the whole sentence only, no example for similar ones
+    pub whole_only: bool,
 }
 
 impl Entry {
@@ -335,20 +431,21 @@ fn has_devanagari(s: &str) -> bool {
     s.chars().any(|c| ('\u{0900}'..='\u{097F}').contains(&c))
 }
 
-/// UserDictionary.entry for a phrase line: japanese TAB nepali [TAB ja>ne|ne>ja].
+/// UserDictionary.entry for a phrase line: japanese TAB nepali [TAB ja>ne|ja>ne=|ne>ja].
 fn entry(line: &str) -> Option<Entry> {
     let c: Vec<&str> = line.split('\t').collect();
     if c.len() < 2 || c.len() > 3 {
         return None;
     }
     let (a, b) = (clean(c[0])?, clean(c[1])?);
-    let (mut ja_ne_only, mut ne_ja_only) = (false, false);
+    let (mut ja_ne_only, mut ne_ja_only, mut whole_only) = (false, false, false);
     if c.len() == 3 {
         let flag = j::trim(c[2]);
-        if !(flag.is_empty() || flag == "ja>ne" || flag == "ne>ja") {
+        if !(flag.is_empty() || matches!(flag, "ja>ne" | "ja>ne=" | "ne>ja")) {
             return None;
         }
-        ja_ne_only = flag == "ja>ne";
+        whole_only = flag == "ja>ne=";
+        ja_ne_only = whole_only || flag == "ja>ne";
         ne_ja_only = flag == "ne>ja";
     }
     // the Japanese side must not be Devanagari and the Nepali side must be
@@ -361,6 +458,7 @@ fn entry(line: &str) -> Option<Entry> {
         target: b,
         ja_to_ne_only: ja_ne_only,
         ne_to_ja_only: ne_ja_only,
+        whole_only,
     })
 }
 
@@ -544,6 +642,8 @@ impl ExampleBank {
 #[derive(Default)]
 pub struct ViPhrases {
     ja_vi: HashMap<String, String>,
+    /// in the usual spelling (`phrase_key`)
+    usual: HashMap<String, String>,
     pub duplicates: usize,
 }
 
@@ -585,6 +685,9 @@ impl ViPhrases {
             if ja.is_empty() || vi.is_empty() {
                 continue;
             }
+            v.usual
+                .entry(phrase_key(ja))
+                .or_insert_with(|| vi.to_string());
             match v.ja_vi.entry(key_ja(ja)) {
                 std::collections::hash_map::Entry::Vacant(e) => {
                     e.insert(vi.to_string());
@@ -598,11 +701,15 @@ impl ViPhrases {
         }
     }
 
-    pub fn lookup_ja_vi(&self, ja: &str) -> Option<&str> {
+    pub fn lookup_ja_vi(&self, ja: &str) -> Option<String> {
         if j::trim(ja).is_empty() {
             return None;
         }
-        self.ja_vi.get(&key_ja(ja)).map(String::as_str)
+        self.ja_vi
+            .get(&key_ja(ja))
+            .or_else(|| self.usual.get(&phrase_key(ja)))
+            .cloned()
+            .or_else(|| greeting(ja, |t| self.lookup_ja_vi(t), ". "))
     }
 
     pub fn len(&self) -> usize {

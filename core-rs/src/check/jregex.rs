@@ -15,6 +15,8 @@ pub fn p(java: &str) -> Regex {
 pub fn convert(java: &str) -> String {
     let mut sb = String::with_capacity(java.len() + 16);
     let mut in_class = false;
+    // where the open groups begin in sb, and whether they are lookarounds
+    let mut groups: Vec<(usize, bool)> = Vec::new();
     let mut it = java.chars().peekable();
     while let Some(c) = it.next() {
         if c == '\\' {
@@ -58,6 +60,13 @@ pub fn convert(java: &str) -> String {
                         sb.push_str(name.strip_prefix("Is").unwrap_or(&name));
                         sb.push('}');
                     }
+                    // \Q...\E: as written
+                    'Q' => {
+                        let rest: String = it.clone().collect();
+                        let text = rest.split("\\E").next().unwrap_or("");
+                        sb.push_str(&quote(text));
+                        it.nth(text.chars().count() + 1);
+                    }
                     _ => {
                         sb.push('\\');
                         sb.push(n);
@@ -73,16 +82,50 @@ pub fn convert(java: &str) -> String {
         } else if c == '$' && !in_class {
             sb.push_str(r"(?=\n?\z)");
             continue;
+        } else if c == '(' && !in_class {
+            let next: String = it.clone().take(3).collect();
+            let look = ["?=", "?!", "?<=", "?<!"]
+                .iter()
+                .any(|l| next.starts_with(l));
+            groups.push((sb.len(), look));
+        } else if c == ')' && !in_class {
+            // (?= ...)? asks for nothing, and fancy-regex refuses it
+            if let (Some((start, true)), Some('?')) = (groups.pop(), it.peek()) {
+                sb.truncate(start);
+                it.next();
+                continue;
+            }
         }
         sb.push(c);
     }
     sb
 }
 
+#[test]
+fn java_only_syntax() {
+    assert!(is_match(&p(r"^(?:\Qके.सी.\E|x)$"), "के.सी."));
+    assert!(!is_match(&p(r"^(?:\Qके.सी.\E|x)$"), "केxसीx"));
+    assert!(is_match(&p("a(?= b)?(?= c)"), "a c"));
+}
+
 /// Compiles a Java pattern for `Matcher.matches()`: the whole text must match.
 pub fn full(java: &str) -> Regex {
     Regex::new(&format!("\\A(?:{})\\z", convert(java)))
         .unwrap_or_else(|e| panic!("bad pattern {java}: {e}"))
+}
+
+/// Compiles a Java pattern for `Matcher.lookingAt()`: a match at the start of the text.
+pub fn ahead(java: &str) -> Regex {
+    p(&format!("^(?:{java})"))
+}
+
+pub fn captures<'a>(r: &Regex, s: &'a str) -> Option<Captures<'a, str>> {
+    r.captures(s).ok().flatten()
+}
+
+/// Group text by the name of the group.
+pub fn named<'a>(c: &Captures<'a, str>, name: &str) -> Option<&'a str> {
+    c.name(name).map(|m| m.as_str())
 }
 
 pub fn is_match(r: &Regex, s: &str) -> bool {

@@ -1,0 +1,136 @@
+//! JaSubject: 私は, written in for the model where a Japanese speaker leaves himself out and the
+//! model then says "you": the answer to a question about the listener (何を食べましたか？ 担々麺を
+//! 食べました), and what one likes or has done before (大好きです). Not when somebody is named, nor when
+//! the talk is about somebody else. The history keeps what was said.
+use super::tables;
+use crate::check::jregex as j;
+use fancy_regex::Regex;
+use std::sync::LazyLock;
+
+struct Tables {
+    somebody: Regex,
+    someone_else: Regex,
+    others: Regex,
+    asked_about: Regex,
+    lead: Regex,
+    likes: Regex,
+    likes_asked: Regex,
+    once: Regex,
+    care: Regex,
+    does: Regex,
+    not_mine: Regex,
+    written: Regex,
+    subject: Regex,
+    softly: Regex,
+    back: Regex,
+    to_you: Regex,
+    honorific: Regex,
+    of_others: Regex,
+    sentence: Regex,
+}
+
+static T: LazyLock<Tables> = LazyLock::new(|| {
+    let p = |n: &str| tables::pattern(&format!("JaSubject.{n}"));
+    Tables {
+        somebody: p("SOMEBODY"),
+        someone_else: p("SOMEONE_ELSE"),
+        others: p("OTHERS"),
+        asked_about: p("ASKED_ABOUT"),
+        lead: p("LEAD"),
+        likes: p("LIKES"),
+        likes_asked: p("LIKES_ASKED"),
+        once: p("ONCE"),
+        care: p("CARE"),
+        does: p("DOES"),
+        not_mine: p("NOT_MINE"),
+        written: p("WRITTEN"),
+        subject: p("SUBJECT"),
+        softly: p("SOFTLY"),
+        back: p("BACK"),
+        to_you: p("TO_YOU"),
+        honorific: p("HONORIFIC"),
+        of_others: p("OF_OTHERS"),
+        sentence: j::p("(?<=[。！!？?])"),
+    }
+});
+
+/// "and you?", written after the translation of what `without_back` left.
+pub const AND_YOU: &str = "तपाईं नि?";
+
+/// `ja` for the model. `q`: the Japanese of the question the other speaker just asked;
+/// `turns`: the conversation, oldest first (Japanese, Nepali), with that question last.
+pub fn add(ja: &str, q: Option<&str>, turns: &[(&str, &str)]) -> String {
+    let t = &*T;
+    if ja.is_empty() || j::is_match(&t.somebody, ja) {
+        return ja.to_string();
+    }
+    let before = match (q, turns.split_last()) {
+        (None, _) => turns,
+        (Some(_), None) => return ja.to_string(),
+        (Some(_), Some((_, before))) => before,
+    };
+    // the last two turns spoke of somebody else
+    let others = before[before.len().saturating_sub(2)..]
+        .iter()
+        .any(|(ja, _)| j::is_match(&t.others, ja));
+    if let (Some(q), Some((asked, ne))) = (q, turns.last()) {
+        // the question was not kept: whom it asked about is not known
+        if *asked != q
+            || j::is_match(&t.asked_about, q)
+            || j::is_match(&t.of_others, ne)
+            || (!j::is_match(&t.to_you, ne) && (others || !j::is_match(&t.honorific, ne)))
+        {
+            return ja.to_string();
+        }
+    } else if others {
+        return ja.to_string();
+    }
+    let mut from = 0;
+    for s in j::split(ja, &t.sentence) {
+        let said = match q {
+            Some(_) => j::replace(&t.softly, s, "ね", 1),
+            None => s.to_string(),
+        };
+        if says(&said, q.is_some()) {
+            let at = t.lead.find(&said).ok().flatten().map_or(0, |m| m.end());
+            return format!(
+                "{}{}私は{}{}",
+                &ja[..from],
+                &said[..at],
+                &said[at..],
+                &ja[from + s.len()..]
+            );
+        }
+        from += s.len();
+    }
+    ja.to_string()
+}
+
+fn says(s: &str, asked: bool) -> bool {
+    let t = &*T;
+    if j::is_match(&t.not_mine, s) || j::is_match(&t.written, s) {
+        return false;
+    }
+    j::is_match(if asked { &t.likes_asked } else { &t.likes }, s)
+        || (j::is_match(&t.once, s) && !j::is_match(&t.care, s))
+        || (asked && !j::is_match(&t.subject, s) && j::is_match(&t.does, s))
+}
+
+/// `ja` without the question back at its end (元気です。あなたは？), which the model read as
+/// "where are you?": it translates the rest, and `AND_YOU` is written after its answer.
+pub fn without_back(ja: &str) -> String {
+    j::replace(&T.back, ja, "", 1)
+}
+
+/// Whether the sentence of `ja` around the index `at` names somebody other than the speaker
+/// as the one who acts.
+pub fn someone_else(ja: &str, at: usize) -> bool {
+    let mut from = 0;
+    for s in j::split(ja, &T.sentence) {
+        if at < from + s.len() {
+            return j::is_match(&T.someone_else, s);
+        }
+        from += s.len();
+    }
+    false
+}

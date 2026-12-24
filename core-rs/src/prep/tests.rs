@@ -156,7 +156,7 @@ fn android_cases() {
             "anger ムカムカ kept",
         ),
         (
-            "胸が吐き気がする",
+            "吐き気がする",
             modernize("胸がムカムカする"),
             "nausea ムカムカ",
         ),

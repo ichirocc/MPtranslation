@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
  */
 public final class DumpRules {
     private static final String[] CLASSES = {"HintWords", "JaNumberPhrases", "JaRequests", "NeRequests", "NeNumberNormalizer", "NeSpelling", "NePunctuation",
-            "ViNormalizer", "ViRequests"};
+            "NeStops", "NeCalls", "NeQuotes", "NeVerbHint", "NegRequest", "JaSubject", "PersonNames", "ViNormalizer", "ViRequests", "ViCapitals"};
 
     private static String esc(String s) { return s.replace("\t", "\\t").replace("\n", "\\n"); }
 
@@ -35,6 +35,13 @@ public final class DumpRules {
     private static String str(Class<?> c, Object o, String name) throws Exception {
         Object v = open(c, name).get(o);
         return v == null ? "" : esc((String) v);
+    }
+
+    /** a table that is made when it is first asked for */
+    private static Object call(Class<?> c, String name) throws Exception {
+        java.lang.reflect.Method m = c.getDeclaredMethod(name);
+        m.setAccessible(true);
+        return m.invoke(null);
     }
 
     private static Class<?> jane(String name) throws Exception { return Class.forName("nie.translator.rtranslator.jane." + name); }
@@ -67,7 +74,13 @@ public final class DumpRules {
         for (String[] t : new String[][]{{"vi-dialect", "ViDialect", "RULES"}, {"ne-spelling", "NeSpelling", "SENTENCE"}})
             for (Object[] r : (Object[][]) open(jane(t[1]), t[2]).get(null))
                 out.add(t[0] + "\t" + regex((Pattern) r[0]) + "\t" + esc((String) r[1]));
+        for (String[] r : (String[][]) open(jane("JaNormalizer"), "MODERN").get(null)) out.add("ja-modern\t" + esc(r[0]) + "\t" + esc(r[1]));
+        // names with their title or place in the sentence: what is written after the Japanese name (さん)
+        for (Map.Entry<?, ?> e : ((Map<?, ?>) call(jane("PersonNames"), "rules")).entrySet())
+            for (Object r : (Object[]) e.getValue())
+                out.add(e.getKey() + "-person\t" + regex((Pattern) open(r.getClass(), "p").get(r)) + "\t" + str(r.getClass(), r, "after"));
         write(dir, "source_words.tsv", out);
+        call(jane("ViCapitals"), "names");
 
         out.add(head);
         out.add("# name\tkind (p: pattern, w: words, m: key => value)\tvalue(s)");
@@ -76,11 +89,19 @@ public final class DumpRules {
                 if (!Modifier.isStatic(f.getModifiers())) continue;
                 // read from ne_spelling.tsv
                 if (name.equals("NeSpelling") && (f.getName().equals("TABLE") || f.getName().equals("ALONE"))) continue;
+                // in names (the compiled patterns)
+                if (name.equals("ViCapitals") && !(Pattern.class.equals(f.getType()) || Pattern[].class.equals(f.getType()))) continue;
+                if (name.equals("PersonNames") && f.getName().equals("rules")) continue;   // in source_words.tsv
                 f.setAccessible(true);
                 Object v = f.get(null);
                 String line = null;
                 if (v instanceof Pattern) line = "p\t" + regex((Pattern) v);
-                else if (v instanceof String[]) line = "w\t" + String.join("\t", (String[]) v);
+                else if (name.equals("NeCalls") && v instanceof String && f.getName().matches("YOUNG|OLD")) line = "p\t" + v;
+                else if (v instanceof Pattern[]) {
+                    List<String> l = new ArrayList<>();
+                    for (Pattern p : (Pattern[]) v) l.add(regex(p));
+                    line = "w\t" + String.join("\t", l);
+                } else if (v instanceof String[]) line = "w\t" + String.join("\t", (String[]) v);
                 else if (v instanceof String[][]) {
                     StringBuilder b = new StringBuilder("m");
                     for (String[] p : (String[][]) v) b.append('\t').append(esc(p[0])).append(" => ").append(esc(p[1]));

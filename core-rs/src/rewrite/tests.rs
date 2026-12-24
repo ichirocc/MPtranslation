@@ -45,6 +45,57 @@ fn nepali_numbers_and_requests() {
 }
 
 #[test]
+fn people_and_speakers() {
+    // the person spoken to is no part of the sentence; the one who acts is
+    let call = |t: &str| ne_call(t);
+    let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+    assert_eq!(call("दिदी म घर जान्छु"), pair("すみません、", "म घर जान्छु"));
+    assert_eq!(call("दिदी!"), pair("すみません、", ""));
+    assert_eq!(call("दिदी आउनुभयो।"), pair("", "दिदी आउनुभयो।"));
+    assert_eq!(
+        ne_quotes("तानाका सान म घर जान्छु भन्नुहुन्छ।"),
+        "तानाका सान \"म घर जान्छु\" भन्दै हुनुहुन्छ।"
+    );
+    assert_eq!(
+        ne_punctuation("अक्सिजन सकियो छिटो ल्याउनुहोस्"),
+        "अक्सिजन सकियो। छिटो ल्याउनुहोस्।"
+    );
+    let names = |src, tgt, t| -> Vec<String> {
+        let found = names::add(src, tgt, t, vec![]);
+        found.into_iter().map(|t| t.target).collect()
+    };
+    assert_eq!(names("ne", "ja", "प्रकाशले फोन गर्नुभयो।"), ["プラカシュさん"]);
+    assert!(names("ne", "ja", "प्रकाश आयो भने बत्ती निभाउनुहोस्।").is_empty());
+}
+
+#[test]
+fn who_the_japanese_speaks_of() {
+    use subject::{add, without_back};
+    let asked = "昨日は何を食べましたか？";
+    let turn = [(asked, "तपाईंले हिजो के खानुभयो?")];
+    assert_eq!(
+        add("担々麺を食べました。", Some(asked), &turn),
+        "私は担々麺を食べました。"
+    );
+    // nobody asked, or somebody else was asked about
+    assert_eq!(
+        add("担々麺を食べました。", None, &[]),
+        "担々麺を食べました。"
+    );
+    let him = "田中さんは何を食べましたか？";
+    assert_eq!(
+        add(
+            "担々麺を食べました。",
+            Some(him),
+            &[(him, "तानाका सानले के खानुभयो?")]
+        ),
+        "担々麺を食べました。"
+    );
+    assert_eq!(without_back("元気です。あなたは？"), "元気です。");
+    assert_eq!(without_back("あなたは？"), "あなたは？");
+}
+
+#[test]
 fn vietnamese_input() {
     for (said, read) in [
         ("Tôi nghỉ vào thứ ba.", "Tôi nghỉ vào thứ Ba."),
@@ -116,13 +167,29 @@ fn java_parity() {
             "nenum" => ne_numbers(c[1]),
             "nereq" => ne_input(c[1]),
             "viin" => vi_input(c[1]),
+            "call" => {
+                let (call, rest) = ne_call(c[1]);
+                format!("{call}|{rest}")
+            }
+            "last" => ne_without_last(c[1]),
+            "quote" => ne_quotes(c[1]),
+            "phrvi" => ja_input_vi(c[1]),
+            "back" => subject::without_back(c[1]),
+            "subj" => {
+                let turns: Vec<_> = c[3..c.len() - 1]
+                    .chunks_exact(2)
+                    .map(|p| (p[0], p[1]))
+                    .collect();
+                subject::add(c[1], Some(c[2]).filter(|q| !q.is_empty()), &turns)
+            }
+            "usual" => crate::phrases::phrase_key(c[1]),
             "count" => counting::to_ne(c[1]).unwrap_or("-".to_string()),
             "neg" => crate::neg_request::repair(c[1], c[2]).unwrap_or("-".to_string()),
             "hint" => terms(hints::everyday(
                 c[1],
                 c[2],
                 c[3],
-                hints::fixed(c[1], c[2], c[3], vec![]),
+                names::add(c[1], c[2], c[3], hints::fixed(c[1], c[2], c[3], vec![])),
             )),
             k => panic!("unknown kind {k}"),
         };

@@ -14,6 +14,17 @@ struct Ja {
     other: Regex,
     unsure: Regex,
     clause: Regex,
+    offer: Regex,
+    together: Regex,
+    warning: Regex,
+    bathe: Regex,
+    feed: Regex,
+    may_take_off: Regex,
+    stop_it: Regex,
+    you_may: Regex,
+    own: Regex,
+    rest: Regex,
+    late: Regex,
 }
 
 static JA: LazyLock<Ja> = LazyLock::new(|| {
@@ -25,8 +36,59 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
         other: p("OTHER"),
         unsure: p("UNSURE"),
         clause: p("CLAUSE"),
+        offer: p("OFFER"),
+        together: p("TOGETHER"),
+        warning: p("WARNING"),
+        bathe: p("BATHE"),
+        feed: p("FEED"),
+        may_take_off: p("MAY_TAKE_OFF"),
+        stop_it: p("STOP_IT"),
+        you_may: p("YOU_MAY"),
+        own: p("SELF"),
+        rest: p("REST"),
+        late: p("LATE"),
     }
 });
+
+/// JaRequests.forVietnamese: offers (〜ましょうか), permissions (〜てもいいです) and warnings that
+/// the model turned round in Vietnamese.
+pub fn ja_for_vi(ja: &str) -> String {
+    let r = &*JA;
+    let mut t = ja.to_string();
+    if t.contains("ましょ") {
+        t = j::replace_all_with(&r.together, &t, |c| {
+            let asks = j::group(c, 0).ends_with(['？', '?']);
+            if asks {
+                "ましょう。"
+            } else {
+                "ましょう"
+            }
+            .to_string()
+        });
+        t = j::replace(&r.offer, &t, "私が", 0);
+    }
+    if t.contains("ても") || t.contains("でも") {
+        t = j::replace_all_with(&r.may_take_off, &t, |c| {
+            let m = j::group(c, 0);
+            let plain = ["い", "大丈夫", "だ"].iter().any(|e| m.ends_with(e));
+            if plain { "いい" } else { "いいですよ" }.to_string()
+        });
+        t = j::replace(&r.stop_it, &t, "を中止しても", 0);
+        t = j::replace_java(&r.late, &t, "$1来ても", 0);
+        t = j::replace_java(&r.rest, &t, "$1かまいません", 0);
+        if !j::is_match(&r.own, &t) {
+            t = j::replace(&r.you_may, &t, "いいですよ", 0);
+        }
+    }
+    if t.contains("お願い") {
+        t = j::replace(&r.bathe, &t, "をお風呂に入れてください", 0);
+        t = j::replace(&r.feed, &t, "の食事介助をお願い", 0);
+    }
+    if t.contains("早く") || t.contains("気を") {
+        t = j::replace(&r.warning, &t, "なかったら", 0);
+    }
+    t
+}
 
 /// JaRequests.rewrite
 pub fn ja(ja: &str) -> String {
@@ -76,6 +138,9 @@ struct Ne {
     needs: Regex,
     sentence: Regex,
     may: Regex,
+    may_do: Regex,
+    dose: Regex,
+    tell_if: Regex,
     when: Regex,
     what: Regex,
     where_: Regex,
@@ -96,6 +161,9 @@ static NE: LazyLock<Ne> = LazyLock::new(|| {
         needs: p("NEEDS"),
         sentence: p("SENTENCE"),
         may: p("MAY"),
+        may_do: p("MAY_DO"),
+        dose: p("DOSE"),
+        tell_if: p("TELL_IF"),
         when: p("WHEN"),
         what: p("WHAT"),
         where_: p("WHERE"),
@@ -111,7 +179,19 @@ static NE: LazyLock<Ne> = LazyLock::new(|| {
 /// कति बजे आउँदा हुन्छ?
 fn may(r: &Ne, s: &str) -> String {
     let Some(c) = r.may.captures(s).ok().flatten() else {
-        return s.to_string();
+        // औषधि नखाए हुन्छ: you need not take it
+        let other = [&r.dose, &r.when, &r.where_, &r.what];
+        let found = j::captures(&r.may_do, s).filter(|_| !other.iter().any(|p| j::is_match(p, s)));
+        return match found.as_ref().and_then(|c| Some((c, c.get(0)?))) {
+            Some((c, all)) => format!(
+                "{}{}{} पनि हुन्छ{}",
+                &s[..all.start()],
+                j::group(c, 1),
+                r.verbs.get(j::group(c, 2)).map_or("", |v| v[0]),
+                &s[all.end()..]
+            ),
+            None => s.to_string(),
+        };
     };
     let (Some(all), Some(v)) = (c.get(0), r.verbs.get(j::group(&c, 1))) else {
         return s.to_string();
@@ -130,7 +210,7 @@ fn may(r: &Ne, s: &str) -> String {
 
 /// NeRequests.rewrite
 pub fn ne(ne: &str) -> String {
-    if !["दिन", "दिए", "हुन्छ", "चाहियो"]
+    if !["दिन", "दिए", "हुन्छ", "चाहियो", "भन्नु"]
         .iter()
         .any(|w| ne.contains(w))
     {
@@ -153,6 +233,7 @@ pub fn ne(ne: &str) -> String {
         } else {
             s = may(r, &s);
         }
+        s = j::replace_java(&r.tell_if, &s, "$1मा", 0);
         if !j::is_match(&r.past, &s) {
             s = j::replace(&r.wanted, &s, "चाहिन्छ", 0);
         }
