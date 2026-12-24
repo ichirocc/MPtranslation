@@ -3,6 +3,7 @@
 use crate::overlay::{Picture, Seen};
 use crate::page::{self, Gray, Page, Read, Rules};
 use crate::paste::{self, Boxed};
+use crate::ppocr::Reader;
 use crate::warp;
 use windows::core::{Result, HSTRING};
 use windows::Globalization::Language;
@@ -15,12 +16,13 @@ pub const NO_READER: &str =
 
 /// The text of the picture file `bytes` (png, jpg, bmp ...) with its layout. Blocking: off
 /// the UI thread. The error is the line for the user.
-pub fn read(bytes: &[u8]) -> std::result::Result<Seen, String> {
+/// `fine`: the reader for handwriting, if it was downloaded.
+pub fn read(bytes: &[u8], fine: Option<&Reader>) -> std::result::Result<Seen, String> {
     let ja = HSTRING::from("ja");
     let engine = Language::CreateLanguage(&ja)
         .and_then(|l| OcrEngine::TryCreateFromLanguage(&l))
         .map_err(|_| NO_READER.to_string())?;
-    let p = upright(&engine, bytes).map_err(|e| {
+    let p = upright(&engine, bytes, fine).map_err(|e| {
         crate::settings::log(&format!("picture not read: {e}"));
         "画像を読めませんでした".to_string()
     })?;
@@ -33,7 +35,7 @@ pub fn read(bytes: &[u8]) -> std::result::Result<Seen, String> {
 
 /// The large things are settled first, single letters last: which way up, then (`page`) the
 /// direction of writing, the slant of the photo, tables and lines, what was left out.
-fn upright(engine: &OcrEngine, bytes: &[u8]) -> Result<Seen> {
+fn upright(engine: &OcrEngine, bytes: &[u8], fine: Option<&Reader>) -> Result<Seen> {
     let plain = |r: &(Read, Picture)| page::compose(&r.0, &Rules::default()).text();
     let mut reads = vec![words(engine, bytes, 0)?];
     let mut texts = vec![plain(&reads[0])];
@@ -48,32 +50,46 @@ fn upright(engine: &OcrEngine, bytes: &[u8]) -> Result<Seen> {
     let i = paste::best_direction(&texts);
     crate::settings::log(&format!("picture read, turned {} degrees", i * 90));
     let (read, picture) = reads.swap_remove(i);
-    let (page, picture) = page(engine, read, picture)?;
+    let (page, picture) = page(engine, read, picture, fine)?;
     let picture = picture.levelled(page.tilt);
     Ok(Seen { page, picture })
 }
 
 /// The page of the picture turned by `turn` quarters, clockwise, and that picture.
-fn page(engine: &OcrEngine, read: Read, picture: Picture) -> Result<(Page, Picture)> {
+fn page(
+    engine: &OcrEngine,
+    read: Read,
+    picture: Picture,
+    fine: Option<&Reader>,
+) -> Result<(Page, Picture)> {
     if !read.is_vertical() {
-        return level(engine, &read, &picture);
+        return level(engine, &read, &picture, fine);
     }
     let gray = picture.gray();
     let flat = page::compose(&read, &page::rules(&gray));
     let Some(laid) = page::lay_down(&gray) else {
         return Ok((flat, picture));
     };
-    let (read, _) = words(engine, &laid.page.bmp(), 0)?;
-    let stood = laid.compose(&read);
+    let (mut read, sheet) = words(engine, &laid.page.bmp(), 0)?;
+    if let Some((new, _)) = fine.and_then(|f| second(f, &read, &sheet)) {
+        read = new;
+    }
+    let mut stood = laid.compose(&read);
+    stood.by_neighbours();
     // the score does not see the order, which is what the laid page puts right
-    let fine = as_good(&stood.text(), &flat.text());
-    Ok((if fine { stood } else { flat }, picture))
+    let good = as_good(&stood.text(), &flat.text());
+    Ok((if good { stood } else { flat }, picture))
 }
 
 /// Horizontal writing. Coloured bands, shadow and white print on a dark ground make the reader
 /// leave out whole lines: where ink stands and nothing was read, it reads again.
 /// A picture taken from the side is made straight first, and kept so if it reads as well.
-fn level(engine: &OcrEngine, read: &Read, picture: &Picture) -> Result<(Page, Picture)> {
+fn level(
+    engine: &OcrEngine,
+    read: &Read,
+    picture: &Picture,
+    fine: Option<&Reader>,
+) -> Result<(Page, Picture)> {
     let (read, angle) = read.levelled();
     let picture = picture.levelled(angle);
     let h = read.letter_height();
@@ -81,6 +97,9 @@ fn level(engine: &OcrEngine, read: &Read, picture: &Picture) -> Result<(Page, Pi
     // the direction is settled: not `reads_well`, which a table of numbers and short words
     // fails; only where nothing at all reads as Japanese there is nothing to go by
     if h < 4.0 || paste::reading_score(&there) <= 0 {
+        if fine.is_some() {
+            return gaps(engine, read, picture, fine); // handwriting, perhaps
+        }
         return Ok((page::compose(&read, &Rules::default()), picture));
     }
     let r = 8.max((1.1 * h) as usize);
@@ -89,13 +108,13 @@ fn level(engine: &OcrEngine, read: &Read, picture: &Picture) -> Result<(Page, Pi
         let straight = w.apply(&picture);
         let (again, _) = words(engine, &straight.gray().bmp(), 0)?;
         let again = again.levelled().0;
-        let fine = as_good(&page::compose(&again, &Rules::default()).text(), &there);
-        crate::settings::log(&format!("picture made straight, used: {fine}"));
-        if fine && !again.is_vertical() {
-            return gaps(engine, again, straight);
+        let good = as_good(&page::compose(&again, &Rules::default()).text(), &there);
+        crate::settings::log(&format!("picture made straight, used: {good}"));
+        if good && !again.is_vertical() {
+            return gaps(engine, again, straight, fine);
         }
     }
-    gaps(engine, read, picture)
+    gaps(engine, read, picture, fine)
 }
 
 /// Colour, shadow and white print made black on white: lines and gaps are found there.
@@ -104,8 +123,35 @@ fn clear_print(p: &Picture, h: f32) -> Gray {
     p.gray().dark_on_light(r).flat(r).evened(r)
 }
 
+/// The reading of the finer reader (and its other one), unless it is worse than what Windows read.
+fn second(fine: &Reader, read: &Read, picture: &Picture) -> Option<(Read, Read)> {
+    let t = std::time::Instant::now();
+    let new = fine.read(picture);
+    let ms = t.elapsed().as_millis();
+    let new = match new {
+        Ok(n) => n,
+        Err(e) => {
+            crate::settings::log(&format!("second reader: {e}"));
+            return None;
+        }
+    };
+    let text = |r: &Read| page::compose(r, &Rules::default()).text();
+    let used = as_good(&text(&new.0), &text(read));
+    crate::settings::log(&format!("second reader: {ms} ms, used: {used}"));
+    used.then_some(new)
+}
+
 /// `read` stands level in `picture`: what the reader left out there is read again.
-fn gaps(engine: &OcrEngine, mut read: Read, picture: Picture) -> Result<(Page, Picture)> {
+fn gaps(
+    engine: &OcrEngine,
+    mut read: Read,
+    picture: Picture,
+    fine: Option<&Reader>,
+) -> Result<(Page, Picture)> {
+    let mut other = None;
+    if let Some((new, leaning)) = fine.and_then(|f| second(f, &read, &picture)) {
+        other = Some((std::mem::replace(&mut read, new), leaning));
+    }
     let h = read.letter_height();
     let clear = clear_print(&picture, h);
     // the lines of a notebook run through the letters: without them it reads better
@@ -118,7 +164,16 @@ fn gaps(engine: &OcrEngine, mut read: Read, picture: Picture) -> Result<(Page, P
         });
     }
     let rules = page::rules(&clear);
-    let mut page = page::compose(&read, &rules);
+    let compose = |read: &Read| {
+        let mut p = page::compose(read, &rules);
+        if let Some((windows, leaning)) = &other {
+            p.compare(leaning, true);
+            p.compare(windows, false);
+        }
+        p.by_neighbours();
+        p
+    };
+    let mut page = compose(&read);
     let gaps = page::unread(&clear, &read);
     if gaps.is_empty() {
         page.add_unread(page::unread(&clear, &page.shown(&read)));
@@ -128,7 +183,7 @@ fn gaps(engine: &OcrEngine, mut read: Read, picture: Picture) -> Result<(Page, P
     let k = paste::reading_scale(clear.w as u32, clear.h as u32, limit, Some(h));
     let again = recognize(engine, &bitmap(&open(&bare.bmp())?, k, 0)?)?.shrunk(k as f32);
     read.fill(&gaps, again.levelled().0);
-    let mut page = page::compose(&read, &rules);
+    let mut page = compose(&read);
     let left = page::unread(&clear, &page.shown(&read));
     crate::settings::log(&format!(
         "picture: {} gaps, {} left",
@@ -248,6 +303,12 @@ fn picture(bmp: &SoftwareBitmap) -> Result<Picture> {
 mod tests {
     use super::*;
 
+    /// With MAGI_PPOCR (a folder with its files) everything is read by both readers.
+    fn fine() -> Option<Reader> {
+        let dir = std::env::var("MAGI_PPOCR").ok()?;
+        Some(Reader::load(std::path::Path::new(&dir)).unwrap())
+    }
+
     /// The pictures of tests/pictures.py: turned, tilted, turned by EXIF only, like a photo.
     #[test]
     #[ignore = "needs Windows with the Japanese reader"]
@@ -264,7 +325,7 @@ mod tests {
                 _ => "お知らせください。明日の朝食は7時30分からです",
             };
             let t0 = std::time::Instant::now();
-            let t = read(&std::fs::read(&f).unwrap()).map(|p| p.page.text());
+            let t = read(&std::fs::read(&f).unwrap(), fine().as_ref()).map(|p| p.page.text());
             slowest = slowest.max(t0.elapsed().as_millis());
             n += 1;
             if !t.as_ref().is_ok_and(|t| t.contains(want)) {
@@ -281,6 +342,7 @@ mod tests {
     #[ignore = "needs Windows with the Japanese reader"]
     fn layouts() {
         let (mut n, mut bad) = (0, 0);
+        let fine = fine();
         for f in std::fs::read_dir(std::env::var("MAGI_LAYOUTS").unwrap()).unwrap() {
             let f = f.unwrap().path();
             if f.extension().is_none_or(|e| e != "txt") {
@@ -289,7 +351,10 @@ mod tests {
             let want = std::fs::read_to_string(&f).unwrap();
             let (least, want) = want.split_once('\n').unwrap();
             let t0 = std::time::Instant::now();
-            let p = read(&std::fs::read(f.with_extension("png")).unwrap());
+            let p = read(
+                &std::fs::read(f.with_extension("png")).unwrap(),
+                fine.as_ref(),
+            );
             let p = p.map(|s| s.page).unwrap_or_default();
             let share = page::share_right(&p.text(), want);
             n += 1;
@@ -313,10 +378,10 @@ mod tests {
     #[ignore = "needs Windows with the Japanese reader and a prepared clipboard"]
     fn japanese_picture() {
         let file = std::env::var("MAGI_PICTURE").expect("MAGI_PICTURE");
-        let from_file = read(&std::fs::read(file).unwrap());
+        let from_file = read(&std::fs::read(file).unwrap(), fine().as_ref());
         println!("FILE {from_file:?}");
         let from_clip = match crate::ui::get_clip(Default::default()) {
-            crate::ui::Clip::Picture(b) => read(&b),
+            crate::ui::Clip::Picture(b) => read(&b, fine().as_ref()),
             crate::ui::Clip::Text(t) => Err(format!("text on the clipboard: {t}")),
             crate::ui::Clip::Unusable(e) => Err(e.into()),
         };

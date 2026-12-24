@@ -14,6 +14,8 @@ pub const GROUP_ASR_JA: &str = "asr-ja";
 pub const GROUP_ASR_NE: &str = "asr-ne";
 pub const GROUP_ASR_VI: &str = "asr-vi";
 pub const GROUP_WHISPER: &str = "whisper";
+/// Reads handwriting in pictures; only for those who ask for it, not part of `ALL_GROUPS`.
+pub const GROUP_HAND: &str = "ocr-hand";
 pub const ALL_GROUPS: [&str; 5] = [
     GROUP_TRANSLATION,
     GROUP_ASR_JA,
@@ -675,7 +677,15 @@ mod tests {
         assert!(!c.has_whisper && !c.has_nepali && c.paths.nepali.is_none());
         assert!(!c.has_vietnamese && c.paths.vietnamese.is_none());
         assert_eq!(c.missing_required, [PLAMO, JAPANESE]);
-        assert_eq!(missing_files(&d, &ALL_GROUPS).len(), MANIFEST.files.len());
+        let asked = MANIFEST.files.iter().filter(|f| f.group == GROUP_HAND);
+        assert_eq!(asked.clone().count(), 3);
+        for n in [crate::ppocr::FIND, crate::ppocr::READ, crate::ppocr::SIGNS] {
+            assert!(asked.clone().any(|f| f.target == n), "{n}");
+        }
+        assert_eq!(
+            missing_files(&d, &ALL_GROUPS).len(),
+            MANIFEST.files.len() - 3
+        );
         fs::write(d.join("whisper_vocab.json"), "{\"a\":1,\"A\":0}").unwrap();
         fs::write(d.join("whisper_added_tokens.json"), "{\"<|en|>\":2}").unwrap();
         write_whisper_tokens_if_possible(&d).unwrap();

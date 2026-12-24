@@ -68,6 +68,12 @@ jobs:
           code=0
           cargo test --release --locked directions -- --ignored --nocapture > "$RUNNER_TEMP/out.txt" 2>&1 || code=$?
           cargo test --release --locked layouts -- --ignored --nocapture >> "$RUNNER_TEMP/out.txt" 2>&1 || code=$?
+          # the same with the reader for handwriting beside it
+          mkdir "$RUNNER_TEMP/hand"
+          python tests/hand_reader.py "$RUNNER_TEMP/hand"
+          MAGI_PPOCR="$RUNNER_TEMP/hand" cargo test --release --locked layouts -- --ignored --nocapture > "$RUNNER_TEMP/both.txt" 2>&1 || code=$?
+          sed -i 's/^PAGE /PAGE both /' "$RUNNER_TEMP/both.txt"
+          cat "$RUNNER_TEMP/both.txt" >> "$RUNNER_TEMP/out.txt"
           mkdir "$RUNNER_TEMP/drawn"
           MAGI_DRAWN="$RUNNER_TEMP/drawn" cargo test --release --locked drawn -- --ignored --nocapture >> "$RUNNER_TEMP/out.txt" 2>&1 || code=$?
           cat "$RUNNER_TEMP/out.txt"

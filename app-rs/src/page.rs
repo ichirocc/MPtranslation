@@ -259,6 +259,58 @@ impl Page {
         self.frames.iter().map(one).collect()
     }
 
+    /// Letters of one shape (ロ and 口, O and 0) as their neighbours want them.
+    pub fn by_neighbours(&mut self) {
+        for f in &mut self.frames {
+            let (text, look) = crate::lookalike::settle(&f.text);
+            // the spaces in SpO 298% can have been the doubt; its 2 is no number
+            let before = broken_numbers(&f.text);
+            f.doubt.retain(|d| !before.contains(d));
+            f.doubt.extend(broken_numbers(&text.replace("SpO2", "SpO")));
+            f.doubt.extend(look);
+            f.text = text;
+        }
+    }
+
+    /// Another reading: a frame with other numbers there is to be looked at. `exact`: the
+    /// marks in them count too (37.4 and 374; Windows takes 7:30 for 7.30 too often for that).
+    pub fn compare(&mut self, other: &Read, exact: bool) {
+        let numbers = |t: &str| -> String {
+            let mark = |c: &char| exact && matches!(c, '.' | ',' | ':' | '/');
+            let one = |c: &char| c.is_ascii_digit() || mark(c);
+            t.chars().filter(one).collect()
+        };
+        for f in &mut self.frames {
+            let p = &f.place;
+            let mut there = Vec::new();
+            for l in &other.lines {
+                let inside = l.iter().filter(|b| {
+                    let (x, y) = (mid_x(b), mid_y(b));
+                    (p.x..p.x + p.w).contains(&x) && (p.y..p.y + p.h).contains(&y)
+                });
+                there.push(inside.map(|b| b.text.as_str()).collect::<String>());
+            }
+            there.retain(|n| n.contains(|c: char| c.is_ascii_digit()));
+            let own = numbers(&f.text);
+            // an exact one has some of the lines only: those it read twice
+            let differ = if exact {
+                there.iter().any(|n| !own.contains(&numbers(n)))
+            } else {
+                !there.is_empty() && !own.is_empty() && own != numbers(&there.concat())
+            };
+            if differ && f.doubt.is_empty() {
+                // for the eye, with gaps between the numbers
+                let part = |c: char| c.is_ascii_digit() || matches!(c, '.' | ',' | ':' | '/');
+                let show = |t: &str| -> String {
+                    let parts = t.split(|c| !part(c)).filter(|p| !p.is_empty());
+                    parts.collect::<Vec<_>>().join(" ")
+                };
+                let doubt = format!("{}か{}", show(&f.text), show(&there.join(" ")));
+                f.doubt.push(doubt);
+            }
+        }
+    }
+
     /// The cells of `text` that are the frame `i`.
     pub fn cells_of(&self, i: usize) -> std::ops::Range<usize> {
         let count = |f: &Frame| {
@@ -1426,6 +1478,20 @@ mod tests {
         assert_eq!(clipped, [false, false, false, true]);
         let t = [None, Some("विवरण".to_string())];
         assert_eq!(p.text_with(&t), "時刻\t\tविवरण\n一行目\n二行目\n14D/90");
+        let mut two = p.clone();
+        let there = |t: &str| Read {
+            lines: vec![vec![b(t, 60.0, 20.0)]],
+            ..Default::default()
+        };
+        two.frames[3].doubt.clear();
+        two.frames[3].text = "140/90".into();
+        two.compare(&there("140/9O"), false);
+        assert_eq!(two.doubts(), ["140/90か140/9"]);
+        two.frames[3].doubt.clear();
+        two.compare(&there("140.90"), false);
+        assert!(two.doubts().is_empty());
+        two.compare(&there("140190"), true);
+        assert_eq!(two.doubts(), ["140/90か140190"]);
         p.correct(3, " 140/90\r\n");
         p.correct(1, "内\n容");
         assert_eq!(p.text(), "時刻\t\t内 容\n一行目\n二行目\n140/90");

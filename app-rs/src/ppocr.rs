@@ -1,0 +1,861 @@
+//! PP-OCRv5 mobile (Apache 2.0), for those who downloaded it: better with handwriting than the
+//! reader built into Windows. One network finds the lines, one reads them, both on this
+//! computer. The picture must lie level (`ui::ocr` sees to that first).
+use crate::overlay::Picture;
+use crate::page::Read;
+use crate::paste::Boxed;
+use rten::{Model, RunOptions, ThreadPool};
+use rten_tensor::prelude::*;
+use rten_tensor::NdTensor;
+use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
+
+pub const FIND: &str = "PP-OCRv5_mobile_det.onnx";
+pub const READ: &str = "PP-OCRv5_mobile_rec.onnx";
+pub const SIGNS: &str = "PP-OCRv5_mobile_rec.yml";
+
+/// The kanji of Japanese (JIS): the network knows the Chinese forms too and would give 血压.
+const KANJI: &str = include_str!("kanji.txt");
+/// Signs no output stands for: put in by their shape.
+const UNKNOWN: [&str; 2] = ["◎", "〓"];
+/// The height a line is read at.
+const HIGH: usize = 48;
+
+pub struct Reader {
+    find: Model,
+    read: Model,
+    /// what the outputs stand for; None: no sign of Japanese. Then `UNKNOWN`
+    signs: Vec<Option<String>>,
+}
+
+fn signs(yml: &str) -> Vec<Option<String>> {
+    let kanji: std::collections::HashSet<char> = KANJI.trim().chars().collect();
+    let ours = |s: &str| {
+        s.chars().all(|c| {
+            !('\u{3400}'..='\u{9fff}').contains(&c) && !('\u{ac00}'..='\u{d7a3}').contains(&c)
+                || kanji.contains(&c)
+                || c == '々'
+        })
+    };
+    let mut out = vec![None]; // the first output: nothing here
+    let list = yml.split("character_dict:").nth(1).unwrap_or("");
+    for l in list.lines().skip(1) {
+        let Some(s) = l.trim_start().strip_prefix("- ") else {
+            break;
+        };
+        let bare = s.strip_prefix('\'').and_then(|s| s.strip_suffix('\''));
+        let s = bare.map_or(s.to_string(), |s| s.replace("''", "'"));
+        out.push(Some(s).filter(|s| ours(s)));
+    }
+    out.push(Some(" ".into()));
+    // ３７ and 37 are the same number
+    let narrow = |c: char| match c {
+        '！'..='～' => char::from_u32(c as u32 - 0xfee0).unwrap_or(c),
+        _ => c,
+    };
+    let number = |s: &String| {
+        s.chars()
+            .all(|c| ('０'..='９').contains(&c) || c.is_alphabetic())
+    };
+    for s in out.iter_mut().flatten().filter(|s| number(s)) {
+        *s = s.chars().map(narrow).collect();
+    }
+    out.extend(UNKNOWN.map(|s| Some(s.into())));
+    out
+}
+
+impl Reader {
+    pub fn load(dir: &Path) -> Result<Reader, String> {
+        let model = |f: &str| Model::load_file(dir.join(f)).map_err(|e| format!("{f}: {e}"));
+        let yml = std::fs::read_to_string(dir.join(SIGNS)).map_err(|e| e.to_string())?;
+        Ok(Reader {
+            find: model(FIND)?,
+            read: model(READ)?,
+            signs: signs(&yml),
+        })
+    }
+
+    /// What stands there, and the other reading of the lines it read twice.
+    pub fn read(&self, p: &Picture) -> Result<(Read, Read), String> {
+        let mut places = self.lines(p)?;
+        // the longest first, so that no thread is left with a long one at the end
+        places.sort_by(|a, b| (b.long() / b.high()).total_cmp(&(a.long() / a.high())));
+        let next = AtomicUsize::new(0);
+        let work = || -> Result<Vec<Twice>, String> {
+            // every line on one core, as many lines at a time as there are cores
+            let one = RunOptions::default()
+                .with_thread_pool(Some(Arc::new(ThreadPool::with_num_threads(1))));
+            let mut own = Vec::new();
+            loop {
+                let i = next.fetch_add(1, Ordering::Relaxed);
+                let Some(b) = places.get(i) else {
+                    return Ok(own);
+                };
+                own.push(self.line(p, b, &one)?);
+            }
+        };
+        let cores = std::thread::available_parallelism().map_or(4, |n| n.get());
+        let parts: Vec<_> = std::thread::scope(|s| {
+            let all: Vec<_> = (0..cores.min(places.len()).max(1))
+                .map(|_| s.spawn(work))
+                .collect();
+            let end = |t: std::thread::ScopedJoinHandle<_>| {
+                t.join().unwrap_or(Err("a reading thread stopped".into()))
+            };
+            all.into_iter().map(end).collect()
+        });
+        let mut both = (Vec::new(), Vec::new());
+        for (a, b) in parts.into_iter().collect::<Result<Vec<_>, _>>()?.concat() {
+            both.0.push(a);
+            both.1.push(b);
+        }
+        let read = |mut lines: Vec<Vec<Boxed>>| {
+            lines.retain(|l| !l.is_empty());
+            // the order in which the threads end says nothing
+            lines.sort_by(|a, b| a[0].y.total_cmp(&b[0].y).then(a[0].x.total_cmp(&b[0].x)));
+            Read {
+                lines,
+                angle: 0.0,
+                w: p.w as f32,
+                h: p.h as f32,
+            }
+        };
+        Ok((read(both.0), read(both.1)))
+    }
+
+    /// Where the lines of print stand.
+    fn lines(&self, p: &Picture) -> Result<Vec<Strip>, String> {
+        /// the longer side while looking for lines
+        const LONG: f32 = 1280.0;
+        if p.w < 8 || p.h < 8 {
+            return Ok(Vec::new());
+        }
+        let k = (LONG / p.w.max(p.h) as f32).min(2.0);
+        let of_32 = |v: usize| (((v as f32 * k / 32.0).round() as usize).max(1)) * 32;
+        let (w, h) = (of_32(p.w), of_32(p.h));
+        let whole = Strip {
+            at: (0.0, 0.0),
+            along: (p.w as f32, 0.0),
+            down: (0.0, p.h as f32),
+        };
+        let mean = [0.485, 0.456, 0.406];
+        let std = [0.229, 0.224, 0.225];
+        let x = tensor(p, &whole, w, h, mean, std);
+        let out = self
+            .find
+            .run_one(x.view().into(), None)
+            .map_err(|e| e.to_string())?;
+        let out: NdTensor<f32, 4> = out.try_into().map_err(|e| format!("{e:?}"))?;
+        let on: Vec<f32> = out.iter().copied().collect();
+        if on.len() != w * h {
+            return Err(format!("{} places for {w} x {h}", on.len()));
+        }
+        Ok(spots(&on, w, p.w as f32 / w as f32, p.h as f32 / h as f32))
+    }
+
+    /// The letters of one line, each with its place. Leaning letters are read as they are
+    /// and set upright: what counts, then the other reading.
+    fn line(&self, p: &Picture, b: &Strip, on: &RunOptions) -> Result<Twice, String> {
+        /// less sure than this on the whole: no print
+        const SURE: f32 = 0.5;
+        /// less than this is the hand's or the font's own way
+        const LEANS: f32 = 0.1;
+        let w = ((HIGH as f32 * b.long() / b.high().max(1.0)).ceil() as usize).clamp(HIGH, 3200);
+        let read = |strip: Strip| -> Result<(Vec<Sign>, f32, Strip, NdTensor<f32, 4>), String> {
+            let x = tensor(p, &strip, w, HIGH, [0.5; 3], [0.5; 3]);
+            let (found, sure) = self.signs_in(&x, on)?;
+            Ok((found, sure, strip, x))
+        };
+        let mut best = read(*b)?;
+        let mut other = None;
+        let k = lean(&best.3);
+        if k.abs() >= LEANS {
+            let up = read(b.leaning(k))?;
+            // about as sure: upright letters are what it learned
+            other = Some(if up.1 > best.1 - 0.01 {
+                std::mem::replace(&mut best, up)
+            } else {
+                up
+            });
+        }
+        let (mut found, sure, strip, x) = best;
+        self.by_width(&mut found, &x);
+        if found.is_empty() || sure < SURE {
+            return Ok(Default::default());
+        }
+        self.unknown(&mut found, &x);
+        let placed = self.placed(&found, &strip);
+        if let Some(cut) = self.slashes(&found, &x) {
+            return Ok((self.placed(&cut, &strip), placed)); // to be looked at
+        }
+        let other = other.filter(|o| o.1 >= SURE);
+        Ok((
+            placed,
+            other.map_or_else(Vec::new, |o| self.placed(&o.0, &o.2)),
+        ))
+    }
+
+    /// A 1 between numbers that leans clearly more than the other numbers of its line is a
+    /// slash: 12/24 is easily read as 12124, 3/5 as 315. None: there is no such one.
+    fn slashes(&self, found: &[Sign], x: &NdTensor<f32, 4>) -> Option<Vec<Sign>> {
+        /// by hand one number differs from the next by about 0.1, a slash by 0.3 and more
+        const MORE: f32 = 0.2;
+        /// how far the ink of 0 to 9 leans when they stand upright (mean of four fonts)
+        const OWN: [f32; 10] = [
+            0.01, -0.06, 0.09, 0.02, 0.02, -0.07, -0.02, 0.06, 0.01, -0.04,
+        ];
+        let digit = |s: &Sign| -> Option<usize> { self.signs[s.2].as_deref()?.parse().ok() };
+        let slash = self.signs.iter().position(|s| s.as_deref() == Some("/"))?;
+        if !found.iter().any(|s| digit(s) == Some(1)) {
+            return None;
+        }
+        // the lean of the writing, from each number
+        let leans: Vec<Option<f32>> = found
+            .iter()
+            .map(|s| {
+                let d = digit(s).filter(|&d| d < 10)?;
+                Some(slant(x, s.0, d == 1)? - OWN[d])
+            })
+            .collect();
+        let mut out = found.to_vec();
+        for i in 1..found.len().saturating_sub(1) {
+            let (Some(1), Some(own)) = (digit(&found[i]), leans[i]) else {
+                continue;
+            };
+            if digit(&found[i - 1]).is_none() || digit(&found[i + 1]).is_none() {
+                continue;
+            }
+            let others = (0..found.len()).filter(|&k| k != i);
+            let mut others: Vec<f32> = others.filter_map(|k| leans[k]).collect();
+            others.sort_by(f32::total_cmp);
+            // another slash among them leans more: the lower middle
+            let usual = others.get(others.len().saturating_sub(1) / 2);
+            if usual.is_some_and(|u| own > u + MORE) {
+                out[i].2 = slash;
+            }
+        }
+        (out != found).then_some(out)
+    }
+
+    /// A hyphen and ー, O and 0 look alike to the network, but not beside the other letters of the
+    /// line: a hyphen is half as wide as a letter, an O often wider than the numbers. What
+    /// the width does not tell is left to the neighbours (`lookalike`).
+    fn by_width(&self, found: &mut [Sign], x: &NdTensor<f32, 4>) {
+        let w = x.shape()[3] as f32 / x.shape()[2] as f32;
+        let sign = |t: &str| self.signs.iter().position(|s| s.as_deref() == Some(t));
+        let text = |s: &Sign| self.signs[s.2].as_deref().unwrap_or("");
+        let middle = |mut v: Vec<f32>| {
+            v.sort_by(f32::total_cmp);
+            v.get(v.len() / 2).copied()
+        };
+        let full = |s: &Sign| text(s).chars().all(|c| c >= '\u{3041}');
+        let steps = found.windows(2).filter(|p| full(&p[0]) && full(&p[1]));
+        let step = middle(steps.map(|p| (p[1].0 - p[0].0) * w).collect());
+        let number = |s: &&Sign| matches!(text(s), "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9");
+        let numbers = found.iter().filter(number);
+        let numbers: Vec<f32> = numbers.filter_map(|s| width(x, s.0, false)).collect();
+        let number = (numbers.len() >= 2).then(|| middle(numbers)).flatten();
+        for s in found.iter_mut() {
+            let new = match (text(s), step, number) {
+                (t @ ("-" | "—" | "ー" | "一"), Some(step), _) => {
+                    let short = matches!(t, "-" | "—");
+                    match width(x, s.0, true).map(|v| v / step) {
+                        Some(k) if short && k > 0.7 => sign("ー"),
+                        Some(k) if !short && k < 0.5 => sign("-"),
+                        _ => None,
+                    }
+                }
+                (t @ ("O" | "0"), _, Some(number)) => {
+                    match width(x, s.0, false).map(|v| v / number) {
+                        Some(k) if t == "0" && k > 1.25 => sign("O"),
+                        Some(k) if t == "O" && k < 0.85 => sign("0"),
+                        _ => None,
+                    }
+                }
+                _ => None,
+            };
+            s.2 = new.unwrap_or(s.2);
+        }
+    }
+
+    /// What the network reads (where from 0 to 1, how sure, which sign), and how sure on the whole.
+    fn signs_in(&self, x: &NdTensor<f32, 4>, on: &RunOptions) -> Result<(Vec<Sign>, f32), String> {
+        let out = self
+            .read
+            .run_one(x.view().into(), Some(on.clone()))
+            .map_err(|e| e.to_string())?;
+        let out: NdTensor<f32, 3> = out.try_into().map_err(|e| format!("{e:?}"))?;
+        let [_, steps, kinds] = out.shape();
+        let known = self.signs.len() - UNKNOWN.len();
+        if kinds != known {
+            return Err(format!("{kinds} signs, {known} known"));
+        }
+        let all: Vec<f32> = out.iter().copied().collect();
+        let mut found: Vec<Sign> = Vec::new();
+        let mut before = 0;
+        for (t, row) in all.chunks_exact(kinds).enumerate() {
+            let ours = |i: &usize| *i == 0 || self.signs[*i].is_some();
+            let best = (0..kinds)
+                .filter(ours)
+                .max_by(|&a, &b| row[a].total_cmp(&row[b]))
+                .unwrap_or(0);
+            // ate or did not eat: such a mark by itself is easily taken for nothing
+            let mark = |i: &usize| {
+                let t = self.signs[*i].as_deref().unwrap_or("");
+                matches!(t, "〇" | "○" | "◯" | "×" | "☓" | "✕" | "△" | "✓") && row[*i] > 0.15
+            };
+            let best = if best == 0 && before == 0 && row[0] < 0.85 {
+                let marks = (1..kinds).filter(mark);
+                marks
+                    .max_by(|&a, &b| row[a].total_cmp(&row[b]))
+                    .unwrap_or(0)
+            } else {
+                best
+            };
+            if best != 0 && best != before {
+                found.push(((t as f32 + 0.5) / steps as f32, row[best], best));
+            }
+            before = best;
+        }
+        let sure = found.iter().map(|f| f.1).sum::<f32>() / found.len().max(1) as f32;
+        Ok((found, sure))
+    }
+
+    /// Ink as large as a letter where nothing was read: a sign the network never learned (◎,
+    /// ※) goes missing without a word. Circles are known by their shape, for the rest
+    /// stands 〓, as in print.
+    fn unknown(&self, found: &mut Vec<Sign>, x: &NdTensor<f32, 4>) {
+        let (h, w) = (x.shape()[2] as f32, x.shape()[3] as f32);
+        let mut parts: Vec<Vec<(f32, f32)>> =
+            ink(x, 0.5, w as usize).into_iter().map(|p| p.1).collect();
+        let wide = |p: &[(f32, f32)]| span(p.iter().map(|p| p.0));
+        parts.sort_by(|a, b| wide(a).0.total_cmp(&wide(b).0));
+        // pieces above each other or close together are one letter
+        let mut letters: Vec<Vec<Vec<(f32, f32)>>> = Vec::new();
+        let mut to = f32::MIN;
+        for p in parts {
+            let (l, r) = wide(&p);
+            match letters.last_mut() {
+                Some(last) if l <= to => last.push(p),
+                _ => letters.push(vec![p]),
+            }
+            to = to.max(r);
+        }
+        let mut steps: Vec<f32> = found.windows(2).map(|p| (p[1].0 - p[0].0) * w).collect();
+        steps.sort_by(f32::total_cmp);
+        let step = steps
+            .get(steps.len() / 2)
+            .map_or(0.7 * h, |s| s.max(0.5 * h));
+        let read: Vec<f32> = found.iter().map(|s| s.0 * w).collect();
+        for l in letters {
+            let all = || l.iter().flatten();
+            let ((l0, r), (t, b)) = (span(all().map(|p| p.0)), span(all().map(|p| p.1)));
+            let mid = (l0 + r) / 2.0;
+            let size = 0.35 * h..1.1 * h;
+            // not what the edge of the strip cut off from the next line or a frame
+            let whole = t > 0.0 && b < h - 1.0 && l0 > 0.0 && r < w - 1.0;
+            let near = read.iter().any(|u| (u - mid).abs() < 0.65 * step);
+            if near || !whole || !size.contains(&(r - l0)) || !size.contains(&(b - t)) {
+                continue;
+            }
+            let rings = l.iter().filter(|p| is_ring(p)).count();
+            let text = match rings {
+                1 if l.len() == 1 => "〇",
+                2 if l.len() == 2 => "◎",
+                _ => "〓",
+            };
+            if let Some(i) = self.signs.iter().position(|s| s.as_deref() == Some(text)) {
+                found.push((mid / w, 1.0, i));
+            }
+        }
+        found.sort_by(|a, b| a.0.total_cmp(&b.0));
+    }
+
+    fn placed(&self, found: &[Sign], strip: &Strip) -> Vec<Boxed> {
+        let (long, high) = (strip.long(), strip.high());
+        let mut letters = Vec::new();
+        for (i, f) in found.iter().enumerate() {
+            let text = self.signs[f.2].clone().unwrap_or_default();
+            if text.trim().is_empty() {
+                continue;
+            }
+            let at = f.0 * long;
+            // half of the way to its neighbours, not wider than a full letter
+            let wide = if text.is_ascii() { 0.5 } else { 0.9 } * high;
+            let near = |j: Option<usize>| {
+                let n = j.and_then(|j| found.get(j));
+                n.map_or(wide, |n| (n.0 * long - at).abs())
+            };
+            let wide = wide
+                .min(near(i.checked_sub(1)))
+                .min(near(Some(i + 1)))
+                .max(1.0);
+            // the upright box around the middle of the letter
+            let (x, y) = strip.place(f.0, 0.5);
+            let (w, h) = if strip.along.0.abs() < strip.along.1.abs() {
+                (high, wide)
+            } else {
+                (wide, high)
+            };
+            letters.push(Boxed {
+                text,
+                x: x - w / 2.0,
+                y: y - h / 2.0,
+                w,
+                h,
+            });
+        }
+        letters
+    }
+}
+
+/// where in the line (0 to 1), how sure, which output of the network
+type Sign = (f32, f32, usize);
+/// the letters of a line, and those of its other reading
+type Twice = (Vec<Boxed>, Vec<Boxed>);
+
+/// A part of the picture, which may lie at a slant: from the corner `at` along `along`, then
+/// along `down` (both at full length).
+#[derive(Clone, Copy, Debug)]
+struct Strip {
+    at: (f32, f32),
+    along: (f32, f32),
+    down: (f32, f32),
+}
+
+impl Strip {
+    fn long(&self) -> f32 {
+        self.along.0.hypot(self.along.1)
+    }
+
+    fn high(&self) -> f32 {
+        self.down.0.hypot(self.down.1)
+    }
+
+    /// The place `u` along and `v` down, each from 0 to 1.
+    fn place(&self, u: f32, v: f32) -> (f32, f32) {
+        (
+            self.at.0 + u * self.along.0 + v * self.down.0,
+            self.at.1 + u * self.along.1 + v * self.down.1,
+        )
+    }
+
+    /// Letters that lean by `k` of their height to the right stand upright in this one.
+    fn leaning(&self, k: f32) -> Strip {
+        let by = k * self.high() / self.long().max(1.0);
+        let (x, y) = (by * self.along.0, by * self.along.1);
+        Strip {
+            at: (self.at.0 + x / 2.0, self.at.1 + y / 2.0),
+            down: (self.down.0 - x, self.down.1 - y),
+            ..*self
+        }
+    }
+}
+
+/// How far the letters of a line lean to the right, as a part of their height (Vinciarelli and
+/// Luettin 2001: upright strokes fill their column without a gap). `x`: the line as `tensor`
+/// gives it.
+fn lean(x: &NdTensor<f32, 4>) -> f32 {
+    let [_, _, h, w] = x.shape();
+    let v: Vec<f32> = (0..h * w).map(|i| x[[0, 1, i / w, i % w]]).collect();
+    let mut sorted = v.clone();
+    sorted.sort_by(f32::total_cmp);
+    let (ink, paper) = (sorted[v.len() / 50], sorted[v.len() / 2]);
+    // white print on a dark ground does not say more ink than paper here: left as it is
+    let dark = |i: usize| v[i] < (ink + paper) / 2.0;
+    if paper - ink < 0.2 {
+        return 0.0;
+    }
+    let score = |k: f32| {
+        let mut col = vec![(0usize, usize::MAX, 0usize); w];
+        for y in 0..h {
+            let by = k * (h as f32 / 2.0 - y as f32);
+            for (u, c) in col.iter_mut().enumerate() {
+                let from = u as f32 + by;
+                if from >= 0.0 && (from as usize) < w && dark(y * w + from as usize) {
+                    *c = (c.0 + 1, c.1.min(y), y);
+                }
+            }
+        }
+        // whole strokes of some length only
+        let whole = |c: &(usize, usize, usize)| c.0 > h / 6 && c.0 == c.2 + 1 - c.1;
+        let all = col.iter().filter(|c| whole(c));
+        all.map(|c| (c.0 * c.0) as f32).sum::<f32>()
+    };
+    let best = (-12..=12)
+        .map(|i| i as f32 * 0.05)
+        .map(|k| (score(k), k))
+        .fold(
+            (score(0.0) * 1.1, 0.0),
+            |a, b| if b.0 > a.0 { b } else { a },
+        );
+    best.1
+}
+
+/// The connected pieces of ink whose middle is within `reach` columns of the place `at` (0 to
+/// 1) of the line `x`, as columns and rows; with the distance.
+fn ink(x: &NdTensor<f32, 4>, at: f32, reach: usize) -> Vec<(f32, Vec<(f32, f32)>)> {
+    let [_, _, h, w] = x.shape();
+    let mut v: Vec<f32> = (0..h * w).map(|i| x[[0, 1, i / w, i % w]]).collect();
+    v.sort_by(f32::total_cmp);
+    let limit = (v[v.len() / 50] + v[v.len() / 2]) / 2.0;
+    let dark = |u: usize, y: usize| x[[0, 1, y, u]] < limit;
+    let mid = ((at * w as f32) as usize).min(w - 1);
+    let mut seen = vec![false; h * w];
+    let mut out = Vec::new();
+    for start in mid.saturating_sub(reach)..(mid + reach + 1).min(w) {
+        for top in 0..h {
+            if seen[top * w + start] || !dark(start, top) {
+                continue;
+            }
+            seen[top * w + start] = true;
+            let mut open = vec![(start, top)];
+            let mut all = Vec::new();
+            while let Some((u, y)) = open.pop() {
+                all.push((u as f32, y as f32));
+                for y in y.saturating_sub(1)..(y + 2).min(h) {
+                    for u in u.saturating_sub(1)..(u + 2).min(w) {
+                        if !seen[y * w + u] && dark(u, y) {
+                            seen[y * w + u] = true;
+                            open.push((u, y));
+                        }
+                    }
+                }
+            }
+            let (l, r) = span(all.iter().map(|p| p.0));
+            let far = ((l + r) / 2.0 - mid as f32).abs();
+            if far <= reach as f32 {
+                out.push((far, all));
+            }
+        }
+    }
+    out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    out
+}
+
+/// A closed line around nothing, about as wide as high.
+fn is_ring(p: &[(f32, f32)]) -> bool {
+    let ((l, r), (t, b)) = (span(p.iter().map(|p| p.0)), span(p.iter().map(|p| p.1)));
+    let (a, c) = ((r - l) / 2.0, (b - t) / 2.0);
+    if a < 3.0 || c < 3.0 || !(0.7..1.4).contains(&(a / c)) {
+        return false;
+    }
+    let mut around = [false; 12];
+    let mut inside = 0;
+    for q in p {
+        let (u, v) = ((q.0 - l) / a - 1.0, (q.1 - t) / c - 1.0);
+        inside += (u.hypot(v) < 0.5) as usize;
+        around[((v.atan2(u) / std::f32::consts::TAU + 0.5) * 11.99) as usize] = true;
+    }
+    inside == 0 && around.iter().all(|&a| a)
+}
+
+fn span(v: impl Iterator<Item = f32>) -> (f32, f32) {
+    v.fold((f32::MAX, f32::MIN), |a, x| (a.0.min(x), a.1.max(x)))
+}
+
+/// How far the letter near the place `at` of the line `x` leans to the right, as a part of
+/// its height, by the spread of its ink. `thin`: it must be a single stroke. None: nothing of
+/// the height of a letter there.
+fn slant(x: &NdTensor<f32, 4>, at: f32, thin: bool) -> Option<f32> {
+    let h = x.shape()[2];
+    ink(x, at, h / 3).into_iter().find_map(|(_, all)| {
+        let n = all.len() as f32;
+        let (t, b) = span(all.iter().map(|p| p.1));
+        let high = b - t + 1.0;
+        if high < 0.4 * h as f32 || thin && n / high > 0.2 * h as f32 {
+            return None;
+        }
+        let sum = |f: &dyn Fn(&(f32, f32)) -> f32| all.iter().map(f).sum::<f32>();
+        let (mx, my) = (sum(&|p| p.0) / n, sum(&|p| p.1) / n);
+        let across = sum(&|p| (p.0 - mx) * (p.1 - my));
+        Some(-across / sum(&|p| (p.1 - my).powi(2)))
+    })
+}
+
+/// How wide the letter near the place `at` is, as a part of the height of the line. `bar`: a
+/// lying stroke; else something of the height of a letter.
+fn width(x: &NdTensor<f32, 4>, at: f32, bar: bool) -> Option<f32> {
+    let h = x.shape()[2] as f32;
+    ink(x, at, h as usize / 2).into_iter().find_map(|(_, all)| {
+        let ((l, r), (t, b)) = (span(all.iter().map(|p| p.0)), span(all.iter().map(|p| p.1)));
+        let (wide, high) = (r - l + 1.0, b - t + 1.0);
+        let fits = if bar {
+            wide > 2.0 * high && wide > 0.1 * h
+        } else {
+            high > 0.4 * h
+        };
+        fits.then_some(wide / h)
+    })
+}
+
+/// A part of the picture as the networks want it: `w` x `h`, blue, green, red one after the
+/// other.
+fn tensor(
+    p: &Picture,
+    b: &Strip,
+    w: usize,
+    h: usize,
+    mean: [f32; 3],
+    std: [f32; 3],
+) -> NdTensor<f32, 4> {
+    let mut x = NdTensor::zeros([1, 3, h, w]);
+    let to = |v: f32, most: usize| v.clamp(0.0, most as f32 - 1.0);
+    // a smaller copy takes the mean of what falls together, or thin strokes get lost
+    let nx = ((b.long() / w as f32).ceil() as usize).clamp(1, 6);
+    let ny = ((b.high() / h as f32).ceil() as usize).clamp(1, 6);
+    for v in 0..h {
+        for u in 0..w {
+            let mut sum = [0.0f32; 3];
+            for q in 0..ny {
+                for r in 0..nx {
+                    let (a, c) = b.place(
+                        (u as f32 + (r as f32 + 0.5) / nx as f32) / w as f32,
+                        (v as f32 + (q as f32 + 0.5) / ny as f32) / h as f32,
+                    );
+                    let (a, c) = (to(a - 0.5, p.w), to(c - 0.5, p.h));
+                    let (a0, c0) = (a as usize, c as usize);
+                    let (a1, c1) = ((a0 + 1).min(p.w - 1), (c0 + 1).min(p.h - 1));
+                    let (fa, fc) = (a.fract(), c.fract());
+                    for (k, s) in sum.iter_mut().enumerate() {
+                        let at = |x: usize, y: usize| p.px[4 * (y * p.w + x) + k] as f32;
+                        let up = at(a0, c0) * (1.0 - fa) + at(a1, c0) * fa;
+                        let low = at(a0, c1) * (1.0 - fa) + at(a1, c1) * fa;
+                        *s += up * (1.0 - fc) + low * fc;
+                    }
+                }
+            }
+            for k in 0..3 {
+                let s = sum[k] / (nx * ny) as f32 / 255.0;
+                x[[0, k, v, u]] = (s - mean[k]) / std[k];
+            }
+        }
+    }
+    x
+}
+
+/// The smallest rectangle around the points, as PP-OCR cuts its lines out: the middle, the
+/// direction of one side, the lengths along it and across.
+fn tightest(mut p: Vec<(f32, f32)>) -> ((f32, f32), (f32, f32), f32, f32) {
+    // the hull (Andrew 1979); one side of the smallest rectangle lies on one of its sides
+    p.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    let mut hull: Vec<(f32, f32)> = Vec::new();
+    for back in [false, true] {
+        let from = hull.len();
+        let mut add = |c: (f32, f32)| {
+            while hull.len() >= from + 2 {
+                let (a, b) = (hull[hull.len() - 2], hull[hull.len() - 1]);
+                if (b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0) > 0.0 {
+                    break;
+                }
+                hull.pop();
+            }
+            hull.push(c);
+        };
+        if back {
+            p.iter().rev().for_each(|&c| add(c));
+        } else {
+            p.iter().for_each(|&c| add(c));
+        }
+        hull.pop();
+    }
+    let mut best = ((0.0, 0.0), (1.0, 0.0), 0.0, 0.0);
+    let mut least = f32::MAX;
+    for i in 0..hull.len() {
+        let (a, b) = (hull[i], hull[(i + 1) % hull.len()]);
+        let n = (b.0 - a.0).hypot(b.1 - a.1);
+        if n < 1e-3 {
+            continue;
+        }
+        let d = ((b.0 - a.0) / n, (b.1 - a.1) / n);
+        let (mut l, mut r, mut t, mut u) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+        for q in &hull {
+            let (x, y) = (q.0 * d.0 + q.1 * d.1, q.1 * d.0 - q.0 * d.1);
+            (l, r, t, u) = (l.min(x), r.max(x), t.min(y), u.max(y));
+        }
+        if (r - l) * (u - t) < least {
+            least = (r - l) * (u - t);
+            let (x, y) = ((l + r) / 2.0, (t + u) / 2.0);
+            best = ((x * d.0 - y * d.1, x * d.1 + y * d.0), d, r - l, u - t);
+        }
+    }
+    best
+}
+
+/// The lines from the map of places (`w` wide) where the network sees print.
+fn spots(on: &[f32], w: usize, kx: f32, ky: f32) -> Vec<Strip> {
+    const PRINT: f32 = 0.3;
+    const SURE: f32 = 0.6;
+    /// the network marks the core of a line only
+    const GROW: f32 = 1.5;
+    let h = on.len() / w;
+    let mut seen = vec![false; on.len()];
+    let mut out = Vec::new();
+    for from in 0..on.len() {
+        if seen[from] || on[from] <= PRINT {
+            continue;
+        }
+        seen[from] = true;
+        let mut open = vec![from];
+        let (mut sum, mut n) = (0.0, 0usize);
+        // the ends of every row
+        let mut ends = std::collections::BTreeMap::new();
+        while let Some(i) = open.pop() {
+            let (x, y) = (i % w, i / w);
+            let e = ends.entry(y).or_insert((x, x));
+            *e = (e.0.min(x), e.1.max(x));
+            sum += on[i];
+            n += 1;
+            for y in y.saturating_sub(1)..(y + 2).min(h) {
+                for x in x.saturating_sub(1)..(x + 2).min(w) {
+                    let k = y * w + x;
+                    if !seen[k] && on[k] > PRINT {
+                        seen[k] = true;
+                        open.push(k);
+                    }
+                }
+            }
+        }
+        if sum / (n as f32) < SURE {
+            continue;
+        }
+        let mut corners = Vec::new();
+        for (y, (l, r)) in ends {
+            for y in [y as f32, y as f32 + 1.0] {
+                corners.push((l as f32 * kx, y * ky));
+                corners.push(((r + 1) as f32 * kx, y * ky));
+            }
+        }
+        let (mid, mut d, mut bw, mut bh) = tightest(corners);
+        if bw.min(bh) < 3.0 * kx.min(ky) {
+            continue;
+        }
+        // `d` along the rows
+        if d.0.abs() < d.1.abs() {
+            d = (d.1, -d.0);
+            (bw, bh) = (bh, bw);
+        }
+        if d.0 < 0.0 {
+            d = (-d.0, -d.1);
+        }
+        let more = bw * bh * GROW / (bw + bh);
+        (bw, bh) = (bw + more, bh + more);
+        let (x, y) = ((d.0 * bw, d.1 * bw), (-d.1 * bh, d.0 * bh));
+        let at = |u: f32, v: f32| (mid.0 + u * x.0 + v * y.0, mid.1 + u * x.1 + v * y.1);
+        out.push(if bh > 1.5 * bw {
+            // a vertical line lies when turned a quarter to the left
+            Strip {
+                at: at(0.5, -0.5),
+                along: y,
+                down: (-x.0, -x.1),
+            }
+        } else {
+            Strip {
+                at: at(-0.5, -0.5),
+                along: x,
+                down: y,
+            }
+        });
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn signs_of_japanese_only() {
+        let s = signs("PostProcess:\n  character_dict:\n  - 圧\n  - 压\n  - ''''\n  - '0'\n  - あ\n  - 한\nx: 1\n");
+        let s: Vec<&str> = s.iter().map(|s| s.as_deref().unwrap_or("-")).collect();
+        assert_eq!(s, ["-", "圧", "-", "'", "0", "あ", "-", " ", "◎", "〓"]);
+    }
+
+    #[test]
+    fn lines_from_the_map() {
+        let mut on = vec![0.0; 100 * 40];
+        for y in 10..16 {
+            on[y * 100 + 20..y * 100 + 80].fill(0.9);
+        }
+        on[35 * 100 + 5] = 0.9; // a speck
+        let b = spots(&on, 100, 2.0, 2.0);
+        assert_eq!(b.len(), 1);
+        assert!(b[0].at.0 > 28.0 && b[0].at.0 < 36.0, "{b:?}");
+        assert!(b[0].high() > 24.0 && b[0].high() < 32.0, "{b:?}");
+        // one that rises to the right, by a tenth
+        let mut on = vec![0.0; 100 * 40];
+        for x in 10..90 {
+            for y in 0..6 {
+                on[(25 - x / 10 + y) * 100 + x] = 0.9;
+            }
+        }
+        let b = spots(&on, 100, 1.0, 1.0);
+        let rise = b[0].along.1 / b[0].along.0;
+        assert!(b.len() == 1 && rise < -0.07 && rise > -0.13, "{b:?}");
+        // a vertical one lies: from its top right corner down
+        let mut on = vec![0.0; 40 * 100];
+        for y in 10..80 {
+            on[y * 40 + 20..y * 40 + 26].fill(0.9);
+        }
+        let b = spots(&on, 40, 1.0, 1.0);
+        assert!(b[0].along.1 > 60.0 && b[0].at.0 > 25.0, "{b:?}");
+    }
+
+    /// The stroke of a 1 and that of a slash.
+    #[test]
+    fn strokes_and_their_lean() {
+        let mut x = NdTensor::full([1, 3, 48, 200], 1.0);
+        for y in 8..40 {
+            for u in 0..3 {
+                x[[0, 1, y, 50 + u]] = -1.0;
+                x[[0, 1, y, 158 + u - y / 3]] = -1.0;
+            }
+        }
+        assert!(slant(&x, 0.25, true).unwrap().abs() < 0.05);
+        assert!((slant(&x, 0.75, true).unwrap() - 0.33).abs() < 0.06);
+        assert!(slant(&x, 0.5, true).is_none());
+    }
+
+    /// With the downloaded files (MAGI_PPOCR) and pictures (MAGI_BGRA: width, height, pixels).
+    #[test]
+    #[ignore]
+    fn reads() {
+        let r = Reader::load(Path::new(&std::env::var("MAGI_PPOCR").unwrap())).unwrap();
+        for f in std::fs::read_dir(std::env::var("MAGI_BGRA").unwrap()).unwrap() {
+            let f = f.unwrap().path();
+            if f.extension().is_none_or(|e| e != "bgra") {
+                continue;
+            }
+            let b = std::fs::read(&f).unwrap();
+            let v = |i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) as usize;
+            let p = Picture {
+                w: v(0),
+                h: v(4),
+                px: b[8..].to_vec(),
+            };
+            r.read(&p).unwrap();
+            let t = std::time::Instant::now();
+            r.lines(&p).unwrap();
+            let find = t.elapsed().as_millis();
+            let t = std::time::Instant::now();
+            let (read, other) = r.read(&p).unwrap();
+            let ms = t.elapsed().as_millis();
+            let rules = crate::page::rules(&p.gray());
+            let mut page = crate::page::compose(&read, &rules);
+            page.compare(&other, true);
+            page.by_neighbours();
+            let high = read.letter_height();
+            let clear = p.gray().flat(8.max(high as usize));
+            let left = crate::page::unread(&clear, &page.shown(&read)).len();
+            let text = page.text();
+            let want = std::fs::read_to_string(f.with_extension("txt")).unwrap();
+            let share = crate::page::share_right(&text, want.split_once('\n').unwrap().1);
+            println!(
+                "PP {} {share}% {ms} ms ({find} to find the lines) {:?} {text:?} unread {left}",
+                f.file_stem().unwrap().to_string_lossy(),
+                page.doubts()
+            );
+        }
+    }
+}

@@ -7,7 +7,7 @@
 //! Their tables, core/data/asr_so*, belong to one model, Parakeet_ja_v4: they
 //! were learnt from its encoder's output and need its CTC head.
 
-mod char_model;
+pub mod char_model;
 mod sentence_repair;
 mod sound_reader;
 #[allow(dead_code)] // the Android app also shows what was changed
@@ -17,6 +17,14 @@ use crate::nn::zip::Zip;
 use sentence_repair::SentenceTerms;
 use sound_repair::SoundTerms;
 use std::collections::HashMap;
+
+/// How usual a run of Japanese characters is: the statistics at the end of the table of care
+/// terms, for the app to choose between letters that look alike in pictures.
+pub fn usual_text() -> Option<char_model::CharModel> {
+    let table = include_bytes!("../../../core/data/asr_sentence_terms.bin");
+    let at = table.windows(5).position(|w| w == b"MJCM1")?;
+    char_model::CharModel::read(&table[at..])
+}
 
 /// The vocabulary's pieces with their numbers, and the length of the longest in
 /// UTF-16 units.

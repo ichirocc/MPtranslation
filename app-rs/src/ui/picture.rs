@@ -28,6 +28,7 @@ const ID_COPY: i32 = 202;
 const ID_SAVE: i32 = 203;
 /// the row of buttons, in DIPs
 const BAR: i32 = 44;
+const ID_HAND: i32 = 210;
 const ID_JA: i32 = 204;
 const ID_REDO: i32 = 205;
 const ID_COPY_TR: i32 = 206;
@@ -206,8 +207,11 @@ struct View {
     hwnd: HWND,
     buttons: [HWND; 3],
     note: HWND,
+    /// gets the reader for handwriting; hidden once it is there
+    hand: HWND,
     show: Shown,
     show_original: bool,
+    offered: bool,
     /// the frame in the panel
     chosen: Option<usize>,
     /// texts put right but not translated yet, by frame
@@ -252,6 +256,11 @@ impl View {
                 let _ = MoveWindow(*b, px(x), px(8), px(wide), px(28), true);
                 x += wide + 6;
             }
+            if self.offered {
+                let _ = MoveWindow(self.hand, px(x), px(8), px(130), px(28), true);
+                x += 136;
+            }
+            let _ = ShowWindow(self.hand, if self.offered { SW_SHOW } else { SW_HIDE });
             let mut rc = RECT::default();
             let _ = GetClientRect(self.hwnd, &mut rc);
             let _ = MoveWindow(
@@ -544,6 +553,14 @@ pub fn mark(key: u64, marks: Vec<String>) {
     });
 }
 
+/// Whether the reader for handwriting can still be had.
+pub fn offer(on: bool) {
+    with_view(|v| {
+        v.offered = on;
+        v.place();
+    });
+}
+
 /// A line beside the buttons.
 pub fn say(t: &str) {
     with_view(|v| v.say(t));
@@ -622,6 +639,7 @@ fn create(owner: HWND, font: HFONT, show: Shown) -> Result<HWND> {
                     child(w!("BUTTON"), w!("保存..."), WS_TABSTOP, ID_SAVE)?,
                 ],
                 child(w!("STATIC"), w!(""), WINDOW_STYLE(0), 0)?,
+                child(w!("BUTTON"), w!("手書き用を入れる"), WS_TABSTOP, ID_HAND)?,
                 Panel {
                     mark: child(w!("STATIC"), w!(""), WINDOW_STYLE(0), 0)?,
                     ja: child(w!("EDIT"), w!(""), text | WS_TABSTOP, ID_JA)?,
@@ -641,7 +659,7 @@ fn create(owner: HWND, font: HFONT, show: Shown) -> Result<HWND> {
                 },
             ))
         })();
-        let (buttons, note, panel) = match made {
+        let (buttons, note, hand, panel) = match made {
             Ok(m) => m,
             Err(e) => {
                 let _ = DestroyWindow(hwnd);
@@ -652,8 +670,10 @@ fn create(owner: HWND, font: HFONT, show: Shown) -> Result<HWND> {
             hwnd,
             buttons,
             note,
+            hand,
             show,
             show_original: false,
+            offered: false,
             chosen: None,
             drafts: HashMap::new(),
             panel,
@@ -796,6 +816,7 @@ fn command(hwnd: HWND, id: i32) {
                 v.choose(to);
             });
         }
+        ID_HAND => super::ask_hand_reader(hwnd),
         ID_HIDE => {
             with_view(|v| v.choose(None));
         }
@@ -899,7 +920,7 @@ mod tests {
         for name in ["table", "screen", "columns", "vertical"] {
             let dir = std::env::var("MAGI_LAYOUTS").unwrap();
             let bytes = std::fs::read(format!("{dir}/{name}.png")).unwrap();
-            let seen = super::super::ocr::read(&bytes).unwrap();
+            let seen = super::super::ocr::read(&bytes, None).unwrap();
             let mut job = crate::paste::Job::new(&seen.page.text(), "ja", "ne");
             while let Some(t) = job.current().map(str::to_string) {
                 let n = t.chars().count();

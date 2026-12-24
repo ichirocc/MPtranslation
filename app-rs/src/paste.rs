@@ -544,7 +544,7 @@ fn unfinished(a: &str, b: &str) -> bool {
     let (Some(last), Some(first)) = (a.chars().last(), b.chars().next()) else {
         return false;
     };
-    if last.is_numeric() || FINISHED.iter().any(|e| a.ends_with(e)) {
+    if last.is_numeric() || "%％℃".contains(last) || FINISHED.iter().any(|e| a.ends_with(e)) {
         return false;
     }
     let hira = |c: char| ('ぁ'..='ん').contains(&c);

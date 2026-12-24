@@ -44,6 +44,8 @@ pub enum Event {
         page: Result<crate::overlay::Seen, String>,
     },
     DownloadProgress(String),
+    /// the reader for handwriting is there; the error is the line for the user
+    HandReader(Result<(), String>),
     DownloadDone(Result<std::path::PathBuf, String>),
     LoraDone {
         rc: i32,
