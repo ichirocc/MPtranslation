@@ -5,7 +5,7 @@ name: OCR trial (made-up pictures)
 on:
   push:
     branches: [ "claude/project-thread-po05sm" ]
-    paths: [ "ocr-trial/make.py", "ocr-trial/warp.py", "ocr-trial/ppocr_run.py", "app-rs/examples/ocr_dump.rs", ".github/workflows/ocr-trial.yml" ]
+    paths: [ "ocr-trial/make.py", "ocr-trial/warp.py", "ocr-trial/ppocr_run.py", "ocr-trial/screens.py", "app-rs/examples/ocr_dump.rs", ".github/workflows/ocr-trial.yml" ]
 
 permissions:
   contents: write
@@ -40,6 +40,7 @@ jobs:
           python ocr-trial/make.py "$RUNNER_TEMP/pics" C:/Windows/Fonts/msgothic.ttc C:/Windows/Fonts/meiryo.ttc
           python ocr-trial/warp.py "$RUNNER_TEMP/pics"
           cp "$RUNNER_TEMP/pics/warp_log.json" ocr-trial/
+          python ocr-trial/screens.py "$RUNNER_TEMP/pics" C:/Windows/Fonts/msgothic.ttc
       - name: Read
         shell: bash
         working-directory: app-rs
