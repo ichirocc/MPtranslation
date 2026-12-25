@@ -1,0 +1,42 @@
+name: Trial injection wording
+on:
+  push:
+    branches: [ 'claude/project-thread-bnugvf' ]
+    paths: [ 'tools/trial/**', '.github/workflows/trial-injection.yml' ]
+permissions:
+  contents: read
+env:
+  MODEL_URL: https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF/resolve/437115d67f543bcf630eac1cdc0735f8cdee4b2e/plamo-3-translate-0.8b-Q4_K_M.gguf
+  MODEL_SHA256: 70891ec70dc7ab4205745a38307867c2881b99239f20327927633abfe4bc9ec6
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        rule: [none, a, b]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            core-rs/target
+          key: rust-eval-${{ hashFiles('core-rs/Cargo.lock') }}-v1
+          restore-keys: rust-eval-
+      - uses: actions/cache@v4
+        with:
+          path: model
+          key: plamo-0.8b-${{ env.MODEL_SHA256 }}
+      - run: |
+          mkdir -p model
+          f=model/plamo.gguf
+          [ -f "$f" ] || curl -fsSL --retry 3 -o "$f" "$MODEL_URL"
+          echo "$MODEL_SHA256  $f" | sha256sum -c -
+          [ "${{ matrix.rule }}" = none ] || cat tools/trial/${{ matrix.rule }}.tsv >> core-rs/src/rules/fixed_terms_own.tsv
+          touch core-rs/src/rules/*.tsv
+          (cd core-rs && cargo build --release --locked --example translate_tsv)
+          core-rs/target/release/examples/translate_tsv model/plamo.gguf tools/trial/injection.tsv out.tsv 4 nophrase
+          sed 's/^/TRIAL ${{ matrix.rule }}\t/' out.tsv
