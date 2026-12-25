@@ -420,6 +420,10 @@ fn pick_folder(owner: HWND, title: &str) -> Option<PathBuf> {
 
 /// File picker for a GGUF LoRA.
 fn pick_lora(owner: HWND) -> Option<String> {
+    pick_file(owner, w!("GGUF LoRA (*.gguf)"), w!("*.gguf"))
+}
+
+fn pick_file(owner: HWND, name: PCWSTR, files: PCWSTR) -> Option<String> {
     use windows::Win32::System::Com::*;
     use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
     use windows::Win32::UI::Shell::*;
@@ -427,8 +431,8 @@ fn pick_lora(owner: HWND) -> Option<String> {
         let dlg: IFileOpenDialog =
             CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
         let spec = [COMDLG_FILTERSPEC {
-            pszName: w!("GGUF LoRA (*.gguf)"),
-            pszSpec: w!("*.gguf"),
+            pszName: name,
+            pszSpec: files,
         }];
         dlg.SetFileTypes(&spec).ok()?;
         dlg.Show(Some(owner)).ok()?;
