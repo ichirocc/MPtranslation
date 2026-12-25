@@ -23,12 +23,22 @@ jobs:
             app-rs/target
           key: rust-win-test-${{ hashFiles('core-rs/Cargo.lock', 'app-rs/Cargo.lock') }}-v1
           restore-keys: rust-win-test-
-      # BIZ UDPGothic: every Japanese Windows has it, this one does not
-      - name: Japanese fonts
+      # BIZ UDPGothic: every Japanese Windows has it, this one does not. Adding it as a part of
+      # Windows took half an hour; this is the same font from its makers (SIL Open Font License)
+      - name: Japanese font
         shell: pwsh
         run: |
-          Add-WindowsCapability -Online -Name "Language.Fonts.Jpan~~~und-JPAN~0.0.1.0"
-          Add-WindowsCapability -Online -Name "Language.Fonts.Deva~~~und-DEVA~0.0.1.0"
+          $from = "https://raw.githubusercontent.com/googlefonts/morisawa-biz-ud-gothic/a58cc6885c32c3a5eee197a28e67a35c05f2648d/fonts/ttf"
+          $key = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"
+          foreach ($w in "Regular", "Bold") {
+            $f = "BIZUDPGothic-$w.ttf"
+            Invoke-WebRequest "$from/$f" -OutFile "C:\Windows\Fonts\$f"
+            Set-ItemProperty $key "BIZ UDPGothic $w (TrueType)" $f
+          }
+          Restart-Service FontCache -ErrorAction SilentlyContinue
+          Add-Type -AssemblyName System.Drawing
+          $have = (New-Object System.Drawing.Text.InstalledFontCollection).Families.Name
+          $have | Select-String "BIZ|Nirmala|MDL2|Segoe UI$"
       - name: Open the windows with a made-up conversation
         shell: bash
         working-directory: app-rs
