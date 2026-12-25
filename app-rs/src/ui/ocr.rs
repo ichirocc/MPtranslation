@@ -191,6 +191,7 @@ fn gaps(
         if let Err(e) = as_numbers(&picture.gray(), page) {
             crate::settings::log(&format!("numbers not read again: {e}"));
         }
+        page.marks();
     };
     let mut page = compose(&read);
     let gaps = page::unread(&clear, &read);
