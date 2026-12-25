@@ -608,6 +608,10 @@ impl App {
 
     /// Rows of the input box, as many as it may show.
     fn input_rows(&self) -> i32 {
+        if picture::is_open() {
+            // one line there; the number is taken up again with the conversation
+            return self.rows;
+        }
         let n = unsafe { SendMessageW(self.c.input, EM_GETLINECOUNT, None, None).0 };
         n.clamp(2, 7) as i32
     }
@@ -639,6 +643,49 @@ impl App {
         // from the bottom: the microphones, the card with the input box, the status line
         let (mic_h, gap) = (54.0, 12.0);
         let my = h - PAD - mic_h;
+        let c = &self.c;
+        // beside a picture there is room for one line, or for the microphones alone
+        let picture = picture::is_open();
+        let line = picture && self.wide();
+        for h in [c.input, c.send] {
+            show_if(h, !picture || line);
+        }
+        for h in [c.paste, c.paste_tr] {
+            show_if(h, !picture);
+        }
+        show_if(c.chat, !picture);
+        if picture {
+            let mut end = w - PAD;
+            if line {
+                for h in [c.mic_target, c.mic_ja] {
+                    let own = theme::wants(Kind::Mic(false), "ネパール語で話す") + 36.0;
+                    mv(h, end - own, my, own, mic_h);
+                    end -= own + gap;
+                }
+                self.card = (PAD, my, end - PAD, mic_h);
+                let main = wants(c.send, Kind::Main);
+                mv(c.send, end - 7.0 - main, my + 7.0, main, 40.0);
+                mv(
+                    c.input,
+                    PAD + 18.0,
+                    my + 15.0,
+                    end - PAD - main - 40.0,
+                    26.0,
+                );
+            } else {
+                let half = (w - 2.0 * PAD - gap) / 2.0;
+                mv(c.mic_ja, PAD, my, half, mic_h);
+                mv(c.mic_target, PAD + half + gap, my, half, mic_h);
+                self.card = (0.0, 0.0, 0.0, 0.0);
+            }
+            mv(c.status, PAD + 2.0, my - 24.0, w - 2.0 * PAD - 4.0, 18.0);
+            let (y, low) = (px(TOP + 1.0), px(my - STATUS));
+            picture::arrange(0, y, rc.right, (low - y).max(40));
+            unsafe {
+                let _ = InvalidateRect(Some(self.hwnd), None, false);
+            }
+            return;
+        }
         let half = (w - 2.0 * PAD - gap) / 2.0;
         mv(self.c.mic_ja, PAD, my, half, mic_h);
         mv(self.c.mic_target, PAD + half + gap, my, half, mic_h);
@@ -698,7 +745,10 @@ impl App {
             p.fill(theme::rect(0.0, 0.0, w, TOP), 0.0, c.card)?;
             p.fill(theme::rect(0.0, TOP, w, 1.0), 0.0, c.line)?;
             let (x, y, cw, ch) = self.card;
-            p.card(theme::rect(x, y, cw, ch))
+            if cw > 0.0 {
+                p.card(theme::rect(x, y, cw, ch))?;
+            }
+            Ok(())
         });
         if let Err(e) = r {
             log(&format!("window not drawn: {e}"));
@@ -1314,6 +1364,8 @@ impl App {
     // ---- user actions ----
 
     fn mic_ja(&mut self) -> Option<Ask> {
+        // what comes is in the conversation
+        self.leave_picture();
         if !self.engine_ready {
             return None;
         }
@@ -1339,6 +1391,8 @@ impl App {
     }
 
     fn mic_target(&mut self) -> Option<Ask> {
+        // what comes is in the conversation
+        self.leave_picture();
         if !self.engine_ready {
             return None;
         }
@@ -1389,6 +1443,8 @@ impl App {
         if t.is_empty() || !self.engine_ready || off {
             return;
         }
+        // what comes is in the conversation
+        self.leave_picture();
         let (src, dst) = logic::resolve_text_pair(&t, self.text_dir_mode, &self.target_lang);
         // a text of several pieces goes the way of 貼って訳す: one text, one translation,
         // whichever button was pressed
@@ -1450,6 +1506,8 @@ impl App {
 
     /// The button 貼ってすぐ訳す: the clipboard's text or picture at once; 翻訳を中止 while one is running.
     fn paste_translate(&mut self) {
+        // what comes is in the conversation
+        self.leave_picture();
         if !self.engine_ready {
             return;
         }
@@ -1547,7 +1605,6 @@ impl App {
         self.show_prefs();
         let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
         self.status("手書き用の読み取りをダウンロード中...");
-        picture::say("手書き用の読み取りをダウンロード中...");
         std::thread::spawn(move || {
             let files = models::missing_files(&dir, &[models::GROUP_HAND]);
             let r = if !models::has_free_space(&dir, models::total_bytes(&files)) {
@@ -1574,8 +1631,6 @@ impl App {
         };
         self.status(&t);
         self.show_prefs();
-        picture::offer(self.can_get_hand_reader());
-        picture::say(&t);
     }
 
     /// `bubble`: that of the picture the text was read from.
@@ -1610,17 +1665,19 @@ impl App {
                     ja: f.text.clone(),
                     translated: p.translated.get(i).cloned().flatten(),
                     mark,
+                    row: f.cell.map(|c| c.0),
+                    cut: cut.contains(&i),
                 };
                 let frames = p.seen.page.frames.iter().enumerate();
                 let shown = picture::Shown {
                     key,
                     original: p.seen.picture.clone(),
                     translated: t,
-                    cut,
                     items: frames.zip(p.marks()).map(item).collect(),
                 };
                 picture::show(self.hwnd, self.ui_font, shown);
-                picture::offer(self.can_get_hand_reader());
+                self.layout();
+                picture::keep_focus();
             }
             Err(e) => {
                 log(&format!("picture not drawn: {e}"));
@@ -1653,7 +1710,7 @@ impl App {
         let thumb = match picture::translated(&p.seen, &p.translated) {
             Ok((t, cut)) => {
                 let (w, h) = self.chat.thumb_room();
-                Some((t.shrunk(w, h), cut))
+                Some((t.shrunk(w, h), cut.len()))
             }
             Err(e) => {
                 log(&format!("picture not drawn: {e}"));
@@ -1719,6 +1776,73 @@ impl App {
     }
 
     /// The user put the Japanese of one frame right: only that frame is translated again.
+    /// The user looked at a frame and found it right.
+    fn accept_frame(&mut self, key: u64, i: usize) {
+        let Some(p) = self.pictures.iter_mut().find(|p| p.key == key) else {
+            return;
+        };
+        if let Some(f) = p.seen.page.frames.get_mut(i) {
+            f.doubt.clear();
+            f.clipped = false;
+        }
+        if let Some(d) = p.doubts.get_mut(i) {
+            d.clear();
+        }
+        picture::mark(key, p.marks());
+        let head = picture_head(&p.seen.page);
+        if let Some(b) = self.chat.get(key) {
+            b.head = head;
+            b.invalidate();
+        }
+        self.chat.redraw();
+    }
+
+    /// For the next start.
+    fn keep_window(&mut self) {
+        let mut p = WINDOWPLACEMENT {
+            length: std::mem::size_of::<WINDOWPLACEMENT>() as u32,
+            ..Default::default()
+        };
+        if self.smoke || unsafe { GetWindowPlacement(self.hwnd, &mut p) }.is_err() {
+            return;
+        }
+        let r = p.rcNormalPosition;
+        let at = Some([r.left, r.top, r.right, r.bottom]);
+        let full = p.showCmd == SW_SHOWMAXIMIZED.0 as u32;
+        if self.settings.window != at || self.settings.window_full != full {
+            self.settings.window = at;
+            self.settings.window_full = full;
+            self.settings.save();
+        }
+    }
+
+    /// Back to the conversation.
+    fn leave_picture(&mut self) {
+        if picture::is_open() {
+            picture::hide();
+            self.layout();
+            self.chat.scroll_to_bottom();
+            unsafe {
+                let _ = SetFocus(Some(self.c.input));
+            }
+        }
+    }
+
+    /// The picture opens by itself where both have room, but not over what is being said, and
+    /// one put right shows there when it is still looked at. It is in its bubble anyway.
+    fn shows_picture(&self, b: &Batch) -> bool {
+        picture::is_open() || b.frame.is_none() && self.wide() && self.active_mic == "none"
+    }
+
+    /// Both pictures have room beside each other.
+    fn wide(&self) -> bool {
+        let mut rc = RECT::default();
+        unsafe {
+            let _ = GetClientRect(self.hwnd, &mut rc);
+        }
+        picture::beside(rc.right as f32 / self.dpi_scale())
+    }
+
     fn correct_frame(&mut self, key: u64, i: usize, text: &str) -> Result<(), &'static str> {
         if text.trim().is_empty() {
             return Err("日本語が空です");
@@ -1747,7 +1871,7 @@ impl App {
             dst,
             id: 0,
         });
-        picture::say("この枠を訳しています...");
+        self.status("ここを訳し直しています...");
         self.batch_send();
         Ok(())
     }
@@ -1795,8 +1919,7 @@ impl App {
         self.batch_done = self.batch.take();
         if let Some(b) = self.batch_done.take() {
             self.status(&b.job.summary());
-            // it is in the bubble; its own window opens when asked, or when it was put right there
-            if self.picture_ready(&b) && b.frame.is_some() {
+            if self.picture_ready(&b) && self.shows_picture(&b) {
                 self.show_picture(b.key);
             }
             self.chat.scroll_to_bottom();
@@ -1878,7 +2001,7 @@ impl App {
                 b.job.position(),
                 b.job.total()
             ));
-            if self.picture_ready(&b) && b.frame.is_some() {
+            if self.picture_ready(&b) && self.shows_picture(&b) {
                 self.show_picture(b.key);
             }
         }
@@ -1960,6 +2083,10 @@ impl App {
     /// The clipboard's text, or the text read from its picture, into the input box. Nothing
     /// is translated yet: that is 貼って訳す.
     fn paste(&mut self) {
+        if !self.wide() {
+            // the box to put it into is there
+            self.leave_picture();
+        }
         let clip = match get_clip(self.hwnd) {
             Clip::Text(t) => t,
             Clip::Picture(b) => {
@@ -2018,6 +2145,7 @@ impl App {
         self.chat.clear();
         self.pictures.clear();
         picture::close();
+        self.layout();
         self.pending.clear();
         self.raw_texts.clear();
         if self.engine_ready {
@@ -2481,6 +2609,7 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
         }
         WM_CLOSE => {
             let cancel = with_app(|a| {
+                a.keep_window();
                 a.closing = true;
                 a.set_controls_enabled(false);
                 a.download_cancel.clone()
@@ -2502,6 +2631,35 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
             LRESULT(0)
         }
         _ => unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
+    }
+}
+
+/// Where the window was the last time, if a screen is still there.
+fn put_back(hwnd: HWND, [left, top, right, bottom]: [i32; 4]) {
+    let r = RECT {
+        left,
+        top,
+        right,
+        bottom,
+    };
+    unsafe {
+        if right <= left || bottom <= top || MonitorFromRect(&r, MONITOR_DEFAULTTONULL).is_invalid()
+        {
+            return;
+        }
+        let p = WINDOWPLACEMENT {
+            length: std::mem::size_of::<WINDOWPLACEMENT>() as u32,
+            showCmd: SW_HIDE.0 as u32,
+            rcNormalPosition: r,
+            ..Default::default()
+        };
+        let _ = SetWindowPlacement(hwnd, &p);
+    }
+}
+
+fn show_if(h: HWND, on: bool) {
+    unsafe {
+        let _ = ShowWindow(h, if on { SW_SHOWNA } else { SW_HIDE });
     }
 }
 
@@ -2657,6 +2815,13 @@ fn on_command(hwnd: HWND, id: i32, code: u32) {
         ID_SEND => with_app(|a| a.send_text()).and(None),
         ID_PASTE => with_app(|a| a.paste()).and(None),
         ID_PASTE_TR => with_app(|a| a.paste_translate()).and(None),
+        // Esc
+        id if id == IDCANCEL.0 => {
+            if picture::escape() {
+                with_app(|a| a.leave_picture());
+            }
+            None
+        }
         ID_CLEAR => {
             let any = with_app(|a| !a.chat.bubbles.is_empty()).unwrap_or(false);
             let q = "会話をすべて消しますか？\n消すと、元に戻せません。";
@@ -2954,6 +3119,7 @@ impl App {
         set(self.c.status, self.small_font);
         set(self.c.input, self.input_font);
         HINT_FONT.set(self.input_font);
+        picture::set_font(self.ui_font);
         for f in old.into_iter().filter(|f| !f.is_invalid()) {
             unsafe {
                 let _ = DeleteObject(f.into());
@@ -3094,6 +3260,10 @@ fn create(smoke: bool) -> Option<HWND> {
             SWP_NOMOVE | SWP_NOZORDER,
         );
         plain_caption(hwnd);
+        let full = !smoke && settings.window_full;
+        if let Some(r) = settings.window.filter(|_| !smoke) {
+            put_back(hwnd, r);
+        }
 
         let child =
             |class: PCWSTR, text: &str, style: WINDOW_STYLE, ex: WINDOW_EX_STYLE, id: i32| {
@@ -3281,6 +3451,8 @@ fn create(smoke: bool) -> Option<HWND> {
             hwnd,
             if smoke {
                 SW_SHOWMINNOACTIVE
+            } else if full {
+                SW_SHOWMAXIMIZED
             } else {
                 SW_SHOWDEFAULT
             },
@@ -3397,6 +3569,97 @@ mod tests {
         }
     }
 
+    /// A made-up record with a misread time and a translation that has no room.
+    fn picture_views(hwnd: HWND) {
+        let rows = [
+            ("時間", "内容", "समय", "विवरण"),
+            ("10:00", "検温。36.5度。", "", "तापक्रम जाँच। ३६.५ डिग्री।"),
+            (
+                "13|15",
+                "昼食の前に手を洗われた。",
+                "",
+                "खानाअघि हात धुनुभयो।",
+            ),
+            ("12:30", "昼食は8割。", "", "दिउँसोको खाना ८०%।"),
+            ("21:00", "今夜は服用せず。", "", "आज राति औषधि खानुभएन। "),
+        ];
+        let long = rows[4].3.repeat(14);
+        let (mut frames, mut texts, mut tr) = (Vec::new(), Vec::new(), Vec::new());
+        let mut lines = vec![[20, 20, 22, 422], [180, 20, 182, 422], [878, 20, 880, 422]];
+        for (r, row) in rows.iter().enumerate() {
+            lines.push([20, 20 + 80 * r, 880, 22 + 80 * r]);
+            for (c, (ja, t)) in [(row.0, row.2), (row.1, row.3)].into_iter().enumerate() {
+                let (x, y) = ([36.0, 196.0][c], 44.0 + 80.0 * r as f32);
+                texts.push((ja, x, y));
+                let place = paste::Boxed {
+                    text: ja.into(),
+                    x,
+                    y: y + 4.0,
+                    w: 24.0 * ja.chars().count() as f32,
+                    h: 26.0,
+                };
+                frames.push(crate::page::Frame {
+                    text: ja.into(),
+                    parts: vec![place.clone()],
+                    place,
+                    cell: Some((r, c)),
+                    doubt: if r == 2 && c == 0 {
+                        vec![ja.into()]
+                    } else {
+                        vec![]
+                    },
+                    clipped: false,
+                });
+                let t = if r == 4 && c == 1 { &long } else { t };
+                tr.push((!t.is_empty()).then(|| t.to_string()));
+            }
+        }
+        lines.push([20, 420, 880, 422]);
+        let picture = picture::printed(900, 440, &lines, &texts);
+        let page = crate::page::Page { frames, tilt: 0.0 };
+        let key = with_app(|a| {
+            set_text(a.c.input, "");
+            a.set_mic_highlight("none");
+            let key = a.chat.add("表", "तालिका", true, true);
+            a.pictures.push(Kept {
+                key,
+                seen: Seen { page, picture },
+                dst: "ne".into(),
+                translated: tr,
+                doubts: Vec::new(),
+            });
+            a.show_picture(key);
+            key
+        })
+        .unwrap();
+        size(hwnd, 1010.0, 700.0);
+        shoot(hwnd, "7_beside");
+        // the first place to look at, in the card below
+        picture::press(214);
+        shoot(hwnd, "8_put_right");
+        size(hwnd, 100.0, 100.0);
+        shoot(hwnd, "9_beside_small");
+        size(hwnd, 700.0, 760.0);
+        picture::press(212);
+        shoot(hwnd, "10_larger");
+        // found right: nothing is left to look at, and the conversation says so
+        picture::press(213);
+        with_app(|a| {
+            assert!(!a.chat.get(key).unwrap().head.contains("13|15"));
+            assert!(a
+                .pictures
+                .last()
+                .unwrap()
+                .marks()
+                .iter()
+                .all(String::is_empty));
+            assert!(picture::is_open());
+            a.leave_picture();
+        });
+        assert!(!picture::is_open());
+        apart(hwnd);
+    }
+
     /// The real window with a made-up conversation, to be looked at.
     #[test]
     #[ignore = "opens windows; needs MAGI_SCREENS"]
@@ -3497,6 +3760,7 @@ mod tests {
         size(hwnd, 1010.0, 700.0);
         shoot(hwnd, "5_wide");
         apart(hwnd);
+        picture_views(hwnd);
         size(hwnd, 700.0, 760.0);
         let state = with_app(|a| a.prefs_state()).unwrap();
         prefs::show(hwnd, state);

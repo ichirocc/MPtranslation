@@ -29,6 +29,8 @@ pub struct Colors {
     pub on_accent: u32,
     pub tint: u32,
     pub warn: u32,
+    /// under what is to be checked, over a picture
+    pub look: u32,
     pub red: u32,
     pub off: u32,
     pub off_ink: u32,
@@ -46,6 +48,7 @@ const LIGHT: Colors = Colors {
     on_accent: 0xFFFFFF,
     tint: 0xE2EFF0,
     warn: 0x8F4A00,
+    look: 0xF5A000,
     red: 0xB53A32,
     off: 0xE9EDEF,
     off_ink: 0x8A959D,
@@ -87,6 +90,13 @@ pub mod icon {
     pub const LARGE: char = '\u{E740}';
     pub const EDIT: char = '\u{E70F}';
     pub const INFO: char = '\u{E946}';
+    pub const BACK: char = '\u{E72B}';
+    pub const UP: char = '\u{E70E}';
+    pub const CLOSE: char = '\u{E711}';
+    pub const SAVE: char = '\u{E74E}';
+    pub const LARGER: char = '\u{E8A3}';
+    pub const SMALLER: char = '\u{E71F}';
+    pub const OTHER: char = '\u{E8AB}';
 }
 
 /// Direct2D and DirectWrite, once for the whole window thread.
@@ -218,6 +228,22 @@ pub fn rect(x: f32, y: f32, w: f32, h: f32) -> D2D_RECT_F {
     }
 }
 
+pub fn bitmap(rt: &ID2D1RenderTarget, p: &crate::overlay::Picture) -> Result<ID2D1Bitmap> {
+    let size = D2D_SIZE_U {
+        width: p.w as u32,
+        height: p.h as u32,
+    };
+    let how = D2D1_BITMAP_PROPERTIES {
+        pixelFormat: D2D1_PIXEL_FORMAT {
+            format: DXGI_FORMAT_B8G8R8A8_UNORM,
+            alphaMode: D2D1_ALPHA_MODE_IGNORE,
+        },
+        dpiX: 96.0,
+        dpiY: 96.0,
+    };
+    unsafe { rt.CreateBitmap(size, Some(p.px.as_ptr() as *const _), 4 * p.w as u32, &how) }
+}
+
 /// Draws on any target, in DIPs.
 pub struct Pen<'a> {
     pub rt: &'a ID2D1RenderTarget,
@@ -233,7 +259,7 @@ impl Pen<'_> {
         self.fill_a(r, radius, rgb, 1.0)
     }
 
-    fn fill_a(&self, rect: D2D_RECT_F, radius: f32, rgb: u32, a: f32) -> Result<()> {
+    pub fn fill_a(&self, rect: D2D_RECT_F, radius: f32, rgb: u32, a: f32) -> Result<()> {
         let b = self.brush(rgb, a)?;
         let r = D2D1_ROUNDED_RECT {
             rect,
@@ -241,6 +267,13 @@ impl Pen<'_> {
             radiusY: radius,
         };
         unsafe { self.rt.FillRoundedRectangle(&r, &b) };
+        Ok(())
+    }
+
+    pub fn picture(&self, p: &crate::overlay::Picture, at: D2D_RECT_F) -> Result<()> {
+        let b = bitmap(self.rt, p)?;
+        let how = D2D1_BITMAP_INTERPOLATION_MODE_LINEAR;
+        unsafe { self.rt.DrawBitmap(&b, Some(&at), 1.0, how, None) };
         Ok(())
     }
 
