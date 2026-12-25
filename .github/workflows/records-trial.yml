@@ -5,7 +5,7 @@ name: OCR trial (made-up care-record capture)
 on:
   push:
     branches: [ "claude/project-thread-po05sm" ]
-    paths: [ "ocr-trial/records.py", ".github/workflows/records-trial.yml", "app-rs/examples/ocr_dump.rs" ]
+    paths: [ "ocr-trial/records.py", ".github/workflows/records-trial.yml", "app-rs/src/**" ]
 
 permissions:
   contents: write
@@ -36,22 +36,29 @@ jobs:
           pip install -q pillow numpy
           mkdir "$RUNNER_TEMP/rec"
           python ocr-trial/records.py "$RUNNER_TEMP/rec" C:/Windows/Fonts/msgothic.ttc
-      - name: Read with the app and with the bare reader
+      - name: Read with the app, this branch and main
         shell: bash
         working-directory: app-rs
         run: |
-          export MAGI_LAYOUTS="$RUNNER_TEMP/rec"
-          cargo test --release --locked layouts -- --ignored --nocapture > "$RUNNER_TEMP/out.txt" 2>&1 || true
-          grep "^PAGE \|panicked\|error" "$RUNNER_TEMP/out.txt" > ../ocr-trial/records_app.txt || true
-          cargo run --release --locked --example ocr_dump -- "$RUNNER_TEMP/rec" > ../ocr-trial/records_raw.jsonl || true
-          cargo run --release --locked --example ocr_dump -- "$RUNNER_TEMP/rec_cells" > ../ocr-trial/records_cells_ja.jsonl || true
-          MAGI_LANG=en-US cargo run --release --locked --example ocr_dump -- "$RUNNER_TEMP/rec_cells" > ../ocr-trial/records_cells_en.jsonl || true
-          tail -5 "$RUNNER_TEMP/out.txt"
+          python ../tests/layouts.py "$RUNNER_TEMP/lay" C:/Windows/Fonts/msgothic.ttc C:/Windows/Fonts/msgothic.ttc
+          rm -f "$RUNNER_TEMP"/rec/*__{x2,x3,cells_x2,cells_flat_x2,norules,norules_x2,flat_norules_x2,softrules,softrules_x2}.*
+          read_all() {
+            for d in rec lay; do
+              MAGI_LAYOUTS="$RUNNER_TEMP/$d" cargo test --release --locked layouts -- --ignored --nocapture > "$RUNNER_TEMP/out.txt" 2>&1 || true
+              grep "^PAGE \|panicked\|^error" "$RUNNER_TEMP/out.txt" | sed "s/^/$1 /" >> ../ocr-trial/records_app.txt || true
+            done
+          }
+          : > ../ocr-trial/records_app.txt
+          read_all new
+          git fetch -q origin main
+          git checkout FETCH_HEAD -- src
+          read_all old
+          git checkout HEAD -- src
       - name: Commit the results
         shell: bash
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add ocr-trial/records_app.txt ocr-trial/records_raw.jsonl ocr-trial/records_cells_ja.jsonl ocr-trial/records_cells_en.jsonl
+          git add ocr-trial/records_app.txt
           git commit -m "ocr-trial: care-record look-alike results" || exit 0
           for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done

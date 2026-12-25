@@ -66,6 +66,11 @@ fn may(c: char, before: Option<char>, after: Option<char>) -> bool {
     }
 }
 
+/// The statistics of Japanese the core has, where they could be read.
+pub fn usual() -> Option<&'static CharModel> {
+    USUAL.as_ref()
+}
+
 /// The text with each such letter as its neighbours want it, and what of it is to be looked
 /// at (0かO).
 pub fn settle(t: &str) -> (String, Vec<String>) {
