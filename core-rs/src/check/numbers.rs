@@ -24,6 +24,9 @@ static NE_MINUS: LazyLock<Regex> = LazyLock::new(|| {
     p("(?<![\\u0900-\\u0963\\u0966-\\u097F])(?:माइनस|शून्यभन्दा\\s*तल(?:को)?|ऋण(?=\\s*\\d+(?:\\.\\d+)?\\s*डिग्री))\\s*(?=\\d)")
 });
 static THOUSANDS: LazyLock<Regex> = LazyLock::new(|| p("(?<=\\d),(?=\\d{3})"));
+/// digits of a name, not a count: SpO2 (written अक्सिजनको मात्रा in Nepali), CO2, HbA1c. This version only.
+static NAME_DIGITS: LazyLock<Regex> =
+    LazyLock::new(|| p("(?i)(?<![A-Za-z])(?:(?:SpO|SaO|PaO|PaCO|CO|O)2|HbA1c|A1c)(?![A-Za-z0-9])"));
 static LEADING_ZEROS: LazyLock<Regex> = LazyLock::new(|| p("^(-?)0+(?=\\d)"));
 
 const NE_WORDS: [(&str, &str); 28] = [
@@ -76,6 +79,7 @@ pub fn of(s: &str) -> Vec<String> {
             }
         })
         .collect();
+    let ascii = j::replace(&NAME_DIGITS, &ascii, " ", 0);
     let a = j::replace(&THOUSANDS, &ascii, "", 0);
     // दुईवटा दुईवटा, एक-एक (= 2個ずつ, 一つずつ): one number
     let a = j::replace_all_with(&NE_REPEATED, &a, |c| group(c, 1).to_string());

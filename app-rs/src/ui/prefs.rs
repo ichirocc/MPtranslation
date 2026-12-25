@@ -23,6 +23,7 @@ const ID_LOOK: i32 = 316;
 const ID_REFINE: i32 = 321;
 const ID_OVER: i32 = 322;
 const ID_OVER_KEY: i32 = 323;
+const ID_TONE: i32 = 324;
 const ID_MODEL: i32 = 331;
 const ID_LORA_PICK: i32 = 341;
 const ID_LORA_ON: i32 = 342;
@@ -57,6 +58,7 @@ pub struct State {
     pub over: bool,
     pub over_key: usize,
     pub refine: bool,
+    pub tone: bool,
     pub model_dir: String,
     /// the LoRA in use, or the one used last; "" for none
     pub lora: String,
@@ -116,6 +118,11 @@ impl View {
         match id {
             ID_NE => (Kind::Choice(s.lang == "ne"), "ネパール語".into(), s.idle),
             ID_VI => (Kind::Choice(s.lang == "vi"), "ベトナム語".into(), s.idle),
+            ID_TONE => (
+                Kind::Switch(s.tone),
+                on_off(s.tone, "日本語の訳に口調を引き継ぐ"),
+                true,
+            ),
             ID_REFINE => (
                 Kind::Switch(s.refine),
                 on_off(s.refine, "聞き取った日本語を前後の話から直す"),
@@ -215,6 +222,11 @@ impl View {
                         "聞き取った日本語を前後の話から直す",
                         "否定と数字は変えません。少し遅くなります",
                         &[ID_REFINE],
+                    ),
+                    item(
+                        "日本語の訳に口調を引き継ぐ",
+                        "「ね」「よ」や、親しい人への話し方を残します",
+                        &[ID_TONE],
                     ),
                     item(
                         "ほかのソフトの上で訳す",
@@ -488,7 +500,7 @@ fn create(owner: HWND, state: State) -> Result<HWND> {
             .into_iter()
             .chain((0..SIZES.len() as i32).map(|i| ID_SIZE + i))
             .chain((0..LOOKS.len() as i32).map(|i| ID_LOOK + i))
-            .chain([ID_REFINE, ID_OVER_KEY, ID_OVER])
+            .chain([ID_REFINE, ID_TONE, ID_OVER_KEY, ID_OVER])
             .chain([ID_WORDS, ID_MODEL, ID_LORA_PICK, ID_LORA_ON])
             .chain([ID_HAND, ID_LOG, ID_TEXTS, ID_DAYS, ID_FOLDER])
             .chain([ID_DEL_LOG, ID_DEL_WORDS, ID_RESET, ID_DEL_MODELS]);
@@ -614,6 +626,7 @@ fn command(hwnd: HWND, id: i32) {
     match id {
         ID_NE => drop(super::with_app(|a| a.set_partner("ne"))),
         ID_VI => drop(super::with_app(|a| a.set_partner("vi"))),
+        ID_TONE => drop(super::with_app(|a| a.set_tone(!s.tone))),
         ID_REFINE => drop(super::with_app(|a| a.set_refine(!s.refine))),
         ID_LOOK..=318 => {
             super::with_app(|a| a.set_look(LOOKS[(id - ID_LOOK) as usize].1));

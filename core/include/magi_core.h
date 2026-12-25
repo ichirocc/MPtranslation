@@ -86,6 +86,9 @@ MAGI_API int32_t MAGI_CALL magi_load_care_lexicon(const char* path_utf8);
    Before magi_init it is only remembered; afterwards the words are read again at once (this waits for a
    translation in progress). 0 on success. */
 MAGI_API int32_t MAGI_CALL magi_load_words(const char* dir_utf8);
+/* Whether the tone of the Nepali or Vietnamese is carried into the Japanese (on at first). Counts from the next
+   sentence. */
+MAGI_API void    MAGI_CALL magi_set_ja_tone(int32_t on);
 /* Whether my_words.tsv is used (on at first). Counts from the next magi_load_words or magi_init. */
 MAGI_API void    MAGI_CALL magi_use_word_table(int32_t on);
 /* After magi_shutdown: closes the files of the speech models, so that they can be deleted. */

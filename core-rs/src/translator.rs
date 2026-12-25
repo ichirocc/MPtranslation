@@ -223,6 +223,8 @@ pub struct Translator {
     rules: Rules,
     /// Japanese output in the polite style (default on, as the Android app's setPolite)
     polite: bool,
+    /// the tone of the Nepali or Vietnamese carried into the Japanese
+    tone: bool,
     /// Gets the text of the first translation while the model writes it (`set_draft`).
     draft: RefCell<Option<DraftSink>>,
     /// True while that first translation is being written.
@@ -255,6 +257,7 @@ impl Translator {
             last_question: None,
             rules: Rules::default(),
             polite: true,
+            tone: true,
             draft: RefCell::new(None),
             drafting: std::cell::Cell::new(false),
         };
@@ -274,6 +277,11 @@ impl Translator {
             self.glossary.load_user(d);
         }
         self.load_user_phrases(dirs);
+    }
+
+    /// The tone of the source carried into the Japanese (post::ja_tone; on by default).
+    pub fn set_tone(&mut self, on: bool) {
+        self.tone = on;
     }
 
     pub fn set_word_table(&mut self, words: WordTable) {
@@ -416,6 +424,11 @@ impl Translator {
             };
         }
         let mut res = self.translate_text(&text, src, dst, valid, validate);
+        // ね, よ and plain Japanese as the speaker's; the history and the short answers keep
+        // the です / ます the model wrote
+        if self.tone && to == "ja" {
+            res.text = crate::post::ja_tone::fit(&text, from, &res.text);
+        }
         // A chosen word that is not in the translation: marked, not translated again (the
         // same input gives the same answer).
         let whole = !res.text.is_empty() && res.err == TransErr::None;
@@ -478,7 +491,8 @@ impl Translator {
         // translate. Nepali: Hindi words of the speech recognition in Nepali.
         let (text, answered) = match src_code {
             "ja" => {
-                let norm = crate::prep::normalize(&text);
+                // Shinshu words and Kansai endings in standard Japanese
+                let norm = crate::prep::normalize(&crate::prep::standard(&text));
                 if norm.is_empty() {
                     return res;
                 }

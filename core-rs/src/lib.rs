@@ -214,6 +214,13 @@ pub unsafe extern "C" fn magi_load_words(dir_utf8: *const c_char) -> i32 {
     guarded(-1, || rt().load_words(&text(dir_utf8)) as i32 - 1)
 }
 
+/// Whether the tone of the Nepali or Vietnamese (है, nhé, words to a close person) is carried
+/// into the Japanese, on at first; counts from the next sentence.
+#[no_mangle]
+pub extern "C" fn magi_set_ja_tone(on: i32) {
+    guarded((), || rt().set_ja_tone(on != 0))
+}
+
 /// Whether the user's word table (my_words.tsv) is used, on at first; counts from the next
 /// magi_load_words or magi_init.
 #[no_mangle]
