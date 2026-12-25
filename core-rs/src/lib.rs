@@ -35,6 +35,7 @@ pub mod translator;
 pub mod vad;
 pub mod vietnamese;
 pub mod voice;
+pub mod word_table;
 
 use runtime::{
     AsrCb, Config, DraftCb, PartialCb, RefinedCb, Runtime, StatusCb, TransCb, ValidateCb,
@@ -211,6 +212,13 @@ pub unsafe extern "C" fn magi_load_care_lexicon(path_utf8: *const c_char) -> i32
 #[no_mangle]
 pub unsafe extern "C" fn magi_load_words(dir_utf8: *const c_char) -> i32 {
     guarded(-1, || rt().load_words(&text(dir_utf8)) as i32 - 1)
+}
+
+/// Whether the user's word table (my_words.tsv) is used, on at first; counts from the next
+/// magi_load_words or magi_init.
+#[no_mangle]
+pub extern "C" fn magi_use_word_table(on: i32) {
+    guarded((), || rt().use_word_table(on != 0))
 }
 
 /// Lets go of the speech models' files after magi_shutdown, so that they can be deleted.

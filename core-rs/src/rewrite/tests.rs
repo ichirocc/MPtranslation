@@ -198,6 +198,32 @@ fn stool_is_named_for_the_public_model() {
 /// which said there was no slurring: this version's own hints, with the negative in them, take
 /// their place.
 #[test]
+fn injections_and_tablets_have_their_word() {
+    let own = |src: &str, to: &str, t: &str| -> String {
+        let all = hints::own(src, to, t, vec![]);
+        all.iter()
+            .map(|h| format!("{}={};", h.source, h.target))
+            .collect()
+    };
+    for t in [
+        "インスリンを4単位打ってください。",
+        "インスリンは打たないでください。",
+        "朝、インスリンを10単位打ちます。",
+        "インスリン注射を打ちました。",
+        "ワクチンを打ったあとです。",
+    ] {
+        assert!(own("ja", "ne", t).ends_with("=सुई लगाउने;"), "{t}");
+    }
+    for t in ["頭を打ちました。", "インスリンの時間に頭を打ちました。"] {
+        assert_eq!(own("ja", "ne", t), "", "{t}");
+    }
+    let one = own("ne", "ja", "०.५ mg को चक्की एउटा दिनुहोस्।");
+    assert_eq!(one, "चक्की एउटा=1錠;");
+    assert_eq!(own("ne", "ja", "दिनमा एउटा चक्की खानुहोस्।"), "");
+    assert_eq!(own("ja", "ne", "血圧は130/80mmHgです。"), "mmHg=mmHg;");
+}
+
+#[test]
 fn own_hints_take_the_place_of_the_table() {
     let all = |to: &str, t: &str| hints::everyday("ja", to, t, hints::own("ja", to, t, vec![]));
     for (t, vi, ne) in [

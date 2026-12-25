@@ -15,6 +15,8 @@ pub struct Settings {
     pub lora_path: Option<String>,
     pub lora_disabled: bool,
     pub ja_refine_enabled: bool,
+    /// the word table is used (words::TABLE)
+    pub word_table: bool,
     pub target_lang: String,
     pub font_scale: f64,
     /// the LoRA used last, to be switched on again
@@ -44,6 +46,7 @@ impl Default for Settings {
             lora_path: None,
             lora_disabled: false,
             ja_refine_enabled: false,
+            word_table: true,
             target_lang: "ne".into(),
             font_scale: 1.25,
             lora_last: None,

@@ -4,6 +4,8 @@
 
 日本語の聞き取りの用語の直し（PR 159・164）と日本語の音声モデル（`Parakeet_ja_v4.zip`）は、Android 版 magi.482（PR 180：片仮名の言葉の途中を用語にしない）と同じです。`core-rs/src/terms/` は `rtranslator-native/src/` の `sound_repair.rs`・`sentence_repair.rs`・`char_model.rs`・`sound_reader.rs`、`core/data/` の `asr_sentence_terms.bin`・`asr_sound_*`・`kanji_yomi.tsv` は `rtranslator-native/data/` の写しです。
 
+用語集（`my_words.tsv`、magi.492、依頼 20）は `UserGlossary.java` の写しで、`core-rs/src/word_table.rs` にあります。違いは 2 つ：括弧の中の注は「訳に無い」の判定で数えない（モデルにも渡していないため）、1 文字の言葉は聞き取りの優先語に入れない。
+
 聞き取った介護の言葉を、前後の言葉で決める直し（PR 180 まで、magi.482）も同じです。`core/data/` の `asr_care_fix.tsv`・`asr_care_context.tsv`・`care_frame_words.tsv`・`asr_context_fix.tsv` は `app/src/main/resources/jane/` の写し（中身は変えない）、`core-rs/src/terms/heard.rs` は `JaCareAsrFix`・`CareFrameFix` の移植です。写すのは音声の担当です。`prep_tsv` の `heard` と Java を、会話と介護の文 469,791 行（前の 3 文つき）で比べ、違いは 0 行でした（2026-12-25）。
 
 ## 手順
@@ -37,7 +39,7 @@
 - 量の単位が変わった訳の印（`core-rs/src/check/units.rs`）。5 mg が 5 g になっても数は同じなので、数の検査では見つからないためです。4 つの言葉の mg・mcg・kg・g・ml・L を見比べ、同じ数に別の単位が付いていたら「⚠ 訳文の数字と単位を確認してください」を出します。訳し直しはしません。単位のない訳には出しません。
 - 部屋の音の大きさの測り方（`core-rs/src/room.rs`）。Android 版の `HighPass` と `NoiseGate` がもとですが、そのまま写すと休みなく長く話したときに声が切れたため（公開の朗読で誤り 5% → 13%）、声の高さのある所を部屋の音に数えず、倍率も変えています。同期で上書きしないでください。
 - 「〜しないでください」の否定が訳から消えたときの訳し直し（`Rules::keep_requests`）。
-- 公開モデルのためのヒント（`core-rs/src/rules/fixed_terms_own.tsv`）。同期で上書きされません。いまは越→日の「便」「血便が出る」と、日→ネ・越の「ろれつが回らない」です：Android 版の血便の言い換え（đi ngoài ra máu → phân có lẫn máu）を、公開モデルは「真空」「おなら」「お葬式」と訳したため（24 文、2026-12-24）。「ろれつが回らない」は、写したヒント（nói líu lưỡi、बोली लरबरिने）だと公開モデルが日本語の「ない」を重ねて「ろれつは回っている」と逆に訳すことがあったため、打ち消しを含む形（không nói rõ、बोली स्पष्ट छैन）にしました（2026-12-25）。
+- 公開モデルのためのヒント（`core-rs/src/rules/fixed_terms_own.tsv`）。同期で上書きされません。いまは越→日の「便」「血便が出る」、日→ネの「インスリン・注射を打つ」と mmHg、ネ→日の「1錠」、日→ネ・越の「ろれつが回らない」です：Android 版の血便の言い換え（đi ngoài ra máu → phân có lẫn máu）を、公開モデルは「真空」「おなら」「お葬式」と訳したため（24 文、2026-12-24）。「ろれつが回らない」は、写したヒント（nói líu lưỡi、बोली लरबरिने）だと公開モデルが日本語の「ない」を重ねて「ろれつは回っている」と逆に訳すことがあったため、打ち消しを含む形（không nói rõ、बोली स्पष्ट छैन）にしました（2026-12-25）。
 
 ## 足したヒントの測定（magi.485・486 の分、2026-12-25）
 

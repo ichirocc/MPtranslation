@@ -9,6 +9,7 @@ use crate::glossary::{Glossary, Term};
 use crate::phrases::{PhraseBook, ViPhrases};
 use crate::retry;
 use crate::text_util;
+use crate::word_table::WordTable;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -210,6 +211,8 @@ pub struct Translator {
     /// whole sentences answered from the phrase books
     phrase_answers: bool,
     glossary: Glossary,
+    /// the user's own word table, over everything else
+    words: WordTable,
     /// Conversation generation the history belongs to (None before the first translation).
     hist_gen: Option<u64>,
     /// The question the partner just asked, as translated into Japanese: a short
@@ -247,6 +250,7 @@ impl Translator {
             examples: true,
             phrase_answers: true,
             glossary: Glossary::default(),
+            words: WordTable::default(),
             hist_gen: None,
             last_question: None,
             rules: Rules::default(),
@@ -270,6 +274,10 @@ impl Translator {
             self.glossary.load_user(d);
         }
         self.load_user_phrases(dirs);
+    }
+
+    pub fn set_word_table(&mut self, words: WordTable) {
+        self.words = words;
     }
 
     /// The facility's phrases.tsv (Japanese TAB Nepali [TAB ja>ne|ne>ja], the Android
@@ -392,8 +400,63 @@ impl Translator {
         valid: &dyn Fn() -> bool,
         validate: Option<&ValidateFn>,
     ) -> TranslateOutcome {
-        let mut res = TranslateOutcome::default();
         let text = text_util::sanitize_prompt_input(raw_text);
+        let (from, to) = (lang_code(src), lang_code(dst));
+        // A text that is one row of the user's table is answered as written there.
+        if let Some(out) = self.words.whole(from, to, &text).map(str::to_string) {
+            self.last_question = None;
+            if valid() {
+                self.remember(&format!("{src}->{dst}"), &text, &out, to);
+            }
+            return TranslateOutcome {
+                text: out,
+                input: text,
+                steps: "words".to_string(),
+                ..Default::default()
+            };
+        }
+        let mut res = self.translate_text(&text, src, dst, valid, validate);
+        // A chosen word that is not in the translation: marked, not translated again (the
+        // same input gives the same answer).
+        let whole = !res.text.is_empty() && res.err == TransErr::None;
+        if whole && self.words.missing(from, to, &text, &res.text) > 0 {
+            if !res.issues.is_empty() {
+                res.issues.push(',');
+            }
+            res.issues.push_str("TERM_MISSING");
+        }
+        res
+    }
+
+    /// Keeps a translation made without the model as a turn of the conversation.
+    fn remember(&mut self, pair: &str, input: &str, out: &str, dst: &str) {
+        let now = Instant::now();
+        if dst == "ja" {
+            // a question from the phrasebook is a question too
+            self.last_question = crate::prep::is_question_ja(out).then(|| (out.to_string(), now));
+        }
+        let hist = self.history.entry(pair.to_string()).or_default();
+        prune(hist, now);
+        hist.push(HistTurn {
+            input: input.to_string(),
+            output: out.to_string(),
+            ts: now,
+        });
+        if hist.len() > MAX_HISTORY {
+            hist.remove(0);
+        }
+    }
+
+    fn translate_text(
+        &mut self,
+        raw_text: &str,
+        src: &str,
+        dst: &str,
+        valid: &dyn Fn() -> bool,
+        validate: Option<&ValidateFn>,
+    ) -> TranslateOutcome {
+        let mut res = TranslateOutcome::default();
+        let text = raw_text.to_string();
         let pair = format!("{src}->{dst}");
         let now = Instant::now();
         let src_code = lang_code(src);
@@ -503,21 +566,7 @@ impl Translator {
             // nothing left after the finishing: the model translates it
             if !out.is_empty() {
                 if valid() {
-                    if dst_code == "ja" {
-                        // a question from the phrasebook is a question too
-                        self.last_question =
-                            crate::prep::is_question_ja(&out).then(|| (out.clone(), now));
-                    }
-                    let hist = self.history.entry(pair).or_default();
-                    prune(hist, now);
-                    hist.push(HistTurn {
-                        input: text.clone(),
-                        output: out.clone(),
-                        ts: now,
-                    });
-                    if hist.len() > MAX_HISTORY {
-                        hist.remove(0);
-                    }
+                    self.remember(&pair, &text, &out, dst_code);
                 }
                 res.text = out;
                 res.input = text;
@@ -623,7 +672,7 @@ impl Translator {
             if self.rules.hint_words {
                 t = hints::everyday(src_code, dst_code, &text, t);
             }
-            t
+            self.words.first(src_code, dst_code, &text, t)
         };
 
         // The steps of the Android app's PlamoTranslator (crate::retry) after the first

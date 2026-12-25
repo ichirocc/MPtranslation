@@ -215,6 +215,8 @@ pub fn init(p: &CorePaths, refine: bool) -> i32 {
 /// Reads the user's own words again (blocking while a sentence is translated).
 pub fn load_words() {
     let d = cs(&crate::words::dir().to_string_lossy());
+    let table = crate::words::TABLE_ON.load(std::sync::atomic::Ordering::SeqCst);
+    core::magi_use_word_table(table as i32);
     unsafe { core::magi_load_words(d.as_ptr()) };
 }
 /// Closes every model file, so that they can be deleted (blocking).
