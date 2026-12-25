@@ -4168,7 +4168,10 @@ mod tests {
         assert_eq!(unsafe { GetForegroundWindow() }, other);
         assert!(set_clipboard(hwnd, "前にコピーした文"));
         unsafe { SendMessageW(hwnd, WM_HOTKEY, Some(WPARAM(1)), None) };
-        settle(900);
+        for _ in 0..12 {
+            println!("OVER {}", over::tests::state());
+            settle(200);
+        }
         // without a model nothing is translated; the text did arrive
         let got = with_app(|a| a.chat.bubbles.last().unwrap().original.clone()).unwrap();
         assert_eq!(got, ja);

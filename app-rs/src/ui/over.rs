@@ -592,6 +592,22 @@ extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
 pub mod tests {
     use super::*;
 
+    /// Where the taking of the text is, for the log of the look-check.
+    pub fn state() -> String {
+        let down: Vec<i32> = (1..255)
+            .filter(|k| unsafe { GetAsyncKeyState(*k) } < 0)
+            .collect();
+        let number = unsafe { GetClipboardSequenceNumber() };
+        let grab = GRAB.with(|g| {
+            g.borrow()
+                .as_ref()
+                .map(|g| (g.since.elapsed(), g.before.as_ref().map(|b| b.1), g.last))
+        });
+        let says = with_view(|v| (v.key, v.shown.note.clone(), v.shown.original.clone()));
+        let front = class_of(unsafe { GetForegroundWindow() });
+        format!("keys down {down:?}, clipboard {number}, grab {grab:?}, says {says:?}, in front {front}")
+    }
+
     /// What was in the clipboard is there again, texts and a picture alike.
     pub fn the_clipboard_is_as_it_was() {
         let none = HWND::default();
