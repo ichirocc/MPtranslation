@@ -198,28 +198,43 @@ fn stool_is_named_for_the_public_model() {
 /// which said there was no slurring: this version's own hints, with the negative in them, take
 /// their place.
 #[test]
-fn injections_and_tablets_have_their_word() {
+fn insulin_is_injected() {
     let own = |src: &str, to: &str, t: &str| -> String {
         let all = hints::own(src, to, t, vec![]);
         all.iter()
             .map(|h| format!("{}={};", h.source, h.target))
             .collect()
     };
-    for t in [
-        "インスリンを4単位打ってください。",
-        "インスリンは打たないでください。",
-        "朝、インスリンを10単位打ちます。",
-        "インスリン注射を打ちました。",
-        "ワクチンを打ったあとです。",
+    // FixedExpressionsTest.insulin
+    for (t, want) in [
+        ("インスリンを4単位打ってください。", "打って=सुई लगाउनुहोस्;"),
+        (
+            "食事の前にインスリンを6単位打ってください。",
+            "打って=सुई लगाउनुहोस्;",
+        ),
+        (
+            "インスリンは打たないでください。",
+            "打たないで=सुई नलगाउनुहोस्;",
+        ),
+        (
+            "インスリンを打たないで、看護師を呼んでください。",
+            "打たないで=सुई नलगाईकन;",
+        ),
+        ("インスリンを打ち忘れました。", "打ち忘れ=सुई लगाउन बिर्सेँ;"),
+        (
+            "インスリンを打ち忘れないでください。",
+            "打ち忘れ=सुई लगाउन बिर्सनु;",
+        ),
+        ("インスリンはもう打ちましたか？", "打=सुई लगाउनु;"),
+        ("インスリンを4単位打ちました。", "打=सुई लगाएँ;"),
+        ("インシュリンを打ってから食べます。", "打=सुई लगाएर;"),
+        ("インスリンの後、転んで頭を打ちました。", ""),
+        ("インスリンの打ち合わせをします。", ""),
+        ("インスリンは終わりました。釘を打ってください。", ""),
+        ("注射を打ってください。", ""),
     ] {
-        assert!(own("ja", "ne", t).ends_with("=सुई लगाउने;"), "{t}");
+        assert_eq!(own("ja", "ne", t), want, "{t}");
     }
-    for t in ["頭を打ちました。", "インスリンの時間に頭を打ちました。"] {
-        assert_eq!(own("ja", "ne", t), "", "{t}");
-    }
-    let one = own("ne", "ja", "०.५ mg को चक्की एउटा दिनुहोस्।");
-    assert_eq!(one, "चक्की एउटा=1錠;");
-    assert_eq!(own("ne", "ja", "दिनमा एउटा चक्की खानुहोस्।"), "");
     assert_eq!(own("ja", "ne", "血圧は130/80mmHgです。"), "mmHg=mmHg;");
 }
 

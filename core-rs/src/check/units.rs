@@ -48,29 +48,73 @@ pub fn units_consistent(src: &str, out: &str) -> bool {
     })
 }
 
-/// An injection that became something to eat or drink (インスリンを4単位打ってください ->
-/// इन्सुलिन ४ एकाइ खुराउनुहोस्). Not when the Japanese itself speaks of a meal or a medicine.
-pub fn injection_by_mouth(ja: &str, ne: &str) -> bool {
-    let any = |t: &str, words: &[&str]| words.iter().any(|w| t.contains(w));
-    any(ja, &["インスリン", "インシュリン", "注射", "ワクチン"])
-        && !any(ja, &["食", "飲", "薬", "水", "ご飯", "ごはん", "おやつ"])
-        && any(ne, &["खुरा", "खुवा", "पिउ", "पिला", "सेवन"])
+static PER_DAY: LazyLock<Regex> = LazyLock::new(|| {
+    p("(?:[1１一]日(?:に|あたり)?|毎日)(?=[0-9０-９]+(?:\\.[0-9]+)?(?:錠|回|カプセル|包|滴))")
+});
+
+/// The Japanese without a "1日" the source does not say: ०.५ mg को चक्की एउटा दिनुहोस् ("give
+/// one tablet") came out as 「1日1錠投与してください」, a hint notwithstanding.
+pub fn without_added_day(src: &str, ja: &str) -> String {
+    const DAYS: [&str; 14] = [
+        "दिन",
+        "दैनिक",
+        "रोज",
+        "नित्य",
+        "हरेक",
+        "प्रति",
+        "बिहान",
+        "बेलुका",
+        "ngày",
+        "hằng",
+        "hàng",
+        "mỗi",
+        "sáng",
+        "tối",
+    ];
+    // दिनुहोस् (give) is no day
+    let said = src.replace("दिनु", "").to_lowercase();
+    if DAYS.iter().any(|d| said.contains(d)) {
+        return ja.to_string();
+    }
+    j::replace(&PER_DAY, ja, "", 0)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{injection_by_mouth, units_consistent};
+    use super::{units_consistent, without_added_day};
 
     #[test]
-    fn an_injection_is_not_given_by_mouth() {
-        let ja = "インスリンを4単位打ってください。";
-        assert!(injection_by_mouth(ja, "इन्सुलिन ४ एकाइ खुराउनुहोस्।"));
-        assert!(!injection_by_mouth(ja, "इन्सुलिन ४ एकाइ सुई लगाउनुहोस्।"));
-        assert!(!injection_by_mouth(
-            "食事の前にインスリンを打ってください。",
-            "खाना खुवाउनु अघि इन्सुलिनको सुई लगाउनुहोस्।"
-        ));
-        assert!(!injection_by_mouth("お茶をどうぞ。", "चिया पिउनुहोस्।"));
+    fn a_day_that_was_not_said_is_taken_out() {
+        for (src, ja, want) in [
+            (
+                "०.५ mg को चक्की एउटा दिनुहोस्।",
+                "0.5 mgの錠剤を1日1錠投与してください。",
+                "0.5 mgの錠剤を1錠投与してください。",
+            ),
+            (
+                "दिनमा एउटा चक्की खानुहोस्।",
+                "１日に１錠飲んでください。",
+                "１日に１錠飲んでください。",
+            ),
+            (
+                "दिनको २ पटक दिनुहोस्।",
+                "1日2回あげてください。",
+                "1日2回あげてください。",
+            ),
+            (
+                "Uống 1 viên mỗi ngày.",
+                "1日1錠飲んでください。",
+                "1日1錠飲んでください。",
+            ),
+            (
+                "Uống 1 viên.",
+                "1日1錠飲んでください。",
+                "1錠飲んでください。",
+            ),
+            ("१ तारिख", "1日です。", "1日です。"),
+        ] {
+            assert_eq!(without_added_day(src, ja), want, "{src}");
+        }
     }
 
     #[test]

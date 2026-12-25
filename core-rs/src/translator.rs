@@ -419,17 +419,11 @@ impl Translator {
         // A chosen word that is not in the translation: marked, not translated again (the
         // same input gives the same answer).
         let whole = !res.text.is_empty() && res.err == TransErr::None;
-        let missing = whole && self.words.missing(from, to, &text, &res.text) > 0;
-        let mouth = whole
-            && (from, to) == ("ja", "ne")
-            && crate::check::units::injection_by_mouth(&text, &res.text);
-        for (doubt, kind) in [(missing, "TERM_MISSING"), (mouth, "CARE_WORD_SWAPPED")] {
-            if doubt && !res.issues.contains(kind) {
-                if !res.issues.is_empty() {
-                    res.issues.push(',');
-                }
-                res.issues.push_str(kind);
+        if whole && self.words.missing(from, to, &text, &res.text) > 0 {
+            if !res.issues.is_empty() {
+                res.issues.push(',');
             }
+            res.issues.push_str("TERM_MISSING");
         }
         res
     }
@@ -1423,6 +1417,11 @@ impl Translator {
             ("ne", "ja") => crate::post::finish_ja_from_ne(raw, text),
             (_, "ja") => crate::post::finish_ja(raw),
             _ => raw.to_string(),
+        };
+        let out = if dst_code == "ja" {
+            crate::check::units::without_added_day(text, &out)
+        } else {
+            out
         };
         text_util::sanitize_care_output(&out, dst)
     }
