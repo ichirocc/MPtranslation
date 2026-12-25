@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator 48f902df; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator ed27fb47; do not edit by hand.
 # name	kind (p: pattern, w: words, m: key => value)	value(s)
 HintWords.VI_NOT_BEFORE	m	bằng kéo => nhạc|đàn|vĩ|dài|lưới|xe	cởi tất => cả|bật|nhiên|yếu	dịch truyền => nhiễm	lão thị => trấn|xã|dân	mang tất => cả|bật|nhiên|yếu	mang xe lăn đến => phòng|tầng|khu|sảnh|cửa|nhà|giường	măng => tô|sét|sông	người sử dụng => thuốc|nó|biện pháp|những|chiếc|xe|ma túy|mạng|điện thoại|internet|sản phẩm|phần mềm|ứng dụng|thực hiện|duy nhất	tháo tất => cả|bật|nhiên|yếu	vàng da => cam|bò|trời|đất	đem xe lăn đến => phòng|tầng|khu|sảnh|cửa|nhà|giường	đi tất => cả|bật|nhiên|yếu
 HintWords.VI_NOT_AFTER	m	người sử dụng => mọi|nhiều|triệu|ngàn|nghìn|trăm|tỷ lệ|tỉ lệ|số	ướt => ẩm|mít|khàn|khăn
@@ -27,7 +27,7 @@ JaRequests.WARNING	p	(?<=早く[^。、はが]{1,10}|気を(?:つ|付)け)(?:な
 JaRequests.BATHE	p	(?<=さん|くん|君|様|さま)のお風呂の介助をお願い(?:します|いたします|致します)
 JaRequests.FEED	p	(?<=さん|くん|君|様|さま)の(?:お?食事|ご飯|(?:朝|昼|夕|晩)(?:ご飯|食))をお願い(?=し|いた|致)
 JaRequests.MAY_TAKE_OFF	p	(?<=(?:外し|はずし|脱い|ぬい|取っ|やめ|止め|中止し|仕事を休ん)[てで]も)(?<![歳年]を取っても)(?:(?:かまいません|構いません|かまわないです|構わないです|大丈夫です)よ?(?=ね?(?:[。！!]|$))|(?:かまわない|構わない|大丈夫だ?)(?=よね?(?:[。！!]|$)))
-JaRequests.STOP_IT	p	(?<=薬|リハビリ)をやめても(?=いい)
+JaRequests.STOP_IT	p	(?<=薬|くすり|クスリ|リハビリ)をやめても(?=いい)
 JaRequests.YOU_MAY	p	(?<=(?:て|[んい]で)も)(?<!くても|とっても)いいです(?=[。！!]|$)
 JaRequests.SELF	p	私|僕|俺|わたし|ぼく|自分
 JaRequests.REST	p	((?:^|(?<=[。、！!？?\s]|少し|ちょっと))休んでも|(?:^|(?<=[。！!？?\s]))お風呂に入っても)いい(?:です)?(?=よ|ね|[。！!]|$)
@@ -44,7 +44,7 @@ JaRequests.WITHOUT	p	(ブレーキを(?:かけ|掛け)|手を洗わ|手袋を(?:
 JaRequests.LOCK	p	(鍵を(?:かけ|掛け|閉め))(?:ないで|ずに)(出かけ|外出し)ないで(?=(?:ください|下さい)(?!ま)|[ね。！!]|$)
 JaRequests.LEAVE	p	(?<=(?:[開あ]け|[閉し]め|[付点つ]け|消し|[上あ]げ|[下さ]げ|[掛か]け|入れ|出し|(?:外|はず)し|立て|倒し|止め|敷い|置い))たまま(?:に(?:しておいて|しといて|して(?=ください|下さい|ね|よ|[。！!]|$))|で(?=(?:いい|大丈夫|かまい|かまわ|構い|構わ)(?![^。！!]*[か？?])))
 JaRequests.SO_THAT_NOT	p	(?<=(?:体重を(?:かけ|掛け)|を(?:ひねら|捻ら|はさま|挟ま|触ら|さわら|触れ|待たせ)))ないようにして(?=ください|下さい)
-JaRequests.QUIT	p	(勝手に)?((?<![\p{IsHan}りみけお])(?<!目の|塗る|貼る|ぬる|はる)お?薬を)(?:飲むのを)?(?:やめ|止め)(?=ないで|ては|ちゃ|ても|たら|ると)
+JaRequests.QUIT	p	(勝手に)?((?<![\p{IsHan}りみけお])(?<!目の|塗る|貼る|ぬる|はる)お?(?:薬|くすり|クスリ)を)(?:飲むのを)?(?:やめ|止め)(?=ないで|ては|ちゃ|ても|たら|ると)
 JaRequests.SAID	p	((?<=^|[。！!])「[^「」]{0,40}(?:(?<!させ|せて|連れて帰り)たい|痛い|眠れない|寒い|暑い|苦しい|だるい|しんどい|空いた|すいた|疲れた)」|(?<=^|[。！!])[^。、！!？?「」はも]{0,20}(?:(?<!させ|せて|連れて帰り)たい|痛い|眠れない|寒い|暑い|苦しい|だるい|しんどい|空いた|すいた|疲れた))(?<!(?:医師|先生|職員|看護師|家族|娘|息子|妻|夫|さん|様)(?:に|から)[^。]{1,20})と言われる(?=[。！!]|$)
 JaRequests.TOLD_BY	p	(?<=^|[。、！!])((?:主治医|医師|先生|看護師|ナース|薬剤師|ケアマネ(?:ジャー)?|ご?家族|娘|息子|奥|ご主人)(?:さん|さま|様)?)(に(?:電話|報告|連絡|相談|確認)(?:し|して|したところ|すると)、?「[^「」]{1,60}」)と言われ(る|た|ました)(?=[。！!]|$)
 JaRequests.HAVE_DONE	p	((?<=^|[。、！!])[^。、！!？?「」]{0,30}を[^。、！!？?「」]{0,12}(?:入れ|留め|止め|開け|閉め|かけ|掛け|つけ|付け|替え|変え|届け|片付け|片づけ|温め))てもらう(?=[。！!]|$)

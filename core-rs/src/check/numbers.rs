@@ -207,15 +207,17 @@ static WARI_RANGE: LazyLock<Regex> = LazyLock::new(|| {
 /// magi.239: digits with 万 / 千 / 百 / 億 (4万5千円, 50万, 1億2000万) as one number, as Nepali writes it.
 /// magi.485: a bare 千 / 百 is a unit only before 万 / 億 (2億5千万; 5万千葉 is 50000 and Chiba); a
 /// kanji part after digits belongs to the number when it has a unit of its own (2億五千万) and
-/// does not begin a word (3万八千代さん).
+/// does not begin a word (3万八千代さん). magi.486: a bare 千 / 百 / 十 also before what is
+/// counted (1万千円, 3百六十五日).
 static MIXED: LazyLock<Regex> = LazyLock::new(|| {
     let amount = "[0-9０-９]+(?:[.．][0-9０-９]+)?";
     let kanji = "[一二三四五六七八九]";
+    let counted = "(?=[円人名個枚本年日歳歩件回台冊食杯分])";
     p(&format!(
         "(?<![0-9０-９.,．])({amount}(?:[千百]?[億万]|[千百])\
          (?:{amount}(?:[千百]?[億万]|[千百十])\
-         |(?:{kanji}?[十百千][億万]|{kanji}[億万十百千])(?![葉代鳥合貨屋里])(?:{kanji}(?=[円人名個枚本]))?\
-         |百(?=[円人名個枚本]))*\
+         |(?:{kanji}?[十百千][億万]|{kanji}[億万十百千])(?![葉代鳥合貨屋里])(?:{kanji}{counted})?\
+         |{kanji}?[千百十](?=[一二三四五六七八九千百十]*{counted})(?:{kanji}{counted})?)*\
          [0-9０-９]*)(?![0-9０-９])"
     ))
 });

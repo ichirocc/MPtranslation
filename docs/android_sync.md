@@ -1,6 +1,6 @@
 # Android 版（MagiTranslator）との同期
 
-最後の同期：2026-12-25、Android 版 `48f902df`（magi.485、依頼 17）。その前は `2d41d5e2`（magi.482）、`d6733d8b`（magi.480）、`9d60a8f3`（magi.477）、`746c41ad`（magi.473）、`8b5240d9`（magi.460）、`24bf82f3`（magi.456 と PR 162）、`ad64669d`（magi.454）、`ea963a57`（magi.441）、`4f3df1ee`（magi.440）、`39546333`（magi.393）。
+最後の同期：2026-12-25、Android 版 `ed27fb47`（magi.486、依頼 18）。その前は `48f902df`（magi.485、依頼 17）、`2d41d5e2`（magi.482）、`d6733d8b`（magi.480）、`9d60a8f3`（magi.477）、`746c41ad`（magi.473）、`8b5240d9`（magi.460）、`24bf82f3`（magi.456 と PR 162）、`ad64669d`（magi.454）、`ea963a57`（magi.441）、`4f3df1ee`（magi.440）、`39546333`（magi.393）。
 
 日本語の聞き取りの用語の直し（PR 159・164）と日本語の音声モデル（`Parakeet_ja_v4.zip`）は、Android 版 magi.482（PR 180：片仮名の言葉の途中を用語にしない）と同じです。`core-rs/src/terms/` は `rtranslator-native/src/` の `sound_repair.rs`・`sentence_repair.rs`・`char_model.rs`・`sound_reader.rs`、`core/data/` の `asr_sentence_terms.bin`・`asr_sound_*`・`kanji_yomi.tsv` は `rtranslator-native/data/` の写しです。
 
@@ -22,6 +22,7 @@
 | 発話の中にそのまま入っている例文だけを渡す（`jane.exampleContains`） | 公開モデルでは訳が悪くなった（README の測定）。コードは写してあり、`Rules::whole_examples` で試せる。既定はオフ（2026-12-24、本人の決定） |
 | `Glossary.longestHints`（日→越の用語はいちばん長いものだけ） | 前から同じ動き（`terms_ja`）。違いは並びだけで、この版は文に出る順、Android 版は表の順 |
 | 大きな数を数字だけでモデルに渡す（`KanjiNumber`、2億5千万円 → 250000000円） | 数え方は写したが、モデルに渡す文では「2億5000万円」に戻す（`numbers::large`）。公開モデルは桁をまちがえた：ネ 8/24・越 10/24 → どちらも 24/24（2026-12-25） |
+| 日↔越の訳の検査（`NanoViCheck`） | Gemini Nano の答えを確かめるためのもので、この版に同じ検査がない |
 | NumberRepair・JaBelowZero・CountingNumbers.followNe | Android 版でも既定でオフ |
 | 長い発話を先に 1 文ずつ訳す（longTurn） | スマホの待ち時間のための変更。この版では未測定 |
 | 内蔵の辞書を行ごとに直す画面（DictOverlay）と、その名前の表への反映 | 自分の言葉は設定の「言葉」で足せる（依頼 15）。内蔵の行は、同じ言葉を足して上書きする |

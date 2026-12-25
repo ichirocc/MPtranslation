@@ -61,8 +61,11 @@ re!(DECLINES, p, "は結構です(?=[。！!]|$)");
 // いいです、自分でやってください (go ahead), not praise (自分でできてすごいですね), a question,
 // a condition (いっぱいなら).
 re!(NO_NEED, p, "(?<=^|[。！!？?]\\s?|いえ、|いいえ、|いや、)(?:結構|けっこう|いい)です(?=[、。]\\s?(?![^。！!？?]*(?:[？?]|か(?:ね|な|しら)?(?:[。！!]|$)))(?:\
-     (?:自分で|一人で|ひとりで|1人で)(?![^。！!？?]*(?:も(?:いい|よい|良い|大丈夫)|なら|たら|れば|[てで](?:もら|いただ|頂)))[^。！!？?]*(?:ます|できる)(?:から|ので)?(?=[。！!]|$)\
+     (?:自分で|一人で|ひとりで|1人で)(?![^。！!？?]*(?:も(?:いい|よい|良い|大丈夫)|なら|たら|れば|[てで](?:もら|いただ|頂|くれ|くださ|下さ)))[^。！!？?]*(?:ます|できる)(?:から|ので)?(?=[。！!]|$)\
      |(?:もう)?(?:お腹|おなか)が?いっぱい(?=です|なの|なん|だ|で[、。]|[、。！!]|$)(?!だったら)|もう(?:食べ|飲め|入り)(?:られ)?ません(?!でした)))");
+// 自分でできるから大丈夫です: the same with the reason first. Only what the speaker does alone, at
+// the start of a sentence: not 本人が自分でできるから, a question, nor 大丈夫ですか.
+re!(MYSELF_SO, p, "(?<=^|[。！!？?]\\s?|いえ、|いいえ、|いや、)((?:自分|一人|ひとり|1人)で(?:でき|食べられ|歩け|着られ|起きられ|立て|行け))(?:る|ます)(?:から|ので)、?(?:大丈夫|結構|けっこう|いい)です(?=[。！!]|$)");
 re!(Q_MARKS, p, "[？?。\\s]+$");
 re!(Q_ENDING, p, "(ですか|でしょうか|か|の)$");
 re!(STILL, p, "^まだ");
@@ -75,7 +78,8 @@ re!(PROGRESSIVE_NEG_PLAIN, p, "(て|で)いない$");
 /// reason declines too; it came out as "not much" or "good".
 pub fn declines(ja: &str) -> String {
     let ja = j::replace(&DECLINES, ja, "はいりません", 0);
-    j::replace(&NO_NEED, &ja, "いりません", 0)
+    let ja = j::replace(&NO_NEED, &ja, "いりません", 0);
+    j::replace_java(&MYSELF_SO, &ja, "いりません、$1ます", 0)
 }
 
 /// What `clarify` decided a short answer means after the question (JaAnswer.Kind).

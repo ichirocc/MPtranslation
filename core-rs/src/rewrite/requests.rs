@@ -263,7 +263,7 @@ pub fn ja_for_ne(ja: &str) -> String {
     if t.contains("ないようにして") {
         t = j::replace(&r.so_that_not, &t, "ないで", 0);
     }
-    if t.contains("薬を") {
+    if t.contains("薬を") || t.contains("くすりを") || t.contains("クスリを") {
         t = j::replace_all_with(&r.quit, &t, |c| {
             let own = c.get(1).map_or("", |_| "自分の判断で、");
             format!("{own}{}飲むのをやめ", j::group(c, 2))

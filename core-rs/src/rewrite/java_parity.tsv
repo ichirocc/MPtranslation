@@ -2790,4 +2790,21 @@ hint	ne	ja	उहाँको नाडी बीचमा छुट्छ।	�
 hint	vi	ja	Bé đã hạ sốt rồi.	hạ sốt rồi=熱が下がった
 hint	vi	ja	Hãy thay dịch truyền.	dịch truyền=点滴
 hint	vi	ja	Tôi mặc áo màu vàng da cam.	
-hint	vi	ja	Đây là bệnh dịch truyền nhiễm.	
+hint	vi	ja	Đây là bệnh dịch truyền nhiễm.	dịch truyền nhiễm=感染症
+viin	Bà có đau đâu.	Bà không đau đâu.
+viin	Không phải là bà có đau đâu.	Không phải là bà có đau đâu.
+viin	Bà có nhớ để kính đâu.	Bà có nhớ để kính đâu.
+viin	Bà có đau đâu?	Bà có đau đâu?
+viin	Tôi có cầm được đâu.	Tôi không cầm được đâu.
+viin	Đi ngoài mất nhiều tiền lắm.	Đi ra ngoài mất nhiều tiền lắm.
+viin	Đi ngoài mất máu nhiều.	Đi ngoài mất máu nhiều.
+declines	自分でできるから大丈夫です。	いりません、自分でできます。
+declines	本人が自分でできるから大丈夫です。	本人が自分でできるから大丈夫です。
+declines	いいです、自分でやってくれます。	いいです、自分でやってくれます。
+declines	いえ、一人で歩けるから大丈夫ですか？	いえ、一人で歩けるから大丈夫ですか？
+phrne	勝手にくすりをやめないでください。	自分の判断で、くすりを飲むのをやめないでください。
+phrne	目のくすりをやめないでください。	目のくすりをやめないでください。
+hint	vi	ja	Lên nhà gái lúc 9 giờ.	nhà gái=新婦側
+hint	vi	ja	Ngủ dậy tóc bị vểnh lên.	tóc bị vểnh=髪がはねる
+hint	ne	ja	औषधि खाना पछि पानीसँग खुवाउनुहोस्।	खुवाउनुहोस्=飲ませる
+hint	ne	ja	औषधि खाना पछि पानीसँग रोटी खुवाउनुहोस्।	
