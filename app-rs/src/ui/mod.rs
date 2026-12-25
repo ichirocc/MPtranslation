@@ -7,6 +7,7 @@
 mod capture;
 pub mod chat;
 mod ocr;
+mod over;
 pub mod picture;
 mod picture_in;
 pub mod prefs;
@@ -47,6 +48,10 @@ pub const TITLE: &str = "MagiTranslator Windows";
 const WM_APP_EVENTS: u32 = WM_APP + 1;
 /// the text in the input box changed
 const WM_APP_INPUT: u32 = WM_APP + 2;
+/// the sign beside the clock was pressed
+const WM_APP_TRAY: u32 = WM_APP + 3;
+/// the timer while the chosen text is taken from another program
+const TIMER_OVER: usize = 7;
 
 // control ids
 const ID_PAIR: i32 = 101;
@@ -132,6 +137,8 @@ pub struct App {
     /// the bubble translated last: a doubt comes right after its translation
     last_done: Option<u64>,
     closing: bool,
+    /// × ends the app although it would wait beside the clock
+    quitting: bool,
     min_valid_id: i64,
     last_latency: String,
     download_cancel: Option<Arc<AtomicBool>>,
@@ -486,6 +493,8 @@ impl App {
             lang: self.target_lang.clone(),
             font: s.font_scale,
             look: s.look.clone(),
+            over: s.over_apps,
+            over_key: s.over_key,
             refine: s.ja_refine_enabled,
             model_dir: s.model_dir.clone(),
             lora: self
@@ -1319,9 +1328,10 @@ impl App {
         }
     }
 
+    /// Really: not only until the key is pressed.
     fn close(&self) {
         unsafe {
-            let _ = PostMessageW(Some(self.hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
+            let _ = PostMessageW(Some(self.hwnd), WM_CLOSE, WPARAM(1), LPARAM(0));
         }
     }
 
@@ -2261,6 +2271,88 @@ impl App {
         self.show_prefs();
     }
 
+    /// Translating over other programs, with one of the keys.
+    fn set_over(&mut self, on: bool, key: usize) {
+        self.settings.over_apps = on;
+        self.settings.over_key = key;
+        self.arm_over();
+        self.settings.save();
+        self.show_prefs();
+    }
+
+    /// The key and the sign beside the clock as the settings say.
+    fn arm_over(&mut self) {
+        let s = &mut self.settings;
+        s.over_key = s.over_key.min(over::KEYS.len() - 1);
+        let (name, mods, vk) = over::KEYS[s.over_key];
+        unsafe {
+            let _ = UnregisterHotKey(Some(self.hwnd), 1);
+            if s.over_apps {
+                let mods = mods | MOD_NOREPEAT;
+                if RegisterHotKey(Some(self.hwnd), 1, mods, vk.0 as u32).is_err() {
+                    s.over_apps = false;
+                    let t =
+                        format!("{name} はほかのソフトが使っています。別のキーを選んでください");
+                    self.status(&t);
+                    prefs::say(&t);
+                }
+            }
+        }
+        tray(self.hwnd, self.settings.over_apps);
+        if !self.settings.over_apps {
+            over::close();
+        }
+    }
+
+    /// The text chosen in another program: into the conversation, whose bubble the small
+    /// window follows. Else why not.
+    fn translate_over(&mut self, t: &str) -> Result<(u64, f32), String> {
+        if !self.can_take_picture() {
+            return Err(get_text(self.c.status));
+        }
+        self.translate_text(t);
+        match &self.batch {
+            Some(b) => Ok((b.key, 16.0 * self.settings.font_scale as f32)),
+            None => Err(get_text(self.c.status)),
+        }
+    }
+
+    /// The bubble as the small window shows it; None when it is gone.
+    fn over_text(&mut self, key: u64) -> Option<over::Shown> {
+        let job = self.batch.as_ref().filter(|b| b.key == key);
+        let (done, long) = (job.is_none(), job.is_some_and(|b| b.job.total() > 1));
+        let b = self.chat.get(key)?;
+        let waits = logic::is_placeholder(&b.translated);
+        let note = match &b.partial {
+            Some(p) if long => format!("翻訳中... {p}"),
+            _ if !done => String::new(),
+            _ => b.note.clone(),
+        };
+        Some(over::Shown {
+            original: b.original.clone(),
+            text: b.translated.clone(),
+            note,
+            done: done && !waits,
+        })
+    }
+
+    /// Closed with ×, but it waits beside the clock for the key.
+    fn wait_beside_clock(&mut self) {
+        self.keep_window();
+        self.settings.save();
+        // nobody may be heard by a window that is not there
+        engine::stop_listening();
+        self.set_mic_highlight("none");
+        if !std::mem::replace(&mut self.settings.tray_told, true) {
+            self.settings.save();
+            let key = over::KEYS[self.settings.over_key].0;
+            tray_say(
+                self.hwnd,
+                &format!("時計の横で待っています。文を選んで {key} を押すと訳します。終わるときは、このアイコンを右クリックしてください。"),
+            );
+        }
+    }
+
     fn set_look(&mut self, look: &str) {
         self.settings.look = look.into();
         self.settings.save();
@@ -2335,6 +2427,7 @@ impl App {
         self.set_font(new.font_scale);
         self.set_log(new.log_rules());
         self.set_look(&new.look);
+        self.set_over(new.over_apps, new.over_key);
         self.status("設定をはじめの状態に戻しました");
     }
 
@@ -2652,6 +2745,7 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
                 let ask = with_app(|a| a.on_event(e)).flatten();
                 run_ask(hwnd, ask);
             }
+            tell_over();
             LRESULT(0)
         }
         WM_SIZE => {
@@ -2721,6 +2815,60 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
             }
             LRESULT(0)
         }
+        WM_HOTKEY => {
+            if capture::window().is_none() && over::begin() {
+                unsafe {
+                    SetTimer(Some(hwnd), TIMER_OVER, 30, None);
+                }
+            }
+            LRESULT(0)
+        }
+        WM_TIMER if wp.0 == TIMER_OVER => {
+            let step = over::tick(hwnd);
+            if !matches!(step, over::Step::Wait) {
+                unsafe {
+                    let _ = KillTimer(Some(hwnd), TIMER_OVER);
+                }
+            }
+            if let over::Step::Text(t) = step {
+                match with_app(|a| a.translate_over(&t)) {
+                    Some(Ok((key, size))) => {
+                        over::show(Some(key), Default::default(), size);
+                        tell_over();
+                    }
+                    Some(Err(why)) => over::say(&why),
+                    None => {}
+                }
+            }
+            LRESULT(0)
+        }
+        WM_APP_TRAY => {
+            match (lp.0 & 0xFFFF) as u32 {
+                WM_LBUTTONUP => come_back(),
+                WM_RBUTTONUP => tray_menu(hwnd),
+                _ => {}
+            }
+            LRESULT(0)
+        }
+        // Windows ends, or the installer wants the app closed
+        WM_QUERYENDSESSION => {
+            with_app(|a| a.quitting = true);
+            LRESULT(1)
+        }
+        WM_CLOSE
+            if wp.0 == 0 && with_app(|a| a.settings.over_apps && !a.quitting).unwrap_or(false) =>
+        {
+            with_app(|a| a.wait_beside_clock());
+            for h in [prefs::window(), words::window()].into_iter().flatten() {
+                unsafe {
+                    SendMessageW(h, WM_CLOSE, None, None);
+                }
+            }
+            unsafe {
+                let _ = ShowWindow(hwnd, SW_HIDE);
+            }
+            LRESULT(0)
+        }
         WM_DROPFILES => {
             let files = dropped_files(wp);
             with_app(|a| a.take_files(&files));
@@ -2756,13 +2904,29 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
             LRESULT(0)
         }
         WM_DESTROY => {
+            over::close();
+            tray(hwnd, false);
             engine::shutdown();
             let code = with_app(|a| a.exit_code).unwrap_or(0);
             unsafe { PostQuitMessage(code) };
             LRESULT(0)
         }
+        // Explorer started again, and the sign beside the clock is gone
+        m if m == taskbar_created() => {
+            if with_app(|a| a.settings.over_apps).unwrap_or(false) {
+                tray(hwnd, true);
+            }
+            LRESULT(0)
+        }
         _ => unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
     }
+}
+
+fn taskbar_created() -> u32 {
+    thread_local! {
+        static M: u32 = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
+    }
+    M.with(|m| *m)
 }
 
 /// Where the window was the last time, if a screen is still there.
@@ -2916,6 +3080,111 @@ fn dress_box(h: HWND) {
             let ink = Some(LPARAM(&ink as *const _ as isize));
             SendMessageW(h, EM_SETCHARFORMAT, Some(WPARAM(who as usize)), ink);
         }
+    }
+}
+
+/// The small window shows what its bubble shows.
+fn tell_over() {
+    let Some(key) = over::key() else { return };
+    match with_app(|a| a.over_text(key)) {
+        Some(Some(s)) => over::update(s),
+        // the conversation was cleared
+        Some(None) => over::close(),
+        None => {}
+    }
+}
+
+/// The window as it was, in front.
+fn come_back() {
+    let Some(h) = with_app(|a| {
+        a.leave_picture();
+        a.chat.scroll_to_bottom();
+        a.hwnd
+    }) else {
+        return;
+    };
+    unsafe {
+        let _ = ShowWindow(
+            h,
+            if IsIconic(h).as_bool() {
+                SW_RESTORE
+            } else {
+                SW_SHOW
+            },
+        );
+        let _ = SetForegroundWindow(h);
+    }
+}
+
+fn tray_data(hwnd: HWND) -> windows::Win32::UI::Shell::NOTIFYICONDATAW {
+    use windows::Win32::UI::Shell::*;
+    let mut d = NOTIFYICONDATAW {
+        cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+        hWnd: hwnd,
+        uID: 1,
+        uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP,
+        uCallbackMessage: WM_APP_TRAY,
+        ..Default::default()
+    };
+    unsafe {
+        let hinst: HINSTANCE = GetModuleHandleW(None).unwrap_or_default().into();
+        d.hIcon = LoadIconW(Some(hinst), PCWSTR(1 as _))
+            .or_else(|_| LoadIconW(None, IDI_APPLICATION))
+            .unwrap_or_default();
+    }
+    for (to, u) in d.szTip.iter_mut().zip(wide(TITLE)) {
+        *to = u;
+    }
+    d
+}
+
+/// The sign beside the clock.
+fn tray(hwnd: HWND, on: bool) {
+    use windows::Win32::UI::Shell::*;
+    let d = tray_data(hwnd);
+    unsafe {
+        // there already, or not there: both are fine
+        let _ = Shell_NotifyIconW(if on { NIM_ADD } else { NIM_DELETE }, &d);
+    }
+}
+
+fn tray_say(hwnd: HWND, t: &str) {
+    use windows::Win32::UI::Shell::*;
+    let mut d = tray_data(hwnd);
+    d.uFlags |= NIF_INFO;
+    let last = d.szInfo.len() - 1;
+    for (to, u) in d.szInfo[..last].iter_mut().zip(wide(t)) {
+        *to = u;
+    }
+    for (to, u) in d.szInfoTitle.iter_mut().zip(wide(TITLE)) {
+        *to = u;
+    }
+    unsafe {
+        let _ = Shell_NotifyIconW(NIM_MODIFY, &d);
+    }
+}
+
+fn tray_menu(hwnd: HWND) {
+    let id = unsafe {
+        let Ok(menu) = CreatePopupMenu() else { return };
+        for (id, t) in [(1, w!("開く")), (2, w!("終了"))] {
+            let _ = AppendMenuW(menu, MF_STRING, id, t);
+        }
+        let mut p = POINT::default();
+        let _ = GetCursorPos(&mut p);
+        // without it the menu stays when one presses elsewhere
+        let _ = SetForegroundWindow(hwnd);
+        let how = TPM_RETURNCMD | TPM_NONOTIFY;
+        let id = TrackPopupMenu(menu, how, p.x, p.y, None, hwnd, None);
+        let _ = DestroyMenu(menu);
+        id.0
+    };
+    match id {
+        1 => come_back(),
+        2 => {
+            with_app(|a| a.close());
+        }
+        _ => {}
     }
 }
 
@@ -3564,6 +3833,7 @@ fn create(smoke: bool) -> Option<HWND> {
             lora: None,
             last_done: None,
             closing: false,
+            quitting: false,
             min_valid_id: 0,
             last_latency: String::new(),
             keep_whisper_for_ne: false,
@@ -3595,6 +3865,9 @@ fn create(smoke: bool) -> Option<HWND> {
         // a box that takes files itself would put them into the text
         let _ = windows::Win32::System::Ole::RevokeDragDrop(app.c.input);
         windows::Win32::UI::Shell::DragAcceptFiles(hwnd, true);
+        if app.settings.over_apps && !smoke {
+            app.arm_over();
+        }
         APP.with(|a| *a.borrow_mut() = Some(app));
 
         let hw = hwnd.0 as isize;
@@ -3862,6 +4135,118 @@ mod tests {
         });
     }
 
+    /// The key takes the chosen text of another window, the clipboard stays, and the small
+    /// window shows it; × only hides the app then.
+    fn over_other_programs(hwnd: HWND) {
+        over::tests::the_clipboard_is_as_it_was();
+        let shown = |h: HWND| unsafe { IsWindowVisible(h).as_bool() };
+        with_app(|a| {
+            a.set_look("light");
+            a.set_over(true, 0);
+            println!("KEY free: {}", a.settings.over_apps);
+            a.settings.over_apps = true;
+            a.settings.tray_told = true;
+        });
+        // × hides it, the sign brings it back
+        unsafe { SendMessageW(hwnd, WM_CLOSE, Some(WPARAM(0)), None) };
+        assert!(!shown(hwnd));
+        // another program with a text in it
+        let ja = "昨夜は2回トイレに起きられた。食後の薬は、お茶ではなく水で飲んでいただく。";
+        let file = std::env::temp_dir().join("magi_over.txt");
+        std::fs::write(&file, format!("\u{feff}{ja}")).unwrap();
+        let mut notepad = std::process::Command::new("notepad.exe")
+            .arg(&file)
+            .spawn()
+            .unwrap();
+        let front = || unsafe { GetForegroundWindow() };
+        let mut other = HWND::default();
+        for _ in 0..50 {
+            settle(200);
+            other = unsafe { FindWindowW(w!("Notepad"), None) }.unwrap_or_default();
+            if !other.is_invalid() {
+                break;
+            }
+        }
+        assert!(!other.is_invalid(), "notepad did not open");
+        settle(1500);
+        unsafe {
+            let _ = SetForegroundWindow(other);
+            SetCursorPos(260, 160).unwrap();
+        }
+        settle(300);
+        assert_eq!(front(), other);
+        over::tests::choose_all();
+        settle(300);
+        assert!(set_clipboard(hwnd, "前にコピーした文"));
+        unsafe { SendMessageW(hwnd, WM_HOTKEY, Some(WPARAM(1)), None) };
+        for _ in 0..20 {
+            settle(200);
+            println!("OVER {}", over::tests::state());
+            if over::window().is_some() {
+                break;
+            }
+        }
+        // without a model nothing is translated; the text did arrive
+        let got = with_app(|a| a.chat.bubbles.last().unwrap().original.clone()).unwrap();
+        assert_eq!(got, ja);
+        assert_eq!(get_clipboard(hwnd).as_deref(), Some("前にコピーした文"));
+        let small = over::window().expect("the small window says something");
+        assert!(shown(small) && !shown(hwnd));
+        assert_eq!(front(), other, "it keeps the keyboard");
+        let key = with_app(|a| {
+            let b = a.chat.bubbles.last_mut().unwrap();
+            b.translated =
+                "हिजो राति २ पटक शौचालय जान उठ्नुभयो। खानापछिको औषधि चियाले होइन, पानीले खुवाउनुहोस्।"
+                    .into();
+            b.key
+        });
+        over::show(key, Default::default(), 20.0);
+        tell_over();
+        shoot(small, "18_over");
+        // a long one keeps to the screen and can be turned
+        let s = over::Shown {
+            original: ja.into(),
+            text: "खानापछिको औषधि चियाले होइन, पानीले खुवाउनुहोस्। ".repeat(30),
+            note: "⚠ 否定を確かめてください".into(),
+            done: true,
+        };
+        over::update(s);
+        shoot(small, "19_over_long");
+        unsafe {
+            SendMessageW(
+                small,
+                WM_MOUSEWHEEL,
+                Some(WPARAM((-1200i16 as u16 as usize) << 16)),
+                None,
+            )
+        };
+        shoot(small, "20_over_end");
+        // 大きい窓で開く
+        unsafe { SendMessageW(small, WM_COMMAND, Some(WPARAM(402)), None) };
+        assert!(over::window().is_none() && shown(hwnd));
+        // nothing chosen: a word about it, and the clipboard as it was
+        unsafe {
+            let _ = SetForegroundWindow(other);
+        }
+        settle(300);
+        assert_eq!(front(), other);
+        over::tests::choose_nothing();
+        settle(200);
+        unsafe { SendMessageW(hwnd, WM_HOTKEY, Some(WPARAM(1)), None) };
+        settle(1700);
+        assert!(over::window().is_some() && over::key().is_none());
+        assert_eq!(get_clipboard(hwnd).as_deref(), Some("前にコピーした文"));
+        over::close();
+        unsafe {
+            let _ = PostMessageW(Some(other), WM_CLOSE, WPARAM(0), LPARAM(0));
+        }
+        settle(500);
+        let _ = notepad.kill();
+        let _ = notepad.wait();
+        let _ = std::fs::remove_file(&file);
+        with_app(|a| a.set_over(false, 0));
+    }
+
     /// WM_DROPFILES as Explorer sends it.
     fn files_dropped(hwnd: HWND) {
         use windows::Win32::System::Memory::*;
@@ -4019,5 +4404,6 @@ mod tests {
         with_app(|a| a.leave_picture());
         screen_part(hwnd);
         files_dropped(hwnd);
+        over_other_programs(hwnd);
     }
 }

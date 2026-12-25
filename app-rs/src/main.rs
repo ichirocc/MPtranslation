@@ -40,6 +40,10 @@ fn main() {
     if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS && !smoke {
         unsafe {
             if let Ok(h) = FindWindowW(None, &HSTRING::from(ui::TITLE)) {
+                // it may wait beside the clock
+                if !IsWindowVisible(h).as_bool() {
+                    let _ = ShowWindow(h, SW_SHOW);
+                }
                 if IsIconic(h).as_bool() {
                     let _ = ShowWindow(h, SW_RESTORE);
                 }

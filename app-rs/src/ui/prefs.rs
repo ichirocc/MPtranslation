@@ -1,5 +1,6 @@
 //! The settings window. It keeps nothing itself: the App says how things stand (State), and
 //! a press goes back to the App.
+use super::over;
 use super::theme::{self, colors, Kind, Look, Print};
 use crate::logfile::Rules;
 use std::cell::RefCell;
@@ -20,6 +21,8 @@ const ID_SIZE: i32 = 311;
 /// three of them
 const ID_LOOK: i32 = 316;
 const ID_REFINE: i32 = 321;
+const ID_OVER: i32 = 322;
+const ID_OVER_KEY: i32 = 323;
 const ID_MODEL: i32 = 331;
 const ID_LORA_PICK: i32 = 341;
 const ID_LORA_ON: i32 = 342;
@@ -51,6 +54,8 @@ pub struct State {
     pub lang: String,
     pub font: f64,
     pub look: String,
+    pub over: bool,
+    pub over_key: usize,
     pub refine: bool,
     pub model_dir: String,
     /// the LoRA in use, or the one used last; "" for none
@@ -120,6 +125,12 @@ impl View {
                 let (t, look) = LOOKS[(id - ID_LOOK) as usize];
                 (Kind::Choice(s.look == look), t.into(), true)
             }
+            ID_OVER => (
+                Kind::Switch(s.over),
+                on_off(s.over, "ほかのソフトの上で訳す"),
+                true,
+            ),
+            ID_OVER_KEY => (Kind::Menu, over::KEYS[s.over_key].0.into(), true),
             ID_MODEL => (Kind::Soft, "変える".into(), s.idle),
             ID_LORA_PICK => (Kind::Soft, "選ぶ".into(), s.ready && s.idle),
             ID_LORA_ON => (
@@ -204,6 +215,11 @@ impl View {
                         "聞き取った日本語を前後の話から直す",
                         "否定と数字は変えません。少し遅くなります",
                         &[ID_REFINE],
+                    ),
+                    item(
+                        "ほかのソフトの上で訳す",
+                        "文を選んでキーを押す。閉じても待ちます",
+                        &[ID_OVER_KEY, ID_OVER],
                     ),
                 ],
             ),
@@ -472,7 +488,8 @@ fn create(owner: HWND, state: State) -> Result<HWND> {
             .into_iter()
             .chain((0..SIZES.len() as i32).map(|i| ID_SIZE + i))
             .chain((0..LOOKS.len() as i32).map(|i| ID_LOOK + i))
-            .chain([ID_REFINE, ID_WORDS, ID_MODEL, ID_LORA_PICK, ID_LORA_ON])
+            .chain([ID_REFINE, ID_OVER_KEY, ID_OVER])
+            .chain([ID_WORDS, ID_MODEL, ID_LORA_PICK, ID_LORA_ON])
             .chain([ID_HAND, ID_LOG, ID_TEXTS, ID_DAYS, ID_FOLDER])
             .chain([ID_DEL_LOG, ID_DEL_WORDS, ID_RESET, ID_DEL_MODELS]);
         for id in ids {
@@ -519,6 +536,14 @@ pub fn fit(hwnd: HWND, owner: HWND, wide: f32, high: f32) {
         let y = y.clamp(area.top, (area.bottom - h).max(area.top));
         let _ = SetWindowPos(hwnd, None, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
     }
+}
+
+/// The key for translating over other programs, likewise.
+fn ask_key(hwnd: HWND, now: usize) -> Option<usize> {
+    let button = with_view(|v| v.buttons.iter().find(|b| b.0 == ID_OVER_KEY).map(|b| b.1))??;
+    let names = over::KEYS.iter().enumerate();
+    let names: Vec<(String, bool)> = names.map(|(i, k)| (k.0.into(), i == now)).collect();
+    super::menu_under(hwnd, button, &[&names]).map(|(_, i)| i)
 }
 
 /// The number of days, chosen from a menu under the button.
@@ -592,6 +617,12 @@ fn command(hwnd: HWND, id: i32) {
         ID_REFINE => drop(super::with_app(|a| a.set_refine(!s.refine))),
         ID_LOOK..=318 => {
             super::with_app(|a| a.set_look(LOOKS[(id - ID_LOOK) as usize].1));
+        }
+        ID_OVER => drop(super::with_app(|a| a.set_over(!s.over, s.over_key))),
+        ID_OVER_KEY => {
+            if let Some(k) = ask_key(hwnd, s.over_key) {
+                super::with_app(|a| a.set_over(s.over, k));
+            }
         }
         ID_MODEL => super::choose_model_dir(hwnd),
         ID_LORA_PICK => super::choose_lora(hwnd),

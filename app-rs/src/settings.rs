@@ -25,6 +25,11 @@ pub struct Settings {
     pub log_days: u32,
     /// "light", "dark", or "auto": as Windows has it
     pub look: String,
+    /// translating over other programs: on, with which of the keys, and whether the user was
+    /// told where the app waits
+    pub over_apps: bool,
+    pub over_key: usize,
+    pub tray_told: bool,
     /// where the window was: left, top, right, bottom in pixels, and whether it filled the screen
     pub window: Option<[i32; 4]>,
     pub window_full: bool,
@@ -46,6 +51,9 @@ impl Default for Settings {
             log_texts: true,
             log_days: 7,
             look: "auto".into(),
+            over_apps: false,
+            over_key: 0,
+            tray_told: false,
             window: None,
             window_full: false,
             model_dir_fallback_used: false,
@@ -229,6 +237,7 @@ mod tests {
         // not in an older file: the log is on, a week of it
         assert!(s.log_on && s.log_texts && s.log_days == 7);
         assert_eq!(s.look, "auto");
+        assert!(!s.over_apps && s.over_key == 0);
         assert!(s.window.is_none() && !s.window_full);
         assert_eq!(s.model_dir, d.to_string_lossy());
         assert!(s.model_dir_fallback_used);
