@@ -511,10 +511,11 @@ impl Translator {
         let mut as_said: Vec<String> = Vec::new();
         let mut text = text;
         if src_code == "ne" {
-            use crate::rewrite::{ne_numbers, ne_written};
+            use crate::rewrite::{ne_numbers, ne_pieces, ne_written};
             for (on, rule) in [
                 (self.rules.ne_written, ne_written as fn(&str) -> String),
                 (self.rules.ne_numbers, ne_numbers),
+                (self.rules.ne_numbers, ne_pieces),
             ] {
                 let next = if on { rule(&text) } else { text.clone() };
                 if next != text {
@@ -1029,6 +1030,12 @@ impl Translator {
             }
         }
         if (src_code, dst_code) == ("ja", "ne") {
+            // ५० लाख for 50万: the zeros as said (crate::check::zeros)
+            if let Some(out) = crate::check::zeros::repair(&text, &best.out, false) {
+                best.out = out;
+                best.label.push_str("+num-repair");
+                check(&mut best);
+            }
             // the negation put at the end as the particle न (crate::neg_request::repair)
             if let Some(out) = crate::neg_request::repair(&text, &best.out) {
                 best.out = out;
