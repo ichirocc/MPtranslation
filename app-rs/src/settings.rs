@@ -23,6 +23,8 @@ pub struct Settings {
     /// the recognised and translated sentences, too (the user's decision, 2026-12-25)
     pub log_texts: bool,
     pub log_days: u32,
+    /// "light", "dark", or "auto": as Windows has it
+    pub look: String,
     /// where the window was: left, top, right, bottom in pixels, and whether it filled the screen
     pub window: Option<[i32; 4]>,
     pub window_full: bool,
@@ -43,6 +45,7 @@ impl Default for Settings {
             log_on: true,
             log_texts: true,
             log_days: 7,
+            look: "auto".into(),
             window: None,
             window_full: false,
             model_dir_fallback_used: false,
@@ -160,6 +163,9 @@ impl Settings {
         if !(1..=365).contains(&s.log_days) {
             s.log_days = 7;
         }
+        if !["light", "dark"].contains(&s.look.as_str()) {
+            s.look = "auto".into();
+        }
         if s.target_lang != "ne" && s.target_lang != "vi" {
             s.target_lang = "ne".into();
         }
@@ -222,6 +228,7 @@ mod tests {
         assert_eq!(s.font_scale, 1.25);
         // not in an older file: the log is on, a week of it
         assert!(s.log_on && s.log_texts && s.log_days == 7);
+        assert_eq!(s.look, "auto");
         assert!(s.window.is_none() && !s.window_full);
         assert_eq!(s.model_dir, d.to_string_lossy());
         assert!(s.model_dir_fallback_used);

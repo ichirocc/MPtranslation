@@ -2,6 +2,7 @@
 //! Windows (keyboard, screen readers), drawn here with Direct2D.
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use windows::core::{w, Result, BOOL, HSTRING, PCWSTR};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Direct2D::Common::*;
@@ -55,8 +56,89 @@ const LIGHT: Colors = Colors {
     shadow: 0x174654,
 };
 
+const DARK: Colors = Colors {
+    bg: 0x12191D,
+    card: 0x1D282E,
+    ink: 0xE6EDF0,
+    sub: 0xA9B7BE,
+    hint: 0x93A2AA,
+    line: 0x2F3C43,
+    accent: 0x6CC3CC,
+    on_accent: 0x0A2024,
+    tint: 0x1E3B40,
+    warn: 0xF0B45A,
+    look: 0xF5A000,
+    red: 0xF08A80,
+    off: 0x263238,
+    off_ink: 0x74838B,
+    shadow: 0x000000,
+};
+
+static IS_DARK: AtomicBool = AtomicBool::new(false);
+
 pub fn colors() -> &'static Colors {
-    &LIGHT
+    if IS_DARK.load(Ordering::Relaxed) {
+        &DARK
+    } else {
+        &LIGHT
+    }
+}
+
+/// The accent for what stands on a picture, which is paper in both looks.
+pub const ON_PAPER: u32 = LIGHT.accent;
+
+/// "light", "dark", or as Windows has it for its apps. True when that is another look.
+pub fn choose(look: &str) -> bool {
+    let dark = match look {
+        "light" => false,
+        "dark" => true,
+        _ => windows_is_dark(),
+    };
+    IS_DARK.swap(dark, Ordering::Relaxed) != dark
+}
+
+fn windows_is_dark() -> bool {
+    use windows::Win32::System::Registry::*;
+    let (mut light, mut size) = (1u32, 4u32);
+    let r = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
+            w!("AppsUseLightTheme"),
+            RRF_RT_REG_DWORD,
+            None,
+            Some(&mut light as *mut u32 as *mut _),
+            Some(&mut size),
+        )
+    };
+    r.is_ok() && light == 0
+}
+
+/// The caption and the scroll bars of a window and all in it, which Windows draws, in the look
+/// of today; and everything is drawn again.
+pub fn dress(top: HWND) {
+    use windows::Win32::Graphics::Dwm::*;
+    extern "system" fn each(h: HWND, _: LPARAM) -> BOOL {
+        let dark = IS_DARK.load(Ordering::Relaxed);
+        unsafe {
+            let own = w!("DarkMode_Explorer");
+            let own = if dark { own } else { PCWSTR::null() };
+            let _ = SetWindowTheme(h, own, None);
+            let _ = InvalidateRect(Some(h), None, true);
+        }
+        true.into()
+    }
+    let caption = gdi(colors().card);
+    let dark = BOOL::from(IS_DARK.load(Ordering::Relaxed));
+    unsafe {
+        let own = DWMWA_USE_IMMERSIVE_DARK_MODE;
+        let _ = DwmSetWindowAttribute(top, own, &dark as *const _ as _, 4);
+        // Windows 11; before it nothing happens
+        let own = DWMWA_CAPTION_COLOR;
+        let _ = DwmSetWindowAttribute(top, own, &caption as *const _ as _, 4);
+        let _ = each(top, LPARAM(0));
+        let _ = EnumChildWindows(Some(top), Some(each), LPARAM(0));
+    }
 }
 
 /// For GDI, which has the bytes the other way round.
@@ -85,6 +167,7 @@ pub mod icon {
     pub const PASTE: char = '\u{E77F}';
     pub const AT_ONCE: char = '\u{E945}';
     pub const MIC: char = '\u{E720}';
+    pub const CUT_OUT: char = '\u{E7A8}';
     pub const STOP: char = '\u{E71A}';
     pub const DOWN: char = '\u{E70D}';
     pub const LARGE: char = '\u{E740}';
@@ -725,6 +808,52 @@ fn paint(
                 _ => c.sub,
             };
             centred(None, SMALL, yes, rgb)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// How well one colour can be read on another (WCAG).
+    fn contrast(a: u32, b: u32) -> f32 {
+        let light = |c: u32| {
+            let part = |s: u32| {
+                let v = (c >> s & 0xFF) as f32 / 255.0;
+                if v <= 0.04045 {
+                    v / 12.92
+                } else {
+                    ((v + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            0.2126 * part(16) + 0.7152 * part(8) + 0.0722 * part(0) + 0.05
+        };
+        let (a, b) = (light(a), light(b));
+        a.max(b) / a.min(b)
+    }
+
+    #[test]
+    fn everything_can_be_read_in_both_looks() {
+        for (name, c) in [("light", &LIGHT), ("dark", &DARK)] {
+            for (n, ink, under) in [
+                ("ink on card", c.ink, c.card),
+                ("ink on bg", c.ink, c.bg),
+                ("ink on tint", c.ink, c.tint),
+                ("sub on card", c.sub, c.card),
+                ("sub on bg", c.sub, c.bg),
+                ("sub on tint", c.sub, c.tint),
+                ("hint on card", c.hint, c.card),
+                ("accent on card", c.accent, c.card),
+                ("accent on tint", c.accent, c.tint),
+                ("warn on card", c.warn, c.card),
+                ("warn on tint", c.warn, c.tint),
+                ("main button", c.on_accent, c.accent),
+                ("recording", c.on_accent, c.red),
+            ] {
+                let k = contrast(ink, under);
+                assert!(k >= 4.5, "{name}: {n} {k:.2}");
+            }
         }
     }
 }

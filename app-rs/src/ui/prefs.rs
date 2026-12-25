@@ -17,6 +17,8 @@ const ID_NE: i32 = 301;
 const ID_VI: i32 = 302;
 /// four of them
 const ID_SIZE: i32 = 311;
+/// three of them
+const ID_LOOK: i32 = 316;
 const ID_REFINE: i32 = 321;
 const ID_MODEL: i32 = 331;
 const ID_LORA_PICK: i32 = 341;
@@ -33,6 +35,7 @@ const ID_RESET: i32 = 383;
 const ID_DEL_MODELS: i32 = 384;
 
 pub const SIZES: [(&str, f64); 4] = [("小", 1.0), ("中", 1.25), ("大", 1.5), ("特大", 1.75)];
+const LOOKS: [(&str, &str); 3] = [("自動", "auto"), ("明るい", "light"), ("暗い", "dark")];
 const DAYS: [u32; 4] = [3, 7, 14, 30];
 
 /// The reader for handwriting.
@@ -47,6 +50,7 @@ pub enum Hand {
 pub struct State {
     pub lang: String,
     pub font: f64,
+    pub look: String,
     pub refine: bool,
     pub model_dir: String,
     /// the LoRA in use, or the one used last; "" for none
@@ -112,6 +116,10 @@ impl View {
                 on_off(s.refine, "聞き取った日本語を前後の話から直す"),
                 s.ready && s.idle,
             ),
+            ID_LOOK..=318 => {
+                let (t, look) = LOOKS[(id - ID_LOOK) as usize];
+                (Kind::Choice(s.look == look), t.into(), true)
+            }
             ID_MODEL => (Kind::Soft, "変える".into(), s.idle),
             ID_LORA_PICK => (Kind::Soft, "選ぶ".into(), s.ready && s.idle),
             ID_LORA_ON => (
@@ -187,6 +195,11 @@ impl View {
                 vec![
                     item("相手の言葉", "", &[ID_NE, ID_VI]),
                     item("文字の大きさ", "", &sizes),
+                    item(
+                        "画面の色",
+                        "自動は、Windows の明るい・暗いに合わせます",
+                        &[ID_LOOK, ID_LOOK + 1, ID_LOOK + 2],
+                    ),
                     item(
                         "聞き取った日本語を前後の話から直す",
                         "否定と数字は変えません。少し遅くなります",
@@ -447,7 +460,6 @@ fn create(owner: HWND, state: State) -> Result<HWND> {
             Some(hinst),
             None,
         )?;
-        super::plain_caption(hwnd);
         let mut v = View {
             hwnd,
             state,
@@ -459,6 +471,7 @@ fn create(owner: HWND, state: State) -> Result<HWND> {
         let ids = [ID_NE, ID_VI]
             .into_iter()
             .chain((0..SIZES.len() as i32).map(|i| ID_SIZE + i))
+            .chain((0..LOOKS.len() as i32).map(|i| ID_LOOK + i))
             .chain([ID_REFINE, ID_WORDS, ID_MODEL, ID_LORA_PICK, ID_LORA_ON])
             .chain([ID_HAND, ID_LOG, ID_TEXTS, ID_DAYS, ID_FOLDER])
             .chain([ID_DEL_LOG, ID_DEL_WORDS, ID_RESET, ID_DEL_MODELS]);
@@ -475,6 +488,7 @@ fn create(owner: HWND, state: State) -> Result<HWND> {
         VIEW.with(|x| *x.borrow_mut() = Some(v));
         fit(hwnd, owner, WIDTH, high);
         with_view(|v| v.refresh());
+        theme::dress(hwnd);
         Ok(hwnd)
     }
 }
@@ -576,6 +590,9 @@ fn command(hwnd: HWND, id: i32) {
         ID_NE => drop(super::with_app(|a| a.set_partner("ne"))),
         ID_VI => drop(super::with_app(|a| a.set_partner("vi"))),
         ID_REFINE => drop(super::with_app(|a| a.set_refine(!s.refine))),
+        ID_LOOK..=318 => {
+            super::with_app(|a| a.set_look(LOOKS[(id - ID_LOOK) as usize].1));
+        }
         ID_MODEL => super::choose_model_dir(hwnd),
         ID_LORA_PICK => super::choose_lora(hwnd),
         ID_LORA_ON if s.lora_on => drop(super::with_app(|a| a.start_lora(String::new()))),

@@ -742,6 +742,29 @@ pub fn bmp_file(dib: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// A part (left, top, right, bottom) of a picture of 32-bit pixels, its first row on top, as a
+/// bitmap without its file header.
+pub fn part_dib(px: &[u8], (w, h): (usize, usize), [l, t, r, b]: [usize; 4]) -> Vec<u8> {
+    let (r, b) = (r.min(w), b.min(h));
+    let (l, t) = (l.min(r), t.min(b));
+    let (pw, ph) = (r - l, b - t);
+    let row = (pw * 3).div_ceil(4) * 4;
+    let mut out = Vec::with_capacity(40 + row * ph);
+    for v in [40, pw as u32, ph as u32, 1 | 24 << 16, 0, (row * ph) as u32] {
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+    out.extend_from_slice(&[0; 16]);
+    // from the last row up, as a bitmap has them
+    for y in (t..b).rev() {
+        let from = out.len();
+        for p in px[4 * (y * w + l)..4 * (y * w + r)].chunks_exact(4) {
+            out.extend_from_slice(&p[..3]);
+        }
+        out.resize(from + row, 0);
+    }
+    out
+}
+
 /// Picture files that can be pasted from Explorer.
 pub fn is_picture(path: &str) -> bool {
     let p = path.to_ascii_lowercase();
@@ -1039,6 +1062,23 @@ mod tests {
             ]),
             "禁煙\n飲食\nここで待ってください\nトイレ"
         );
+    }
+
+    #[test]
+    fn a_part_of_the_screen_becomes_a_picture() {
+        // 4 x 3, every pixel with its own blue
+        let px: Vec<u8> = (0..12u8).flat_map(|i| [i, 100, 200, 0]).collect();
+        let d = part_dib(&px, (4, 3), [1, 1, 4, 3]);
+        assert_eq!((d[4], d[8], d[14]), (3, 2, 24));
+        // rows of 9 bytes stand on 12; the lower row first
+        assert_eq!(d.len(), 40 + 2 * 12);
+        assert_eq!(&d[40..49], &[9, 100, 200, 10, 100, 200, 11, 100, 200]);
+        assert_eq!(&d[52..55], &[5, 100, 200]);
+        let f = bmp_file(&d).unwrap();
+        assert_eq!((&f[..2], f[10]), (&b"BM"[..], 54));
+        // past the edge there is nothing
+        assert_eq!(part_dib(&px, (4, 3), [2, 0, 9, 9])[4], 2);
+        assert!(bmp_file(&part_dib(&px, (4, 3), [2, 2, 2, 2])).is_none());
     }
 
     #[test]

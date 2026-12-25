@@ -14,6 +14,25 @@ use windows::Storage::Streams::{Buffer, DataReader, DataWriter, InMemoryRandomAc
 pub const NO_READER: &str =
     "日本語の画像を読む機能が Windows にありません（設定 → 時刻と言語 → 言語と地域 で日本語を追加してください）";
 
+/// COM of the thread that reads. The reader of Windows was unloaded under it when the window's
+/// thread, the only one that held COM, ended in the middle of a picture (0xC0000005).
+pub struct Com(bool);
+
+impl Com {
+    pub fn hold() -> Com {
+        use windows::Win32::System::Com::*;
+        Com(unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok())
+    }
+}
+
+impl Drop for Com {
+    fn drop(&mut self) {
+        if self.0 {
+            unsafe { windows::Win32::System::Com::CoUninitialize() };
+        }
+    }
+}
+
 /// The text of the picture file `bytes` (png, jpg, bmp ...) with its layout. Blocking: off
 /// the UI thread. The error is the line for the user.
 /// `fine`: the reader for handwriting, if it was downloaded.
