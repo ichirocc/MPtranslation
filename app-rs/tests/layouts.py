@@ -187,3 +187,12 @@ save("aside", aside(im), 80, rows)
 save("curled", aside(im, 22), 80, rows)
 im, rows = notebook()
 save("notebook", im, 75, rows)
+
+# captures of an old care-record program (tests/records.py)
+import records
+records.setup(path)
+im, truth, _, _ = records.picture()
+save("record", im, 92, [truth])
+save("record_150", records.scale(im, 1.5), 92, [truth])
+im, truth = records.case()
+save("case_history", im, 45, [truth])

@@ -173,17 +173,36 @@ fn gaps(
         p.by_neighbours();
         p
     };
+    let limit = OcrEngine::MaxImageDimension()?;
+    let k = paste::reading_scale(clear.w as u32, clear.h as u32, limit, Some(h));
+    // what is read once more only adds: where it fails, the first reading stands
+    let ruled = match without_rules(engine, &clear, &rules, h, k) {
+        Ok(r) => r.map(|r| compose(&r)),
+        Err(e) => {
+            crate::settings::log(&format!("table not read without its rules: {e}"));
+            None
+        }
+    };
+    let finish = |page: &mut Page| {
+        if let Some(other) = &ruled {
+            let n = page.better_cells(other, &rules);
+            crate::settings::log(&format!("table read without its rules: {n} cells taken"));
+        }
+        if let Err(e) = as_numbers(&picture.gray(), page) {
+            crate::settings::log(&format!("numbers not read again: {e}"));
+        }
+    };
     let mut page = compose(&read);
     let gaps = page::unread(&clear, &read);
     if gaps.is_empty() {
+        finish(&mut page);
         page.add_unread(page::unread(&clear, &page.shown(&read)));
         return Ok((page, picture));
     }
-    let limit = OcrEngine::MaxImageDimension()?;
-    let k = paste::reading_scale(clear.w as u32, clear.h as u32, limit, Some(h));
     let again = recognize(engine, &bitmap(&open(&bare.bmp())?, k, 0)?)?.shrunk(k as f32);
     read.fill(&gaps, again.levelled().0);
     let mut page = compose(&read);
+    finish(&mut page);
     let left = page::unread(&clear, &page.shown(&read));
     crate::settings::log(&format!(
         "picture: {} gaps, {} left",
@@ -192,6 +211,71 @@ fn gaps(
     ));
     page.add_unread(left);
     Ok((page, picture))
+}
+
+/// A table with ruled lines, read once more with the lines made paper (`page::without_rules`),
+/// at the size small print reads best (`k`). None where there is no table.
+fn without_rules(
+    engine: &OcrEngine,
+    clear: &Gray,
+    rules: &Rules,
+    h: f32,
+    k: f64,
+) -> Result<Option<Read>> {
+    let grid = rules.across.len() >= 2
+        && rules.down.len() >= 2
+        && rules.across.len() + rules.down.len() >= 5;
+    if !grid {
+        return Ok(None);
+    }
+    let bare = page::without_rules(clear, rules, h);
+    let again = recognize(engine, &bitmap(&open(&bare.bmp())?, k, 0)?)?.shrunk(k as f32);
+    Ok(Some(again.levelled().0))
+}
+
+/// Cells that are a time or a number with a letter among the digits (1 1 :圓, 圓4417): the
+/// Japanese reader takes the 0 of a pixel font for a kanji. Read again by itself by the
+/// reader for English, three times as large with paper around it, and put in only where
+/// the digits fit what was read (`page::as_number`). It stays marked for the user to look
+/// at: a number is never put right without a word. Nothing where Windows has no such reader.
+fn as_numbers(gray: &Gray, page: &mut Page) -> Result<()> {
+    let todo: Vec<usize> = (0..page.frames.len())
+        .filter(|&i| page::misread_number(&page.frames[i].text))
+        .collect();
+    if todo.is_empty() {
+        return Ok(());
+    }
+    let en = HSTRING::from("en-US");
+    let Ok(engine) =
+        Language::CreateLanguage(&en).and_then(|l| OcrEngine::TryCreateFromLanguage(&l))
+    else {
+        return Ok(());
+    };
+    for i in todo {
+        let f = &mut page.frames[i];
+        let p = &f.place;
+        let around = Boxed {
+            text: String::new(),
+            x: p.x - 2.0,
+            y: p.y - 2.0,
+            w: p.w + 4.0,
+            h: p.h + 4.0,
+        };
+        let cut = gray.cut(&around, 16);
+        let read = recognize(&engine, &bitmap(&open(&cut.bmp())?, 3.0, 0)?)?;
+        let words: String = read
+            .lines
+            .iter()
+            .flatten()
+            .map(|b| b.text.as_str())
+            .collect();
+        if let Some(t) = page::as_number(&words, &f.text) {
+            crate::settings::log("a number read again by the reader for English");
+            f.doubt = vec![format!("{t}か{}", f.text.trim())];
+            f.text = t;
+        }
+    }
+    Ok(())
 }
 
 /// `t` was meant to read better than `than`, and did not come out worse: the score only

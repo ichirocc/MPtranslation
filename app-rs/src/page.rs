@@ -1253,6 +1253,264 @@ pub fn broken_numbers(t: &str) -> Vec<String> {
     out
 }
 
+// ---------------- a table read once more ----------------
+
+/// The ruled lines of `rules` and their blurred edges made paper. In a capture of an old
+/// program the first and the last line of a cell touch the rules, and the reader mixes the
+/// lines of a cell up or leaves the last one out. `g` is dark print on white paper
+/// (`dark_on_light`, `flat`); `letter`: the height of the print. Only strokes along a rule
+/// much longer than a letter go: print that touches it stays.
+pub fn without_rules(g: &Gray, rules: &Rules, letter: f32) -> Gray {
+    const DARK: u8 = 128;
+    /// beside a rule, what is clearly darker than the paper is its blurred edge
+    const EDGE: u8 = 215;
+    let mut out = g.clone();
+    if g.px.is_empty() {
+        return out;
+    }
+    let (w, h) = (g.w, g.h);
+    let near = 2 + (letter / 6.0) as usize;
+    let long = 20.max((3.0 * letter) as usize);
+    let mut gone = vec![false; w * h];
+    // along one row (or column) near a rule: its dark runs longer than `long`
+    let mut strike = |n: usize, at: &dyn Fn(usize) -> usize| {
+        let mut run = 0;
+        for i in 0..=n {
+            if i < n && g.px[at(i)] < DARK {
+                run += 1;
+                continue;
+            }
+            if run > long {
+                (i - run..i).for_each(|k| gone[at(k)] = true);
+            }
+            run = 0;
+        }
+    };
+    let span = |c: f32, most: usize| {
+        let c = c.round() as usize;
+        c.saturating_sub(near)..(c + near + 1).min(most)
+    };
+    for &a in &rules.across {
+        for y in span(a, h) {
+            strike(w, &|x| y * w + x);
+        }
+    }
+    for &d in &rules.down {
+        for x in span(d, w) {
+            strike(h, &|y| y * w + x);
+        }
+    }
+    let mut edge = gone.clone();
+    for y in 0..h {
+        for x in 0..w {
+            let i = y * w + x;
+            let by = (x > 0 && gone[i - 1])
+                || (x + 1 < w && gone[i + 1])
+                || (y > 0 && gone[i - w])
+                || (y + 1 < h && gone[i + w]);
+            // grey, not print: a letter touching the rule keeps its stroke
+            edge[i] = gone[i] || by && (DARK..EDGE).contains(&g.px[i]);
+        }
+    }
+    for (p, e) in out.px.iter_mut().zip(edge) {
+        if e {
+            *p = 255;
+        }
+    }
+    out
+}
+
+impl Gray {
+    /// The part of the picture inside `b`, with `margin` of paper around it.
+    pub fn cut(&self, b: &Boxed, margin: usize) -> Gray {
+        let clamp = |v: f32, most: usize| (v.max(0.0) as usize).min(most);
+        let (x0, y0) = (clamp(b.x, self.w), clamp(b.y, self.h));
+        let (x1, y1) = (clamp(b.x + b.w, self.w), clamp(b.y + b.h, self.h));
+        let (w, h) = (x1.saturating_sub(x0), y1.saturating_sub(y0));
+        let paper = (y0..y1)
+            .flat_map(|y| (x0..x1).map(move |x| (x, y)))
+            .map(|(x, y)| self.px[y * self.w + x])
+            .max()
+            .unwrap_or(255);
+        let (cw, ch) = (w + 2 * margin, h + 2 * margin);
+        let mut px = vec![paper; cw * ch];
+        for y in 0..h {
+            let from = (y0 + y) * self.w + x0;
+            let to = (margin + y) * cw + margin;
+            px[to..to + w].copy_from_slice(&self.px[from..from + w]);
+        }
+        Gray { w: cw, h: ch, px }
+    }
+}
+
+/// How usual the text is, per character (natural logarithm): two readings of one cell are
+/// told apart by it. Without the statistics, by the plain score.
+fn usual_per_char(t: &str) -> f32 {
+    let n = t.chars().filter(|c| !c.is_whitespace()).count().max(1) as f32;
+    match crate::lookalike::usual() {
+        Some(m) => m.score(t.chars()) / n,
+        None => paste::reading_score(t) as f32 / n,
+    }
+}
+
+fn letters(t: &str) -> usize {
+    t.chars().filter(|c| !c.is_whitespace()).count()
+}
+
+fn digits(t: &str) -> usize {
+    t.chars().filter(char::is_ascii_digit).count()
+}
+
+/// The reading `new` of a cell is better than `old`: plainly more usual Japanese, with no
+/// fewer numbers and not much shorter (a reading that leaves a line out is not better).
+pub fn better_cell(new: &str, old: &str) -> bool {
+    /// how much more usual per character (natural logarithm): about one letter in five
+    /// taken for a likelier one
+    const MORE: f32 = 0.3;
+    let (new, old) = (new.trim(), old.trim());
+    if new.is_empty() || new == old {
+        return false;
+    }
+    if old.is_empty() {
+        return paste::reading_score(new) > 0;
+    }
+    10 * letters(new) >= 8 * letters(old)
+        && digits(new) >= digits(old)
+        && usual_per_char(new) > usual_per_char(old) + MORE
+}
+
+impl Page {
+    /// `other`: the same picture read without its ruled lines. A frame that lies in one cell
+    /// of the `rules` keeps the reading of that cell that is better. Text outside the table
+    /// stays as it was, and so does the order. The cells are found by their places, not by
+    /// the numbers `compose` gave them: those depend on what was read. Without the lines the
+    /// reader can join the words of two cells side by side into one: what reaches over a
+    /// line is not taken.
+    pub fn better_cells(&mut self, other: &Page, rules: &Rules) -> usize {
+        let cell = |f: &Frame| -> Option<(usize, usize)> {
+            let p = &f.place;
+            let h = f.parts.iter().map(|b| b.h).fold(0.0, f32::max);
+            let cross = |lines: &[f32], from: f32, to: f32| {
+                lines
+                    .iter()
+                    .any(|&l| l > from + 0.5 * h && l < to - 0.5 * h)
+            };
+            if cross(&rules.down, p.x, p.x + p.w) || cross(&rules.across, p.y, p.y + p.h) {
+                return None;
+            }
+            Some((
+                between(&rules.across, mid_y(p))?,
+                between(&rules.down, mid_x(p))?,
+            ))
+        };
+        let mut used = 0;
+        for o in &other.frames {
+            let Some(c) = cell(o) else { continue };
+            let mine: Vec<usize> = (0..self.frames.len())
+                .filter(|&i| cell(&self.frames[i]) == Some(c))
+                .collect();
+            // a cell the first reading cut in two is left as it is
+            if let [i] = mine[..] {
+                let f = &mut self.frames[i];
+                if better_cell(&o.text, &f.text) {
+                    let at = f.cell;
+                    *f = o.clone();
+                    f.cell = at;
+                    used += 1;
+                }
+            }
+        }
+        used
+    }
+}
+
+/// Letters a 0 is taken for by the Japanese reader, in a pixel font above all.
+const ZERO_SHAPES: &str = "圓園円囗口ロ回〇○◯OoQDΟ";
+
+/// A short cell of digits with a letter or two of the wrong kind among them, worth reading
+/// again as digits: a time (1 1 :圓, 1た00, Il :00) or a number with a 0 read as a letter of
+/// its shape (圓4417). Not a value with its unit (36.5℃, 10分) nor a date (12/ 3).
+pub fn misread_number(t: &str) -> bool {
+    let t: String = t.chars().filter(|c| !c.is_whitespace()).collect();
+    let n = t.chars().count();
+    let d = digits(&t);
+    let colon = t.chars().filter(|c| matches!(c, ':' | '：')).count();
+    let odd = n - d - colon;
+    if !(2..=8).contains(&n) || d < 2 || odd == 0 || odd > 2 {
+        return false;
+    }
+    let cs: Vec<char> = t.chars().collect();
+    // each other letter stands between digits or looks like one (9:00 入浴 is a time and a word)
+    let first = cs.iter().position(char::is_ascii_digit).unwrap_or(0);
+    let last = cs.iter().rposition(char::is_ascii_digit).unwrap_or(0);
+    let like = |i: usize| {
+        (first..=last).contains(&i) || ZERO_SHAPES.contains(cs[i]) || "Il|!".contains(cs[i])
+    };
+    if !(0..n).all(|i| cs[i].is_ascii_digit() || matches!(cs[i], ':' | '：') || like(i)) {
+        return false;
+    }
+    if colon == 0 {
+        // a number whose zeros were misread, or a time whose colon was (1た00: one letter
+        // between digits, four digits at most)
+        let between = (1..n - 1).any(|i| {
+            !cs[i].is_ascii_digit()
+                && !"./-,%~〜".contains(cs[i])
+                && cs[i - 1].is_ascii_digit()
+                && cs[i + 1].is_ascii_digit()
+        });
+        // (ending in a digit: 100円 and 2回 are a sum and a count)
+        return cs
+            .iter()
+            .all(|c| c.is_ascii_digit() || ZERO_SHAPES.contains(*c))
+            && cs[n - 1].is_ascii_digit()
+            || odd == 1 && (3..=4).contains(&d) && between;
+    }
+    // a time has four digits at most
+    colon == 1 && d <= 4 && !t.contains(['.', '/', '%', '℃'])
+}
+
+/// What a reader of digits made of the cell `was`: kept only when it fits it. A time (hh:mm)
+/// with all the digits that were read before; a number without a colon
+/// with the same digits and zeros for each letter of its shape.
+pub fn as_number(read: &str, was: &str) -> Option<String> {
+    let t: String = read.chars().filter(|c| !c.is_whitespace()).collect();
+    let t = t.replace('：', ":");
+    let was: Vec<char> = was.chars().filter(|c| !c.is_whitespace()).collect();
+    let all = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let time = t.split_once(':').is_some_and(|(h, m)| {
+        all(h)
+            && h.len() <= 2
+            && h.parse::<u32>().is_ok_and(|v| v <= 24)
+            && all(m)
+            && m.len() == 2
+            && m.parse::<u32>().is_ok_and(|v| v <= 59)
+    });
+    if time {
+        // the digits that were read stand in the new reading in the same order
+        let mut new = t.chars().filter(char::is_ascii_digit);
+        let kept = was
+            .iter()
+            .filter(|c| c.is_ascii_digit())
+            .all(|c| new.any(|n| n == *c));
+        return kept.then_some(t);
+    }
+    // a letter of the shape of 0 stood for one zero or two (圓4417 for 004417)
+    fn fits(new: &[char], was: &[char]) -> bool {
+        match (was.first(), new.first()) {
+            (None, _) => new.is_empty(),
+            (Some(o), _) if ZERO_SHAPES.contains(*o) => {
+                let zeros = new.iter().take(2).take_while(|&&c| c == '0').count();
+                (1..=zeros).any(|k| fits(&new[k..], &was[1..]))
+            }
+            (Some(o), Some(n)) => o == n && fits(&new[1..], &was[1..]),
+            _ => false,
+        }
+    }
+    let new: Vec<char> = t.chars().collect();
+    let same = fits(&new, &was);
+    (all(&t) && same && !was.contains(&':')).then_some(t)
+}
+
 /// The share (%) of the characters of `want` that `got` has right and in order.
 #[cfg(test)]
 pub fn share_right(got: &str, want: &str) -> usize {
@@ -1277,6 +1535,127 @@ pub fn share_right(got: &str, want: &str) -> usize {
 mod tests {
     use super::*;
     use serde_json::Value;
+
+    #[test]
+    fn rules_and_their_edges_go_print_stays() {
+        let (w, h) = (120, 40);
+        let mut px = vec![255u8; w * h];
+        for x in 0..w {
+            px[20 * w + x] = 40; // the rule
+            px[21 * w + x] = 200; // its blurred edge
+        }
+        for y in 12..20 {
+            px[y * w + 50] = 30; // a stroke of a letter touching it
+        }
+        px[5 * w + 10] = 200; // grey far from any rule
+        let g = Gray { w, h, px };
+        let rules = Rules {
+            across: vec![20.0],
+            down: vec![],
+        };
+        let bare = without_rules(&g, &rules, 12.0);
+        assert!((0..w).all(|x| bare.px[20 * w + x] == 255 && bare.px[21 * w + x] == 255));
+        assert!((12..20).all(|y| bare.px[y * w + 50] == 30));
+        assert_eq!(bare.px[5 * w + 10], 200);
+    }
+
+    #[test]
+    fn a_cut_with_paper_around() {
+        let g = Gray {
+            w: 4,
+            h: 3,
+            px: (0..12).map(|v| 200 + v as u8).collect(),
+        };
+        let b = Boxed {
+            text: String::new(),
+            x: 1.0,
+            y: 1.0,
+            w: 2.0,
+            h: 1.0,
+        };
+        let c = g.cut(&b, 1);
+        assert_eq!((c.w, c.h), (4, 3));
+        assert_eq!(c.px[4 + 1..4 + 3], [205, 206]);
+        assert_eq!(c.px[0], 206);
+    }
+
+    #[test]
+    fn the_better_reading_of_a_cell() {
+        let good = "入院中の様子。熱は下がっており、食欲も戻ってきている。";
+        let bad = "入院中の様子。熱口下かっており、食欲も戻ってさている。";
+        assert!(better_cell(good, bad));
+        assert!(!better_cell(bad, good));
+        // a line left out is no better, nor fewer numbers
+        assert!(!better_cell("入院中の様子。", bad));
+        assert!(!better_cell("体温は高い", "体温は3ア.5"));
+        assert!(better_cell("見本 花子", ""));
+        assert!(!better_cell("", "見本 花子"));
+    }
+
+    #[test]
+    fn cells_read_without_rules() {
+        let b = |t: &str, x: f32, y: f32, w: f32| Boxed {
+            text: t.into(),
+            x,
+            y,
+            w,
+            h: 16.0,
+        };
+        let frame = |t: &str, place: Boxed, cell| Frame {
+            text: t.into(),
+            parts: vec![place.clone()],
+            place,
+            cell: Some(cell),
+            doubt: Vec::new(),
+            clipped: false,
+        };
+        let rules = Rules {
+            across: vec![0.0, 40.0, 80.0],
+            down: vec![0.0, 100.0, 400.0],
+        };
+        let mut page = Page {
+            frames: vec![
+                frame("見本 花子", b("", 10.0, 10.0, 80.0), (0, 0)),
+                frame("熱口下かっており", b("", 110.0, 10.0, 200.0), (0, 1)),
+            ],
+            tilt: 0.0,
+        };
+        let other = Page {
+            frames: vec![
+                // two cells joined into one word: over the line at 100
+                frame("見本花子熱は下がっており", b("", 10.0, 10.0, 300.0), (0, 0)),
+                frame("熱は下がっており", b("", 110.0, 10.0, 200.0), (0, 2)),
+                frame("例田 一郎", b("", 10.0, 50.0, 80.0), (1, 0)),
+            ],
+            tilt: 0.0,
+        };
+        // the numbers of the cells differ: they are found by their places
+        assert_eq!(page.better_cells(&other, &rules), 1);
+        let t: Vec<&str> = page.frames.iter().map(|f| f.text.as_str()).collect();
+        assert_eq!(t, ["見本 花子", "熱は下がっており"]);
+        assert_eq!(page.frames[1].cell, Some((0, 1)));
+    }
+
+    #[test]
+    fn numbers_to_read_again() {
+        for t in ["1 1 :圓", "17:0口", "圓4417", "1た00", "Il :00"] {
+            assert!(misread_number(t), "{t}");
+        }
+        for t in [
+            "11:00", "004417", "36.5℃", "10分", "100円", "30回", "12/ 3", "2回", "日報", "",
+        ] {
+            assert!(!misread_number(t), "{t}");
+        }
+        assert_eq!(as_number("11:00", "1 1 :圓").as_deref(), Some("11:00"));
+        assert_eq!(as_number("1 7 : 00", "1た00").as_deref(), Some("17:00"));
+        assert_eq!(as_number("004417", "圓4417").as_deref(), Some("004417"));
+        // the digits that were read must stay
+        assert_eq!(as_number("12:00", "1 1 :圓"), None);
+        assert_eq!(as_number("104417", "圓4417"), None);
+        assert_eq!(as_number("0004417", "圓4417"), None);
+        assert_eq!(as_number("11:0", "1 1 :圓"), None);
+        assert_eq!(as_number("1100", "1 1 :圓"), None);
+    }
 
     fn boxed(v: &Value) -> Boxed {
         let n = |i: usize| v[i].as_f64().unwrap() as f32;

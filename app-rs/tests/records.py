@@ -1,0 +1,184 @@
+"""Made-up look-alikes of screens captured from an old care-record program (no real record, no real name), for
+the layouts test: a small pixel font without smoothing and with wide letter spacing, rows so tight that the first
+and the last line of a cell touch the ruled lines, text wrapped hard at the cell edge (a lone "。" at the start of a
+line), blue bands; and a case-history screen with split time boxes, staff numbers, a red note, half-width kana and a
+note cut off at its cell. Measured in docs/coordination.md, request 7."""
+from PIL import Image, ImageDraw, ImageFont
+
+
+def setup(path):
+    global F, path_
+    path_ = path
+    F = ImageFont.truetype(path, SIZE)
+
+
+SIZE = 16
+PITCH = SIZE + 3   # line to line: the glyphs of two lines almost touch
+SPACE = 2          # wide letter spacing of the old program
+
+TITLE = "日中の様子"
+HEAD = ["利用者名", "時間", "内容"]
+ROWS = [
+    ["見本　花子", "11:00", "入院中の様子。熱は下がっており、食欲も戻ってきている。本人からは早く帰りたいとの話あり。食事量が安定すれば来週退院となる見込み。"],
+    ["例田　一郎", "10:00", "娘さまとお孫さまが来て下さる。10分程で帰られる。ご家族が帰られると「買っておいたみかんを冷蔵庫に入れて」と言い紙袋を渡される。「職員の分も取ってあるから持っていって。」と話される。夕方、居室を確認すると棚の上にみかんが残っていたので冷蔵庫に入れた。その事を遅番職員に伝えた"],
+    ["", "17:00", "夕食後、職員を呼ばれ「明日の朝、これを娘に渡して。」とテーブルの上の袋を見せられる。「冷蔵庫に入れておきます」と伝えると「いいよ、自分で渡す。」と言われる。"],
+]
+WIDE = [150, 90, 520]
+CHARS = 27  # characters per line in the content column, wrapped hard
+
+
+def wrap(t, n):
+    lines = []
+    for part in t.split("\n"):
+        while part:
+            lines.append(part[:n])
+            part = part[n:]
+    return lines
+
+
+def text(d, x, y, s, fill):
+    for c in s:
+        d.text((x, y), c, font=F, fill=fill)
+        x += F.getlength(c) + SPACE
+
+
+def picture():
+    cells = [[wrap(c, CHARS if k == 2 else 99) for k, c in enumerate(r)] for r in ROWS]
+    # the last row of the first resident ends with a lone "。"
+    cells[1][2] = wrap(ROWS[1][2], CHARS) + ["。"]
+    tall = [PITCH * max(len(c) for c in r) + 2 for r in cells]
+    w = sum(WIDE) + 8
+    h = 4 + 24 + 22 + sum(tall) + 4
+    im = Image.new("RGB", (w, h), (236, 238, 240))
+    d = ImageDraw.Draw(im, "RGB")
+    d.fontmode = "1"  # no smoothing: a pixel font
+    x0, y = 4, 4
+    for k in range(24):  # title band: blue gradient
+        c = (70 + 4 * k, 130 + 3 * k, 220)
+        d.line([(x0, y + k), (x0 + sum(WIDE), y + k)], fill=c)
+    text(d, x0 + sum(WIDE) // 2 - 40, y + 3, TITLE, (10, 20, 60))
+    y += 24
+    x = x0
+    for k, (hd, wd) in enumerate(zip(HEAD, WIDE)):
+        for j in range(22):
+            d.line([(x, y + j), (x + wd, y + j)], fill=(90 + 3 * j, 150 + 2 * j, 230))
+        text(d, x + wd // 2 - len(hd) * 9, y + 3, hd, (10, 20, 60))
+        x += wd
+    y += 22
+    tops = [y]
+    for r, t in zip(cells, tall):
+        x = x0
+        for c, wd in zip(r, WIDE):
+            for i, l in enumerate(c):
+                text(d, x + 3, y + 1 + i * PITCH, l, (0, 0, 0))
+            x += wd
+        y += t
+        tops.append(y)
+    # rules: around, between columns, between rows (the second row's name cell spans its two times)
+    d.rectangle([x0, 4 + 24, x0 + sum(WIDE), y], outline=(40, 40, 60))
+    xs = [x0]
+    for wd in WIDE:
+        xs.append(xs[-1] + wd)
+        d.line([(xs[-1], 28), (xs[-1], y)], fill=(40, 40, 60))
+    d.line([(x0, tops[0]), (xs[-1], tops[0])], fill=(40, 40, 60))
+    d.line([(x0, tops[1]), (xs[-1], tops[1])], fill=(40, 40, 60))
+    d.line([(xs[1], tops[2]), (xs[-1], tops[2])], fill=(40, 40, 60))
+    truth = [TITLE, "\t".join(HEAD)]
+    for r in ROWS:
+        truth.append("\t".join(c for c in r if c) + ("。" if r is ROWS[1] else ""))
+    return im, "\n".join(truth), xs, tops
+
+
+ORA, YEL, GRID, BLUEROW = (235, 120, 50), (250, 225, 110), (120, 130, 170), (60, 140, 235)
+
+
+
+def case():
+    W, H = 1100, 640
+    im = Image.new("RGB", (W, H), (236, 238, 230))
+    d = ImageDraw.Draw(im)
+    d.fontmode = "1"
+    f = lambda s: ImageFont.truetype(path_, s)
+
+    def t(xy, s, size=15, fill="black"):
+        d.text(xy, s, font=f(size), fill=fill)
+
+    d.rectangle([0, 0, W, 20], fill=ORA)
+    t((W // 2 - 70, 2), "日々の暮らしの記録", 15, "white")
+    cols = [("記録日", 0, 80), ("実日時", 80, 160), ("生活リズム", 160, 250), ("データ", 250, 420), ("その時の様子", 420, 880),
+            ("記録者", 880, 1040), ("日報", 1040, 1100)]
+    for name, a, b in cols:
+        d.rectangle([a, 20, b, 40], fill=ORA, outline=(150, 70, 30))
+        t((a + 6, 22), name, 14, "white")
+    rows = [
+        ("12/ 3", "06", "45", "起床", [], "朝、自分で靴下を履かれる。足の指に赤みがないか確認し、看護師に伝える。", "black", ("004417", "見本　太郎"), True, 70),
+        ("", "09", "30", "健康状態", [("体温", "36.5", "℃"), ("血圧(高/低)", "", ""), ("", "128/76", "mmHg"), ("SpO2", "97", "%"),
+                                    ("血糖値", "", "mg/dl"), ("脈拍", "", "回/分")],
+         "看護師より左足の小指の皮膚が乾燥していると連絡あり。保湿クリームを塗布し、ｶﾞｰｾﾞで保護する。入浴時に観察していく。", (210, 30, 30),
+         ("013350", "例山　花代"), False, 160),
+        ("12/ 4", "08", "00", "申し送り", [], "申し送り\n新しい車いすに変わっています。古い車いすは倉庫に戻しています。", "black", ("m.tanaka", "田中　例子"), False, 90),
+        ("", "13", "15", "活動", [], "午後の体操に参加される。腕を上げる体操は痛みなくできている。歩く体操は途中で休みながら最後まで参加される。終わったあとお茶を一杯飲まれる。部屋に戻ってからは窓の外を見ながら歌を口ずさんでいる。", "black",
+         ("004417", "見本　太郎"), False, 72),   # four lines of text, the cell shows three and a half
+        ("12/ 5", "18", "15", "服薬", [], "ﾋﾞﾀﾐﾝ剤を1錠内服する。", "black", ("021904", "試験　一子"), False, 70),
+    ]
+    y = 40
+    truth = ["日々の暮らしの記録", "\t".join(c[0] for c in cols)]
+    for date, hh, mm, rhythm, data, note, ink, (sid, sname), selected, h in rows:
+        if selected:
+            d.rectangle([0, y, W, y + h], fill=BLUEROW)
+        for x in [80, 160, 250, 420, 880, 1040]:
+            d.line([(x, y), (x, y + h)], fill=GRID)
+        d.line([(0, y + h), (W, y + h)], fill=GRID)
+        if date:
+            t((8, y + 4), date, 14)
+        t((120, y + 4), date or "", 14) if False else None
+        d.ellipse([84, y + 24, 98, y + 38], fill=(150, 190, 240), outline=(40, 90, 200))
+        d.rectangle([102, y + 22, 156, y + 42], fill=(215, 220, 235), outline=GRID)
+        t((106, y + 24), hh, 16)
+        d.line([(127, y + 24), (127, y + 40)], fill=GRID)
+        t((131, y + 24), mm, 16)
+        d.rectangle([110, y + 48, 124, y + 62], outline="black", fill="white") if h > 64 else None
+        for k, part in enumerate([rhythm[i:i + 5] for i in range(0, len(rhythm), 5)]):
+            t((164, y + 4 + k * 18), part, 14)
+        for k, (lab, v, unit) in enumerate(data):
+            yy = y + 4 + k * 25
+            t((254, yy), lab, 13)
+            if lab.startswith("血圧"):
+                continue
+            d.rectangle([330, yy - 1, 372, yy + 18], fill="white", outline=GRID)
+            t((334, yy + 1), v, 13)
+            t((376, yy + 1), unit, 13)
+        d.rectangle([424, y + 4, 432, y + h - 6], fill=YEL)
+        # the note, wrapped hard at the cell edge, cut off at the bottom of its cell
+        lines = []
+        for part in note.split("\n"):
+            while part:
+                n = 1
+                while n < len(part) and f(15).getlength(part[:n + 1]) <= 440:
+                    n += 1
+                lines.append(part[:n])
+                part = part[n:]
+        layer = Image.new("RGB", (450, len(lines) * 18 + 4), BLUEROW if selected else (236, 238, 230))
+        ld = ImageDraw.Draw(layer)
+        ld.fontmode = "1"
+        for k, l in enumerate(lines):
+            ld.text((0, k * 18), l, font=f(15), fill=ink)
+        shown = layer.crop((0, 0, 450, min(layer.height, h - 6)))
+        im.paste(shown, (436, y + 3))
+        full = [l for k, l in enumerate(lines) if (k + 1) * 18 <= h - 6]
+        d.rectangle([884, y + 4, 1036, y + 24], fill="white", outline=GRID)
+        t((888, y + 6), sid, 14)
+        t((888, y + 30), sname, 14)
+        d.rectangle([1062, y + 22, 1078, y + 38], outline=(200, 40, 40))
+        cells = [c for c in [date, f"{hh}:{mm}", rhythm] if c]
+        for lab, v, unit in data:
+            cells += [c for c in (lab, v, unit) if c]
+        cells += ["".join(full), sid, sname]
+        truth.append("\t".join(cells))
+        y += h
+    return im, "\n".join(truth)
+
+
+def scale(im, k):
+    """the screen shown enlarged by the program and captured again"""
+    return im.resize((int(im.width * k), int(im.height * k)), Image.BILINEAR)
