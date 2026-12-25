@@ -664,13 +664,14 @@ impl AsrEngine {
         n
     }
 
-    /// The same from several files, any of which may be missing.
-    pub fn load_care_lexicons(&self, paths: &[PathBuf]) {
+    /// The same from several files, any of which may be missing, and `more` words.
+    pub fn load_care_lexicons(&self, paths: &[PathBuf], more: impl Iterator<Item = String>) {
         self.set_lexicon(
             paths
                 .iter()
                 .filter_map(|p| Self::lexicon_words(p))
-                .flatten(),
+                .flatten()
+                .chain(more),
         );
     }
 

@@ -17,6 +17,7 @@ pub mod ne;
 pub mod numbers;
 pub mod person;
 pub mod traps;
+pub mod units;
 
 use fancy_regex::Regex;
 use ir::{Currency, LanguageIr, Modality, Tense, PLACES};

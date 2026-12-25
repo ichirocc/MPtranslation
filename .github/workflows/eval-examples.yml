@@ -127,6 +127,16 @@ jobs:
           t=core-rs/target/release/examples/translate_tsv
           $t model/plamo.gguf tools/eval/wordings.tsv said.tsv 4 nophrase
           sed 's/^/WORDING\t/' said.tsv
+          # doses and units, one by one and as one conversation
+          $t model/plamo.gguf tools/eval/units.tsv units.tsv 4 nophrase
+          sed 's/^/UNIT\t/' units.tsv
+          $t model/plamo.gguf tools/eval/units.tsv talk.tsv 4 nophrase talk
+          sed 's/^/UNITTALK\t/' talk.tsv
+          # the user's word table: how many of the chosen words are in the translation
+          python3 tools/eval/word_table.py make tools/eval/my_words.tsv words_in.tsv
+          $t model/plamo.gguf words_in.tsv words_off.tsv 4 nophrase
+          $t model/plamo.gguf words_in.tsv words_on.tsv 4 nophrase table=tools/eval/my_words.tsv
+          python3 tools/eval/word_table.py show words_off.tsv words_on.tsv
 
   score:
     needs: translate

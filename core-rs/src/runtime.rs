@@ -31,6 +31,7 @@ use crate::replace::Replacements;
 use crate::terms::heard;
 use crate::text_util;
 use crate::translator::{Translator, Verdict};
+use crate::word_table::{self, WordTable};
 use std::collections::{HashSet, VecDeque};
 use std::ffi::{c_char, c_void, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -292,6 +293,8 @@ pub struct Runtime {
     vad_sil_ms: AtomicI32,
     /// where the user's words are: next to the models, and the folder of `load_words`
     words_at: Mutex<[PathBuf; 2]>,
+    /// the user's word table is used
+    word_table: AtomicBool,
     replacements: Mutex<Replacements>,
 }
 
@@ -332,6 +335,7 @@ impl Runtime {
             max_utt_ms: AtomicI32::new(12000),
             vad_sil_ms: AtomicI32::new(1000),
             words_at: Mutex::default(),
+            word_table: AtomicBool::new(true),
             replacements: Mutex::default(),
         }
     }
@@ -439,15 +443,33 @@ impl Runtime {
             .cloned()
             .collect();
         let files = |name: &str| -> Vec<PathBuf> { dirs.iter().map(|d| d.join(name)).collect() };
-        self.asr.load_care_lexicons(&files("care_lexicon_ja.txt"));
-        let texts = files("asr_replace.tsv").into_iter().rev();
-        let texts = texts.filter_map(|p| std::fs::read(p).ok());
+        let read = |name: &str| {
+            let paths = files(name).into_iter().rev();
+            paths.filter_map(|p| std::fs::read(p).ok())
+        };
+        let table = if self.word_table.load(Ordering::SeqCst) {
+            let texts: Vec<String> = read(word_table::FILE)
+                .map(|b| String::from_utf8_lossy(&b).into_owned())
+                .collect();
+            WordTable::parse(texts.iter().map(String::as_str))
+        } else {
+            WordTable::default()
+        };
+        self.asr
+            .load_care_lexicons(&files("care_lexicon_ja.txt"), table.japanese());
+        tr.set_word_table(table);
+        let texts = read("asr_replace.tsv");
         let text = texts.fold(String::new(), |a, b| {
             let t = String::from_utf8_lossy(&b);
             a + t.trim_start_matches('\u{FEFF}') + "\n"
         });
         *lock(&self.replacements) = Replacements::parse(&text);
         tr.load_user_words(&dirs);
+    }
+
+    /// Whether the word table is used; from the next `load_words` or `init`.
+    pub fn use_word_table(&self, on: bool) {
+        self.word_table.store(on, Ordering::SeqCst);
     }
 
     pub fn load_words(&self, dir: &str) -> bool {
@@ -1229,18 +1251,24 @@ impl Runtime {
         }
         // Warnings for the reader; the translation is still shown.
         if shown && !tr.is_empty() {
+            let said = if outcome.input.is_empty() {
+                &task.text
+            } else {
+                &outcome.input
+            };
+            // 5 mg must not become 500 g, nor 5 g
+            let doubt_numbers = !text_util::numbers_consistent(said, &tr)
+                || !crate::check::units::units_consistent(said, &tr);
             if !text_util::script_matches(&tr, &task.dst) {
                 self.notify_status("check_language");
             } else if !outcome.issues.is_empty() {
-                self.notify_status(&format!("check_meaning:{}", outcome.issues));
-            } else if !text_util::numbers_consistent(
-                if outcome.input.is_empty() {
-                    &task.text
+                let also = if doubt_numbers && !outcome.issues.contains("NUMBER_LOST") {
+                    ",NUMBER_LOST"
                 } else {
-                    &outcome.input
-                },
-                &tr,
-            ) {
+                    ""
+                };
+                self.notify_status(&format!("check_meaning:{}{also}", outcome.issues));
+            } else if doubt_numbers {
                 self.notify_status("check_numbers");
             }
         }

@@ -198,6 +198,47 @@ fn stool_is_named_for_the_public_model() {
 /// which said there was no slurring: this version's own hints, with the negative in them, take
 /// their place.
 #[test]
+fn insulin_is_injected() {
+    let own = |src: &str, to: &str, t: &str| -> String {
+        let all = hints::own(src, to, t, vec![]);
+        all.iter()
+            .map(|h| format!("{}={};", h.source, h.target))
+            .collect()
+    };
+    // FixedExpressionsTest.insulin
+    for (t, want) in [
+        ("インスリンを4単位打ってください。", "打って=सुई लगाउनुहोस्;"),
+        (
+            "食事の前にインスリンを6単位打ってください。",
+            "打って=सुई लगाउनुहोस्;",
+        ),
+        (
+            "インスリンは打たないでください。",
+            "打たないで=सुई नलगाउनुहोस्;",
+        ),
+        (
+            "インスリンを打たないで、看護師を呼んでください。",
+            "打たないで=सुई नलगाईकन;",
+        ),
+        ("インスリンを打ち忘れました。", "打ち忘れ=सुई लगाउन बिर्सेँ;"),
+        (
+            "インスリンを打ち忘れないでください。",
+            "打ち忘れ=सुई लगाउन बिर्सनु;",
+        ),
+        ("インスリンはもう打ちましたか？", "打=सुई लगाउनु;"),
+        ("インスリンを4単位打ちました。", "打=सुई लगाएँ;"),
+        ("インシュリンを打ってから食べます。", "打=सुई लगाएर;"),
+        ("インスリンの後、転んで頭を打ちました。", ""),
+        ("インスリンの打ち合わせをします。", ""),
+        ("インスリンは終わりました。釘を打ってください。", ""),
+        ("注射を打ってください。", ""),
+    ] {
+        assert_eq!(own("ja", "ne", t), want, "{t}");
+    }
+    assert_eq!(own("ja", "ne", "血圧は130/80mmHgです。"), "mmHg=mmHg;");
+}
+
+#[test]
 fn own_hints_take_the_place_of_the_table() {
     let all = |to: &str, t: &str| hints::everyday("ja", to, t, hints::own("ja", to, t, vec![]));
     for (t, vi, ne) in [

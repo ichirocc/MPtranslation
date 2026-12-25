@@ -82,10 +82,12 @@ MAGI_API void    MAGI_CALL magi_add_ja_context(const char* text_utf8, int32_t so
 MAGI_API int32_t MAGI_CALL magi_load_care_lexicon(const char* path_utf8);
 /* The folder of the user's own words. It holds files with the names of the ones next to the models:
    care_lexicon_ja.txt, asr_replace.tsv (heard TAB right), glossary_ja_ne.tsv, glossary_ne_ja.tsv,
-   glossary_ja_vi.tsv, phrases.tsv, phrases_ja_vi.tsv. Both folders are read; this one counts first.
+   glossary_ja_vi.tsv, phrases.tsv, phrases_ja_vi.tsv, my_words.tsv (the word table of the Android app). Both folders are read; this one counts first.
    Before magi_init it is only remembered; afterwards the words are read again at once (this waits for a
    translation in progress). 0 on success. */
 MAGI_API int32_t MAGI_CALL magi_load_words(const char* dir_utf8);
+/* Whether my_words.tsv is used (on at first). Counts from the next magi_load_words or magi_init. */
+MAGI_API void    MAGI_CALL magi_use_word_table(int32_t on);
 /* After magi_shutdown: closes the files of the speech models, so that they can be deleted. */
 MAGI_API void    MAGI_CALL magi_unload_models(void);
 MAGI_API int32_t MAGI_CALL magi_start_listening(const char* source_lang, const char* target_lang);

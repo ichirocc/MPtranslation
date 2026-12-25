@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 
 pub fn dir() -> PathBuf {
     crate::settings::app_data_dir().join("words")
@@ -14,9 +15,8 @@ pub fn dir() -> PathBuf {
 pub struct List {
     pub file: &'static str,
     pub title: &'static str,
-    /// what the two boxes hold; one box without the second
-    pub left: &'static str,
-    pub right: Option<&'static str>,
+    /// what the boxes hold
+    pub cells: &'static [&'static str],
     pub hint: &'static str,
 }
 
@@ -25,56 +25,66 @@ pub const HEARD: usize = 1;
 const JA_NE: usize = 2;
 const NE_JA: usize = 4;
 const NE_PHRASES: usize = 5;
+/// the word table of the Android app (magi_core::word_table)
+pub const TABLE: usize = 7;
+const TABLE_HEAD: &str = "#!jane my-words";
 
-pub const LISTS: [List; 7] = [
+/// The word table is used (settings.rs keeps it).
+pub static TABLE_ON: AtomicBool = AtomicBool::new(true);
+
+pub const LISTS: [List; 8] = [
     List {
         file: "care_lexicon_ja.txt",
         title: "聞き取り：名前・よく使う言葉",
-        left: "名前や言葉（例：古田）",
-        right: None,
+        cells: &["名前や言葉（例：古田）"],
         hint: "この言葉を、似た音の介護の用語に直しません。「聞き取った日本語を前後の話から直す」が入のときは、この言葉を選びやすくします。",
     },
     List {
         file: "asr_replace.tsv",
         title: "聞き取り：聞きまちがいを直す",
-        left: "聞きまちがい（例：かみいな）",
-        right: Some("正しい言葉（例：上伊那）"),
+        cells: &["聞きまちがい（例：かみいな）", "正しい言葉（例：上伊那）"],
         hint: "聞き取った日本語にこの言葉が出たら、いつも置きかえます。ほかの文でも使う短い言葉は入れないでください。",
     },
     List {
         file: "glossary_ja_ne.tsv",
         title: "用語：日本語 → ネパール語",
-        left: "日本語",
-        right: Some("ネパール語"),
+        cells: &["日本語", "ネパール語"],
         hint: "文の中にこの日本語があるとき、この訳を使うように頼みます。",
     },
     List {
         file: "glossary_ja_vi.tsv",
         title: "用語：日本語 → ベトナム語",
-        left: "日本語",
-        right: Some("ベトナム語"),
+        cells: &["日本語", "ベトナム語"],
         hint: "文の中にこの日本語があるとき、この訳を使うように頼みます。",
     },
     List {
         file: "glossary_ne_ja.tsv",
         title: "用語：ネパール語 → 日本語",
-        left: "ネパール語",
-        right: Some("日本語"),
+        cells: &["ネパール語", "日本語"],
         hint: "文の中にこのネパール語があるとき、この訳を使うように頼みます。",
     },
     List {
         file: "phrases.tsv",
         title: "決まった文：日本語とネパール語",
-        left: "日本語の文",
-        right: Some("ネパール語の文"),
+        cells: &["日本語の文", "ネパール語の文"],
         hint: "この文と同じ文は、いつもこの訳にします。逆の向きにも使います。",
     },
     List {
         file: "phrases_ja_vi.tsv",
         title: "決まった文：日本語 → ベトナム語",
-        left: "日本語の文",
-        right: Some("ベトナム語の文"),
+        cells: &["日本語の文", "ベトナム語の文"],
         hint: "この文と同じ文は、いつもこの訳にします。",
+    },
+    List {
+        file: magi_core::word_table::FILE,
+        title: "用語集：どの向きでも使う",
+        cells: &[
+            "日本語（例：朝の会）",
+            "読み（かな、空でよい）",
+            "ネパール語（空でよい）",
+            "ベトナム語（空でよい）",
+        ],
+        hint: "日本語とネパール語・ベトナム語の、どちらへ訳すときも使い、ほかの用語より優先します。文がこの言葉だけなら、いつもこの訳にします。",
     },
 ];
 
@@ -96,6 +106,7 @@ fn mark(list: usize) -> Option<&'static str> {
         JA_NE => "ja-ne-terms",
         NE_JA => "ne-ja-terms",
         NE_PHRASES => "phrases",
+        TABLE => "my-words",
         _ => return None,
     })
 }
@@ -193,13 +204,21 @@ pub fn read_shared(path: &Path) -> Result<Shared, String> {
 /// A line of the Android app's file as it stands in ours.
 fn shared_line(list: usize, line: &str) -> Option<String> {
     let c: Vec<&str> = line.split('\t').collect();
+    if list == TABLE {
+        let r = magi_core::word_table::Row::parse(line)?;
+        let cells = [r.ja, r.reading, r.ne, r.vi];
+        return usable(list, &cells).is_ok().then(|| cells.join("\t"));
+    }
     let left = tidy(c[0]);
-    if LISTS[list].right.is_none() {
+    if LISTS[list].cells.len() == 1 {
         // what follows a tab is a note
-        return usable(list, &left, "").is_ok().then_some(left);
+        let cells = [left];
+        return usable(list, &cells).is_ok().then(|| cells.concat());
     }
     let right = tidy(c.get(1)?);
-    usable(list, &left, &right).ok()?;
+    let cells = [left, right];
+    usable(list, &cells).ok()?;
+    let [left, right] = cells;
     match c.get(2).map_or("", |f| f.trim()) {
         _ if c.len() > 3 => None,
         "" => Some(format!("{left}\t{right}")),
@@ -234,12 +253,30 @@ pub struct Book {
     lines: Vec<String>,
 }
 
-/// One word or sentence: the line it stands in, and its two sides.
+/// One word or sentence: the line it stands in, and what is in its boxes.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Row {
     pub line: usize,
-    pub left: String,
-    pub right: String,
+    pub cells: Vec<String>,
+}
+
+impl Row {
+    /// Its two sides in the list.
+    pub fn sides(&self) -> (String, String) {
+        let some =
+            |c: &[String]| -> Vec<String> { c.iter().filter(|c| !c.is_empty()).cloned().collect() };
+        match &self.cells[..] {
+            [ja, reading, both @ ..] if !both.is_empty() => {
+                let left = if reading.is_empty() {
+                    ja.clone()
+                } else {
+                    format!("{ja}（{reading}）")
+                };
+                (left, some(both).join(" ・ "))
+            }
+            c => (c[0].clone(), some(&c[1..]).concat()),
+        }
+    }
 }
 
 impl Book {
@@ -253,38 +290,44 @@ impl Book {
             Err(e) => return Err(e),
         };
         let text = text.trim_start_matches('\u{FEFF}');
-        Ok(Book {
-            list,
-            path,
-            lines: text.lines().map(str::to_string).collect(),
-        })
+        let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+        if list == TABLE && lines.is_empty() {
+            // the phone reads the file itself, too
+            lines.push(TABLE_HEAD.into());
+        }
+        Ok(Book { list, path, lines })
     }
 
     pub fn rows(&self) -> Vec<Row> {
-        let two = LISTS[self.list].right.is_some();
+        let n = LISTS[self.list].cells.len();
         let row = |(line, l): (usize, &String)| {
             if l.trim().is_empty() || l.starts_with('#') {
                 return None;
             }
-            let mut p = l.split('\t');
-            let left = p.next()?.trim().to_string();
-            let right = p.next().unwrap_or("").trim().to_string();
-            (!left.is_empty() && !(two && right.is_empty())).then_some(Row { line, left, right })
+            let p = l.split('\t').map(|c| c.trim().to_string());
+            let mut cells: Vec<String> = p.take(n).collect();
+            cells.resize(n, String::new());
+            let good = if self.list == TABLE {
+                magi_core::word_table::Row::parse(l).is_some()
+            } else {
+                cells.iter().all(|c| !c.is_empty())
+            };
+            good.then_some(Row { line, cells })
         };
         self.lines.iter().enumerate().filter_map(row).collect()
     }
 
     /// Puts the words into the line `at`, or a new one; returns its line. The error is a line
     /// for the user, and nothing was changed then.
-    pub fn put(&mut self, at: Option<usize>, left: &str, right: &str) -> Result<usize, String> {
-        let (left, right) = (tidy(left), tidy(right));
-        self.check(at, &left, &right)?;
-        let mut line = left;
-        if LISTS[self.list].right.is_some() {
-            line = format!("{line}\t{right}");
+    pub fn put(&mut self, at: Option<usize>, cells: &[&str]) -> Result<usize, String> {
+        let n = LISTS[self.list].cells.len();
+        let cells: Vec<String> = cells.iter().take(n).map(|c| tidy(c)).collect();
+        self.check(at, &cells)?;
+        let mut line = cells.join("\t");
+        if n > 1 {
             // what else stands in the line (ja>ne) stays
             let old = at.and_then(|i| self.lines.get(i));
-            if let Some(more) = old.and_then(|l| l.splitn(3, '\t').nth(2)) {
+            if let Some(more) = old.and_then(|l| l.splitn(n + 1, '\t').nth(n)) {
                 line = format!("{line}\t{more}");
             }
         }
@@ -371,9 +414,8 @@ impl Book {
     pub fn shared(&self) -> Option<String> {
         let mut t = format!("#!jane {}\n", mark(self.list)?);
         for r in self.rows() {
-            t += &r.left;
-            if LISTS[self.list].right.is_some() {
-                t += &format!("\t{}", r.right);
+            t += &r.cells.join("\t");
+            if self.list == NE_PHRASES {
                 match parts(&self.lines[r.line]).get(2) {
                     // versions before magi.453 do not know "ja>ne="
                     Some(&("ja>ne" | "ja>ne=")) => t += "\tja>ne",
@@ -386,10 +428,13 @@ impl Book {
         Some(t)
     }
 
-    fn check(&self, at: Option<usize>, left: &str, right: &str) -> Result<(), String> {
-        usable(self.list, left, right)?;
+    fn check(&self, at: Option<usize>, cells: &[String]) -> Result<(), String> {
+        usable(self.list, cells)?;
         let rows = self.rows();
-        if rows.iter().any(|r| r.left == left && Some(r.line) != at) {
+        if rows
+            .iter()
+            .any(|r| r.cells[0] == cells[0] && Some(r.line) != at)
+        {
             return Err("同じ言葉がもうあります。一覧で選んで直してください".into());
         }
         if at.is_none() && rows.len() >= most(self.list) {
@@ -422,20 +467,32 @@ impl Book {
 }
 
 /// Whether the engine can use these words; the error is a line for the user.
-fn usable(list: usize, left: &str, right: &str) -> Result<(), String> {
+fn usable(list: usize, cells: &[String]) -> Result<(), String> {
+    let left = cells[0].as_str();
+    let right = cells.get(1).map_or("", String::as_str);
     let l = &LISTS[list];
     let name = |t: &'static str| t.split('（').next().unwrap_or(t);
     if left.is_empty() {
-        return Err(format!("「{}」を入れてください", name(l.left)));
+        return Err(format!("「{}」を入れてください", name(l.cells[0])));
     }
-    if let Some(r) = l.right.filter(|_| right.is_empty()) {
-        return Err(format!("「{}」を入れてください", name(r)));
+    if list != TABLE && l.cells.len() > 1 && right.is_empty() {
+        return Err(format!("「{}」を入れてください", name(l.cells[1])));
     }
-    if left.chars().count() > MAX_CHARS || right.chars().count() > MAX_CHARS {
+    if cells.iter().any(|c| c.chars().count() > MAX_CHARS) {
         return Err(format!("長すぎます（{MAX_CHARS}文字まで）"));
     }
-    if left.starts_with('#') || left.contains("<|") || right.contains("<|") {
+    if left.starts_with('#') || cells.iter().any(|c| c.contains("<|")) {
         return Err("「#」で始まる言葉と「<|」は使えません".into());
+    }
+    if list == TABLE {
+        if cells[1..].iter().all(String::is_empty) {
+            return Err("読み、ネパール語、ベトナム語のどれかを入れてください".into());
+        }
+        // the engine's own reading of a line
+        return match magi_core::word_table::Row::parse(&cells.join("\t")) {
+            Some(_) => Ok(()),
+            None => Err("読みはかなで、訳はそれぞれの言葉の文字で入れてください".into()),
+        };
     }
     // one letter is also inside other words (錠 in 施錠)
     if list < NE_PHRASES && left.chars().count() < 2 {
@@ -496,10 +553,10 @@ mod tests {
         let d = folder("edit");
         let mut b = Book::open(&d, HEARD).unwrap();
         assert!(b.rows().is_empty());
-        assert_eq!(b.put(None, " かみいな ", "上伊那\t"), Ok(0));
-        assert_eq!(b.put(None, "ふるた", "古田"), Ok(1));
-        assert!(b.put(None, "ふるた", "吉田").is_err());
-        assert_eq!(b.put(Some(1), "ふるた", "吉田"), Ok(1));
+        assert_eq!(b.put(None, &[" かみいな ", "上伊那\t"]), Ok(0));
+        assert_eq!(b.put(None, &["ふるた", "古田"]), Ok(1));
+        assert!(b.put(None, &["ふるた", "吉田"]).is_err());
+        assert_eq!(b.put(Some(1), &["ふるた", "吉田"]), Ok(1));
         b.remove(0).unwrap();
         let text = fs::read_to_string(d.join("asr_replace.tsv")).unwrap();
         assert_eq!(text, "ふるた\t吉田\n");
@@ -523,7 +580,7 @@ mod tests {
         let mut b = Book::open(&d, NE_PHRASES).unwrap();
         let rows = b.rows();
         assert_eq!(rows.len(), 1);
-        b.put(Some(rows[0].line), "おはようございます", "शुभ प्रभात")
+        b.put(Some(rows[0].line), &["おはようございます", "शुभ प्रभात"])
             .unwrap();
         let text = fs::read_to_string(&p).unwrap();
         assert_eq!(
@@ -557,11 +614,11 @@ mod tests {
         assert_eq!((new.list, new.lines.len()), (JA_NE, 2));
         assert_eq!((new.refused, new.repeated), (4, 1));
         let mut b = Book::open(&d, JA_NE).unwrap();
-        b.put(None, "申し送り", "जिम्मा हस्तान्तरण").unwrap();
+        b.put(None, &["申し送り", "जिम्मा हस्तान्तरण"]).unwrap();
         assert_eq!(b.clashes(&new), 1);
         let m = b.merge(&new, false).unwrap();
         assert_eq!((m.added, m.replaced, m.kept), (1, 0, 1));
-        assert_eq!(b.rows()[0].right, "जिम्मा हस्तान्तरण");
+        assert_eq!(b.rows()[0].cells[1], "जिम्मा हस्तान्तरण");
         let m = b.merge(&new, true).unwrap();
         assert_eq!((m.added, m.replaced, m.repeated), (0, 1, 2));
         assert_eq!(
@@ -601,6 +658,56 @@ mod tests {
     }
 
     #[test]
+    fn the_word_table_is_the_phones() {
+        let d = folder("table");
+        let mut b = Book::open(&d, TABLE).unwrap();
+        assert!(b.rows().is_empty());
+        b.put(None, &["朝の会", "あさのかい", "बिहानको भेला", "họp sáng"])
+            .unwrap();
+        b.put(None, &["会", "", "", "cuộc họp"]).unwrap();
+        for bad in [
+            ["昼", "", "", ""],
+            ["昼", "ひる", "noon", ""],
+            ["昼", "昼", "", ""],
+            ["会", "かい", "", ""],
+            ["", "ひる", "", ""],
+        ] {
+            assert!(b.put(None, &bad).is_err(), "{bad:?}");
+        }
+        let text = fs::read_to_string(d.join("my_words.tsv")).unwrap();
+        assert_eq!(
+            text,
+            "#!jane my-words\n朝の会\tあさのかい\tबिहानको भेला\thọp sáng\n会\t\t\tcuộc họp\n"
+        );
+        assert_eq!(b.shared().unwrap(), text);
+        let rows = b.rows();
+        let side = |i: usize| rows[i].sides();
+        assert_eq!(
+            side(0),
+            (
+                "朝の会（あさのかい）".into(),
+                "बिहानको भेला ・ họp sáng".into()
+            )
+        );
+        assert_eq!(side(1), ("会".into(), "cuộc họp".into()));
+        // the engine reads what was written
+        let t = magi_core::word_table::WordTable::parse([text.as_str()]);
+        assert_eq!(t.whole("vi", "ja", "Cuộc họp."), Some("会"));
+        // and a file of the phone goes in
+        let new = words_of(
+            &d,
+            "a.tsv",
+            "#!jane my-words\n会\t\tसभा\tcuộc họp\n昼\tひる\nx\n",
+        )
+        .unwrap();
+        assert_eq!((new.list, new.lines.len(), new.refused), (TABLE, 2, 1));
+        assert_eq!(b.clashes(&new), 1);
+        let m = b.merge(&new, true).unwrap();
+        assert_eq!((m.added, m.replaced), (1, 1));
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
     fn other_files_are_not_taken() {
         let d = folder("other");
         for text in ["", "車椅子\tह्वीलचेयर\n", "#!jane other\n", "#!jane \n"]
@@ -625,7 +732,7 @@ mod tests {
         let d = folder("bad");
         let no = |list: usize, l: &str, r: &str| {
             let mut b = Book::open(&d, list).unwrap();
-            assert!(b.put(None, l, r).is_err(), "{l} {r}");
+            assert!(b.put(None, &[l, r]).is_err(), "{l} {r}");
         };
         no(NAMES, "", "");
         no(NAMES, "田", "");
@@ -640,7 +747,7 @@ mod tests {
         no(3, &"あ".repeat(401), "x");
         assert!(!d.exists());
         let mut b = Book::open(&d, NAMES).unwrap();
-        b.put(None, "古田", "x").unwrap();
+        b.put(None, &["古田", "x"]).unwrap();
         let text = fs::read_to_string(d.join("care_lexicon_ja.txt")).unwrap();
         assert_eq!(text, "古田\n");
         let _ = fs::remove_dir_all(&d);

@@ -2424,6 +2424,7 @@ impl App {
         self.set_direction(0);
         self.set_partner(&new.target_lang);
         self.set_refine(new.ja_refine_enabled);
+        self.set_word_table(new.word_table);
         self.set_font(new.font_scale);
         self.set_log(new.log_rules());
         self.set_look(&new.look);
@@ -2456,6 +2457,15 @@ impl App {
             }
             engine::post(Event::ModelsDeleted(left));
         });
+    }
+
+    fn set_word_table(&mut self, on: bool) {
+        self.settings.word_table = on;
+        self.settings.save();
+        // it waits for a sentence being translated
+        if crate::words::TABLE_ON.swap(on, std::sync::atomic::Ordering::SeqCst) != on {
+            std::thread::spawn(engine::load_words);
+        }
     }
 
     fn set_refine(&mut self, on: bool) {
@@ -3624,6 +3634,7 @@ fn create(smoke: bool) -> Option<HWND> {
         let _ = LoadLibraryW(w!("Msftedit.dll"));
         let settings = Settings::load();
         logfile::start(crate::settings::log_dir(), settings.log_rules());
+        crate::words::TABLE_ON.store(settings.word_table, std::sync::atomic::Ordering::SeqCst);
         let hinst: HINSTANCE = GetModuleHandleW(None).unwrap_or_default().into();
 
         let wc = WNDCLASSEXW {
@@ -4380,6 +4391,9 @@ mod tests {
         words::show(hwnd);
         words::sample();
         shoot(words::window().unwrap(), "16_words");
+        words::sample_table();
+        shoot(words::window().unwrap(), "18_word_table");
+        words::sample();
         // dark: the settings, the conversation, a picture
         with_app(|a| {
             a.settings.look = "dark".into();
