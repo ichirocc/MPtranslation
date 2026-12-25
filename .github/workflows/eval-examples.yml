@@ -132,6 +132,10 @@ jobs:
           sed 's/^/UNIT\t/' units.tsv
           $t model/plamo.gguf tools/eval/units.tsv talk.tsv 4 nophrase talk
           sed 's/^/UNITTALK\t/' talk.tsv
+          # the tone of the other side (है, nhé, words to a close person), and Kansai endings
+          $t model/plamo.gguf tools/eval/tone.tsv tone_off.tsv 4 nophrase notone
+          $t model/plamo.gguf tools/eval/tone.tsv tone_on.tsv 4 nophrase
+          cut -f4 tone_off.tsv | paste tone_on.tsv - | sed 's/^/TONE\t/'
           # the user's word table: how many of the chosen words are in the translation
           python3 tools/eval/word_table.py make tools/eval/my_words.tsv words_in.tsv
           $t model/plamo.gguf words_in.tsv words_off.tsv 4 nophrase

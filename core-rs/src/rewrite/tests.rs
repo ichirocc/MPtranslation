@@ -200,7 +200,7 @@ fn stool_is_named_for_the_public_model() {
 #[test]
 fn insulin_is_injected() {
     let own = |src: &str, to: &str, t: &str| -> String {
-        let all = hints::own(src, to, t, vec![]);
+        let all = hints::own(src, to, t, hints::fixed(src, to, t, vec![]));
         all.iter()
             .map(|h| format!("{}={};", h.source, h.target))
             .collect()
@@ -228,7 +228,7 @@ fn insulin_is_injected() {
         ("インスリンはもう打ちましたか？", "打=सुई लगाउनु;"),
         ("インスリンを4単位打ちました。", "打=सुई लगाएँ;"),
         ("インシュリンを打ってから食べます。", "打=सुई लगाएर;"),
-        ("インスリンの後、転んで頭を打ちました。", ""),
+        ("インスリンの後、転んで頭を打ちました。", "打ち=ठोक्कियो;"),
         ("インスリンの打ち合わせをします。", ""),
         ("インスリンは終わりました。釘を打ってください。", ""),
         ("注射を打ってください。", ""),

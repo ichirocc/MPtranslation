@@ -496,6 +496,7 @@ impl App {
             over: s.over_apps,
             over_key: s.over_key,
             refine: s.ja_refine_enabled,
+            tone: s.ja_tone,
             model_dir: s.model_dir.clone(),
             lora: self
                 .lora
@@ -2425,6 +2426,7 @@ impl App {
         self.set_partner(&new.target_lang);
         self.set_refine(new.ja_refine_enabled);
         self.set_word_table(new.word_table);
+        self.set_tone(new.ja_tone);
         self.set_font(new.font_scale);
         self.set_log(new.log_rules());
         self.set_look(&new.look);
@@ -2457,6 +2459,13 @@ impl App {
             }
             engine::post(Event::ModelsDeleted(left));
         });
+    }
+
+    fn set_tone(&mut self, on: bool) {
+        self.settings.ja_tone = on;
+        self.settings.save();
+        engine::set_tone(on);
+        self.show_prefs();
     }
 
     fn set_word_table(&mut self, on: bool) {
@@ -3634,6 +3643,7 @@ fn create(smoke: bool) -> Option<HWND> {
         let _ = LoadLibraryW(w!("Msftedit.dll"));
         let settings = Settings::load();
         logfile::start(crate::settings::log_dir(), settings.log_rules());
+        engine::set_tone(settings.ja_tone);
         crate::words::TABLE_ON.store(settings.word_table, std::sync::atomic::Ordering::SeqCst);
         let hinst: HINSTANCE = GetModuleHandleW(None).unwrap_or_default().into();
 

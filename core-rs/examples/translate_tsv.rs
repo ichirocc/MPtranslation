@@ -4,7 +4,7 @@
 //! the translation TAB the hard issue kinds TAB milliseconds TAB how it was
 //! made. `plain`: Japanese output without the polite form; `noex`: no phrase-book
 //! examples in the prompt; `nophrase`: no sentence answered from a phrase book;
-//! `table=<my_words.tsv>`: with the user's word table; `lora=<adapter>`: with a LoRA adapter, as the app; `draft`: drafts on, ms of the
+//! `notone`: the tone is not carried over; `table=<my_words.tsv>`: with the user's word table; `lora=<adapter>`: with a LoRA adapter, as the app; `draft`: drafts on, ms of the
 //! first one in an extra column; `rules=none` or `rules=ja,ne,vi,written,nenum,fixed,words,skip,names,subject,calls,quotes`:
 //! only these rules of crate::rewrite.
 use magi_core::translator::{Rules, Translator, Verdict};
@@ -31,6 +31,7 @@ fn main() {
         let text = std::fs::read_to_string(t).expect("read table");
         tr.set_word_table(WordTable::parse([text.as_str()]));
     }
+    tr.set_tone(!opt("notone"));
     tr.set_examples(!opt("noex"));
     tr.set_phrase_answers(!opt("nophrase"));
     if let Some(list) = a.iter().skip(5).find_map(|x| x.strip_prefix("rules=")) {
