@@ -2,9 +2,9 @@
 //! crate::words; the engine reads them again after every change.
 use super::prefs::fit;
 use super::theme::{self, colors, Kind, Look, Print};
-use crate::words::{self, Book, Row, LISTS};
+use crate::words::{self, Book, Incoming, Row, Shared, LISTS};
 use std::cell::RefCell;
-use windows::core::{w, Result, PCWSTR};
+use windows::core::{w, Result, HSTRING, PCWSTR};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Direct2D::Common::D2D_RECT_F;
 use windows::Win32::Graphics::Gdi::*;
@@ -22,6 +22,8 @@ const ID_RIGHT: i32 = 404;
 const ID_ADD: i32 = 405;
 const ID_CHANGE: i32 = 406;
 const ID_REMOVE: i32 = 407;
+const ID_TAKE: i32 = 408;
+const ID_GIVE: i32 = 409;
 
 const WIDTH: f32 = 620.0;
 const HEIGHT: f32 = 620.0;
@@ -48,6 +50,9 @@ struct View {
     add: HWND,
     change: HWND,
     remove: HWND,
+    /// from and to a file of the Android app
+    take: HWND,
+    give: HWND,
     say: String,
     /// the line says what is wrong
     wrong: bool,
@@ -112,7 +117,13 @@ impl View {
 
     fn enable(&self) {
         let (any, one) = (self.book.is_some(), self.chosen.is_some());
-        for (h, on) in [(self.add, any), (self.change, one), (self.remove, one)] {
+        let share = self.book.as_ref().is_some_and(Book::can_share) && !self.rows.is_empty();
+        for (h, on) in [
+            (self.add, any),
+            (self.change, one),
+            (self.remove, one),
+            (self.give, share),
+        ] {
             unsafe {
                 let _ = EnableWindow(h, on);
             }
@@ -182,8 +193,20 @@ impl View {
         std::thread::spawn(crate::engine::load_words);
     }
 
+    fn merge(&mut self, new: &Incoming, replace: bool) {
+        let Some(b) = &mut self.book else { return };
+        match b.merge(new, replace) {
+            Ok(m) => self.changed(&m.say(), None),
+            Err(why) => self.refuse(why),
+        }
+    }
+
     fn refuse(&mut self, why: String) {
-        (self.say, self.wrong) = (why, true);
+        self.tell(why, true);
+    }
+
+    fn tell(&mut self, t: String, wrong: bool) {
+        (self.say, self.wrong) = (t, wrong);
         unsafe {
             let _ = InvalidateRect(Some(self.hwnd), None, true);
         }
@@ -226,6 +249,12 @@ impl View {
         };
         let which = theme::wants(Kind::Menu, LISTS[self.which].title);
         put(self.menu, theme::rect(PAD, 16.0, which, 34.0));
+        let mut right = w - PAD;
+        for b in [self.give, self.take] {
+            let wide = theme::wants(Kind::Soft, &super::get_text(b));
+            put(b, theme::rect(right - wide, 16.0, wide, 34.0));
+            right -= wide + 8.0;
+        }
         let list = theme::rect(
             PAD + 4.0,
             LIST_TOP + 4.0,
@@ -457,6 +486,8 @@ fn create(owner: HWND) -> Result<HWND> {
             add: button(ID_ADD, "足す", Kind::Main),
             change: button(ID_CHANGE, "直す", Kind::Soft),
             remove: button(ID_REMOVE, "消す", Kind::Soft),
+            take: button(ID_TAKE, "取り込む", Kind::Soft),
+            give: button(ID_GIVE, "書き出す", Kind::Soft),
             say: String::new(),
             wrong: false,
         };
@@ -474,6 +505,82 @@ fn create(owner: HWND) -> Result<HWND> {
     }
 }
 
+/// Adds the words of a file from the Android app, or uses what a model has learned.
+fn take(hwnd: HWND) {
+    let (kind, files) = (w!("スマホ版の辞書と学習データ"), w!("*.tsv;*.txt;*.gguf"));
+    let Some(path) = super::pick_file(hwnd, kind, files) else {
+        return;
+    };
+    let new = match words::read_shared(std::path::Path::new(&path)) {
+        Ok(Shared::Words(new)) => new,
+        Ok(Shared::Learned) => {
+            // the same as choosing it in the settings
+            let ready = super::with_app(|a| {
+                let ready = a.engine_ready && !a.initializing && !a.lora_busy;
+                a.start_lora(path);
+                ready
+            });
+            let t = if ready == Some(true) {
+                "学習データを読み込みます。結果は設定に出ます。ファイルは動かさないでください"
+            } else {
+                "いまは読み込めません。モデルの準備ができてから、もう一度選んでください"
+            };
+            with_view(|v| v.tell(t.into(), ready != Some(true)));
+            return;
+        }
+        Err(why) => {
+            with_view(|v| v.tell(why, true));
+            return;
+        }
+    };
+    let clashes = with_view(|v| {
+        v.open(new.list);
+        v.book.as_ref().map(|b| b.clashes(&new))
+    });
+    // the file of the list cannot be read: the line under it says so
+    let Some(Some(n)) = clashes else { return };
+    let mut replace = false;
+    if n > 0 {
+        let t = format!(
+            "同じ言葉で、中身のちがう行が{n}件あります。取り込む方に置きかえますか？\n\n\
+             「いいえ」を押すと、今の行を残して、ほかの行だけを足します。"
+        );
+        match super::message_box(hwnd, &t, MB_YESNOCANCEL | MB_ICONQUESTION) {
+            IDYES => replace = true,
+            IDNO => {}
+            _ => return,
+        }
+    }
+    with_view(|v| v.merge(&new, replace));
+}
+
+/// Writes the list to a file for the Android app.
+fn give(hwnd: HWND) {
+    let list = with_view(|v| Some((v.book.as_ref()?.shared()?, LISTS[v.which].file)));
+    let Some(Some((text, file))) = list else {
+        return;
+    };
+    let (kind, files, ending) = if file.ends_with(".txt") {
+        (w!("辞書ファイル (*.txt)"), w!("*.txt"), w!("txt"))
+    } else {
+        (w!("辞書ファイル (*.tsv)"), w!("*.tsv"), w!("tsv"))
+    };
+    let name = HSTRING::from(file);
+    let to = super::picture::save_as(hwnd, (kind, files), ending, PCWSTR(name.as_ptr()));
+    let Some(to) = to else { return };
+    let (t, wrong) = match std::fs::write(&to, text) {
+        Ok(()) => (
+            "書き出しました。スマホ版の「辞書ファイルを読み込む」で選べます",
+            false,
+        ),
+        Err(e) => {
+            crate::settings::log(&format!("words not written out: {e}"));
+            ("書き出せませんでした", true)
+        }
+    };
+    with_view(|v| v.tell(t.into(), wrong));
+}
+
 fn command(hwnd: HWND, id: i32) {
     match id {
         ID_WHICH => {
@@ -489,6 +596,8 @@ fn command(hwnd: HWND, id: i32) {
         ID_ADD => drop(with_view(|v| v.put(false))),
         ID_CHANGE => drop(with_view(|v| v.put(true))),
         ID_REMOVE => drop(with_view(|v| v.remove())),
+        ID_TAKE => take(hwnd),
+        ID_GIVE => give(hwnd),
         // Enter in a box
         i if i == IDOK.0 => drop(with_view(|v| v.put(v.chosen.is_some()))),
         _ => return,

@@ -1109,8 +1109,18 @@ fn copy(owner: HWND, p: &Picture) -> bool {
     false
 }
 
-/// Where to save; None when the user cancels.
 fn ask_file(owner: HWND) -> Option<std::path::PathBuf> {
+    let (kind, files) = (w!("画像 (*.png)"), w!("*.png"));
+    save_as(owner, (kind, files), w!("png"), w!("訳した画像.png"))
+}
+
+/// Where to save; None when the user cancels.
+pub fn save_as(
+    owner: HWND,
+    (kind, files): (PCWSTR, PCWSTR),
+    ending: PCWSTR,
+    name: PCWSTR,
+) -> Option<std::path::PathBuf> {
     use windows::Win32::System::Com::*;
     use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
     use windows::Win32::UI::Shell::*;
@@ -1118,12 +1128,12 @@ fn ask_file(owner: HWND) -> Option<std::path::PathBuf> {
         let dlg: IFileSaveDialog =
             CoCreateInstance(&FileSaveDialog, None, CLSCTX_INPROC_SERVER).ok()?;
         let kind = [COMDLG_FILTERSPEC {
-            pszName: w!("画像 (*.png)"),
-            pszSpec: w!("*.png"),
+            pszName: kind,
+            pszSpec: files,
         }];
         dlg.SetFileTypes(&kind).ok()?;
-        dlg.SetDefaultExtension(w!("png")).ok()?;
-        dlg.SetFileName(w!("訳した画像.png")).ok()?;
+        dlg.SetDefaultExtension(ending).ok()?;
+        dlg.SetFileName(name).ok()?;
         dlg.Show(Some(owner)).ok()?;
         let name = dlg
             .GetResult()
