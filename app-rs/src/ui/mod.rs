@@ -1590,6 +1590,7 @@ impl App {
         self.chat.scroll_to_bottom();
         let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
         std::thread::spawn(move || {
+            let _held = ocr::Com::hold();
             let page = ocr::read(&bytes, hand_reader(&dir).as_deref());
             engine::post(Event::PictureRead { key, page });
         });
@@ -3727,6 +3728,8 @@ mod tests {
         assert!(capture::window().is_some());
         // from the lower right to the upper left
         send(WM_LBUTTONDOWN, 460, 380);
+        // the mouse itself, too: its own messages come in between while the picture is taken
+        unsafe { SetCursorPos(120, 160).unwrap() };
         send(WM_MOUSEMOVE, 120, 160);
         let part = capture::chosen().unwrap();
         let of = |i: usize| i32::from_le_bytes(part[i..i + 4].try_into().unwrap());
@@ -3737,7 +3740,8 @@ mod tests {
         let esc = WPARAM(IDCANCEL.0 as usize);
         unsafe { SendMessageW(over, WM_COMMAND, Some(esc), None) };
         assert!(capture::window().is_none() && shown(hwnd));
-        // Enter takes the whole screen; what is read of it does not matter here
+        // Enter takes the whole screen; what is read of it does not matter here, but the
+        // reader is at work still when this thread ends, as when the app is closed
         capture_screen(hwnd);
         let over = capture::window().unwrap();
         let enter = WPARAM(IDOK.0 as usize);
