@@ -2,19 +2,21 @@
 //! 行為, 臥床 as 画商): chosen by the sentence, by what the model believed in and
 //! by the sounds that were said.
 //!
-//! The files sentence_repair, sound_reader, sound_repair and char_model are those of the Android app (MagiTranslator,
-//! rtranslator-native/src, magi.460) with other paths: change them there first.
+//! The files sentence_repair, sound_reader, sound_repair, my_words and char_model are those of the Android app
+//! (MagiTranslator, rtranslator-native/src, magi.496) with other paths: change them there first.
 //! Their tables, core/data/asr_so*, belong to one model, Parakeet_ja_v4: they
 //! were learnt from its encoder's output and need its CTC head.
 
 pub mod char_model;
 pub mod heard;
+mod my_words;
 mod sentence_repair;
 mod sound_reader;
 #[allow(dead_code)] // the Android app also shows what was changed
 mod sound_repair;
 
 use crate::nn::zip::Zip;
+pub use my_words::MyWords;
 use sentence_repair::SentenceTerms;
 use sound_repair::SoundTerms;
 use std::collections::HashMap;
@@ -56,6 +58,17 @@ fn cut(text: &str, ids: &HashMap<&str, usize>, longest: usize) -> Option<Vec<usi
         i += l;
     }
     Some(out)
+}
+
+/// The user's words to be put right by their readings. `rows`: a word and its reading in kana a line, separated by a
+/// tab. Everyday words stay as they are when they are written.
+pub fn my_words(rows: &str, vocab: &[String]) -> MyWords {
+    let guard = concat!(
+        include_str!("../../../core/data/asr_sound_guard.txt"),
+        "\n",
+        include_str!("../../../core/data/asr_katakana_guard.txt")
+    );
+    MyWords::new(rows, guard, vocab)
 }
 
 pub struct CareTerms {
@@ -127,31 +140,29 @@ impl CareTerms {
         lp
     }
 
-    /// The text of `written` (pieces of `vocab` and their frames) with its care
-    /// terms put right, None when nothing changes. `enc`: the encoder's output;
-    /// `keep`: words that stay when they are written.
+    /// The text of `written` (pieces of `vocab` and their frames) with the user's words (`mine`) and then its care
+    /// terms put right, None when nothing changes. `enc`: the encoder's output; `keep`: words that stay when they are
+    /// written, as those of `mine` do.
     pub fn repair(
         &self,
         enc: &[f32],
         written: &[(usize, usize)],
         vocab: &[String],
+        mine: Option<&MyWords>,
         keep: &[String],
         threads: usize,
     ) -> Option<String> {
         let nv = self.bias.len();
         let d = self.weights.len() / nv;
+        let len = enc.len() / d;
         let lp = self.believed(enc, threads);
-        let (text, fixes) = self.choice.repair(
-            &self.terms,
-            &lp,
-            nv,
-            enc,
-            d,
-            enc.len() / d,
-            written,
-            vocab,
-            keep.iter().map(String::as_str),
-        );
-        (!fixes.is_empty()).then_some(text)
+        let mut text = SoundTerms::characters(written, vocab);
+        let keep = || keep.iter().map(String::as_str);
+        let changed = mine.is_some_and(|m| !m.repair(&lp, nv, len, &mut text, keep()).is_empty());
+        let keep = keep().chain(mine.iter().flat_map(|m| m.words()));
+        let (text, fixes) = self
+            .choice
+            .repair(&self.terms, &lp, nv, enc, d, len, &text, keep);
+        (changed || !fixes.is_empty()).then_some(text)
     }
 }

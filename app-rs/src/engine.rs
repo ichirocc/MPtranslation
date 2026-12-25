@@ -160,6 +160,25 @@ fn cs(t: &str) -> CString {
     CString::new(t.replace('\0', "")).unwrap_or_default()
 }
 
+/// The trials of the hearing that are on.
+#[derive(Clone, Debug, Default)]
+pub struct Hearing {
+    /// a Japanese recording ends at a short pause when the sentence is over
+    pub end_at_sentence: bool,
+    /// the word table's readings put right what was heard
+    pub words_by_sound: bool,
+    /// the voice model that cuts a recording where another person begins to speak
+    pub voices: Option<String>,
+}
+
+/// Takes the trials over: the words count from the next `load_words`, the others from the next recording.
+pub fn set_hearing(h: &Hearing) {
+    core::magi_end_at_sentence(h.end_at_sentence as i32);
+    core::magi_use_words_by_sound(h.words_by_sound as i32);
+    let voices = cs(h.voices.as_deref().unwrap_or_default());
+    unsafe { core::magi_use_voice_model(voices.as_ptr()) };
+}
+
 /// Sets the callbacks and starts the engine (blocking: run it off the UI thread).
 pub fn init(p: &CorePaths, refine: bool) -> i32 {
     core::magi_set_callbacks(

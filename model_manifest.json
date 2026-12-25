@@ -126,6 +126,15 @@
       "size": 148345,
       "sha256": "5dfeb2777f6d0db8177d8128a8acfcf6e6276dc4ac73ea3bf0dc06d6a5e85d8e",
       "license": "Apache-2.0 (PaddlePaddle/PP-OCRv5_mobile_rec_onnx)"
+    },
+    {
+      "group": "voices",
+      "required": false,
+      "target": "Speaker_campplus_zh_en.onnx",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx",
+      "size": 28281165,
+      "sha256": "53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b",
+      "license": "Apache-2.0 (3D-Speaker, iic/speech_campplus_sv_zh_en_16k-common_advanced)"
     }
   ],
   "whisper_tokens": {

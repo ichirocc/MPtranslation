@@ -58,6 +58,7 @@
 | `Parakeet_ne_v2.zip`（ネパール語音声認識・任意） | [ichirocc/ColabMagi の parakeet-ne-v2](https://github.com/ichirocc/ColabMagi/releases/tag/parakeet-ne-v2)（AI4Bharat の [IndicConformer](https://github.com/AI4Bharat/IndicConformerASR) を介護の言葉、数、ふだんの会話で学習し直したもの。MagiTranslator〈Android 版〉と同じファイル） | 153 MB | MIT |
 | `VietASR_encoder.int8.onnx`, `VietASR_decoder.int8.onnx`, `VietASR_joiner.int8.onnx`, `VietASR_tokens.txt`（ベトナム語音声認識・任意） | [zzasdf/viet_iter3_pseudo_label](https://huggingface.co/zzasdf/viet_iter3_pseudo_label)（VietASR 68M、Zipformer のトランスデューサ、int8。MagiTranslator〈Android 版〉と同じモデル。取得時に名前だけ変えます） | 73 MB | Apache-2.0 |
 | `Whisper_encoder.onnx`, `Whisper_decoder.onnx`, `whisper_tokens.txt`（VietASR かネパール語のモデルが無いときの聞き取り。自動では取得しない） | [onnx-community/whisper-large-v3-turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo)（int8） | 1.1 GB | MIT |
+| `Speaker_campplus_zh_en.onnx`（声の違いを聞き分ける・希望者だけ） | [sherpa-onnx の speaker-recongition-models](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models)（[3D-Speaker](https://github.com/modelscope/3D-Speaker) の CAM++。MagiTranslator〈Android 版〉と同じファイル。取得時に名前だけ変えます） | 28 MB | Apache-2.0 |
 | `PP-OCRv5_mobile_det.onnx`, `PP-OCRv5_mobile_rec.onnx`, `PP-OCRv5_mobile_rec.yml`（手書きの読み取り・希望者だけ） | [PaddlePaddle/PP-OCRv5_mobile_det_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx)、[PaddlePaddle/PP-OCRv5_mobile_rec_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx) | 21 MB | Apache-2.0 |
 
 - **ビルド時:** `build_all_in_one.ps1` がビルドした `MagiTranslator.exe --download-models` でモデルを取得し（3ファイルずつ並列）、インストーラ／ポータブル ZIP に同梱します。取得済みのファイルは SHA-256 で確かめて再取得せず、途中で止まった場合は続きから再開します。
@@ -72,6 +73,14 @@
 設定の「聞き取った日本語を前後の話から直す」をオンにすると、日本語の認識候補を直近3分の会話と介護用語で選び直します。否定・数値・カタカナの固有名が変わる候補は選びません。選び直した発言には「校正」マークが付き、マウスを重ねると元の認識結果が見られます。仕様は [docs/spec_ja_context_refine.md](docs/spec_ja_context_refine.md) を参照してください。
 
 施設ごとの語（利用者名・薬品名など）は、モデルフォルダ（`Parakeet_ja_v4.zip` と同じ場所）に `care_lexicon_ja.txt` を置くと追加できます。UTF-8 で1行1語、`#` で始まる行はコメントです（最大2,000語）。設定の「言葉」からも足せます（下）。
+
+## 聞き取りの試し（はじめはオフ）
+
+Android 版 magi.496 から写した 3 つです。実際のマイクではまだ試していないので、どれもはじめはオフです。画面のスイッチはまだ無く、`%LOCALAPPDATA%\MagiTranslator\settings.json` の値を `true` にして起動し直すと働きます。
+
+- **文が終わったらすぐ訳す**（`EndAtSentence`、日本語だけ）：声が 0.3 秒とだえたら先に聞き取り、「〜です」「〜ください」のような文の終わりの形なら、1 秒待たずにそこで区切って訳します。聞き取りの間に声が続けば区切りません。文の途中かもしれない形、名前、数、「はい」では、これまでどおり待ちます。公開の会話の録音 395 文で 56% を 0.5 秒早く区切り（聞き取りに 0.2 秒かかる場合）、文の途中で切れたものはありませんでした。終わりの形は `core/data/sentence_end.tsv` にあります。
+- **話す人ごとに分ける**（`SpeakerSplit`、`Speaker_campplus_zh_en.onnx` があるときだけ）：1 つの録音の中で別の人が話し始めた所で切り、1 人ずつの文にします。1.5 秒より短い返事と、同時に話した所は分けられません。1 人の声だけの録音 120 本では、誤って切れたものは 0、2 人が続けて話す短い録音（1 人 2〜5 秒）では 100 本中 51 本を分けました。声の特徴は 1 つの録音を調べる間だけメモリに置き、保存も送信もせず、だれの声かも決めません。
+- **用語集の読みで直す**（`WordsBySound`）：用語集（`my_words.tsv`）の読みの列がある言葉を、同じか近い音で別の字に聞き取ったとき、用語集の字に直します。同じ読みで字の違う人が 2 人いるときは、2 人とも用語集に入れてください。`Parakeet_ja_v4.zip` のモデルでだけ働きます。
 
 ## 言葉を画面で足す
 
@@ -97,6 +106,7 @@
 - 直しの元は `core/data/` の `asr_sentence_terms.bin`・`asr_sound_*`・`kanji_yomi.tsv` で、ビルド時にコアへ埋め込みます。数え方と作り方は [ichirocc/ColabMagi](https://github.com/ichirocc/ColabMagi) の `asr/` にあります。録音は入っていません。
 - `asr_sentence_terms.bin` の文の統計は、[CC-100](https://data.statmt.org/cc-100/)、[RealPersonaChat](https://github.com/nu-dialogue/real-persona-chat)（山下紗苗、井上昂治、郭傲、望月翔太、河原達也、東中竜一郎、CC BY-SA 4.0）と、自分たちで書いた文から数えたもので、CC BY-SA 4.0 で配布します。
 - 音を読む小さな計算は、[FLEURS](https://arxiv.org/abs/2205.12446) の日本語（CC BY 4.0）と、[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)（Apache-2.0、日本語の声の元は [Koniwa](https://github.com/koniwa/koniwa)、CC BY 3.0）で作った音声で学習し、その後、本人の同意を得た 1 人の読み上げで学習を続けました。
+- `asr_sound_guard.txt` と `asr_katakana_guard.txt`（直さないふだんの言葉）は、[wordfreq](https://github.com/rspeer/wordfreq)（Robyn Speer、CC BY-SA 4.0）の日本語の一覧から選んだもので、CC BY-SA 4.0 で配布します。
 - `kanji_yomi.tsv` は、[KANJIDIC2](https://www.edrdg.org/edrdg/licence.html)（© Electronic Dictionary Research and Development Group、CC BY-SA 4.0）から作りました。
 
 ### 前後の言葉で決める直し
@@ -270,6 +280,7 @@ Actions の「Build MagiTranslator Windows All-in-One」を手動実行（Run wo
 - C API のどの関数でも、Rust 側のパニックは外に出しません。
 - Whisper large-v3-turbo（VietASR が無いときのベトナム語）は、雑音から「Hãy subscribe cho kênh…」のような動画の締めの言葉を作ることがあります。このモデルでは「無音らしさ」の確率が使えないため、声の周期（60〜400 Hz）がほとんど無い音声は認識せず、こうした定型句や確信度の低い結果（平均対数確率 −1.0 未満）は捨てます。
 - 発話区間の検出は、声より低い音（80 Hz 未満。空調や車の音）を切り、部屋の音の大きさに合わせて「近くの声」と見なす大きさを変えます（`core-rs/src/room.rs`）。機械の声と公開の朗読に雑音を重ねた 40 本（調整に使っていない音）で、間違えた文字は日本語 26% → 15%、ネパール語 18% → 12%。静かな部屋ではほぼ同じです。実際のマイクではまだ試していません。
+- 12 秒を超えて話し続けたときは、最後の 3 秒のうち、いちばん静かな所で区切り、残りは次の文に回します。公開の朗読をつないだ 180 本（各 4 文）で、間違えた字（日本語）と単語は、日本語 5.2% → 5.0%、ネパール語 30.6% → 29.8%、ベトナム語 9.8% → 9.8% でした。
 - ネパール語の音声認識（IndicConformer）は、雑音や日本語の声には何も書かないように学習してあるので、声の有無の検査を通しません（通すと、数を 1 つだけ言う短い声の 1 割が捨てられました）。句読点は書かず、数はデーヴァナーガリーの数字か数の言葉で書きます。平均対数確率が −0.5 未満の文の訳は、日本語の聞き取りの文脈に使いません。
 - 公開の本物の声 1,960 本で Android 版の基準の実装と比べると、語の誤り率は読み上げで 20.3%（Android 版 20.3%）、ふだんの会話で 42.9%（42.8%）、0〜100 の数の正答は 75.7%（76.1%）です。違いは 8 bit の計算の丸めだけです。これまでの Whisper large-v3-turbo は、同じ読み上げで 88.4% でした（AI Lab が公開した結果を同じ数え方で数えたもの）。ふだんの会話では、いまのモデルは 5 本に 1 本で何も書きません（ColabMagi で直しています）。
 - 音声認識のネットワーク（Parakeet と IndicConformer の Conformer エンコーダとトランスデューサのデコーダ、Whisper のエンコーダと KV キャッシュ付きデコーダ）は `core-rs/src/nn` の Rust 実装で、`.onnx` から重みだけを読みます（ネパール語の ZIP は、展開せずに中の `.onnx` を読みます）。int8 の行列積は整数のまま正確に計算し、AVX-512 VNNI・AVX2 を実行時に選びます。ONNX Runtime は要りません。

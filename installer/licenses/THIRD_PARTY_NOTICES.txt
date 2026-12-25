@@ -49,6 +49,12 @@ Whisper_encoder.onnx, Whisper_decoder.onnx, whisper_vocab.json, whisper_added_to
   Source: https://huggingface.co/onnx-community/whisper-large-v3-turbo (int8 ONNX of openai/whisper-large-v3-turbo)
   License: MIT License, Copyright (c) 2022 OpenAI. Text: see the MIT licence below.
 
+Speaker_campplus_zh_en.onnx (tells voices apart; downloaded only when the user asks for it)
+  Source: https://github.com/modelscope/3D-Speaker (CAM++, iic/speech_campplus_sv_zh_en_16k-common_advanced),
+          ONNX file of https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models
+  License: Apache License 2.0 -> licenses/Apache-2.0.txt
+  Changes: file name only.
+
 ========================================================================
 3. 画像の読み取り / Picture reading
 ========================================================================
@@ -70,6 +76,9 @@ asr_sentence_terms.bin (sentence statistics for the speech-term repair)
 kanji_yomi.tsv
   Made from KANJIDIC2 (c) Electronic Dictionary Research and Development Group,
   CC BY-SA 4.0 (https://www.edrdg.org/edrdg/licence.html). Distributed under CC BY-SA 4.0.
+asr_sound_guard.txt, asr_katakana_guard.txt (everyday words the repairs leave alone)
+  Chosen from the Japanese word list of wordfreq by Robyn Speer
+  (https://github.com/rspeer/wordfreq), CC BY-SA 4.0. Distributed under CC BY-SA 4.0.
 The small sound reader of the speech-term repair was trained on FLEURS (CC BY 4.0),
 speech made with Kokoro-82M (Apache-2.0; Japanese voice from Koniwa, CC BY 3.0) and one
 consenting reader. No recordings are included.

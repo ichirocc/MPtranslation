@@ -18,6 +18,9 @@ pub const GROUP_ASR_VI: &str = "asr-vi";
 pub const GROUP_WHISPER: &str = "whisper";
 /// Reads handwriting in pictures; only for those who ask for it, not part of `ALL_GROUPS`.
 pub const GROUP_HAND: &str = "ocr-hand";
+/// Tells voices apart, for recordings in which two people speak; only for those who ask for it,
+/// not part of `ALL_GROUPS`.
+pub const GROUP_VOICES: &str = "voices";
 pub const ALL_GROUPS: [&str; 4] = [GROUP_TRANSLATION, GROUP_ASR_JA, GROUP_ASR_NE, GROUP_ASR_VI];
 
 pub const PLAMO: &str = "plamo-3-translate-0.8b-Q4_K_M.gguf";
@@ -32,6 +35,7 @@ pub const NEPALI: &str = "Parakeet_ne_v2.zip";
 /// VietASR (the Vietnamese model of the Android app): four files, named as
 /// magi_core reads them.
 pub use magi_core::vietnamese::FILE_NAMES as VIETNAMESE;
+pub const VOICES: &str = "Speaker_campplus_zh_en.onnx";
 pub const W_ENC: &str = "Whisper_encoder.onnx";
 pub const W_DEC: &str = "Whisper_decoder.onnx";
 pub const W_VOCAB: &str = "whisper_tokens.txt";
@@ -79,6 +83,12 @@ pub fn missing_files(dir: &Path, groups: &[&str]) -> Vec<ModelFile> {
         .filter(|f| groups.contains(&f.group.as_str()) && !is_complete(&dir.join(&f.target), f))
         .cloned()
         .collect()
+}
+
+/// The voice model's path when it is in `dir`.
+pub fn voices(dir: &Path) -> Option<String> {
+    let there = missing_files(dir, &[GROUP_VOICES]).is_empty();
+    there.then(|| dir.join(VOICES).to_string_lossy().into_owned())
 }
 
 pub fn total_bytes(files: &[ModelFile]) -> u64 {
@@ -692,11 +702,14 @@ mod tests {
         for n in [crate::ppocr::FIND, crate::ppocr::READ, crate::ppocr::SIGNS] {
             assert!(asked.clone().any(|f| f.target == n), "{n}");
         }
-        // handwriting and Whisper only when asked for by name
+        assert!(voices(&d).is_none());
+        let of_voices = missing_files(&d, &[GROUP_VOICES]);
+        assert!(of_voices.len() == 1 && of_voices[0].target == VOICES);
+        // handwriting, voices and Whisper only when asked for by name
         let whisper = missing_files(&d, &[GROUP_WHISPER]);
         assert_eq!(whisper.len(), 4);
         let first = missing_files(&d, &ALL_GROUPS);
-        assert_eq!(first.len(), MANIFEST.files.len() - 3 - 4);
+        assert_eq!(first.len(), MANIFEST.files.len() - 3 - 1 - 4);
         assert!(total_bytes(&first) < 1_400_000_000);
         fs::write(d.join("whisper_vocab.json"), "{\"a\":1,\"A\":0}").unwrap();
         fs::write(d.join("whisper_added_tokens.json"), "{\"<|en|>\":2}").unwrap();

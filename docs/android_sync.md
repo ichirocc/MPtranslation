@@ -2,11 +2,18 @@
 
 最後の同期：2026-12-25、Android 版 `fad756d8`（magi.495、依頼 20・21）。その前は `ed27fb47`（magi.486、依頼 18）、`48f902df`（magi.485、依頼 17）、`2d41d5e2`（magi.482）、`d6733d8b`（magi.480）、`9d60a8f3`（magi.477）、`746c41ad`（magi.473）、`8b5240d9`（magi.460）、`24bf82f3`（magi.456 と PR 162）、`ad64669d`（magi.454）、`ea963a57`（magi.441）、`4f3df1ee`（magi.440）、`39546333`（magi.393）。
 
-日本語の聞き取りの用語の直し（PR 159・164）と日本語の音声モデル（`Parakeet_ja_v4.zip`）は、Android 版 magi.482（PR 180：片仮名の言葉の途中を用語にしない）と同じです。`core-rs/src/terms/` は `rtranslator-native/src/` の `sound_repair.rs`・`sentence_repair.rs`・`char_model.rs`・`sound_reader.rs`、`core/data/` の `asr_sentence_terms.bin`・`asr_sound_*`・`kanji_yomi.tsv` は `rtranslator-native/data/` の写しです。
+日本語の聞き取りの用語の直し（PR 159・164）と日本語の音声モデル（`Parakeet_ja_v4.zip`）は、Android 版 magi.482（PR 180：片仮名の言葉の途中を用語にしない）と同じです。`core-rs/src/terms/` は `rtranslator-native/src/` の `sound_repair.rs`・`sentence_repair.rs`・`my_words.rs`・`char_model.rs`・`sound_reader.rs`、`core/data/` の `asr_sentence_terms.bin`・`asr_sound_*`・`kanji_yomi.tsv` は `rtranslator-native/data/` の写しです。
 
 口調を引き継ぐ直し（`JaTone.java`、magi.495、依頼 21）は `core-rs/src/post/ja_tone.rs`、信州の言葉と関西の語尾（`ShinshuDialect.java`）は `source_words.tsv` の `ja-dialect` です。定型文の日本語から作った 8,377 行を `Parity.java` と `prep_tsv`（`tone`・`dialect`・`day`）に通し、差はありませんでした。口調は、出す訳だけに付けます。会話の履歴と、短い答えの読み取りには「です・ます」の訳を使います。代案（`Alternatives.java`）は、依頼が出てからにします。
 
 用語集（`my_words.tsv`、magi.492、依頼 20）は `UserGlossary.java` の写しで、`core-rs/src/word_table.rs` にあります。違いは 2 つ：括弧の中の注は「訳に無い」の判定で数えない（モデルにも渡していないため）、1 文字の言葉は聞き取りの優先語に入れない。公開モデルでの測定（作り物の 12 語、192 文、`tools/eval/word_table.py`）：決めた訳がそのまま出た文は、表なし 9〜14／48、表ありは 4 つの向きとも 48／48。
+
+文の終わりの見分けと聞き取りの試し 3 つ（magi.496、PR 213・214、依頼 22）も写しました。どれも既定はオフです。写すのは音声の担当です。
+
+- 文の終わりの見分け：`core-rs/src/sentence_end.rs` は `SentenceEnd.java`、`core/data/sentence_end.tsv` は `app/src/main/resources/jane/` の写し（中身は変えない）。
+- 文が終わったらすぐ訳す（`EndAtSentence`）：この版には 1 フレーム 32 ms の声の検出器が無く、100 ms ごとの大きさで見ているので、声がとだえて 0.3 秒で先に聞き取ります（`vad.rs` の `PAUSE_MS`。Android 版は検出器の 0.3 秒＋0.1 秒）。区切るときと同じ音を渡すので、後で同じ所で終わったら、その結果をそのまま使います。
+- 話す人ごとに分ける（`SpeakerSplit`）：`speaker.rs` の決まりと数は同じ。CAM++ の計算は `nn/campplus.rs` に書き直しました（ONNX Runtime との差は 1 要素で 0.00001 以下。同じ印を渡すと、試した 50 本すべてで Android 版の決まりと同じ所で切れます）。声の検出器の代わりに、声の高さのある所を話している所とします（`voice::speech`）。
+- 用語集の読みで直す（`WordsBySound`）：`terms/my_words.rs` は `my_words.rs`、`core/data/asr_katakana_guard.txt` は `resources/jane/` の写し。
 
 聞き取った介護の言葉を、前後の言葉で決める直し（PR 180 まで、magi.482）も同じです。`core/data/` の `asr_care_fix.tsv`・`asr_care_context.tsv`・`care_frame_words.tsv`・`asr_context_fix.tsv` は `app/src/main/resources/jane/` の写し（中身は変えない）、`core-rs/src/terms/heard.rs` は `JaCareAsrFix`・`CareFrameFix` の移植です。写すのは音声の担当です。`prep_tsv` の `heard` と Java を、会話と介護の文 469,791 行（前の 3 文つき）で比べ、違いは 0 行でした（2026-12-25）。
 
@@ -41,6 +48,7 @@
 - 元の文に無い「1日」を日本語の訳から取る（同じファイルの `without_added_day`）。「चक्की एउटा दिनुहोस्」が「1日1錠投与してください」になったためです。
 - 量の単位が変わった訳の印（`core-rs/src/check/units.rs`）。5 mg が 5 g になっても数は同じなので、数の検査では見つからないためです。4 つの言葉の mg・mcg・kg・g・ml・L を見比べ、同じ数に別の単位が付いていたら「⚠ 訳文の数字と単位を確認してください」を出します。訳し直しはしません。単位のない訳には出しません。（日→ネのインスリンが食べる・飲む言い方になった訳は、`check/traps.rs` が見つけます。magi.493 と同じ規則です。）
 - 部屋の音の大きさの測り方（`core-rs/src/room.rs`）。Android 版の `HighPass` と `NoiseGate` がもとですが、そのまま写すと休みなく長く話したときに声が切れたため（公開の朗読で誤り 5% → 13%）、声の高さのある所を部屋の音に数えず、倍率も変えています。同期で上書きしないでください。
+- 長く話し続けて上限（12 秒）に届いたときの切り方（`core-rs/src/vad.rs` の `quietest_cut`）は、Android 版の `PhraseSplit.quietestCut` と同じ決まりです。探すのは最後の 3 秒ですが、上限が短い設定のときは後ろ半分までにしています。
 - 「〜しないでください」の否定が訳から消えたときの訳し直し（`Rules::keep_requests`）。
 - 公開モデルのためのヒント（`core-rs/src/rules/fixed_terms_own.tsv`）。同期で上書きされません。いまは越→日の「便」「血便が出る」、日→ネの mmHg、日→ネ・越の「ろれつが回らない」です：Android 版の血便の言い換え（đi ngoài ra máu → phân có lẫn máu）を、公開モデルは「真空」「おなら」「お葬式」と訳したため（24 文、2026-12-24）。「ろれつが回らない」は、写したヒント（nói líu lưỡi、बोली लरबरिने）だと公開モデルが日本語の「ない」を重ねて「ろれつは回っている」と逆に訳すことがあったため、打ち消しを含む形（không nói rõ、बोली स्पष्ट छैन）にしました（2026-12-25）。
 

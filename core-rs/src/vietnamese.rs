@@ -8,18 +8,15 @@
 //! It writes no punctuation, numbers as words, and capitals only (the text is
 //! returned in small letters with a capital first letter).
 
+use crate::kaldi::{fft, Fbank};
 use crate::nn::qgemm::{Kernel, QAct};
-use crate::nn::zipformer::{Decoder, Encoder, Joiner, N_MELS};
+use crate::nn::zipformer::{Decoder, Encoder, Joiner};
 use crate::nn::{Cancel, Stop};
-use crate::team::{Parts, Team};
+use crate::team::Team;
 
 const SR: usize = 16000;
-const SHIFT: usize = 160; // 10 ms
-const WINDOW: usize = 400; // 25 ms
-const FFT: usize = 512;
-const LOW: f64 = 20.0;
+/// the upper end of the features the model was trained with
 const HIGH: f64 = 7600.0;
-const PREEMPH: f64 = 0.97;
 /// the encoder's first layers need 9 frames for one output frame
 const LEAST_FRAMES: usize = 9;
 const BLANK: usize = 0;
@@ -56,9 +53,7 @@ pub struct Vietnamese {
     join: Joiner,
     vocab: Vec<String>,
     kernel: Kernel,
-    window: Vec<f64>,
-    /// per mel band: the first FFT bin and the weights from there
-    mel: Vec<(usize, Vec<f64>)>,
+    pub fbank: Fbank,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -69,70 +64,6 @@ pub struct Heard {
     pub avg_logprob: f32,
     /// the lone word dropped because the sound has no voice in it
     pub sound: Option<String>,
-}
-
-/// Kaldi's mel bands: triangles in mel over the bins below the Nyquist one.
-fn mel_bands() -> Vec<(usize, Vec<f64>)> {
-    let mel = |f: f64| 1127.0 * (1.0 + f / 700.0).ln();
-    let (lo, step) = (mel(LOW), (mel(HIGH) - mel(LOW)) / (N_MELS + 1) as f64);
-    (0..N_MELS)
-        .map(|b| {
-            let (left, center, right) = (
-                lo + b as f64 * step,
-                lo + (b + 1) as f64 * step,
-                lo + (b + 2) as f64 * step,
-            );
-            let w: Vec<f64> = (0..FFT / 2)
-                .map(|i| {
-                    let m = mel(i as f64 * SR as f64 / FFT as f64);
-                    if m <= left || m >= right {
-                        0.0
-                    } else if m <= center {
-                        (m - left) / (center - left)
-                    } else {
-                        (right - m) / (right - center)
-                    }
-                })
-                .collect();
-            let first = w.iter().position(|&v| v > 0.0).unwrap_or(0);
-            let last = w.iter().rposition(|&v| v > 0.0).unwrap_or(0);
-            (first, w[first..=last].to_vec())
-        })
-        .collect()
-}
-
-/// In-place radix-2 FFT (length a power of two).
-fn fft(re: &mut [f64], im: &mut [f64]) {
-    let n = re.len();
-    let mut j = 0;
-    for i in 1..n {
-        let mut bit = n >> 1;
-        while j & bit != 0 {
-            j ^= bit;
-            bit >>= 1;
-        }
-        j |= bit;
-        if i < j {
-            re.swap(i, j);
-            im.swap(i, j);
-        }
-    }
-    let mut len = 2;
-    while len <= n {
-        let ang = -2.0 * std::f64::consts::PI / len as f64;
-        for s in (0..n).step_by(len) {
-            for k in 0..len / 2 {
-                let (wr, wi) = ((ang * k as f64).cos(), (ang * k as f64).sin());
-                let (a, b) = (s + k, s + k + len / 2);
-                let (xr, xi) = (re[b] * wr - im[b] * wi, re[b] * wi + im[b] * wr);
-                re[b] = re[a] - xr;
-                im[b] = im[a] - xi;
-                re[a] += xr;
-                im[a] += xi;
-            }
-        }
-        len <<= 1;
-    }
 }
 
 /// Is there a spoken syllable in the sound? 0 and above = yes. Looks at the
@@ -292,73 +223,13 @@ impl Vietnamese {
             join,
             vocab,
             kernel,
-            window: (0..WINDOW)
-                .map(|i| {
-                    (0.5 - 0.5
-                        * (2.0 * std::f64::consts::PI * i as f64 / (WINDOW - 1) as f64).cos())
-                    .powf(0.85)
-                })
-                .collect(),
-            mel: mel_bands(),
+            fbank: Fbank::new(HIGH),
         })
-    }
-
-    /// Log-mel features [frames][80]: one frame per 10 ms, the sound mirrored
-    /// at both ends (Kaldi's snip_edges = false), frames spread over the team.
-    pub fn features(&self, team: &Team, pcm: &[f32]) -> (Vec<f32>, usize) {
-        let n = pcm.len();
-        let frames = (n + SHIFT / 2) / SHIFT;
-        let mut out = vec![0f32; frames * N_MELS];
-        if n == 0 {
-            return (out, 0);
-        }
-        let po = Parts::new(&mut out[..]);
-        const ROWS: usize = 16;
-        team.for_chunks(frames.div_ceil(ROWS), &|c| {
-            let (mut re, mut im) = (vec![0f64; FFT], vec![0f64; FFT]);
-            for f in c * ROWS..((c + 1) * ROWS).min(frames) {
-                let start = (f * SHIFT + SHIFT / 2) as isize - (WINDOW / 2) as isize;
-                re.fill(0.0);
-                im.fill(0.0);
-                for (k, r) in re[..WINDOW].iter_mut().enumerate() {
-                    let mut i = start + k as isize;
-                    while i < 0 || i >= n as isize {
-                        i = if i < 0 {
-                            -i - 1
-                        } else {
-                            2 * n as isize - 1 - i
-                        };
-                    }
-                    *r = pcm[i as usize] as f64;
-                }
-                let mean = re[..WINDOW].iter().sum::<f64>() / WINDOW as f64;
-                for r in re[..WINDOW].iter_mut() {
-                    *r -= mean;
-                }
-                for k in (0..WINDOW).rev() {
-                    re[k] = (re[k] - PREEMPH * re[k.saturating_sub(1)]) * self.window[k];
-                }
-                fft(&mut re, &mut im);
-                // SAFETY: frame f belongs to this task only
-                let row = unsafe { po.range(f * N_MELS, N_MELS) };
-                for (v, (first, w)) in row.iter_mut().zip(&self.mel) {
-                    let e: f64 = w
-                        .iter()
-                        .enumerate()
-                        .map(|(i, &q)| {
-                            q * (re[first + i] * re[first + i] + im[first + i] * im[first + i])
-                        })
-                        .sum();
-                    *v = e.max(f32::EPSILON as f64).ln() as f32;
-                }
-            }
-        });
-        (out, frames)
     }
 
     /// What is said in `pcm` (16 kHz, -1..1).
     pub fn hear(&self, team: &Team, pcm: &[f32], cancel: Cancel) -> Result<Heard, Stop> {
-        let (feats, frames) = self.features(team, pcm);
+        let (feats, frames) = self.fbank.features(team, pcm);
         if frames < LEAST_FRAMES {
             return Ok(Heard::default());
         }
@@ -468,36 +339,6 @@ mod tests {
         ] {
             assert!(voice(&x) < 0.0, "{name}: {}", voice(&x));
         }
-    }
-
-    #[test]
-    fn mel_bands_cover_the_range_once() {
-        let m = mel_bands();
-        assert_eq!(m.len(), N_MELS);
-        // inside the range the falling side of one triangle and the rising side of the next add up to 1
-        let mut sum = vec![0.0; FFT / 2];
-        for (first, w) in &m {
-            for (i, v) in w.iter().enumerate() {
-                sum[first + i] += v;
-            }
-        }
-        let (lo, hi) = (m[1].0 + 1, m[N_MELS - 1].0);
-        assert!(sum[lo..hi].iter().all(|v| (v - 1.0).abs() < 1e-9));
-    }
-
-    #[test]
-    fn fft_of_a_tone() {
-        let n = 64;
-        let mut re: Vec<f64> = (0..n)
-            .map(|i| (2.0 * PI * 5.0 * i as f64 / n as f64).cos())
-            .collect();
-        let mut im = vec![0.0; n];
-        fft(&mut re, &mut im);
-        assert!((re[5] - 32.0).abs() < 1e-9 && (re[59] - 32.0).abs() < 1e-9);
-        assert!(re
-            .iter()
-            .enumerate()
-            .all(|(i, v)| i == 5 || i == 59 || v.abs() < 1e-9));
     }
 
     #[test]
