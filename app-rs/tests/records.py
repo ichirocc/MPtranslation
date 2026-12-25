@@ -1,16 +1,18 @@
-"""Made-up look-alikes of a care-record table captured from an old business program (no real record, no real
-name): a small pixel font without smoothing and with wide letter spacing, rows so tight that the first and the
-last line of a cell touch the ruled lines, text wrapped hard at the cell edge (a lone "。" at the start of a
-line), a blue title band and a blue header row. Each picture is written as it is and with ways of preparing it
-that might read better (prepared here in Python, so the reader of the app is not changed for the trial).
-records.py <folder> <font.ttc>; <name>.txt beside each picture: 0, then the text (layouts test format)."""
-import sys
-import numpy as np
+"""Made-up look-alikes of screens captured from an old care-record program (no real record, no real name), for
+the layouts test: a small pixel font without smoothing and with wide letter spacing, rows so tight that the first
+and the last line of a cell touch the ruled lines, text wrapped hard at the cell edge (a lone "。" at the start of a
+line), blue bands; and a case-history screen with split time boxes, staff numbers, a red note, half-width kana and a
+note cut off at its cell. Measured in docs/coordination.md, request 7."""
 from PIL import Image, ImageDraw, ImageFont
 
-out, path = sys.argv[1], sys.argv[2]
+
+def setup(path):
+    global F, path_
+    path_ = path
+    F = ImageFont.truetype(path, SIZE)
+
+
 SIZE = 16
-F = ImageFont.truetype(path, SIZE)
 PITCH = SIZE + 3   # line to line: the glyphs of two lines almost touch
 SPACE = 2          # wide letter spacing of the old program
 
@@ -87,144 +89,8 @@ def picture():
     return im, "\n".join(truth), xs, tops
 
 
-def gray(im):
-    return np.asarray(im.convert("L")).astype(np.int16)
-
-
-def no_rules(im, soft=False):
-    """long dark runs, across and down, made the colour of the paper around them; soft: also their blurred edges
-    (a capture shown enlarged), found with a lighter threshold and widened by one pixel to each side"""
-    a = np.asarray(im).copy()
-    g = gray(im)
-    dark = g < 128
-    h, w = dark.shape
-    gone = np.zeros_like(dark)
-    for y in range(h):
-        run = 0
-        for x in range(w + 1):
-            if x < w and dark[y, x]:
-                run += 1
-                continue
-            if run > 60:
-                gone[y, x - run:x] = True
-            run = 0
-    for x in range(w):
-        run = 0
-        for y in range(h + 1):
-            if y < h and dark[y, x]:
-                run += 1
-                continue
-            if run > 60:
-                gone[y - run:y, x] = True
-            run = 0
-    if soft:  # the blurred edge: a pixel beside a rule that is clearly darker than the paper
-        edge = np.zeros_like(gone)
-        edge[1:] |= gone[:-1]
-        edge[:-1] |= gone[1:]
-        edge[:, 1:] |= gone[:, :-1]
-        edge[:, :-1] |= gone[:, 1:]
-        gone |= edge & (g < 215)
-    a[gone] = (236, 238, 240)
-    return Image.fromarray(a)
-
-
-def flat(im):
-    """black print on white: every pixel darker than the middle of its own band of the picture"""
-    g = gray(im)
-    return Image.fromarray(np.where(g < 110, 0, 255).astype(np.uint8)).convert("RGB")
-
-
-def spread(im, xs, tops, k=1.0):
-    """each cell on its own, a blank line around it and no ruled lines (cells are taken inside their rules)"""
-    pad = int(PITCH * k)
-    xs = [int(x * k) for x in xs]
-    ys = [int(y * k) for y in [4, 28] + tops]
-    out = Image.new("RGB", (im.width + 2 * pad * len(xs), im.height + 2 * pad * len(ys)), (255, 255, 255))
-    for j in range(len(ys) - 1):
-        for i in range(len(xs) - 1):
-            cell = im.crop((xs[i] + 2, ys[j] + 2, xs[i + 1] - 1, ys[j + 1] - 1))
-            out.paste(cell, (xs[i] + 2 * pad * i + pad, ys[j] + 2 * pad * j + pad))
-    return out
-
-
-def scale(im, k, how):
-    return im.resize((int(im.width * k), int(im.height * k)), how)
-
-
-im, truth, xs, tops = picture()
-ways = {
-    "as_is": lambda p, k: p,
-    "x2": lambda p, k: scale(p, 2, Image.LANCZOS),
-    "x3": lambda p, k: scale(p, 3, Image.LANCZOS),
-    "norules": lambda p, k: no_rules(p),
-    "softrules": lambda p, k: no_rules(p, True),
-    "softrules_x2": lambda p, k: scale(no_rules(p, True), 2, Image.LANCZOS),
-    "norules_x2": lambda p, k: scale(no_rules(p), 2, Image.LANCZOS),
-    "flat_norules_x2": lambda p, k: scale(flat(no_rules(p)), 2, Image.LANCZOS),
-    "cells_x2": lambda p, k: scale(spread(p, xs, tops, k), 2, Image.LANCZOS),
-    "cells_flat_x2": lambda p, k: scale(flat(spread(p, xs, tops, k)), 2, Image.LANCZOS),
-}
-captures = {
-    "screen": (im, 1.0),  # a capture as it is
-    "zoom150": (scale(im, 1.5, Image.BILINEAR), 1.5),  # the capture shown enlarged and captured again
-}
-for cname, (c, k) in captures.items():
-    for wname, way in ways.items():
-        if cname == "zoom150" and wname in ("x3",):
-            continue
-        name = f"rec_{cname}__{wname}"
-        way(c, k).save(f"{out}/{name}.png")
-        open(f"{out}/{name}.txt", "w", encoding="utf-8").write("0\n" + truth)
-
-
-# single cells, for reading again on their own: the times (pixel font, wide spacing) and the header row
-def crops(c, k):
-    ys = [int(y * k) for y in [4, 28] + tops]
-    xk = [int(x * k) for x in xs]
-    got = {"time1": (xk[1], ys[2], xk[2], ys[3], "11:00"), "time3": (xk[1], ys[4], xk[2], ys[5], "17:00"),
-           "head3": (xk[2], ys[1], xk[3], ys[2], "内容"), "head1": (xk[0], ys[1], xk[1], ys[2], "利用者名")}
-    return {n: (c.crop((a + 2, b + 2, cc - 1, d - 1)), t) for n, (a, b, cc, d, t) in got.items()}
-
-
-def pad(p, m=16, ground=None):
-    g = ground or p.getpixel((1, 1))
-    o = Image.new("RGB", (p.width + 2 * m, p.height + 2 * m), g)
-    o.paste(p, (m, m))
-    return o
-
-
-def tighten(p):
-    """the extra letter spacing taken out: blank columns between letters made one pixel wide"""
-    a = np.asarray(p)
-    ink = (gray(p) < 128).any(axis=0)
-    keep, blank = [], 0
-    for x, i in enumerate(ink):
-        blank = 0 if i else blank + 1
-        if blank <= 1:
-            keep.append(x)
-    return Image.fromarray(a[:, keep])
-
-
-cellways = {
-    "pad": lambda p: pad(p),
-    "pad_x3n": lambda p: scale(pad(p), 3, Image.NEAREST),
-    "pad_x3": lambda p: scale(pad(p), 3, Image.LANCZOS),
-    "flat_pad_x3": lambda p: scale(pad(flat(p), ground=(255, 255, 255)), 3, Image.LANCZOS),
-    "tight_pad_x3": lambda p: scale(pad(tighten(p)), 3, Image.LANCZOS),
-}
-import os
-os.makedirs(out + "_cells", exist_ok=True)
-for cname, (c, k) in captures.items():
-    for n, (p, t) in crops(c, k).items():
-        for wname, way in cellways.items():
-            way(p).save(f"{out}_cells/cell_{cname}__{n}__{wname}.png")
-            open(f"{out}_cells/cell_{cname}__{n}__{wname}.txt", "w", encoding="utf-8").write(t)
-
-
-# ===== a "case history" screen of the same program (made up): selected row on blue, a block of vital-sign
-# fields with labels, empty boxes and units, a red note, time boxes split into hour and minute, staff number
-# and name, half-width kana inside the note, a note cut off at the bottom of its cell =====
 ORA, YEL, GRID, BLUEROW = (235, 120, 50), (250, 225, 110), (120, 130, 170), (60, 140, 235)
+
 
 
 def case():
@@ -232,7 +98,7 @@ def case():
     im = Image.new("RGB", (W, H), (236, 238, 230))
     d = ImageDraw.Draw(im)
     d.fontmode = "1"
-    f = lambda s: ImageFont.truetype(path, s)
+    f = lambda s: ImageFont.truetype(path_, s)
 
     def t(xy, s, size=15, fill="black"):
         d.text(xy, s, font=f(size), fill=fill)
@@ -313,33 +179,6 @@ def case():
     return im, "\n".join(truth)
 
 
-def photo(im, seed=1):
-    """a phone photo of the monitor: seen a little from below, moire, uneven light, blur, JPEG"""
-    import io
-    rng = np.random.default_rng(seed)
-    a = np.asarray(scale(im, 2, Image.NEAREST)).astype(np.float32)
-    h, w = a.shape[:2]
-    yy, xx = np.mgrid[0:h, 0:w]
-    a *= (0.88 + 0.12 * np.sin(xx / 2.3) * np.sin(yy / 2.9))[..., None] * 0.15 + 0.85 + 0.15 * (yy / h)[..., None]
-    a += rng.normal(0, 4, a.shape)
-    p = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
-    p = p.transform(p.size, Image.QUAD, (int(w * 0.02), 0, 0, h, w, h, int(w * 0.98), 0), Image.BILINEAR)
-    from PIL import ImageFilter
-    p = p.filter(ImageFilter.GaussianBlur(0.9))
-    b = io.BytesIO()
-    p.save(b, "JPEG", quality=80)
-    return Image.open(io.BytesIO(b.getvalue())).convert("RGB")
-
-
-cim, ctruth = case()
-for cname, c in {"shot": cim, "zoom150": scale(cim, 1.5, Image.BILINEAR), "photo": photo(cim)}.items():
-    for wname, way in {"as_is": lambda p: p, "softrules": lambda p: no_rules(p, True)}.items():
-        name = f"case_{cname}__{wname}"
-        way(c).save(f"{out}/{name}.png")
-        open(f"{out}/{name}.txt", "w", encoding="utf-8").write("0\n" + ctruth)
-# the split time boxes of the case screen, read on their own (as the cells above)
-for k, (y, want) in enumerate([(40, "06:45"), (40 + 70 + 160 + 90, "13:15")]):
-    box = cim.crop((100, y + 20, 158, y + 44))
-    for wname, way in cellways.items():
-        way(box).save(f"{out}_cells/cell_case__time{k}__{wname}.png")
-        open(f"{out}_cells/cell_case__time{k}__{wname}.txt", "w", encoding="utf-8").write(want)
+def scale(im, k):
+    """the screen shown enlarged by the program and captured again"""
+    return im.resize((int(im.width * k), int(im.height * k)), Image.BILINEAR)
