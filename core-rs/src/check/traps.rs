@@ -84,7 +84,12 @@ re!(NE_BY_MOUTH, "खुरा(?!क)");
 re!(JA_MEAL, "食|飲|ご飯|ごはん|おやつ|薬");
 re!(
     NE_EATEN,
-    "खुवा|पिला|सेवन|(?<![\\u0900-\\u0963])(?:खान|खाए|खाने|पिउ|पिए|निल)"
+    "खुवा|पिला|(?<![\\u0900-\\u0963])(?:खान|खाए|खाने|पिउ|पिए|निल|सेवन)"
+);
+// right after the insulin and its amount it is wrong whatever else is spoken of (magi.495)
+re!(
+    NE_INSULIN_EATEN,
+    "इन्सुलिन(?:\\s+(?:[0-9०-९]{1,3}|एकाइ|युनिट|पनि|अझै|त)){0,3}\\s+(?:सेवन|खुवा|पिला|खान(?!ा)|खाए|पिउ|पिए|निल)"
 );
 
 pub fn care_word_swapped(ja: &str, ne: &str) -> bool {
@@ -92,7 +97,10 @@ pub fn care_word_swapped(ja: &str, ne: &str) -> bool {
         || (m(&JA_CAUSATIVE, ja) && m(&NE_SELF_EAT, ne) && !m(&NE_CAUSATIVE, ne))
         || (m(&JA_EYE_DROPS, ja) && (!m(&NE_EYE, ne) || m(&NE_ORAL, ne)))
         || (m(&JA_BREAK, ja) && !m(&JA_DAY_OFF, ja) && m(&NE_DAY_OFF, ne))
-        || (m(&JA_INSULIN, ja) && (m(&NE_BY_MOUTH, ne) || !m(&JA_MEAL, ja) && m(&NE_EATEN, ne)))
+        || (m(&JA_INSULIN, ja)
+            && (m(&NE_BY_MOUTH, ne)
+                || m(&NE_INSULIN_EATEN, ne)
+                || !m(&JA_MEAL, ja) && m(&NE_EATEN, ne)))
 }
 
 re!(NE_CAN_OR_NOT, "सक्छु कि सक्दिनँ|सक्छु कि सक्दिन");
