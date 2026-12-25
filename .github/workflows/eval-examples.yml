@@ -121,6 +121,12 @@ jobs:
           $t model/plamo.gguf in.tsv off.tsv 4 nophrase rules=$rest
           $t model/plamo.gguf in.tsv on.tsv 4 nophrase rules=$rest,words
           python3 tools/eval/hints.py show off.tsv on.tsv
+      # sentences this model got wrong, and other ways to say them, as the app translates them
+      - name: Other wordings
+        run: |
+          t=core-rs/target/release/examples/translate_tsv
+          $t model/plamo.gguf tools/eval/wordings.tsv said.tsv 4 nophrase
+          sed 's/^/WORDING\t/' said.tsv
 
   score:
     needs: translate

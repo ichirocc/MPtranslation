@@ -198,7 +198,7 @@ fn stool_is_named_for_the_public_model() {
 /// which said there was no slurring: this version's own hints, with the negative in them, take
 /// their place.
 #[test]
-fn slurred_speech_is_not_denied() {
+fn own_hints_take_the_place_of_the_table() {
     let all = |to: &str, t: &str| hints::everyday("ja", to, t, hints::own("ja", to, t, vec![]));
     for (t, vi, ne) in [
         ("ろれつが回らないようです。", "không nói rõ", "बोली स्पष्ट छैन"),
@@ -221,6 +221,15 @@ fn slurred_speech_is_not_denied() {
         }
     }
     assert!(all("vi", "ろれつが回っています。").is_empty());
+    // a back that is bent now, not one that will be
+    for t in [
+        "祖父は腰が曲がっています。",
+        "腰が曲がっているので、ゆっくり歩きます。",
+    ] {
+        let h = all("ne", t);
+        assert!(h.len() == 1 && h[0].target == "कम्मर कुप्रिएको", "{t}: {h:?}");
+    }
+    assert_eq!(all("vi", "腰が曲がっています。")[0].target, "lưng còng");
 }
 
 /// Outputs of the Android app's Java on the same lines (tools/android/Parity.java).
