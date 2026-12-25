@@ -39,6 +39,21 @@ jobs:
           Add-Type -AssemblyName System.Drawing
           $have = (New-Object System.Drawing.Text.InstalledFontCollection).Families.Name
           $have | Select-String "BIZ|Nirmala|MDL2|Segoe UI$"
+      # the installer's test does this only on main: the exe crashed while it ended (0xC000000D)
+      - name: Start the app and let it end
+        shell: pwsh
+        working-directory: app-rs
+        run: |
+          cargo build --release --locked
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $env:MAGI_SMOKE_OUT = "$env:RUNNER_TEMP\smoke.txt"
+          foreach ($i in 1..3) {
+            $app = Start-Process target\release\MagiTranslator.exe -ArgumentList "--smoke" -PassThru
+            if (!$app.WaitForExit(120000)) { $app.Kill(); throw "--smoke did not end" }
+            $line = "exit=$($app.ExitCode) $(Get-Content $env:MAGI_SMOKE_OUT -Raw)".Trim()
+            Write-Host "::notice::SMOKE $line"
+            if ($app.ExitCode -ne 0) { throw "--smoke: $line" }
+          }
       - name: Open the windows with a made-up conversation
         shell: bash
         working-directory: app-rs

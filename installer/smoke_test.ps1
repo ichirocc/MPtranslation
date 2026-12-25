@@ -42,6 +42,7 @@ Write-Host "App smoke: exit=$($app.ExitCode) $line"
 $appLog = Join-Path $env:LOCALAPPDATA "MagiTranslator\magi.log"
 if ($app.ExitCode -ne 0 -or !$line.StartsWith("OK")) {
     if (Test-Path $appLog) { Get-Content $appLog -Tail 40 }
+    Get-ChildItem (Join-Path $env:LOCALAPPDATA "MagiTranslator\logs") -Filter *.log -ErrorAction SilentlyContinue | Get-Content -Tail 40
     throw "MagiTranslator --smoke failed (exit $($app.ExitCode)): $line"
 }
 $summary = @("### Install smoke test", "", "- Silent per-user install: OK", "- MagiTranslator.exe --smoke: ``$line``")

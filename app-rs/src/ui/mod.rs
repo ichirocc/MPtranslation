@@ -2892,6 +2892,7 @@ pub fn run(smoke: bool) -> i32 {
             *g = None;
         }
     });
+    theme::close();
     unsafe { windows::Win32::System::Com::CoUninitialize() };
     code
 }
