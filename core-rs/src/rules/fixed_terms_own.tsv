@@ -4,3 +4,16 @@
 vi	ja	(?<!\p{L})[Pp]hân(?= (?:(?:của )?[^.,?!]{1,12} )?(?:có|không)(?: có)?(?: lẫn)? (?:máu|nhầy|đờm|mủ)(?!\p{L}))	便	
 # in the middle of a sentence SourceWords leaves it: Hôm nay bà đi ngoài ra máu -> 今日はお産でした
 vi	ja	(?<!\p{L})(?:[Bb]ị )?(?:[Đđ]i ngoài|[Đđ]i cầu|[Đđ]i tiêu|[Đđ]ại tiện) (?:bị )?(?:ra|có) máu(?!\p{L}| ở)	血便が出る	
+# "nói líu lưỡi" / बोली लरबरिने (hint_words.tsv) are positive: the model kept the Japanese negative with them, "không nói líu lưỡi" / लरबरिनेको छैन = no slurring. The hint says the negative itself; eval-examples.yml, 2026-12-25
+ja	vi	ろれつが回(?:らな(?:い|く|かった)|りません|って(?:い)?(?:な(?:い|く|かった)|ません))	không nói rõ	
+ja	ne	ろれつが回(?:らなかった|りませんでした|って(?:い)?(?:なかった|ませんでした))	बोली स्पष्ट थिएन	
+ja	ne	ろれつが回(?:らない|りません|って(?:い)?(?:ない|ません))(?!でした)	बोली स्पष्ट छैन	
+# कम्मर कुप्रिने (hint_words.tsv) came out as the future, कुप्रिनेछ, for a back that is bent now; 2026-12-25
+ja	ne	腰が曲がってい?(?:る|ます)	कम्मर कुप्रिएको	
+# インスリンを4単位打ってください came out as इन्सुलिन … खुराउनुहोस् (give it by mouth), one by one and in a conversation; tools/eval/units.tsv, 2026-12-25. The rows are FixedTerms.INSULIN of magi.493: remove them here when fixed_terms.tsv brings them. 注射を打つ is right without a hint and wrong with one
+ja	ne	(?<=(?:インスリン|インシュリン)[^。！!？?]{0,14})(?<!(?:頭|顔|おでこ|腰|膝|ひざ|肘|ひじ|肩|胸|背中|お尻|足|腕|体)を)(?<!(?:頭|顔|おでこ|腰|膝|ひざ|肘|ひじ|肩|胸|背中|お尻|足|腕|体)を強く)打って(?=ください|下さい)	सुई लगाउनुहोस्	
+ja	ne	(?<=(?:インスリン|インシュリン)[^。！!？?]{0,14})(?<!(?:頭|顔|おでこ|腰|膝|ひざ|肘|ひじ|肩|胸|背中|お尻|足|腕|体)を)(?<!(?:頭|顔|おでこ|腰|膝|ひざ|肘|ひじ|肩|胸|背中|お尻|足|腕|体)を強く)打たないで	सुई नलगाउनुहोस्	
+ja	ne	(?<=(?:インスリン|インシュリン)[^。！!？?]{0,14})(?<!(?:頭|顔|おでこ|腰|膝|ひざ|肘|ひじ|肩|胸|背中|お尻|足|腕|体)を)(?<!(?:頭|顔|おでこ|腰|膝|ひざ|肘|ひじ|肩|胸|背中|お尻|足|腕|体)を強く)打ち忘れ	सुई लगाउन बिर्सनु	
+ja	ne	(?<=(?:インスリン|インシュリン)[^。！!？?]{0,14})(?<!(?:頭|顔|おでこ|腰|膝|ひざ|肘|ひじ|肩|胸|背中|お尻|足|腕|体)を)(?<!(?:頭|顔|おでこ|腰|膝|ひざ|肘|ひじ|肩|胸|背中|お尻|足|腕|体)を強く)打(?!って(?:ください|下さい)|たないで|ち(?:忘れ|合|身|切))(?=[たちつてっと])	सुई लगाउनु	
+# mmHg came out as मिलीहाइटर in a conversation
+ja	ne	mmHg	mmHg	

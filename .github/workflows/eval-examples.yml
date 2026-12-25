@@ -88,6 +88,56 @@ jobs:
           name: out-${{ matrix.set }}-${{ matrix.mode }}
           path: out/
 
+  # the everyday-word hints copied last (tools/eval/hints.py): with and without them
+  hints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            core-rs/target
+          key: rust-eval-${{ hashFiles('core-rs/Cargo.lock') }}-v1
+          restore-keys: rust-eval-
+      - uses: actions/cache@v4
+        with:
+          path: model
+          key: plamo-0.8b-${{ env.MODEL_SHA256 }}
+      - name: Model
+        run: |
+          mkdir -p model
+          f=model/plamo.gguf
+          if [ ! -f "$f" ]; then curl -fsSL --retry 3 -o "$f" "$MODEL_URL"; fi
+          echo "$MODEL_SHA256  $f" | sha256sum -c -
+      - name: Translate with and without the hints
+        run: |
+          python3 tools/eval/hints.py make core-rs/src/rules/hint_words.tsv 結膜炎 in.tsv
+          (cd core-rs && cargo build --release --locked --example translate_tsv)
+          t=core-rs/target/release/examples/translate_tsv
+          rest=ja,ne,vi,written,nenum,fixed,names,subject,calls,quotes,keep
+          $t model/plamo.gguf in.tsv off.tsv 4 nophrase rules=$rest
+          $t model/plamo.gguf in.tsv on.tsv 4 nophrase rules=$rest,words
+          python3 tools/eval/hints.py show off.tsv on.tsv
+      # sentences this model got wrong, and other ways to say them, as the app translates them
+      - name: Other wordings
+        run: |
+          t=core-rs/target/release/examples/translate_tsv
+          $t model/plamo.gguf tools/eval/wordings.tsv said.tsv 4 nophrase
+          sed 's/^/WORDING\t/' said.tsv
+          # doses and units, one by one and as one conversation
+          $t model/plamo.gguf tools/eval/units.tsv units.tsv 4 nophrase
+          sed 's/^/UNIT\t/' units.tsv
+          $t model/plamo.gguf tools/eval/units.tsv talk.tsv 4 nophrase talk
+          sed 's/^/UNITTALK\t/' talk.tsv
+          # the user's word table: how many of the chosen words are in the translation
+          python3 tools/eval/word_table.py make tools/eval/my_words.tsv words_in.tsv
+          $t model/plamo.gguf words_in.tsv words_off.tsv 4 nophrase
+          $t model/plamo.gguf words_in.tsv words_on.tsv 4 nophrase table=tools/eval/my_words.tsv
+          python3 tools/eval/word_table.py show words_off.tsv words_on.tsv
+
   score:
     needs: translate
     if: always()

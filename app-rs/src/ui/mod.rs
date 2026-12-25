@@ -4,11 +4,15 @@
 //! Modal dialogs are never shown while `App` is borrowed: a handler returns
 //! what to ask, the dialog runs with no borrow held (its message loop may
 //! re-enter the window procedure), then the answer is applied.
+mod capture;
 pub mod chat;
 mod ocr;
+mod over;
 pub mod picture;
+mod picture_in;
 pub mod prefs;
 pub mod theme;
+mod words;
 
 use crate::engine::{self, Event};
 use crate::logfile;
@@ -44,6 +48,10 @@ pub const TITLE: &str = "MagiTranslator Windows";
 const WM_APP_EVENTS: u32 = WM_APP + 1;
 /// the text in the input box changed
 const WM_APP_INPUT: u32 = WM_APP + 2;
+/// the sign beside the clock was pressed
+const WM_APP_TRAY: u32 = WM_APP + 3;
+/// the timer while the chosen text is taken from another program
+const TIMER_OVER: usize = 7;
 
 // control ids
 const ID_PAIR: i32 = 101;
@@ -56,6 +64,7 @@ const ID_INPUT: i32 = 111;
 const ID_MIC_JA: i32 = 112;
 const ID_MIC_TARGET: i32 = 114;
 const ID_PASTE_TR: i32 = 115;
+const ID_CAPTURE: i32 = 116;
 // the input box's menu
 const MENU_CUT: usize = 1;
 const MENU_COPY: usize = 2;
@@ -73,6 +82,7 @@ struct Controls {
     chat: HWND,
     paste: HWND,
     paste_tr: HWND,
+    capture: HWND,
     send: HWND,
     input: HWND,
     mic_ja: HWND,
@@ -127,6 +137,8 @@ pub struct App {
     /// the bubble translated last: a doubt comes right after its translation
     last_done: Option<u64>,
     closing: bool,
+    /// × ends the app although it would wait beside the clock
+    quitting: bool,
     min_valid_id: i64,
     last_latency: String,
     download_cancel: Option<Arc<AtomicBool>>,
@@ -325,6 +337,26 @@ fn get_clipboard(owner: HWND) -> Option<String> {
     }
 }
 
+const CAPTURE: &str = "切り取って訳す";
+const NOT_OPENED: &str = "画像のファイルを開けませんでした";
+
+/// The files dropped on the window.
+fn dropped_files(wp: WPARAM) -> Vec<String> {
+    use windows::Win32::UI::Shell::{DragFinish, DragQueryFileW, HDROP};
+    let d = HDROP(wp.0 as *mut _);
+    unsafe {
+        let n = DragQueryFileW(d, u32::MAX, None);
+        let one = |i| {
+            let mut buf = vec![0u16; DragQueryFileW(d, i, None) as usize + 1];
+            let n = DragQueryFileW(d, i, Some(&mut buf)) as usize;
+            String::from_utf16_lossy(&buf[..n])
+        };
+        let all = (0..n).map(one).collect();
+        DragFinish(d);
+        all
+    }
+}
+
 /// Text first; then a picture file copied in Explorer; then a picture (Win+Shift+S).
 fn get_clip(owner: HWND) -> Clip {
     use windows::Win32::System::DataExchange::*;
@@ -356,12 +388,12 @@ fn get_clip(owner: HWND) -> Clip {
         }
         let _ = CloseClipboard();
         if let Some(f) = file {
+            if !paste::is_picture(&f) {
+                return Clip::Unusable("貼り付けられるのは文字と画像だけです");
+            }
             return match std::fs::read(&f) {
-                _ if !paste::is_picture(&f) => {
-                    Clip::Unusable("貼り付けられるのは文字と画像だけです")
-                }
                 Ok(b) => Clip::Picture(b),
-                Err(_) => Clip::Unusable("画像のファイルを開けませんでした"),
+                Err(_) => Clip::Unusable(NOT_OPENED),
             };
         }
         if dib.is_empty() {
@@ -396,6 +428,10 @@ fn pick_folder(owner: HWND, title: &str) -> Option<PathBuf> {
 
 /// File picker for a GGUF LoRA.
 fn pick_lora(owner: HWND) -> Option<String> {
+    pick_file(owner, w!("GGUF LoRA (*.gguf)"), w!("*.gguf"))
+}
+
+fn pick_file(owner: HWND, name: PCWSTR, files: PCWSTR) -> Option<String> {
     use windows::Win32::System::Com::*;
     use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
     use windows::Win32::UI::Shell::*;
@@ -403,8 +439,8 @@ fn pick_lora(owner: HWND) -> Option<String> {
         let dlg: IFileOpenDialog =
             CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
         let spec = [COMDLG_FILTERSPEC {
-            pszName: w!("GGUF LoRA (*.gguf)"),
-            pszSpec: w!("*.gguf"),
+            pszName: name,
+            pszSpec: files,
         }];
         dlg.SetFileTypes(&spec).ok()?;
         dlg.Show(Some(owner)).ok()?;
@@ -440,6 +476,7 @@ impl App {
             self.c.send,
             self.c.paste,
             self.c.paste_tr,
+            self.c.capture,
             self.c.clear,
         ] {
             enable(h, can);
@@ -455,6 +492,9 @@ impl App {
         prefs::State {
             lang: self.target_lang.clone(),
             font: s.font_scale,
+            look: s.look.clone(),
+            over: s.over_apps,
+            over_key: s.over_key,
             refine: s.ja_refine_enabled,
             model_dir: s.model_dir.clone(),
             lora: self
@@ -471,6 +511,12 @@ impl App {
                 prefs::Hand::There
             },
             log: s.log_rules(),
+            words: crate::words::count(&crate::words::dir()),
+            models: models::downloaded(Path::new(&s.model_dir))
+                .iter()
+                .filter_map(|p| std::fs::metadata(p).ok())
+                .map(|m| m.len())
+                .sum(),
             idle: !self.initializing && !self.lora_busy,
             ready: self.engine_ready,
         }
@@ -643,7 +689,7 @@ impl App {
         for h in [c.input, c.send] {
             show_if(h, !picture || line);
         }
-        for h in [c.paste, c.paste_tr] {
+        for h in [c.paste, c.paste_tr, c.capture] {
             show_if(h, !picture);
         }
         show_if(c.chat, !picture);
@@ -699,12 +745,26 @@ impl App {
         );
         let ay = cy + card_h - 54.0;
         let mut x = PAD + 12.0;
-        for h in [self.c.paste, self.c.paste_tr] {
-            let quiet = wants(h, Kind::Quiet);
-            mv(h, x, ay + 3.0, quiet, 34.0);
-            x += quiet;
-        }
         let main = wants(self.c.send, Kind::Main);
+        // in the smallest window even two of the buttons need shorter words
+        let full = theme::wants(Kind::Quiet, CAPTURE);
+        let two = wants(self.c.paste_tr, Kind::Quiet) + full;
+        let t = if x + two <= w - PAD - 14.0 - main {
+            CAPTURE
+        } else {
+            "切り取る"
+        };
+        theme::change(self.c.capture, Kind::Quiet, Some(icon::CUT_OUT), t);
+        let quiet = [self.c.paste, self.c.paste_tr, self.c.capture];
+        let quiet = quiet.map(|h| (h, wants(h, Kind::Quiet)));
+        let all: f32 = quiet.iter().map(|q| q.1).sum();
+        // a narrow window leaves out what Ctrl+V and the menu of the box do as well
+        let all_fit = x + all <= w - PAD - 14.0 - main;
+        show_if(self.c.paste, all_fit);
+        for (h, own) in quiet.into_iter().skip(!all_fit as usize) {
+            mv(h, x, ay + 3.0, own, 34.0);
+            x += own;
+        }
         mv(self.c.send, w - PAD - 14.0 - main, ay, main, 40.0);
         mv(
             self.c.status,
@@ -858,6 +918,7 @@ impl App {
                 pair,
                 ms,
             } => self.on_trans(id, src, tr, pair, ms),
+            Event::TransDraft { id, so_far } => self.on_draft(id, &so_far),
             Event::Status(st) => self.on_status(&st),
             Event::PictureRead { key, page } => return self.on_picture(key, page),
             Event::HandReader(r) => self.on_hand_reader(r),
@@ -865,6 +926,7 @@ impl App {
             Event::DownloadProgress(s) => self.status(&s),
             Event::DownloadDone(r) => return self.on_download_done(r),
             Event::LoraDone { rc, path } => self.on_lora_done(rc, path),
+            Event::ModelsDeleted(left) => return Some(Ask::ModelsDeleted(left)),
         }
         None
     }
@@ -880,6 +942,29 @@ impl App {
                     Some(LPARAM(-1)),
                 );
             }
+        }
+    }
+
+    /// The translation as far as it is written. It is only shown: the log, the copy buttons and
+    /// the pictures wait for the finished one.
+    fn on_draft(&mut self, id: i64, so_far: &str) {
+        if id <= self.min_valid_id || self.dropped.contains(&id) || so_far.trim().is_empty() {
+            return;
+        }
+        let key = match &self.batch {
+            Some(b) if b.id == id && b.frame.is_some() => return,
+            Some(b) if b.id == id => Some(b.key),
+            _ => self.pending.get(&id).copied(),
+        };
+        let follow = self.chat.at_bottom();
+        let Some(b) = key.and_then(|k| self.chat.get(k)) else {
+            return;
+        };
+        b.set_draft(so_far);
+        if follow {
+            self.chat.scroll_to_bottom();
+        } else {
+            self.chat.redraw();
         }
     }
 
@@ -910,6 +995,9 @@ impl App {
         }
         self.batch_done = None;
         self.last_done = None;
+        if let Some(b) = self.pending.get(&id).and_then(|&k| self.chat.get(k)) {
+            b.set_draft("");
+        }
         let is_ja = pair.starts_with("ja->");
         if pair == "queue_drop" {
             if let Some(k) = self.pending.remove(&id) {
@@ -1240,9 +1328,10 @@ impl App {
         }
     }
 
+    /// Really: not only until the key is pressed.
     fn close(&self) {
         unsafe {
-            let _ = PostMessageW(Some(self.hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
+            let _ = PostMessageW(Some(self.hwnd), WM_CLOSE, WPARAM(1), LPARAM(0));
         }
     }
 
@@ -1487,6 +1576,55 @@ impl App {
         }
     }
 
+    /// A picture that was cut out of the screen, or dropped.
+    fn take_picture(&mut self, bytes: Vec<u8>) {
+        if self.can_take_picture() {
+            self.leave_picture();
+            self.read_picture(bytes, false);
+        }
+    }
+
+    /// Says why, when it cannot.
+    fn can_take_picture(&self) -> bool {
+        if !self.engine_ready || self.initializing || self.lora_busy {
+            self.status("準備中です。終わってからもう一度お試しください");
+        } else if self.busy_pasting() {
+            self.status("前の画像や文章を訳しています。終わってからもう一度お試しください");
+        } else {
+            return true;
+        }
+        false
+    }
+
+    /// Files dropped on the window: one picture or text file at a time.
+    fn take_files(&mut self, files: &[String]) {
+        if !self.can_take_picture() {
+            return;
+        }
+        let mut usable = files
+            .iter()
+            .filter(|f| paste::is_picture(f) || picture_in::is_text(f));
+        let (Some(f), more) = (usable.next(), usable.next()) else {
+            self.status("ここに落として訳せるのは、画像とテキストのファイルだけです");
+            return;
+        };
+        if more.is_some() {
+            self.status("ファイルは1つずつ落としてください");
+            return;
+        }
+        match std::fs::read(f) {
+            Ok(b) if paste::is_picture(f) => self.take_picture(b),
+            Ok(b) => match picture_in::text_of(&b) {
+                Some(t) if !t.trim().is_empty() => self.translate_text(&t),
+                Some(_) => self.status("ファイルに文字がありません"),
+                None => {
+                    self.status("このテキストのファイルは読めませんでした（文字コードが違います）")
+                }
+            },
+            Err(_) => self.status(NOT_OPENED),
+        }
+    }
+
     fn translate_text(&mut self, t: &str) {
         let t = t.trim();
         let n = t.chars().count();
@@ -1511,6 +1649,7 @@ impl App {
         self.chat.scroll_to_bottom();
         let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
         std::thread::spawn(move || {
+            let _held = ocr::Com::hold();
             let page = ocr::read(&bytes, hand_reader(&dir).as_deref());
             engine::post(Event::PictureRead { key, page });
         });
@@ -1909,6 +2048,7 @@ impl App {
             } else if stopped {
                 bubble.translated = "(中止)".into();
             }
+            bubble.set_draft("");
             bubble.note = j.note(stopped, b.src == "ja");
             bubble.partial = j
                 .current()
@@ -2131,6 +2271,110 @@ impl App {
         self.show_prefs();
     }
 
+    /// Translating over other programs, with one of the keys.
+    fn set_over(&mut self, on: bool, key: usize) {
+        self.settings.over_apps = on;
+        self.settings.over_key = key;
+        self.arm_over();
+        self.settings.save();
+        self.show_prefs();
+    }
+
+    /// The key and the sign beside the clock as the settings say.
+    fn arm_over(&mut self) {
+        let s = &mut self.settings;
+        s.over_key = s.over_key.min(over::KEYS.len() - 1);
+        let (name, mods, vk) = over::KEYS[s.over_key];
+        unsafe {
+            let _ = UnregisterHotKey(Some(self.hwnd), 1);
+            if s.over_apps {
+                let mods = mods | MOD_NOREPEAT;
+                if RegisterHotKey(Some(self.hwnd), 1, mods, vk.0 as u32).is_err() {
+                    s.over_apps = false;
+                    let t =
+                        format!("{name} はほかのソフトが使っています。別のキーを選んでください");
+                    self.status(&t);
+                    prefs::say(&t);
+                }
+            }
+        }
+        tray(self.hwnd, self.settings.over_apps);
+        if !self.settings.over_apps {
+            over::close();
+        }
+    }
+
+    /// The text chosen in another program: into the conversation, whose bubble the small
+    /// window follows. Else why not.
+    fn translate_over(&mut self, t: &str) -> Result<(u64, f32), String> {
+        if !self.can_take_picture() {
+            return Err(get_text(self.c.status));
+        }
+        self.translate_text(t);
+        match &self.batch {
+            Some(b) => Ok((b.key, 16.0 * self.settings.font_scale as f32)),
+            None => Err(get_text(self.c.status)),
+        }
+    }
+
+    /// The bubble as the small window shows it; None when it is gone.
+    fn over_text(&mut self, key: u64) -> Option<over::Shown> {
+        let job = self.batch.as_ref().filter(|b| b.key == key);
+        let (done, long) = (job.is_none(), job.is_some_and(|b| b.job.total() > 1));
+        let b = self.chat.get(key)?;
+        let waits = logic::is_placeholder(&b.translated);
+        let note = match &b.partial {
+            Some(p) if long => format!("翻訳中... {p}"),
+            _ if !done => String::new(),
+            _ => b.note.clone(),
+        };
+        Some(over::Shown {
+            original: b.original.clone(),
+            text: b.translated.clone(),
+            note,
+            done: done && !waits,
+        })
+    }
+
+    /// Closed with ×, but it waits beside the clock for the key.
+    fn wait_beside_clock(&mut self) {
+        self.keep_window();
+        self.settings.save();
+        // nobody may be heard by a window that is not there
+        engine::stop_listening();
+        self.set_mic_highlight("none");
+        if !std::mem::replace(&mut self.settings.tray_told, true) {
+            self.settings.save();
+            let key = over::KEYS[self.settings.over_key].0;
+            tray_say(
+                self.hwnd,
+                &format!("時計の横で待っています。文を選んで {key} を押すと訳します。終わるときは、このアイコンを右クリックしてください。"),
+            );
+        }
+    }
+
+    fn set_look(&mut self, look: &str) {
+        self.settings.look = look.into();
+        self.settings.save();
+        self.look_again();
+        self.show_prefs();
+    }
+
+    /// The look that is chosen, or that Windows has now.
+    fn look_again(&self) {
+        if theme::choose(&self.settings.look) {
+            self.dress();
+        }
+    }
+
+    fn dress(&self) {
+        dress_box(self.c.input);
+        for h in [Some(self.hwnd), prefs::window()].into_iter().flatten() {
+            theme::dress(h);
+        }
+        words::dress();
+    }
+
     fn set_log(&mut self, r: logfile::Rules) {
         let s = &mut self.settings;
         (s.log_on, s.log_texts, s.log_days) = (r.on, r.texts, r.days);
@@ -2171,6 +2415,56 @@ impl App {
                 self.set_mic_highlight("none");
                 self.status("マイク開始失敗（接続・権限を確認）");
             }
+        }
+    }
+
+    /// All but where the models are.
+    fn reset_settings(&mut self) {
+        let new = Settings::default();
+        self.set_direction(0);
+        self.set_partner(&new.target_lang);
+        self.set_refine(new.ja_refine_enabled);
+        self.set_word_table(new.word_table);
+        self.set_font(new.font_scale);
+        self.set_log(new.log_rules());
+        self.set_look(&new.look);
+        self.set_over(new.over_apps, new.over_key);
+        self.status("設定をはじめの状態に戻しました");
+    }
+
+    /// Lets go of the downloaded models and deletes them; then the app closes.
+    fn delete_models(&mut self) {
+        if self.initializing || self.lora_busy || self.hand_loading || self.closing {
+            return;
+        }
+        self.stop_batch();
+        engine::stop_listening();
+        self.set_mic_highlight("none");
+        self.initializing = true;
+        self.engine_ready = false;
+        self.set_controls_enabled(false);
+        self.status("モデルを消しています...");
+        let dir = PathBuf::from(&self.settings.model_dir);
+        std::thread::spawn(move || {
+            engine::unload();
+            let mut left = Vec::new();
+            for p in models::downloaded(&dir) {
+                if let Err(e) = std::fs::remove_file(&p) {
+                    let name = p.file_name().unwrap_or_default().to_string_lossy();
+                    log(&format!("{name} not deleted: {e}"));
+                    left.push(name.into_owned());
+                }
+            }
+            engine::post(Event::ModelsDeleted(left));
+        });
+    }
+
+    fn set_word_table(&mut self, on: bool) {
+        self.settings.word_table = on;
+        self.settings.save();
+        // it waits for a sentence being translated
+        if crate::words::TABLE_ON.swap(on, std::sync::atomic::Ordering::SeqCst) != on {
+            std::thread::spawn(engine::load_words);
         }
     }
 
@@ -2319,6 +2613,8 @@ enum Ask {
         missing: Vec<String>,
         to_get: Vec<ModelFile>,
     },
+    /// the app closes after this; the files that are still there
+    ModelsDeleted(Vec<String>),
     /// the model for the partner's speech (`group`) is not there
     SpeechDownload {
         dir: PathBuf,
@@ -2380,6 +2676,19 @@ fn run_ask(hwnd: HWND, mut ask: Option<Ask>) {
                     });
                     None
                 }
+            }
+            Ask::ModelsDeleted(left) => {
+                if left.is_empty() {
+                    message_box(hwnd, "モデルを消しました。アプリを閉じます。", MB_OK);
+                } else {
+                    let t = format!(
+                        "消せなかったファイルがあります。アプリを入れたときの権限（管理者）が要るかもしれません。\n・{}\n\nアプリを閉じます。",
+                        left.join("\n・")
+                    );
+                    message_box(hwnd, &t, MB_OK | MB_ICONWARNING);
+                }
+                with_app(|a| a.close());
+                None
             }
             Ask::HandReader => {
                 ask_hand_reader(hwnd);
@@ -2446,6 +2755,7 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
                 let ask = with_app(|a| a.on_event(e)).flatten();
                 run_ask(hwnd, ask);
             }
+            tell_over();
             LRESULT(0)
         }
         WM_SIZE => {
@@ -2501,7 +2811,8 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
                 let c = theme::colors();
                 SetTextColor(hdc, theme::gdi(c.sub));
                 SetBkColor(hdc, theme::gdi(c.bg));
-                LRESULT(bar_brush().0 as isize)
+                SetDCBrushColor(hdc, theme::gdi(c.bg));
+                LRESULT(GetStockObject(DC_BRUSH).0 as isize)
             }
         }
         WM_ERASEBKGND => LRESULT(1),
@@ -2513,6 +2824,73 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
                 let _ = EndPaint(hwnd, &ps);
             }
             LRESULT(0)
+        }
+        WM_HOTKEY => {
+            if capture::window().is_none() && over::begin() {
+                unsafe {
+                    SetTimer(Some(hwnd), TIMER_OVER, 30, None);
+                }
+            }
+            LRESULT(0)
+        }
+        WM_TIMER if wp.0 == TIMER_OVER => {
+            let step = over::tick(hwnd);
+            if !matches!(step, over::Step::Wait) {
+                unsafe {
+                    let _ = KillTimer(Some(hwnd), TIMER_OVER);
+                }
+            }
+            if let over::Step::Text(t) = step {
+                match with_app(|a| a.translate_over(&t)) {
+                    Some(Ok((key, size))) => {
+                        over::show(Some(key), Default::default(), size);
+                        tell_over();
+                    }
+                    Some(Err(why)) => over::say(&why),
+                    None => {}
+                }
+            }
+            LRESULT(0)
+        }
+        WM_APP_TRAY => {
+            match (lp.0 & 0xFFFF) as u32 {
+                WM_LBUTTONUP => come_back(),
+                WM_RBUTTONUP => tray_menu(hwnd),
+                _ => {}
+            }
+            LRESULT(0)
+        }
+        // Windows ends, or the installer wants the app closed
+        WM_QUERYENDSESSION => {
+            with_app(|a| a.quitting = true);
+            LRESULT(1)
+        }
+        WM_CLOSE
+            if wp.0 == 0 && with_app(|a| a.settings.over_apps && !a.quitting).unwrap_or(false) =>
+        {
+            with_app(|a| a.wait_beside_clock());
+            for h in [prefs::window(), words::window()].into_iter().flatten() {
+                unsafe {
+                    SendMessageW(h, WM_CLOSE, None, None);
+                }
+            }
+            unsafe {
+                let _ = ShowWindow(hwnd, SW_HIDE);
+            }
+            LRESULT(0)
+        }
+        WM_DROPFILES => {
+            let files = dropped_files(wp);
+            with_app(|a| a.take_files(&files));
+            unsafe {
+                let _ = SetForegroundWindow(hwnd);
+            }
+            LRESULT(0)
+        }
+        // Windows turned light or dark
+        WM_SETTINGCHANGE => {
+            with_app(|a| a.look_again());
+            unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
         WM_APP_INPUT => {
             with_app(|a| a.input_changed());
@@ -2536,13 +2914,29 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
             LRESULT(0)
         }
         WM_DESTROY => {
+            over::close();
+            tray(hwnd, false);
             engine::shutdown();
             let code = with_app(|a| a.exit_code).unwrap_or(0);
             unsafe { PostQuitMessage(code) };
             LRESULT(0)
         }
+        // Explorer started again, and the sign beside the clock is gone
+        m if m == taskbar_created() => {
+            if with_app(|a| a.settings.over_apps).unwrap_or(false) {
+                tray(hwnd, true);
+            }
+            LRESULT(0)
+        }
         _ => unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
     }
+}
+
+fn taskbar_created() -> u32 {
+    thread_local! {
+        static M: u32 = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
+    }
+    M.with(|m| *m)
 }
 
 /// Where the window was the last time, if a screen is still there.
@@ -2571,23 +2965,6 @@ fn put_back(hwnd: HWND, [left, top, right, bottom]: [i32; 4]) {
 fn show_if(h: HWND, on: bool) {
     unsafe {
         let _ = ShowWindow(h, if on { SW_SHOWNA } else { SW_HIDE });
-    }
-}
-
-fn bar_brush() -> HBRUSH {
-    thread_local! {
-        static B: HBRUSH = unsafe { CreateSolidBrush(theme::gdi(theme::colors().bg)) };
-    }
-    B.with(|b| *b)
-}
-
-/// The window's caption in the colour of the top bar (Windows 11; before it nothing happens).
-fn plain_caption(hwnd: HWND) {
-    use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CAPTION_COLOR};
-    let c = theme::gdi(theme::colors().card);
-    unsafe {
-        let size = std::mem::size_of::<COLORREF>() as u32;
-        let _ = DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &c as *const _ as _, size);
     }
 }
 
@@ -2697,6 +3074,137 @@ fn mic(name: &str) -> Option<Ask> {
     .flatten()
 }
 
+/// The colours of a box to type in.
+fn dress_box(h: HWND) {
+    let c = theme::colors();
+    let ink = CHARFORMATW {
+        cbSize: std::mem::size_of::<CHARFORMATW>() as u32,
+        dwMask: CFM_COLOR,
+        crTextColor: theme::gdi(c.ink),
+        ..Default::default()
+    };
+    let back = LPARAM(theme::gdi(c.card).0 as isize);
+    unsafe {
+        SendMessageW(h, EM_SETBKGNDCOLOR, Some(WPARAM(0)), Some(back));
+        for who in [SCF_DEFAULT, SCF_ALL] {
+            let ink = Some(LPARAM(&ink as *const _ as isize));
+            SendMessageW(h, EM_SETCHARFORMAT, Some(WPARAM(who as usize)), ink);
+        }
+    }
+}
+
+/// The small window shows what its bubble shows.
+fn tell_over() {
+    let Some(key) = over::key() else { return };
+    match with_app(|a| a.over_text(key)) {
+        Some(Some(s)) => over::update(s),
+        // the conversation was cleared
+        Some(None) => over::close(),
+        None => {}
+    }
+}
+
+/// The window as it was, in front.
+fn come_back() {
+    let Some(h) = with_app(|a| {
+        a.leave_picture();
+        a.chat.scroll_to_bottom();
+        a.hwnd
+    }) else {
+        return;
+    };
+    unsafe {
+        let _ = ShowWindow(
+            h,
+            if IsIconic(h).as_bool() {
+                SW_RESTORE
+            } else {
+                SW_SHOW
+            },
+        );
+        let _ = SetForegroundWindow(h);
+    }
+}
+
+fn tray_data(hwnd: HWND) -> windows::Win32::UI::Shell::NOTIFYICONDATAW {
+    use windows::Win32::UI::Shell::*;
+    let mut d = NOTIFYICONDATAW {
+        cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+        hWnd: hwnd,
+        uID: 1,
+        uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP,
+        uCallbackMessage: WM_APP_TRAY,
+        ..Default::default()
+    };
+    unsafe {
+        let hinst: HINSTANCE = GetModuleHandleW(None).unwrap_or_default().into();
+        d.hIcon = LoadIconW(Some(hinst), PCWSTR(1 as _))
+            .or_else(|_| LoadIconW(None, IDI_APPLICATION))
+            .unwrap_or_default();
+    }
+    for (to, u) in d.szTip.iter_mut().zip(wide(TITLE)) {
+        *to = u;
+    }
+    d
+}
+
+/// The sign beside the clock.
+fn tray(hwnd: HWND, on: bool) {
+    use windows::Win32::UI::Shell::*;
+    let d = tray_data(hwnd);
+    unsafe {
+        // there already, or not there: both are fine
+        let _ = Shell_NotifyIconW(if on { NIM_ADD } else { NIM_DELETE }, &d);
+    }
+}
+
+fn tray_say(hwnd: HWND, t: &str) {
+    use windows::Win32::UI::Shell::*;
+    let mut d = tray_data(hwnd);
+    d.uFlags |= NIF_INFO;
+    let last = d.szInfo.len() - 1;
+    for (to, u) in d.szInfo[..last].iter_mut().zip(wide(t)) {
+        *to = u;
+    }
+    for (to, u) in d.szInfoTitle.iter_mut().zip(wide(TITLE)) {
+        *to = u;
+    }
+    unsafe {
+        let _ = Shell_NotifyIconW(NIM_MODIFY, &d);
+    }
+}
+
+fn tray_menu(hwnd: HWND) {
+    let id = unsafe {
+        let Ok(menu) = CreatePopupMenu() else { return };
+        for (id, t) in [(1, w!("開く")), (2, w!("終了"))] {
+            let _ = AppendMenuW(menu, MF_STRING, id, t);
+        }
+        let mut p = POINT::default();
+        let _ = GetCursorPos(&mut p);
+        // without it the menu stays when one presses elsewhere
+        let _ = SetForegroundWindow(hwnd);
+        let how = TPM_RETURNCMD | TPM_NONOTIFY;
+        let id = TrackPopupMenu(menu, how, p.x, p.y, None, hwnd, None);
+        let _ = DestroyMenu(menu);
+        id.0
+    };
+    match id {
+        1 => come_back(),
+        2 => {
+            with_app(|a| a.close());
+        }
+        _ => {}
+    }
+}
+
+/// 切り取って訳す
+fn capture_screen(hwnd: HWND) {
+    if with_app(|a| a.can_take_picture()).unwrap_or(false) {
+        capture::start(hwnd);
+    }
+}
+
 fn on_command(hwnd: HWND, id: i32, code: u32) {
     if id == ID_INPUT {
         if code == EN_CHANGE {
@@ -2726,6 +3234,10 @@ fn on_command(hwnd: HWND, id: i32, code: u32) {
         ID_SEND => with_app(|a| a.send_text()).and(None),
         ID_PASTE => with_app(|a| a.paste()).and(None),
         ID_PASTE_TR => with_app(|a| a.paste_translate()).and(None),
+        ID_CAPTURE => {
+            picture_in::menu(hwnd);
+            None
+        }
         // Esc
         id if id == IDCANCEL.0 => {
             if picture::escape() {
@@ -3081,9 +3593,16 @@ fn message_loop() -> i32 {
 
 fn dispatch(msg: &MSG) {
     unsafe {
-        if msg.message == WM_KEYDOWN && msg.wParam.0 == VK_V.0 as usize {
+        if msg.message == WM_KEYDOWN && capture::window().is_none() {
             let down = |k: VIRTUAL_KEY| GetKeyState(k.0 as i32) < 0;
-            if down(VK_CONTROL) && down(VK_SHIFT) && !down(VK_MENU) {
+            let both = down(VK_CONTROL) && down(VK_SHIFT) && !down(VK_MENU);
+            if both && msg.wParam.0 == VK_X.0 as usize {
+                if let Some(h) = with_app(|a| a.hwnd) {
+                    capture_screen(h);
+                }
+                return;
+            }
+            if both && msg.wParam.0 == VK_V.0 as usize {
                 // held down or pressed twice, it does not stop what it started
                 with_app(|a| {
                     if !a.busy_pasting() {
@@ -3115,6 +3634,7 @@ fn create(smoke: bool) -> Option<HWND> {
         let _ = LoadLibraryW(w!("Msftedit.dll"));
         let settings = Settings::load();
         logfile::start(crate::settings::log_dir(), settings.log_rules());
+        crate::words::TABLE_ON.store(settings.word_table, std::sync::atomic::Ordering::SeqCst);
         let hinst: HINSTANCE = GetModuleHandleW(None).unwrap_or_default().into();
 
         let wc = WNDCLASSEXW {
@@ -3170,7 +3690,6 @@ fn create(smoke: bool) -> Option<HWND> {
             (760.0 * k) as i32,
             SWP_NOMOVE | SWP_NOZORDER,
         );
-        plain_caption(hwnd);
         let full = !smoke && settings.window_full;
         if let Some(r) = settings.window.filter(|_| !smoke) {
             put_back(hwnd, r);
@@ -3222,6 +3741,7 @@ fn create(smoke: bool) -> Option<HWND> {
                 Some(icon::AT_ONCE),
                 true,
             ),
+            capture: btn(ID_CAPTURE, CAPTURE, Quiet, Some(icon::CUT_OUT), true),
             send: btn(ID_SEND, "訳す", Main, None, true),
             mic_ja: btn(ID_MIC_JA, "日本語で話す", Mic(true), Some(icon::MIC), false),
             mic_target: btn(ID_MIC_TARGET, "", Mic(false), Some(icon::MIC), false),
@@ -3324,6 +3844,7 @@ fn create(smoke: bool) -> Option<HWND> {
             lora: None,
             last_done: None,
             closing: false,
+            quitting: false,
             min_valid_id: 0,
             last_latency: String::new(),
             keep_whisper_for_ne: false,
@@ -3345,7 +3866,19 @@ fn create(smoke: bool) -> Option<HWND> {
             app.c.paste_tr,
             "コピーした文章を1文ずつ、日本語の画像は文字を読み取って訳します（Ctrl+Shift+V）",
         );
+        app.set_tip(
+            app.c.capture,
+            "画面の訳したい所をマウスで囲みます。窓に画像のファイルを落としても訳せます（Ctrl+Shift+X）",
+        );
         app.set_controls_enabled(false);
+        theme::choose(&app.settings.look);
+        app.dress();
+        // a box that takes files itself would put them into the text
+        let _ = windows::Win32::System::Ole::RevokeDragDrop(app.c.input);
+        windows::Win32::UI::Shell::DragAcceptFiles(hwnd, true);
+        if app.settings.over_apps && !smoke {
+            app.arm_over();
+        }
         APP.with(|a| *a.borrow_mut() = Some(app));
 
         let hw = hwnd.0 as isize;
@@ -3455,7 +3988,7 @@ mod tests {
         let all = with_app(|a| {
             let c = &a.c;
             let top = [c.pair, c.clear, c.prefs, c.paste, c.paste_tr, c.send];
-            let rest = [c.input, c.status, c.chat, c.mic_ja, c.mic_target];
+            let rest = [c.capture, c.input, c.status, c.chat, c.mic_ja, c.mic_target];
             [&top[..], &rest[..]].concat()
         })
         .unwrap();
@@ -3467,7 +4000,8 @@ mod tests {
                 let _ = GetWindowRect(*h, &mut r);
                 r
             };
-            all.iter().map(of).collect()
+            let shown = all.iter().filter(|h| IsWindowVisible(**h).as_bool());
+            shown.map(of).collect()
         };
         for (i, a) in places.iter().enumerate() {
             assert!(a.left >= own.left && a.right <= own.right, "{i} {a:?}");
@@ -3571,6 +4105,182 @@ mod tests {
         apart(hwnd);
     }
 
+    /// Part of the screen, dragged over with the mouse; then given up.
+    fn screen_part(hwnd: HWND) {
+        let shown = |h: HWND| unsafe { IsWindowVisible(h).as_bool() };
+        assert!(shown(hwnd));
+        capture_screen(hwnd);
+        let over = capture::window().expect("the screen stands still");
+        assert!(!shown(hwnd) && shown(over));
+        let send = |msg: u32, x: isize, y: isize| unsafe {
+            SendMessageW(over, msg, Some(WPARAM(0)), Some(LPARAM(y << 16 | x)));
+        };
+        // a mere press chooses nothing
+        send(WM_LBUTTONDOWN, 90, 90);
+        send(WM_LBUTTONUP, 92, 91);
+        assert!(capture::window().is_some());
+        // from the lower right to the upper left
+        send(WM_LBUTTONDOWN, 460, 380);
+        // the mouse itself, too: its own messages come in between while the picture is taken
+        unsafe { SetCursorPos(120, 160).unwrap() };
+        send(WM_MOUSEMOVE, 120, 160);
+        let part = capture::chosen().unwrap();
+        let of = |i: usize| i32::from_le_bytes(part[i..i + 4].try_into().unwrap());
+        assert_eq!((of(4), of(8)), (340, 220));
+        assert!(paste::bmp_file(&part).is_some());
+        shoot(over, "14_screen_part");
+        // Esc
+        let esc = WPARAM(IDCANCEL.0 as usize);
+        unsafe { SendMessageW(over, WM_COMMAND, Some(esc), None) };
+        assert!(capture::window().is_none() && shown(hwnd));
+        // Enter takes the whole screen; what is read of it does not matter here, but the
+        // reader is at work still when this thread ends, as when the app is closed
+        capture_screen(hwnd);
+        let over = capture::window().unwrap();
+        let enter = WPARAM(IDOK.0 as usize);
+        unsafe { SendMessageW(over, WM_COMMAND, Some(enter), None) };
+        assert!(capture::window().is_none() && shown(hwnd));
+        with_app(|a| {
+            assert!(a.reading.is_some());
+            a.stop_batch();
+        });
+    }
+
+    /// The key takes the chosen text of another window, the clipboard stays, and the small
+    /// window shows it; × only hides the app then.
+    fn over_other_programs(hwnd: HWND) {
+        over::tests::the_clipboard_is_as_it_was();
+        let shown = |h: HWND| unsafe { IsWindowVisible(h).as_bool() };
+        with_app(|a| {
+            a.set_look("light");
+            a.set_over(true, 0);
+            println!("KEY free: {}", a.settings.over_apps);
+            a.settings.over_apps = true;
+            a.settings.tray_told = true;
+        });
+        // × hides it, the sign brings it back
+        unsafe { SendMessageW(hwnd, WM_CLOSE, Some(WPARAM(0)), None) };
+        assert!(!shown(hwnd));
+        // another program with a text in it
+        let ja = "昨夜は2回トイレに起きられた。食後の薬は、お茶ではなく水で飲んでいただく。";
+        let file = std::env::temp_dir().join("magi_over.txt");
+        std::fs::write(&file, format!("\u{feff}{ja}")).unwrap();
+        let mut notepad = std::process::Command::new("notepad.exe")
+            .arg(&file)
+            .spawn()
+            .unwrap();
+        let front = || unsafe { GetForegroundWindow() };
+        let mut other = HWND::default();
+        for _ in 0..50 {
+            settle(200);
+            other = unsafe { FindWindowW(w!("Notepad"), None) }.unwrap_or_default();
+            if !other.is_invalid() {
+                break;
+            }
+        }
+        assert!(!other.is_invalid(), "notepad did not open");
+        settle(1500);
+        unsafe {
+            let _ = SetForegroundWindow(other);
+            SetCursorPos(260, 160).unwrap();
+        }
+        settle(300);
+        assert_eq!(front(), other);
+        over::tests::choose_all();
+        settle(300);
+        assert!(set_clipboard(hwnd, "前にコピーした文"));
+        unsafe { SendMessageW(hwnd, WM_HOTKEY, Some(WPARAM(1)), None) };
+        for _ in 0..20 {
+            settle(200);
+            println!("OVER {}", over::tests::state());
+            if over::window().is_some() {
+                break;
+            }
+        }
+        // without a model nothing is translated; the text did arrive
+        let got = with_app(|a| a.chat.bubbles.last().unwrap().original.clone()).unwrap();
+        assert_eq!(got, ja);
+        assert_eq!(get_clipboard(hwnd).as_deref(), Some("前にコピーした文"));
+        let small = over::window().expect("the small window says something");
+        assert!(shown(small) && !shown(hwnd));
+        assert_eq!(front(), other, "it keeps the keyboard");
+        let key = with_app(|a| {
+            let b = a.chat.bubbles.last_mut().unwrap();
+            b.translated =
+                "हिजो राति २ पटक शौचालय जान उठ्नुभयो। खानापछिको औषधि चियाले होइन, पानीले खुवाउनुहोस्।"
+                    .into();
+            b.key
+        });
+        over::show(key, Default::default(), 20.0);
+        tell_over();
+        shoot(small, "18_over");
+        // a long one keeps to the screen and can be turned
+        let s = over::Shown {
+            original: ja.into(),
+            text: "खानापछिको औषधि चियाले होइन, पानीले खुवाउनुहोस्। ".repeat(30),
+            note: "⚠ 否定を確かめてください".into(),
+            done: true,
+        };
+        over::update(s);
+        shoot(small, "19_over_long");
+        unsafe {
+            SendMessageW(
+                small,
+                WM_MOUSEWHEEL,
+                Some(WPARAM((-1200i16 as u16 as usize) << 16)),
+                None,
+            )
+        };
+        shoot(small, "20_over_end");
+        // 大きい窓で開く
+        unsafe { SendMessageW(small, WM_COMMAND, Some(WPARAM(402)), None) };
+        assert!(over::window().is_none() && shown(hwnd));
+        // nothing chosen: a word about it, and the clipboard as it was
+        unsafe {
+            let _ = SetForegroundWindow(other);
+        }
+        settle(300);
+        assert_eq!(front(), other);
+        over::tests::choose_nothing();
+        settle(200);
+        unsafe { SendMessageW(hwnd, WM_HOTKEY, Some(WPARAM(1)), None) };
+        settle(1700);
+        assert!(over::window().is_some() && over::key().is_none());
+        assert_eq!(get_clipboard(hwnd).as_deref(), Some("前にコピーした文"));
+        over::close();
+        unsafe {
+            let _ = PostMessageW(Some(other), WM_CLOSE, WPARAM(0), LPARAM(0));
+        }
+        settle(500);
+        let _ = notepad.kill();
+        let _ = notepad.wait();
+        let _ = std::fs::remove_file(&file);
+        with_app(|a| a.set_over(false, 0));
+    }
+
+    /// WM_DROPFILES as Explorer sends it.
+    fn files_dropped(hwnd: HWND) {
+        use windows::Win32::System::Memory::*;
+        let drop = |names: &[&str]| unsafe {
+            let list: String = names.iter().map(|n| format!("{n}\0")).collect();
+            let mut d = vec![0u8; 20];
+            d[0] = 20; // where the names begin
+            d[16] = 1; // in UTF-16
+            d.extend(wide(&list).iter().flat_map(|u| u.to_le_bytes()));
+            let h = GlobalAlloc(GMEM_MOVEABLE, d.len()).unwrap();
+            std::ptr::copy_nonoverlapping(d.as_ptr(), GlobalLock(h) as *mut u8, d.len());
+            let _ = GlobalUnlock(h);
+            SendMessageW(hwnd, WM_DROPFILES, Some(WPARAM(h.0 as usize)), None);
+            with_app(|a| get_text(a.c.status)).unwrap()
+        };
+        let say = drop(&["C:\\a.docx"]);
+        assert!(say.contains("画像とテキストのファイルだけ"), "{say}");
+        let say = drop(&["C:\\a.png", "C:\\b.txt"]);
+        assert!(say.contains("1つずつ"), "{say}");
+        let say = drop(&["C:\\記録\\ありません.png"]);
+        assert_eq!(say, NOT_OPENED);
+    }
+
     /// The real window with a made-up conversation, to be looked at.
     #[test]
     #[ignore = "opens windows; needs MAGI_SCREENS"]
@@ -3624,6 +4334,34 @@ mod tests {
         });
         shoot(hwnd, "2_talk");
         apart(hwnd);
+        // a translation while it is written, then the finished one in its place
+        with_app(|a| {
+            let k = a.new_bubble("夕食の後に2錠飲ませてください。", "翻訳中...", true, true);
+            a.pending.insert(7, k);
+            a.on_event(Event::TransDraft {
+                id: 7,
+                so_far: "बेलुकाको खाना पछि २".into(),
+            });
+            assert!(!a.chat.get(k).unwrap().can_copy());
+        });
+        shoot(hwnd, "2_talk_draft");
+        with_app(|a| {
+            a.on_event(Event::Trans {
+                id: 7,
+                src: "夕食の後に2錠飲ませてください。".into(),
+                tr: "बेलुकाको खाना पछि २ चक्की खुवाउनुहोस्।".into(),
+                pair: "ja->ne".into(),
+                ms: 900.0,
+            });
+            // one that comes late changes nothing
+            a.on_event(Event::TransDraft {
+                id: 7,
+                so_far: "२".into(),
+            });
+            let b = a.chat.bubbles.last().unwrap();
+            assert!(b.can_copy() && b.translated.ends_with("खुवाउनुहोस्।"));
+            a.on_status("idle");
+        });
         with_app(|a| {
             set_text(
                 a.c.input,
@@ -3648,5 +4386,38 @@ mod tests {
         let state = with_app(|a| a.prefs_state()).unwrap();
         prefs::show(hwnd, state);
         shoot(prefs::window().unwrap(), "6_settings");
+        prefs::to_end();
+        shoot(prefs::window().unwrap(), "15_settings_end");
+        words::show(hwnd);
+        words::sample();
+        shoot(words::window().unwrap(), "16_words");
+        words::sample_table();
+        shoot(words::window().unwrap(), "18_word_table");
+        words::sample();
+        // dark: the settings, the conversation, a picture
+        with_app(|a| {
+            a.settings.look = "dark".into();
+            a.look_again();
+            a.show_prefs();
+        });
+        shoot(prefs::window().unwrap(), "11_dark_settings");
+        shoot(words::window().unwrap(), "17_dark_words");
+        unsafe {
+            DestroyWindow(words::window().unwrap()).unwrap();
+            DestroyWindow(prefs::window().unwrap()).unwrap();
+        }
+        with_app(|a| a.set_mic_highlight("none"));
+        shoot(hwnd, "12_dark_talk");
+        with_app(|a| {
+            let key = a.pictures.last().unwrap().key;
+            a.show_picture(key);
+        });
+        size(hwnd, 1010.0, 700.0);
+        picture::press(214);
+        shoot(hwnd, "13_dark_beside");
+        with_app(|a| a.leave_picture());
+        screen_part(hwnd);
+        files_dropped(hwnd);
+        over_other_programs(hwnd);
     }
 }

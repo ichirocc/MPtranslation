@@ -274,7 +274,7 @@ static BESIDE: LazyLock<Beside> = LazyLock::new(|| Beside {
 
 /// Glossary.nepaliWord: a term at the start of a word, ending it or followed by a case
 /// marker; with `~` at its end a verb stem, in any conjugation.
-fn nepali_word(term: &str) -> String {
+pub(crate) fn nepali_word(term: &str) -> String {
     let (stem, any) = match term.strip_suffix('~') {
         Some(s) => (s, true),
         None => (term, false),

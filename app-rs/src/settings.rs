@@ -15,6 +15,8 @@ pub struct Settings {
     pub lora_path: Option<String>,
     pub lora_disabled: bool,
     pub ja_refine_enabled: bool,
+    /// the word table is used (words::TABLE)
+    pub word_table: bool,
     pub target_lang: String,
     pub font_scale: f64,
     /// the LoRA used last, to be switched on again
@@ -23,6 +25,13 @@ pub struct Settings {
     /// the recognised and translated sentences, too (the user's decision, 2026-12-25)
     pub log_texts: bool,
     pub log_days: u32,
+    /// "light", "dark", or "auto": as Windows has it
+    pub look: String,
+    /// translating over other programs: on, with which of the keys, and whether the user was
+    /// told where the app waits
+    pub over_apps: bool,
+    pub over_key: usize,
+    pub tray_told: bool,
     /// where the window was: left, top, right, bottom in pixels, and whether it filled the screen
     pub window: Option<[i32; 4]>,
     pub window_full: bool,
@@ -37,12 +46,17 @@ impl Default for Settings {
             lora_path: None,
             lora_disabled: false,
             ja_refine_enabled: false,
+            word_table: true,
             target_lang: "ne".into(),
             font_scale: 1.25,
             lora_last: None,
             log_on: true,
             log_texts: true,
             log_days: 7,
+            look: "auto".into(),
+            over_apps: false,
+            over_key: 0,
+            tray_told: false,
             window: None,
             window_full: false,
             model_dir_fallback_used: false,
@@ -67,6 +81,17 @@ pub fn app_data_dir() -> PathBuf {
 
 pub fn log_dir() -> PathBuf {
     app_data_dir().join("logs")
+}
+
+/// Deletes the logs of every day and the ones of earlier versions; how many are left.
+pub fn delete_logs() -> usize {
+    let _g = FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let old = ["magi.log", "magi.log.1"].map(|f| app_data_dir().join(f));
+    let left = old
+        .iter()
+        .filter(|p| p.exists() && fs::remove_file(p).is_err())
+        .count();
+    left + crate::logfile::delete_all(&log_dir())
 }
 
 fn settings_path() -> PathBuf {
@@ -149,6 +174,9 @@ impl Settings {
         if !(1..=365).contains(&s.log_days) {
             s.log_days = 7;
         }
+        if !["light", "dark"].contains(&s.look.as_str()) {
+            s.look = "auto".into();
+        }
         if s.target_lang != "ne" && s.target_lang != "vi" {
             s.target_lang = "ne".into();
         }
@@ -211,6 +239,8 @@ mod tests {
         assert_eq!(s.font_scale, 1.25);
         // not in an older file: the log is on, a week of it
         assert!(s.log_on && s.log_texts && s.log_days == 7);
+        assert_eq!(s.look, "auto");
+        assert!(!s.over_apps && s.over_key == 0);
         assert!(s.window.is_none() && !s.window_full);
         assert_eq!(s.model_dir, d.to_string_lossy());
         assert!(s.model_dir_fallback_used);

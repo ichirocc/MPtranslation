@@ -9,9 +9,10 @@ use crate::glossary::{Glossary, Term};
 use crate::phrases::{PhraseBook, ViPhrases};
 use crate::retry;
 use crate::text_util;
+use crate::word_table::WordTable;
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -210,6 +211,8 @@ pub struct Translator {
     /// whole sentences answered from the phrase books
     phrase_answers: bool,
     glossary: Glossary,
+    /// the user's own word table, over everything else
+    words: WordTable,
     /// Conversation generation the history belongs to (None before the first translation).
     hist_gen: Option<u64>,
     /// The question the partner just asked, as translated into Japanese: a short
@@ -247,6 +250,7 @@ impl Translator {
             examples: true,
             phrase_answers: true,
             glossary: Glossary::default(),
+            words: WordTable::default(),
             hist_gen: None,
             last_question: None,
             rules: Rules::default(),
@@ -260,17 +264,29 @@ impl Translator {
 
     /// Facility glossary and phrase files next to the models.
     pub fn load_user_glossary(&mut self, dir: &Path) {
-        self.glossary.load_user(dir);
-        self.load_user_phrases(dir);
+        self.load_user_words(&[dir.to_path_buf()]);
+    }
+
+    /// The same from several folders, read afresh; a later folder counts before an earlier one.
+    pub fn load_user_words(&mut self, dirs: &[PathBuf]) {
+        self.glossary.load_builtin();
+        for d in dirs {
+            self.glossary.load_user(d);
+        }
+        self.load_user_phrases(dirs);
+    }
+
+    pub fn set_word_table(&mut self, words: WordTable) {
+        self.words = words;
     }
 
     /// The facility's phrases.tsv (Japanese TAB Nepali [TAB ja>ne|ne>ja], the Android
     /// app's `#!jane phrases` file), asked before the built-in phrases, and its
     /// phrases_ja_vi.tsv (Japanese TAB Vietnamese). Missing files are fine; a file over
     /// 8 MiB is not read. Returns the lines taken from each.
-    pub fn load_user_phrases(&mut self, dir: &Path) -> (usize, usize) {
+    fn load_user_phrases(&mut self, dirs: &[PathBuf]) -> (usize, usize) {
         const MAX_BYTES: u64 = 8 * 1024 * 1024;
-        let read = |name: &str| {
+        let read = |dir: &Path, name: &str| {
             let path = dir.join(name);
             let small = std::fs::metadata(&path).is_ok_and(|m| m.len() <= MAX_BYTES);
             small
@@ -278,17 +294,18 @@ impl Translator {
                 .flatten()
                 .map(|b| String::from_utf8_lossy(&b).into_owned())
         };
-        let (user, n) = match read("phrases.tsv") {
-            Some(text) => {
-                let (book, parsed) = PhraseBook::from_text(&text);
-                (book, parsed.entries.len())
-            }
-            None => (PhraseBook::default(), 0),
-        };
-        self.phrases = Arc::new(user.with_fallback(PhraseBook::builtin()));
-        let vi = read("phrases_ja_vi.tsv")
-            .map(|t| ViPhrases::load(&t))
-            .unwrap_or_default();
+        let (mut book, mut n) = (PhraseBook::builtin(), 0);
+        for text in dirs.iter().filter_map(|d| read(d, "phrases.tsv")) {
+            let (user, parsed) = PhraseBook::from_text(&text);
+            n += parsed.entries.len();
+            book = Arc::new(user.with_fallback(book));
+        }
+        self.phrases = book;
+        // of two lines for the same sentence the first counts
+        let texts = dirs.iter().rev();
+        let texts = texts.filter_map(|d| read(d, "phrases_ja_vi.tsv"));
+        let text = texts.fold(String::new(), |a, t| a + &t + "\n");
+        let vi = ViPhrases::load(&text);
         let n_vi = vi.len();
         self.vi_phrases = vi.with_builtin();
         (n, n_vi)
@@ -383,8 +400,63 @@ impl Translator {
         valid: &dyn Fn() -> bool,
         validate: Option<&ValidateFn>,
     ) -> TranslateOutcome {
-        let mut res = TranslateOutcome::default();
         let text = text_util::sanitize_prompt_input(raw_text);
+        let (from, to) = (lang_code(src), lang_code(dst));
+        // A text that is one row of the user's table is answered as written there.
+        if let Some(out) = self.words.whole(from, to, &text).map(str::to_string) {
+            self.last_question = None;
+            if valid() {
+                self.remember(&format!("{src}->{dst}"), &text, &out, to);
+            }
+            return TranslateOutcome {
+                text: out,
+                input: text,
+                steps: "words".to_string(),
+                ..Default::default()
+            };
+        }
+        let mut res = self.translate_text(&text, src, dst, valid, validate);
+        // A chosen word that is not in the translation: marked, not translated again (the
+        // same input gives the same answer).
+        let whole = !res.text.is_empty() && res.err == TransErr::None;
+        if whole && self.words.missing(from, to, &text, &res.text) > 0 {
+            if !res.issues.is_empty() {
+                res.issues.push(',');
+            }
+            res.issues.push_str("TERM_MISSING");
+        }
+        res
+    }
+
+    /// Keeps a translation made without the model as a turn of the conversation.
+    fn remember(&mut self, pair: &str, input: &str, out: &str, dst: &str) {
+        let now = Instant::now();
+        if dst == "ja" {
+            // a question from the phrasebook is a question too
+            self.last_question = crate::prep::is_question_ja(out).then(|| (out.to_string(), now));
+        }
+        let hist = self.history.entry(pair.to_string()).or_default();
+        prune(hist, now);
+        hist.push(HistTurn {
+            input: input.to_string(),
+            output: out.to_string(),
+            ts: now,
+        });
+        if hist.len() > MAX_HISTORY {
+            hist.remove(0);
+        }
+    }
+
+    fn translate_text(
+        &mut self,
+        raw_text: &str,
+        src: &str,
+        dst: &str,
+        valid: &dyn Fn() -> bool,
+        validate: Option<&ValidateFn>,
+    ) -> TranslateOutcome {
+        let mut res = TranslateOutcome::default();
+        let text = raw_text.to_string();
         let pair = format!("{src}->{dst}");
         let now = Instant::now();
         let src_code = lang_code(src);
@@ -494,21 +566,7 @@ impl Translator {
             // nothing left after the finishing: the model translates it
             if !out.is_empty() {
                 if valid() {
-                    if dst_code == "ja" {
-                        // a question from the phrasebook is a question too
-                        self.last_question =
-                            crate::prep::is_question_ja(&out).then(|| (out.clone(), now));
-                    }
-                    let hist = self.history.entry(pair).or_default();
-                    prune(hist, now);
-                    hist.push(HistTurn {
-                        input: text.clone(),
-                        output: out.clone(),
-                        ts: now,
-                    });
-                    if hist.len() > MAX_HISTORY {
-                        hist.remove(0);
-                    }
+                    self.remember(&pair, &text, &out, dst_code);
                 }
                 res.text = out;
                 res.input = text;
@@ -614,7 +672,7 @@ impl Translator {
             if self.rules.hint_words {
                 t = hints::everyday(src_code, dst_code, &text, t);
             }
-            t
+            self.words.first(src_code, dst_code, &text, t)
         };
 
         // The steps of the Android app's PlamoTranslator (crate::retry) after the first
@@ -1359,6 +1417,11 @@ impl Translator {
             ("ne", "ja") => crate::post::finish_ja_from_ne(raw, text),
             (_, "ja") => crate::post::finish_ja(raw),
             _ => raw.to_string(),
+        };
+        let out = if dst_code == "ja" {
+            crate::check::units::without_added_day(text, &out)
+        } else {
+            out
         };
         text_util::sanitize_care_output(&out, dst)
     }

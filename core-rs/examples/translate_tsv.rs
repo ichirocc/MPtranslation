@@ -1,13 +1,14 @@
-//! Translates every line of a TSV file on its own (no history), for A/B runs:
+//! Translates every line of a TSV file on its own (no history; `talk`: one conversation), for A/B runs:
 //! `translate_tsv <model> <in.tsv> <out.tsv> [threads] [plain] [noex] [nophrase] [rules=...]`.
 //! Input lines: src TAB dst TAB text [TAB anything]. Output: the input line TAB
 //! the translation TAB the hard issue kinds TAB milliseconds TAB how it was
 //! made. `plain`: Japanese output without the polite form; `noex`: no phrase-book
 //! examples in the prompt; `nophrase`: no sentence answered from a phrase book;
-//! `lora=<adapter>`: with a LoRA adapter, as the app; `draft`: drafts on, ms of the
+//! `table=<my_words.tsv>`: with the user's word table; `lora=<adapter>`: with a LoRA adapter, as the app; `draft`: drafts on, ms of the
 //! first one in an extra column; `rules=none` or `rules=ja,ne,vi,written,nenum,fixed,words,skip,names,subject,calls,quotes`:
 //! only these rules of crate::rewrite.
 use magi_core::translator::{Rules, Translator, Verdict};
+use magi_core::word_table::WordTable;
 use std::io::Write;
 use std::time::Instant;
 
@@ -25,6 +26,10 @@ fn main() {
     tr.set_polite(!opt("plain"));
     if let Some(l) = a.iter().skip(5).find_map(|x| x.strip_prefix("lora=")) {
         assert!(tr.load_lora(l), "lora");
+    }
+    if let Some(t) = a.iter().skip(5).find_map(|x| x.strip_prefix("table=")) {
+        let text = std::fs::read_to_string(t).expect("read table");
+        tr.set_word_table(WordTable::parse([text.as_str()]));
     }
     tr.set_examples(!opt("noex"));
     tr.set_phrase_answers(!opt("nophrase"));
@@ -62,7 +67,9 @@ fn main() {
         if c.len() < 3 {
             continue;
         }
-        tr.clear_history();
+        if !opt("talk") {
+            tr.clear_history();
+        }
         let t = Instant::now();
         // `draft`: the translation in progress as the app gets it; the time of its
         // first draft goes into the last column

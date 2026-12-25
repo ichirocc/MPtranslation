@@ -27,9 +27,11 @@
 use crate::asr::{AsrEngine, AsrResult};
 use crate::capture::{self, Capture};
 use crate::refine::{self, ContextItem};
+use crate::replace::Replacements;
 use crate::terms::heard;
 use crate::text_util;
 use crate::translator::{Translator, Verdict};
+use crate::word_table::{self, WordTable};
 use std::collections::{HashSet, VecDeque};
 use std::ffi::{c_char, c_void, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -289,6 +291,11 @@ pub struct Runtime {
     asr_running: AtomicBool,
     max_utt_ms: AtomicI32,
     vad_sil_ms: AtomicI32,
+    /// where the user's words are: next to the models, and the folder of `load_words`
+    words_at: Mutex<[PathBuf; 2]>,
+    /// the user's word table is used
+    word_table: AtomicBool,
+    replacements: Mutex<Replacements>,
 }
 
 impl Runtime {
@@ -327,6 +334,9 @@ impl Runtime {
             asr_running: AtomicBool::new(false),
             max_utt_ms: AtomicI32::new(12000),
             vad_sil_ms: AtomicI32::new(1000),
+            words_at: Mutex::default(),
+            word_table: AtomicBool::new(true),
+            replacements: Mutex::default(),
         }
     }
 
@@ -395,15 +405,11 @@ impl Runtime {
             self.lora_error.store(true, Ordering::SeqCst);
         }
         // Optional facility lexicon and glossary next to the models (spec 5.5).
-        if !cfg.parakeet_vocab_path.is_empty() {
-            let dir: PathBuf = Path::new(&cfg.parakeet_vocab_path)
-                .parent()
-                .map(Path::to_path_buf)
-                .unwrap_or_default();
-            self.asr
-                .load_care_lexicon(&dir.join("care_lexicon_ja.txt").to_string_lossy());
-            tr.load_user_glossary(&dir);
-        }
+        lock(&self.words_at)[0] = Path::new(&cfg.parakeet_vocab_path)
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_default();
+        self.read_words(&mut tr);
         *lock(&self.llm) = Some(tr);
         {
             let mut st = lock(&self.state);
@@ -427,6 +433,68 @@ impl Runtime {
             self.shutdown_unlocked(true);
         }
         started
+    }
+
+    /// The user's words from both folders; the one of `load_words` counts first.
+    fn read_words(&self, tr: &mut Translator) {
+        let dirs: Vec<PathBuf> = lock(&self.words_at)
+            .iter()
+            .filter(|d| !d.as_os_str().is_empty())
+            .cloned()
+            .collect();
+        let files = |name: &str| -> Vec<PathBuf> { dirs.iter().map(|d| d.join(name)).collect() };
+        let read = |name: &str| {
+            let paths = files(name).into_iter().rev();
+            paths.filter_map(|p| std::fs::read(p).ok())
+        };
+        let table = if self.word_table.load(Ordering::SeqCst) {
+            let texts: Vec<String> = read(word_table::FILE)
+                .map(|b| String::from_utf8_lossy(&b).into_owned())
+                .collect();
+            WordTable::parse(texts.iter().map(String::as_str))
+        } else {
+            WordTable::default()
+        };
+        self.asr
+            .load_care_lexicons(&files("care_lexicon_ja.txt"), table.japanese());
+        tr.set_word_table(table);
+        let texts = read("asr_replace.tsv");
+        let text = texts.fold(String::new(), |a, b| {
+            let t = String::from_utf8_lossy(&b);
+            a + t.trim_start_matches('\u{FEFF}') + "\n"
+        });
+        *lock(&self.replacements) = Replacements::parse(&text);
+        tr.load_user_words(&dirs);
+    }
+
+    /// Whether the word table is used; from the next `load_words` or `init`.
+    pub fn use_word_table(&self, on: bool) {
+        self.word_table.store(on, Ordering::SeqCst);
+    }
+
+    pub fn load_words(&self, dir: &str) -> bool {
+        if on_worker() {
+            return false;
+        }
+        let _g = lock(&self.init_lock);
+        lock(&self.words_at)[1] = PathBuf::from(dir);
+        self.llm_wanted.fetch_add(1, Ordering::SeqCst);
+        let mut llm = lock(&self.llm);
+        self.llm_wanted.fetch_sub(1, Ordering::SeqCst);
+        if let Some(tr) = llm.as_mut() {
+            self.read_words(tr);
+        }
+        true
+    }
+
+    pub fn unload_models(&self) {
+        if on_worker() {
+            return;
+        }
+        let _g = lock(&self.init_lock);
+        if !self.initialized.load(Ordering::SeqCst) {
+            self.asr.unload();
+        }
     }
 
     pub fn shutdown(&self) {
@@ -846,6 +914,8 @@ impl Runtime {
     fn put_care_words_right(&self, res: &mut AsrResult, expected_hist_gen: u64) {
         let earlier: Vec<String> = lock(&self.state).ja_heard.iter().cloned().collect();
         let text = heard::put_right(&res.text, earlier.iter().map(String::as_str));
+        // the user's own list has the last word
+        let text = lock(&self.replacements).apply(&text);
         let kept = heard::remembered(&res.text);
         if text != res.text {
             let was = std::mem::replace(&mut res.text, text);
@@ -1181,18 +1251,24 @@ impl Runtime {
         }
         // Warnings for the reader; the translation is still shown.
         if shown && !tr.is_empty() {
+            let said = if outcome.input.is_empty() {
+                &task.text
+            } else {
+                &outcome.input
+            };
+            // 5 mg must not become 500 g, nor 5 g
+            let doubt_numbers = !text_util::numbers_consistent(said, &tr)
+                || !crate::check::units::units_consistent(said, &tr);
             if !text_util::script_matches(&tr, &task.dst) {
                 self.notify_status("check_language");
             } else if !outcome.issues.is_empty() {
-                self.notify_status(&format!("check_meaning:{}", outcome.issues));
-            } else if !text_util::numbers_consistent(
-                if outcome.input.is_empty() {
-                    &task.text
+                let also = if doubt_numbers && !outcome.issues.contains("NUMBER_LOST") {
+                    ",NUMBER_LOST"
                 } else {
-                    &outcome.input
-                },
-                &tr,
-            ) {
+                    ""
+                };
+                self.notify_status(&format!("check_meaning:{}{also}", outcome.issues));
+            } else if doubt_numbers {
                 self.notify_status("check_numbers");
             }
         }

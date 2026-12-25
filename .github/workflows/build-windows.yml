@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       bundle_models:
-        description: "Download the models in model_manifest.json and bundle them (about 2.5 GB)"
+        description: "Download the models in model_manifest.json and bundle them (about 1.4 GB)"
         type: boolean
         default: true
       release_tag:
@@ -59,7 +59,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.bundle_models }}
         with:
           path: models
-          key: models-${{ hashFiles('model_manifest.json') }}
+          key: models-v2-${{ hashFiles('model_manifest.json') }}  # v2: without Whisper
       - uses: actions/cache@v4
         with:
           path: |

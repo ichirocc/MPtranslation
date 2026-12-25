@@ -21,6 +21,7 @@ pub mod platform;
 pub mod post;
 pub mod prep;
 pub mod refine;
+pub mod replace;
 pub mod retry;
 pub mod rewrite;
 pub mod ring;
@@ -34,6 +35,7 @@ pub mod translator;
 pub mod vad;
 pub mod vietnamese;
 pub mod voice;
+pub mod word_table;
 
 use runtime::{
     AsrCb, Config, DraftCb, PartialCb, RefinedCb, Runtime, StatusCb, TransCb, ValidateCb,
@@ -199,6 +201,31 @@ pub unsafe extern "C" fn magi_add_ja_context(text_utf8: *const c_char, source: i
 #[no_mangle]
 pub unsafe extern "C" fn magi_load_care_lexicon(path_utf8: *const c_char) -> i32 {
     guarded(-1, || rt().load_care_lexicon(&text(path_utf8)))
+}
+
+/// The folder of the user's own words, read beside the files next to the models (see
+/// magi_core.h). Read again at once when the engine runs; blocks until a translation in
+/// progress is done.
+///
+/// # Safety
+/// `dir_utf8` must be NULL or a NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn magi_load_words(dir_utf8: *const c_char) -> i32 {
+    guarded(-1, || rt().load_words(&text(dir_utf8)) as i32 - 1)
+}
+
+/// Whether the user's word table (my_words.tsv) is used, on at first; counts from the next
+/// magi_load_words or magi_init.
+#[no_mangle]
+pub extern "C" fn magi_use_word_table(on: i32) {
+    guarded((), || rt().use_word_table(on != 0))
+}
+
+/// Lets go of the speech models' files after magi_shutdown, so that they can be deleted.
+/// Does nothing while the engine runs.
+#[no_mangle]
+pub extern "C" fn magi_unload_models() {
+    guarded((), || rt().unload_models())
 }
 
 /// # Safety
