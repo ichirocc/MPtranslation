@@ -55,7 +55,17 @@ static PER_DAY: LazyLock<Regex> = LazyLock::new(|| {
 /// The Japanese without a "1日" the source does not say: ०.५ mg को चक्की एउटा दिनुहोस् ("give
 /// one tablet") came out as 「1日1錠投与してください」, a hint notwithstanding.
 pub fn without_added_day(src: &str, ja: &str) -> String {
-    const DAYS: [&str; 14] = [
+    const DAYS: [&str; 24] = [
+        "सधैं",
+        "सधैँ",
+        "सधै",
+        "नियमित",
+        "२४",
+        "24",
+        "luôn",
+        "thường xuyên",
+        "đều đặn",
+        "daily",
         "दिन",
         "दैनिक",
         "रोज",
@@ -110,6 +120,11 @@ mod tests {
                 "Uống 1 viên.",
                 "1日1錠飲んでください。",
                 "1錠飲んでください。",
+            ),
+            (
+                "सधैं एउटा चक्की खानुहोस्।",
+                "毎日1錠飲んでください。",
+                "毎日1錠飲んでください。",
             ),
             ("१ तारिख", "1日です。", "1日です。"),
         ] {
