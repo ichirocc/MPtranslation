@@ -743,12 +743,12 @@ impl View {
                     b.h * k + 6.0,
                 );
                 if self.chosen == Some(i) {
-                    p.fill_a(r, 4.0, c.accent, 0.14)?;
-                    p.ring(r, 4.0, c.accent)?;
+                    p.fill_a(r, 4.0, theme::ON_PAPER, 0.14)?;
+                    p.ring(r, 4.0, theme::ON_PAPER)?;
                 } else if !f.mark.is_empty() {
                     p.fill_a(r, 4.0, c.look, 0.26)?;
                 } else if row.is_some() && f.row == row {
-                    p.fill_a(r, 4.0, c.accent, 0.10)?;
+                    p.fill_a(r, 4.0, theme::ON_PAPER, 0.10)?;
                 }
             }
             Ok(())
@@ -1051,6 +1051,7 @@ fn create(owner: HWND, font: HFONT, show: Shown) -> Result<()> {
         };
         view.middle = view.middle_of(None);
         VIEW.with(|v| *v.borrow_mut() = Some(view));
+        theme::dress(hwnd);
         Ok(())
     }
 }

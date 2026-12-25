@@ -404,6 +404,17 @@ pub fn reopen() {
     with_view(|v| v.open(v.which));
 }
 
+/// In the look of today.
+pub fn dress() {
+    let Some((h, boxes)) = with_view(|v| (v.hwnd, [v.left, v.right])) else {
+        return;
+    };
+    for b in boxes {
+        super::dress_box(b);
+    }
+    theme::dress(h);
+}
+
 pub fn show(owner: HWND) {
     let hwnd = window().or_else(|| {
         create(owner)
@@ -445,7 +456,6 @@ fn create(owner: HWND) -> Result<HWND> {
             Some(hinst),
             None,
         )?;
-        super::plain_caption(hwnd);
         let button = |id: i32, t: &str, kind: Kind| {
             let look = Look {
                 kind,
@@ -501,6 +511,7 @@ fn create(owner: HWND) -> Result<HWND> {
         VIEW.with(|x| *x.borrow_mut() = Some(v));
         fit(hwnd, owner, WIDTH, HEIGHT);
         with_view(|v| v.open(words::NAMES));
+        dress();
         Ok(hwnd)
     }
 }
@@ -636,7 +647,10 @@ extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
             }
             LRESULT(1)
         }
-        WM_CTLCOLORLISTBOX => LRESULT(unsafe { GetStockObject(WHITE_BRUSH) }.0 as isize),
+        WM_CTLCOLORLISTBOX => unsafe {
+            SetDCBrushColor(HDC(wp.0 as *mut _), theme::gdi(colors().card));
+            LRESULT(GetStockObject(DC_BRUSH).0 as isize)
+        },
         WM_COMMAND => {
             let (id, code) = ((wp.0 & 0xFFFF) as i32, (wp.0 >> 16 & 0xFFFF) as u32);
             if id == IDCANCEL.0 {
