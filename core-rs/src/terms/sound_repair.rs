@@ -114,6 +114,15 @@ pub(crate) fn is_small(c: char) -> bool {
     )
 }
 
+/// whether `a..z` begins or ends inside a word in katakana (マイ in サツマイモ, once written サツ麻痺モ): such a word is
+/// not a term with something around it
+fn cuts_katakana(text: &[char], a: usize, z: usize) -> bool {
+    let katakana = |i: usize| matches!(text[i], 'ァ'..='ヺ' | 'ー');
+    [a, z]
+        .into_iter()
+        .any(|b| b > 0 && b < text.len() && katakana(b - 1) && katakana(b))
+}
+
 /// the phonemes of a kana string: one byte each, the long vowels not yet joined
 fn phonemes(kana: &str) -> Vec<u8> {
     const ROWS: [(&str, u8); 13] = [
@@ -683,9 +692,10 @@ impl SoundTerms {
             ..
         } in found
         {
-            if kept
-                .iter()
-                .any(|&(p, q, w)| a < q && p < z && !f.to.contains(w))
+            if cuts_katakana(&chars, a, z)
+                || kept
+                    .iter()
+                    .any(|&(p, q, w)| a < q && p < z && !f.to.contains(w))
                 || done.iter().any(|d| (a < d.1 && d.0 < z) || d.2.to == f.to)
             {
                 continue;
@@ -794,6 +804,42 @@ mod tests {
                     );
                 }
             }
+        }
+    }
+
+    /// a term is not written into the middle of a word in katakana, but a whole word in katakana can be one
+    #[test]
+    fn a_word_in_katakana_is_not_cut() {
+        let t = SoundTerms::new("麻痺\tマヒ\t\t0\n", "", "", &["あ".to_string()]);
+        for (said, from, to, after) in [
+            ("赤いサツマイモです", 4, 6, "赤いサツマイモです"),
+            ("マイクです", 0, 2, "マイクです"),
+            ("右のマヒです", 2, 4, "右の麻痺です"),
+            ("足マヒ", 1, 3, "足麻痺"),
+        ] {
+            let text: Vec<(char, usize)> = said.chars().enumerate().map(|(i, c)| (c, i)).collect();
+            let fix = Fix {
+                from: text[from..to].iter().map(|c| c.0).collect(),
+                to: "麻痺".into(),
+                gap: 0.0,
+                distance: 0.0,
+                read: false,
+            };
+            assert_eq!(
+                t.settle(
+                    &text,
+                    vec![Found {
+                        sure: 99.0,
+                        term: 0,
+                        from,
+                        to,
+                        fix
+                    }],
+                    std::iter::empty()
+                )
+                .0,
+                after
+            );
         }
     }
 
