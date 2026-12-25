@@ -1,4 +1,4 @@
-Source: https://plamo.preferredai.jp/info/plamo-community-license-ja (copied 2026-12-25)
+﻿Source: https://plamo.preferredai.jp/info/plamo-community-license-ja (copied 2026-12-25)
 
 PLaMoコミュニティライセンス契約
 PLaMoコミュニティライセンス契約には、株式会社Preferred Networksが提供する別途定める大規模言語基盤モデルPLaMo及びその派生物を利用するためのライセンスの内容及びユーザーが遵守する事項等が定められている。ユーザーのPLaMo及びその派生物の利用には本契約が適用され、本契約に同意又は本モデル等を利用することにより、ユーザーは本契約に拘束される。但し、第4条第5項により本契約が適用されない場合はこの限りではない。
