@@ -48,42 +48,21 @@ pub fn units_consistent(src: &str, out: &str) -> bool {
     })
 }
 
+// AddedDay.java of magi.494
 static PER_DAY: LazyLock<Regex> = LazyLock::new(|| {
-    p("(?:[1１一]日(?:に|あたり)?|毎日)(?=[0-9０-９]+(?:\\.[0-9]+)?(?:錠|回|カプセル|包|滴))")
+    p("(?:(?<![0-9０-９一二三四五六七八九十月第])[1１一]日(?:に|あたり)?|毎日)(?=[0-9０-９]{1,3}(?:[.．][0-9０-９]{1,2})?(?:錠|回|カプセル|包|滴))")
+});
+/// दिनुहोस् (please give) is not दिन (a day)
+static GIVE: LazyLock<Regex> = LazyLock::new(|| p("दिनु|दिनहोस्"));
+static DAY: LazyLock<Regex> = LazyLock::new(|| {
+    p("(?i)दिन|दैनिक|रोज|नित्य|हरेक|प्रति|बिहान|बेलुका|बेलुकी|साँझ|राति|दिउँसो|सधै|नियमित|२४|24|ngày|hằng|hàng|mỗi|sáng|trưa|chiều|tối|đêm|luôn|thường xuyên|đều đặn")
 });
 
 /// The Japanese without a "1日" the source does not say: ०.५ mg को चक्की एउटा दिनुहोस् ("give
 /// one tablet") came out as 「1日1錠投与してください」, a hint notwithstanding.
 pub fn without_added_day(src: &str, ja: &str) -> String {
-    const DAYS: [&str; 24] = [
-        "सधैं",
-        "सधैँ",
-        "सधै",
-        "नियमित",
-        "२४",
-        "24",
-        "luôn",
-        "thường xuyên",
-        "đều đặn",
-        "daily",
-        "दिन",
-        "दैनिक",
-        "रोज",
-        "नित्य",
-        "हरेक",
-        "प्रति",
-        "बिहान",
-        "बेलुका",
-        "ngày",
-        "hằng",
-        "hàng",
-        "mỗi",
-        "sáng",
-        "tối",
-    ];
-    // दिनुहोस् (give) is no day
-    let said = src.replace("दिनु", "").to_lowercase();
-    if DAYS.iter().any(|d| said.contains(d)) {
+    let said = j::nfc(&j::replace(&GIVE, src, "", 0));
+    if j::is_match(&DAY, &said) {
         return ja.to_string();
     }
     j::replace(&PER_DAY, ja, "", 0)
@@ -126,6 +105,12 @@ mod tests {
                 "毎日1錠飲んでください。",
                 "毎日1錠飲んでください。",
             ),
+            ("11 तारिख 2 पटक", "11日2回です。", "11日2回です。"),
+            ("जनवरी १ मा २ पटक", "1月1日2回です。", "1月1日2回です。"),
+            ("राति एउटा चक्की दिनुहोस्।", "毎日1錠です。", "毎日1錠です。"),
+            ("एउटा चक्की दिनहोस्।", "1日1錠です。", "1錠です。"),
+            ("Ngày uống 1 viên.", "1日1錠です。", "1日1錠です。"),
+            ("Đêm uống 1 viên.", "1日1錠です。", "1日1錠です。"),
             ("१ तारिख", "1日です。", "1日です。"),
         ] {
             assert_eq!(without_added_day(src, ja), want, "{src}");
