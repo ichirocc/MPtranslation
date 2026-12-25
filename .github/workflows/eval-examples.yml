@@ -127,6 +127,11 @@ jobs:
           t=core-rs/target/release/examples/translate_tsv
           $t model/plamo.gguf tools/eval/wordings.tsv said.tsv 4 nophrase
           sed 's/^/WORDING\t/' said.tsv
+          # doses and units, one by one and as one conversation
+          $t model/plamo.gguf tools/eval/units.tsv units.tsv 4 nophrase
+          sed 's/^/UNIT\t/' units.tsv
+          $t model/plamo.gguf tools/eval/units.tsv talk.tsv 4 nophrase talk
+          sed 's/^/UNITTALK\t/' talk.tsv
 
   score:
     needs: translate

@@ -1,4 +1,4 @@
-//! Translates every line of a TSV file on its own (no history), for A/B runs:
+//! Translates every line of a TSV file on its own (no history; `talk`: one conversation), for A/B runs:
 //! `translate_tsv <model> <in.tsv> <out.tsv> [threads] [plain] [noex] [nophrase] [rules=...]`.
 //! Input lines: src TAB dst TAB text [TAB anything]. Output: the input line TAB
 //! the translation TAB the hard issue kinds TAB milliseconds TAB how it was
@@ -62,7 +62,9 @@ fn main() {
         if c.len() < 3 {
             continue;
         }
-        tr.clear_history();
+        if !opt("talk") {
+            tr.clear_history();
+        }
         let t = Instant::now();
         // `draft`: the translation in progress as the app gets it; the time of its
         // first draft goes into the last column
