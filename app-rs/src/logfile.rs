@@ -80,6 +80,15 @@ fn put(t: impl FnOnce(Rules) -> String) -> bool {
     true
 }
 
+/// Deletes every log of ours; how many could not be. The next line begins a new one.
+pub fn delete_all(dir: &Path) -> usize {
+    let _g = LOG.lock().unwrap_or_else(|e| e.into_inner());
+    let Ok(all) = fs::read_dir(dir) else { return 0 };
+    let ours = all.flatten().map(|e| e.path());
+    ours.filter(|p| day_of(p).is_some() && fs::remove_file(p).is_err())
+        .count()
+}
+
 /// Days since the year 0 of the calendar, for "2026-12-25".
 fn number(day: &str) -> Option<i64> {
     let mut p = day.split('-').map(|x| x.parse::<i64>().ok());
@@ -165,6 +174,10 @@ mod tests {
         assert!(all.contains("trans ja->ne 900ms | 昼食は8割。⏎残した。 | खाना\n"));
         assert!(all.contains("trans ja->ne 800ms\n"));
         assert!(!all.contains("秘密") && !all.contains("nothing"));
+        assert_eq!(delete_all(&dir), 0);
+        let ours = |e: fs::DirEntry| day_of(&e.path()).is_some();
+        assert!(!fs::read_dir(&dir).unwrap().flatten().any(ours));
+        assert!(there("notes.log"));
         *LOG.lock().unwrap() = None;
         let _ = fs::remove_dir_all(&dir);
     }

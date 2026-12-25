@@ -95,6 +95,9 @@ Type: files; Name: "{localappdata}\MagiTranslator\magi.log"
 Type: files; Name: "{localappdata}\MagiTranslator\speed_check.txt"
 Type: files; Name: "{localappdata}\MagiTranslator\magi.log.1"
 Type: files; Name: "{localappdata}\MagiTranslator\settings.json"
+; What was said and the words the user added hold people's names: they do not stay behind.
+Type: filesandordirs; Name: "{localappdata}\MagiTranslator\logs"
+Type: filesandordirs; Name: "{localappdata}\MagiTranslator\words"
 Type: dirifempty; Name: "{localappdata}\MagiTranslator"
 
 [Code]

@@ -21,6 +21,7 @@ pub mod platform;
 pub mod post;
 pub mod prep;
 pub mod refine;
+pub mod replace;
 pub mod retry;
 pub mod rewrite;
 pub mod ring;
@@ -199,6 +200,24 @@ pub unsafe extern "C" fn magi_add_ja_context(text_utf8: *const c_char, source: i
 #[no_mangle]
 pub unsafe extern "C" fn magi_load_care_lexicon(path_utf8: *const c_char) -> i32 {
     guarded(-1, || rt().load_care_lexicon(&text(path_utf8)))
+}
+
+/// The folder of the user's own words, read beside the files next to the models (see
+/// magi_core.h). Read again at once when the engine runs; blocks until a translation in
+/// progress is done.
+///
+/// # Safety
+/// `dir_utf8` must be NULL or a NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn magi_load_words(dir_utf8: *const c_char) -> i32 {
+    guarded(-1, || rt().load_words(&text(dir_utf8)) as i32 - 1)
+}
+
+/// Lets go of the speech models' files after magi_shutdown, so that they can be deleted.
+/// Does nothing while the engine runs.
+#[no_mangle]
+pub extern "C" fn magi_unload_models() {
+    guarded((), || rt().unload_models())
 }
 
 /// # Safety

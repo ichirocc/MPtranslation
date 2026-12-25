@@ -9,6 +9,7 @@ mod ocr;
 pub mod picture;
 pub mod prefs;
 pub mod theme;
+mod words;
 
 use crate::engine::{self, Event};
 use crate::logfile;
@@ -471,6 +472,12 @@ impl App {
                 prefs::Hand::There
             },
             log: s.log_rules(),
+            words: crate::words::count(&crate::words::dir()),
+            models: models::downloaded(Path::new(&s.model_dir))
+                .iter()
+                .filter_map(|p| std::fs::metadata(p).ok())
+                .map(|m| m.len())
+                .sum(),
             idle: !self.initializing && !self.lora_busy,
             ready: self.engine_ready,
         }
@@ -816,6 +823,7 @@ impl App {
             Event::DownloadProgress(s) => self.status(&s),
             Event::DownloadDone(r) => return self.on_download_done(r),
             Event::LoraDone { rc, path } => self.on_lora_done(rc, path),
+            Event::ModelsDeleted(left) => return Some(Ask::ModelsDeleted(left)),
         }
         None
     }
@@ -2074,6 +2082,44 @@ impl App {
         }
     }
 
+    /// All but where the models are.
+    fn reset_settings(&mut self) {
+        let new = Settings::default();
+        self.set_direction(0);
+        self.set_partner(&new.target_lang);
+        self.set_refine(new.ja_refine_enabled);
+        self.set_font(new.font_scale);
+        self.set_log(new.log_rules());
+        self.status("設定をはじめの状態に戻しました");
+    }
+
+    /// Lets go of the downloaded models and deletes them; then the app closes.
+    fn delete_models(&mut self) {
+        if self.initializing || self.lora_busy || self.hand_loading || self.closing {
+            return;
+        }
+        self.stop_batch();
+        engine::stop_listening();
+        self.set_mic_highlight("none");
+        self.initializing = true;
+        self.engine_ready = false;
+        self.set_controls_enabled(false);
+        self.status("モデルを消しています...");
+        let dir = PathBuf::from(&self.settings.model_dir);
+        std::thread::spawn(move || {
+            engine::unload();
+            let mut left = Vec::new();
+            for p in models::downloaded(&dir) {
+                if let Err(e) = std::fs::remove_file(&p) {
+                    let name = p.file_name().unwrap_or_default().to_string_lossy();
+                    log(&format!("{name} not deleted: {e}"));
+                    left.push(name.into_owned());
+                }
+            }
+            engine::post(Event::ModelsDeleted(left));
+        });
+    }
+
     fn set_refine(&mut self, on: bool) {
         self.settings.ja_refine_enabled = on;
         self.settings.save();
@@ -2219,6 +2265,8 @@ enum Ask {
         missing: Vec<String>,
         to_get: Vec<ModelFile>,
     },
+    /// the app closes after this; the files that are still there
+    ModelsDeleted(Vec<String>),
     /// the model for the partner's speech (`group`) is not there
     SpeechDownload {
         dir: PathBuf,
@@ -2280,6 +2328,19 @@ fn run_ask(hwnd: HWND, mut ask: Option<Ask>) {
                     });
                     None
                 }
+            }
+            Ask::ModelsDeleted(left) => {
+                if left.is_empty() {
+                    message_box(hwnd, "モデルを消しました。アプリを閉じます。", MB_OK);
+                } else {
+                    let t = format!(
+                        "消せなかったファイルがあります。アプリを入れたときの権限（管理者）が要るかもしれません。\n・{}\n\nアプリを閉じます。",
+                        left.join("\n・")
+                    );
+                    message_box(hwnd, &t, MB_OK | MB_ICONWARNING);
+                }
+                with_app(|a| a.close());
+                None
             }
             Ask::HandReader => {
                 ask_hand_reader(hwnd);
@@ -3440,5 +3501,10 @@ mod tests {
         let state = with_app(|a| a.prefs_state()).unwrap();
         prefs::show(hwnd, state);
         shoot(prefs::window().unwrap(), "6_settings");
+        prefs::to_end();
+        shoot(prefs::window().unwrap(), "7_settings_end");
+        words::show(hwnd);
+        words::sample();
+        shoot(words::window().unwrap(), "8_words");
     }
 }

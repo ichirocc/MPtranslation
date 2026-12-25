@@ -52,6 +52,8 @@ pub enum Event {
     /// the reader for handwriting is there; the error is the line for the user
     HandReader(Result<(), String>),
     DownloadDone(Result<std::path::PathBuf, String>),
+    /// the downloaded models are deleted; the names of those that are still there
+    ModelsDeleted(Vec<String>),
     LoraDone {
         rc: i32,
         path: Option<String>,
@@ -172,6 +174,7 @@ pub fn init(p: &CorePaths, refine: bool) -> i32 {
     // The translation checks run inside magi_core.
     core::magi_set_validate_callback(None);
     core::magi_set_ja_refine_enabled(refine as i32);
+    load_words();
     let keep: Vec<Option<CString>> = vec![
         Some(cs(&p.plamo)),
         p.lora.as_deref().map(cs),
@@ -209,6 +212,16 @@ pub fn init(p: &CorePaths, refine: bool) -> i32 {
     unsafe { core::magi_init(&cfg) }
 }
 
+/// Reads the user's own words again (blocking while a sentence is translated).
+pub fn load_words() {
+    let d = cs(&crate::words::dir().to_string_lossy());
+    unsafe { core::magi_load_words(d.as_ptr()) };
+}
+/// Closes every model file, so that they can be deleted (blocking).
+pub fn unload() {
+    core::magi_shutdown();
+    core::magi_unload_models();
+}
 pub fn shutdown() {
     core::magi_shutdown();
 }

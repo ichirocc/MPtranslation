@@ -17,6 +17,7 @@ mod settings;
 #[cfg(windows)]
 mod ui;
 mod warp;
+mod words;
 
 #[cfg(windows)]
 fn main() {
