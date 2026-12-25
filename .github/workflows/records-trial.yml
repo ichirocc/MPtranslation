@@ -40,7 +40,8 @@ jobs:
         shell: bash
         working-directory: app-rs
         run: |
-          python ../tests/layouts.py "$RUNNER_TEMP/lay" C:/Windows/Fonts/msgothic.ttc C:/Windows/Fonts/msgothic.ttc
+          mkdir -p "$RUNNER_TEMP/lay"
+          python tests/layouts.py "$RUNNER_TEMP/lay" C:/Windows/Fonts/msgothic.ttc C:/Windows/Fonts/msgothic.ttc
           rm -f "$RUNNER_TEMP"/rec/*__{x2,x3,cells_x2,cells_flat_x2,norules,norules_x2,flat_norules_x2,softrules,softrules_x2}.*
           read_all() {
             for d in rec lay; do
