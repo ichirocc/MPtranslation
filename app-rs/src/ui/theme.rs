@@ -198,6 +198,12 @@ pub fn kit<R>(f: impl FnOnce(&Kit) -> Result<R>) -> Result<R> {
     })
 }
 
+/// Lets the kit go while COM and its libraries are still there: left to the end of the
+/// program, it was released after them and the exe ended with 0xC000000D.
+pub fn close() {
+    KIT.with(|k| k.borrow_mut().take());
+}
+
 pub fn text_width(t: &str, size: f32, bold: bool) -> f32 {
     kit(|k| Ok(k.lay(t, &k.format(size, bold, false)?, 1e5)?.1))
         .unwrap_or(t.chars().count() as f32 * size)
