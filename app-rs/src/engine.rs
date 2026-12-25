@@ -33,6 +33,11 @@ pub enum Event {
         pair: String,
         ms: f64,
     },
+    /// The first translation while it is written; `Trans` with the same id takes its place.
+    TransDraft {
+        id: i64,
+        so_far: String,
+    },
     Status(String),
     /// From the app's own worker threads.
     InitDone {
@@ -133,6 +138,18 @@ unsafe extern "C" fn on_trans(
         ms,
     });
 }
+unsafe extern "C" fn on_draft(
+    id: i64,
+    _: *const c_char,
+    so_far: *const c_char,
+    _: *const c_char,
+    _: *mut c_void,
+) {
+    post(Event::TransDraft {
+        id,
+        so_far: s(so_far),
+    });
+}
 unsafe extern "C" fn on_status(st: *const c_char, _: *mut c_void) {
     post(Event::Status(s(st)));
 }
@@ -151,6 +168,7 @@ pub fn init(p: &CorePaths, refine: bool) -> i32 {
     );
     core::magi_set_partial_callback(Some(on_partial));
     core::magi_set_refined_callback(Some(on_refined));
+    core::magi_set_draft_callback(Some(on_draft));
     // The translation checks run inside magi_core.
     core::magi_set_validate_callback(None);
     core::magi_set_ja_refine_enabled(refine as i32);

@@ -808,6 +808,7 @@ impl App {
                 pair,
                 ms,
             } => self.on_trans(id, src, tr, pair, ms),
+            Event::TransDraft { id, so_far } => self.on_draft(id, &so_far),
             Event::Status(st) => self.on_status(&st),
             Event::PictureRead { key, page } => return self.on_picture(key, page),
             Event::HandReader(r) => self.on_hand_reader(r),
@@ -830,6 +831,29 @@ impl App {
                     Some(LPARAM(-1)),
                 );
             }
+        }
+    }
+
+    /// The translation as far as it is written. It is only shown: the log, the copy buttons and
+    /// the pictures wait for the finished one.
+    fn on_draft(&mut self, id: i64, so_far: &str) {
+        if id <= self.min_valid_id || self.dropped.contains(&id) || so_far.trim().is_empty() {
+            return;
+        }
+        let key = match &self.batch {
+            Some(b) if b.id == id && b.frame.is_some() => return,
+            Some(b) if b.id == id => Some(b.key),
+            _ => self.pending.get(&id).copied(),
+        };
+        let follow = self.chat.at_bottom();
+        let Some(b) = key.and_then(|k| self.chat.get(k)) else {
+            return;
+        };
+        b.set_draft(so_far);
+        if follow {
+            self.chat.scroll_to_bottom();
+        } else {
+            self.chat.redraw();
         }
     }
 
@@ -860,6 +884,9 @@ impl App {
         }
         self.batch_done = None;
         self.last_done = None;
+        if let Some(b) = self.pending.get(&id).and_then(|&k| self.chat.get(k)) {
+            b.set_draft("");
+        }
         let is_ja = pair.starts_with("ja->");
         if pair == "queue_drop" {
             if let Some(k) = self.pending.remove(&id) {
@@ -1786,6 +1813,7 @@ impl App {
             } else if stopped {
                 bubble.translated = "(中止)".into();
             }
+            bubble.set_draft("");
             bubble.note = j.note(stopped, b.src == "ja");
             bubble.partial = j
                 .current()
@@ -3361,6 +3389,34 @@ mod tests {
         });
         shoot(hwnd, "2_talk");
         apart(hwnd);
+        // a translation while it is written, then the finished one in its place
+        with_app(|a| {
+            let k = a.new_bubble("夕食の後に2錠飲ませてください。", "翻訳中...", true, true);
+            a.pending.insert(7, k);
+            a.on_event(Event::TransDraft {
+                id: 7,
+                so_far: "बेलुकाको खाना पछि २".into(),
+            });
+            assert!(!a.chat.get(k).unwrap().can_copy());
+        });
+        shoot(hwnd, "2_talk_draft");
+        with_app(|a| {
+            a.on_event(Event::Trans {
+                id: 7,
+                src: "夕食の後に2錠飲ませてください。".into(),
+                tr: "बेलुकाको खाना पछि २ चक्की खुवाउनुहोस्।".into(),
+                pair: "ja->ne".into(),
+                ms: 900.0,
+            });
+            // one that comes late changes nothing
+            a.on_event(Event::TransDraft {
+                id: 7,
+                so_far: "२".into(),
+            });
+            let b = a.chat.bubbles.last().unwrap();
+            assert!(b.can_copy() && b.translated.ends_with("खुवाउनुहोस्।"));
+            a.on_status("idle");
+        });
         with_app(|a| {
             set_text(
                 a.c.input,
