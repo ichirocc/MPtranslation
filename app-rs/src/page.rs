@@ -1171,6 +1171,9 @@ impl Laid {
 /// Numbers whose form looks broken, as read: a space inside (0. 25mg, 1 2 00), a point or a
 /// colon that stands off (7 .30). They are shown, never put right.
 pub fn broken_numbers(t: &str) -> Vec<String> {
+    if crate::paste::misread_time(t) {
+        return vec![t.trim().to_string()];
+    }
     let cs: Vec<char> = t.chars().collect();
     let part = |c: char| c.is_ascii_digit() || ".:/,・．：".contains(c);
     let mut out = Vec::new();
