@@ -1,23 +1,57 @@
 //! The conversation view: bubbles drawn with Direct2D and DirectWrite
 //! (DirectWrite shapes Devanagari and falls back across fonts by itself).
 //! Plain data owned by the UI thread's App; no references between bubbles.
-use windows::core::{w, Result};
+use super::theme::{self, icon, kit, Pen};
+use crate::overlay::Picture;
+use windows::core::Result;
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::Direct2D::Common::*;
 use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::Graphics::DirectWrite::*;
+use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
 use windows::Win32::UI::WindowsAndMessaging::GetClientRect;
 
-const PAD: f32 = 14.0; // list padding
-const SIDE: f32 = 44.0; // margin on the far side of a bubble
-const VGAP: f32 = 6.0;
-const BPAD_X: f32 = 14.0;
-const BPAD_Y: f32 = 10.0;
-const BTN_H: f32 = 22.0;
+/// round the conversation, and between two bubbles
+const PAD: f32 = 20.0;
+const GAP: f32 = 16.0;
+/// inside a bubble
+const BPAD_X: f32 = 20.0;
+const BPAD_Y: f32 = 16.0;
+const BTN_H: f32 = 30.0;
+/// a button's sign stands under the text's edge; the field to press is wider
+const BTN_IN: f32 = 8.0;
+/// a line longer than this is hard to follow
+const WIDEST: f32 = 760.0;
+const TALLEST: f32 = 420.0;
 const MAX_BUBBLES: usize = 200;
 
 /// a laid out small text and its height
 type Small = (IDWriteTextLayout, f32);
+
+/// The buttons under a bubble.
+#[derive(Clone, Copy, PartialEq)]
+enum Act {
+    Large,
+    CopyTr,
+    CopyOrig,
+    Fix,
+    Refined,
+}
+
+impl Act {
+    fn face(self) -> (char, &'static str) {
+        match self {
+            Act::Large => (icon::LARGE, "大きく見て直す"),
+            Act::CopyTr => (icon::COPY, "訳をコピー"),
+            Act::CopyOrig => (icon::COPY, "原文をコピー"),
+            Act::Fix => (icon::EDIT, "原文を直す"),
+            Act::Refined => (icon::INFO, "聞き直す前"),
+        }
+    }
+    fn width(self) -> f32 {
+        theme::label_width(self.face().1) + 2.0 * BTN_IN
+    }
+}
 
 pub struct Bubble {
     pub key: u64,
@@ -36,6 +70,10 @@ pub struct Bubble {
     pub fixable: bool,
     /// its translated picture can be shown
     pub picture: bool,
+    /// the translated picture itself, as large as it is shown here
+    pub thumb: Option<Picture>,
+    /// the picture says it all: the texts are not shown beside it
+    pub only_picture: bool,
     // layout cache
     width_at: f32,
     font_at: f32,
@@ -46,6 +84,11 @@ pub struct Bubble {
     /// head and note with their heights
     head_layout: Option<Small>,
     note_layout: Option<Small>,
+    /// where the picture goes, from the bubble's left and top, and its size
+    thumb_at: Option<D2D_RECT_F>,
+    thumb_bitmap: Option<ID2D1Bitmap>,
+    /// the buttons, from the bubble's left and top
+    acts: Vec<(Act, D2D_RECT_F)>,
 }
 
 impl Bubble {
@@ -68,6 +111,8 @@ impl Bubble {
             partial: None,
             fixable: false,
             picture: false,
+            thumb: None,
+            only_picture: false,
             width_at: -1.0,
             font_at: -1.0,
             h: 0.0,
@@ -76,6 +121,9 @@ impl Bubble {
             tr_layout: None,
             head_layout: None,
             note_layout: None,
+            thumb_at: None,
+            thumb_bitmap: None,
+            acts: Vec::new(),
         }
     }
     pub fn can_copy(&self) -> bool {
@@ -85,6 +133,38 @@ impl Bubble {
     }
     pub fn invalidate(&mut self) {
         self.width_at = -1.0;
+        self.thumb_bitmap = None;
+    }
+
+    fn acts(&self) -> Vec<Act> {
+        let mut a = Vec::new();
+        if self.picture {
+            a.push(Act::Large);
+        }
+        if self.can_copy() {
+            a.push(Act::CopyTr);
+        }
+        if self.is_final && !self.original.trim().is_empty() {
+            a.push(Act::CopyOrig);
+        }
+        // a picture is put right in its own window
+        if self.fixable && !self.picture {
+            a.push(Act::Fix);
+        }
+        if !self.refined_from.is_empty() {
+            a.push(Act::Refined);
+        }
+        a
+    }
+
+    fn hit(&self, a: Act) -> Hit {
+        match a {
+            Act::Large => Hit::Picture(self.key),
+            Act::CopyTr => Hit::CopyTranslated(self.translated.clone(), self.partial.clone()),
+            Act::CopyOrig => Hit::CopyOriginal(self.original.clone()),
+            Act::Fix => Hit::Fix(self.original.clone()),
+            Act::Refined => Hit::Refined(self.refined_from.clone()),
+        }
     }
 }
 
@@ -107,28 +187,106 @@ pub struct Chat {
     pub font_scale: f32,
     scroll: f32,
     total: f32,
-    d2d: ID2D1Factory,
-    dw: IDWriteFactory,
     rt: Option<ID2D1HwndRenderTarget>,
-    sub_fmt: Option<(f32, IDWriteTextFormat, IDWriteTextFormat, IDWriteTextFormat)>,
     /// (y top, bubble rect + button rects) from the last layout, for hit tests.
     hits: Vec<(D2D_RECT_F, Hit)>,
+    /// the height of the view when it was laid out last
+    high: f32,
+    /// the pointer, in DIPs
+    hot: Option<(f32, f32)>,
 }
 
-fn color(rgb: u32) -> D2D1_COLOR_F {
-    D2D1_COLOR_F {
-        r: ((rgb >> 16) & 0xFF) as f32 / 255.0,
-        g: ((rgb >> 8) & 0xFF) as f32 / 255.0,
-        b: (rgb & 0xFF) as f32 / 255.0,
-        a: 1.0,
+const EMPTY: &str = "文を入力するか、文字や画像を貼り付けると、ここに訳が出ます。\n下のボタンを押すと、話した言葉も訳せます。";
+
+fn moved(r: &D2D_RECT_F, x: f32, y: f32) -> D2D_RECT_F {
+    theme::rect(r.left + x, r.top + y, r.right - r.left, r.bottom - r.top)
+}
+
+fn inside(r: &D2D_RECT_F, (x, y): (f32, f32)) -> bool {
+    x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+}
+
+impl Bubble {
+    fn paint(&mut self, p: &Pen, x: f32, y: f32, hot: Option<(f32, f32)>) -> Result<()> {
+        let c = theme::colors();
+        let all = theme::rect(x, y, self.w, self.h);
+        if self.is_ja {
+            p.fill(all, theme::RADIUS, c.tint)?;
+        } else {
+            p.card(all)?;
+        }
+        let left = x + BPAD_X;
+        let mut at = y + BPAD_Y;
+        if let Some((l, h)) = &self.head_layout {
+            let doubt = self.head.contains('⚠');
+            p.text(l, left, at, if doubt { c.warn } else { c.sub })?;
+            at += h + 6.0;
+        }
+        let mut draw = |l: &Option<IDWriteTextLayout>, rgb: u32, after: f32| -> Result<()> {
+            if let Some(l) = l {
+                p.text(l, left, at, rgb)?;
+                let mut m = DWRITE_TEXT_METRICS::default();
+                unsafe { l.GetMetrics(&mut m)? };
+                at += m.height + after;
+            }
+            Ok(())
+        };
+        draw(&self.orig_layout, c.sub, 4.0)?;
+        let done = self.is_final && !crate::logic::is_placeholder(&self.translated);
+        draw(&self.tr_layout, if done { c.ink } else { c.hint }, 0.0)?;
+        if let (Some(r), Some(t)) = (self.thumb_at, &self.thumb) {
+            let r = moved(&r, x, y);
+            if self.thumb_bitmap.is_none() {
+                self.thumb_bitmap = Some(bitmap(p.rt, t)?);
+            }
+            unsafe {
+                p.rt.DrawBitmap(
+                    self.thumb_bitmap.as_ref().expect("made above"),
+                    Some(&r),
+                    1.0,
+                    D2D1_BITMAP_INTERPOLATION_MODE_LINEAR,
+                    None,
+                )
+            };
+            at = r.bottom;
+        }
+        if let Some((l, _)) = &self.note_layout {
+            p.text(l, left, at + 8.0, c.warn)?;
+        }
+        for (a, r) in &self.acts {
+            let r = moved(r, x, y);
+            let on = hot.is_some_and(|h| inside(&r, h));
+            if on {
+                let under = if self.is_ja { c.card } else { c.tint };
+                p.fill(r, theme::RADIUS, under)?;
+            }
+            let (sign, t) = a.face();
+            let rgb = if on { c.accent } else { c.sub };
+            p.label(sign, t, r.left + BTN_IN, (r.top + r.bottom) / 2.0, rgb)?;
+        }
+        Ok(())
     }
+}
+
+fn bitmap(rt: &ID2D1RenderTarget, p: &Picture) -> Result<ID2D1Bitmap> {
+    let size = D2D_SIZE_U {
+        width: p.w as u32,
+        height: p.h as u32,
+    };
+    let how = D2D1_BITMAP_PROPERTIES {
+        pixelFormat: D2D1_PIXEL_FORMAT {
+            format: DXGI_FORMAT_B8G8R8A8_UNORM,
+            alphaMode: D2D1_ALPHA_MODE_IGNORE,
+        },
+        dpiX: 96.0,
+        dpiY: 96.0,
+    };
+    unsafe { rt.CreateBitmap(size, Some(p.px.as_ptr() as *const _), 4 * p.w as u32, &how) }
 }
 
 impl Chat {
     pub fn new(hwnd: HWND) -> Result<Chat> {
-        let d2d: ID2D1Factory =
-            unsafe { D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)? };
-        let dw: IDWriteFactory = unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)? };
+        kit(|_| Ok(()))?;
         Ok(Chat {
             hwnd,
             bubbles: Vec::new(),
@@ -136,11 +294,10 @@ impl Chat {
             font_scale: 1.25,
             scroll: 0.0,
             total: 0.0,
-            d2d,
-            dw,
             rt: None,
-            sub_fmt: None,
             hits: Vec::new(),
+            high: 0.0,
+            hot: None,
         })
     }
 
@@ -196,102 +353,85 @@ impl Chat {
         )
     }
 
-    fn formats(&mut self) -> Result<(IDWriteTextFormat, IDWriteTextFormat, IDWriteTextFormat)> {
-        let fs = self.font_scale;
-        if let Some((at, a, b, c)) = &self.sub_fmt {
-            if *at == fs {
-                return Ok((a.clone(), b.clone(), c.clone()));
-            }
-        }
-        let family = w!("Yu Gothic UI");
-        let mk = |size: f32, weight: DWRITE_FONT_WEIGHT| unsafe {
-            self.dw.CreateTextFormat(
-                family,
-                None,
-                weight,
-                DWRITE_FONT_STYLE_NORMAL,
-                DWRITE_FONT_STRETCH_NORMAL,
-                size,
-                w!("ja-jp"),
-            )
-        };
-        let sub = mk(13.0 * fs, DWRITE_FONT_WEIGHT_NORMAL)?;
-        let main = mk(18.0 * fs, DWRITE_FONT_WEIGHT_SEMI_BOLD)?;
-        let small = mk(12.0, DWRITE_FONT_WEIGHT_NORMAL)?;
-        unsafe {
-            small.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
-            small.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
-        }
-        self.sub_fmt = Some((fs, sub.clone(), main.clone(), small.clone()));
-        Ok((sub, main, small))
-    }
-
-    fn layout_text(
-        &self,
-        text: &str,
-        fmt: &IDWriteTextFormat,
-        maxw: f32,
-    ) -> Result<(IDWriteTextLayout, f32, f32)> {
-        let t: Vec<u16> = text.encode_utf16().collect();
-        let l = unsafe {
-            self.dw
-                .CreateTextLayout(&t, fmt, maxw.max(10.0), 100_000.0)?
-        };
-        let mut m = DWRITE_TEXT_METRICS::default();
-        unsafe { l.GetMetrics(&mut m)? };
-        Ok((l, m.widthIncludingTrailingWhitespace, m.height))
+    /// The largest picture a bubble shows, in pixels.
+    pub fn thumb_room(&self) -> (usize, usize) {
+        let k = self.dpi() / 96.0;
+        ((WIDEST * k) as usize, (TALLEST * k) as usize)
     }
 
     /// Lays out every bubble for the current width; returns the content height.
     fn layout(&mut self) -> Result<f32> {
         let (w, _) = self.size();
-        let (sub, main, _) = self.formats()?;
         let fs = self.font_scale;
-        let maxw = (w - 2.0 * PAD - SIDE - 2.0 * BPAD_X).max(40.0);
-        let mut y = PAD;
-        let mut todo: Vec<usize> = Vec::new();
-        for (i, b) in self.bubbles.iter().enumerate() {
-            if b.width_at != maxw || b.font_at != fs {
-                todo.push(i);
+        // on the far side some room stays free: who said it shows at a glance
+        let side = (0.16 * w).clamp(24.0, 160.0);
+        let maxw = (w - 2.0 * PAD - side - 2.0 * BPAD_X).clamp(80.0, WIDEST);
+        let k = self.dpi() / 96.0;
+        for b in &mut self.bubbles {
+            if b.width_at == maxw && b.font_at == fs {
+                continue;
             }
-        }
-        for i in todo {
-            let (ol, ow, oh) = self.layout_text(&self.bubbles[i].original, &sub, maxw)?;
-            let (tl, tw, th) = self.layout_text(&self.bubbles[i].translated, &main, maxw)?;
-            let buttons = 46.0
-                + 6.0
-                + 52.0
-                + if self.bubbles[i].refined_from.is_empty() {
-                    0.0
+            kit(|kit| {
+                // the translation is about 1.8 times the original
+                let sub = kit.format(11.2 * fs, false, false)?;
+                let main = kit.format(20.0 * fs, true, false)?;
+                let (mut y, mut wide) = (BPAD_Y, 0f32);
+                let small = |t: &str| -> Result<(Option<Small>, f32, f32)> {
+                    if t.is_empty() {
+                        return Ok((None, 0.0, 0.0));
+                    }
+                    let (l, w, h) = kit.lay(t, &sub, maxw)?;
+                    Ok((Some((l, h)), w, h))
+                };
+                let (l, lw, lh) = small(&b.head)?;
+                b.head_layout = l;
+                (y, wide) = (y + lh + if lh > 0.0 { 6.0 } else { 0.0 }, wide.max(lw));
+                (b.orig_layout, b.tr_layout) = (None, None);
+                if !b.only_picture {
+                    let (l, lw, lh) = kit.lay(&b.original, &sub, maxw)?;
+                    b.orig_layout = Some(l);
+                    (y, wide) = (y + lh + 4.0, wide.max(lw));
+                    let (l, lw, lh) = kit.lay(&b.translated, &main, maxw)?;
+                    b.tr_layout = Some(l);
+                    (y, wide) = (y + lh, wide.max(lw));
+                }
+                b.thumb_at = b.thumb.as_ref().filter(|p| p.w > 0 && p.h > 0).map(|p| {
+                    let (pw, ph) = (p.w as f32 / k, p.h as f32 / k);
+                    let s = (maxw / pw).min(TALLEST / ph).min(1.0);
+                    let top = y + if b.only_picture { 2.0 } else { 10.0 };
+                    let r = theme::rect(BPAD_X, top, pw * s, ph * s);
+                    (y, wide) = (r.bottom, wide.max(pw * s));
+                    r
+                });
+                let (l, lw, lh) = small(&b.note)?;
+                b.note_layout = l;
+                (y, wide) = (y + lh + if lh > 0.0 { 8.0 } else { 0.0 }, wide.max(lw));
+                // the buttons, in as many rows as they need
+                y += 8.0;
+                let (mut x, mut any) = (BPAD_X - BTN_IN, false);
+                b.acts.clear();
+                for a in b.acts() {
+                    let aw = a.width();
+                    if any && x + aw - BTN_IN > BPAD_X + maxw {
+                        (x, y) = (BPAD_X - BTN_IN, y + BTN_H);
+                    }
+                    b.acts.push((a, theme::rect(x, y, aw, BTN_H)));
+                    x += aw;
+                    wide = wide.max(x - BTN_IN - BPAD_X);
+                    any = true;
+                }
+                y += if any {
+                    BTN_H + BPAD_Y - 6.0
                 } else {
-                    40.0
-                }
-                + if self.bubbles[i].fixable { 46.0 } else { 0.0 }
-                + if self.bubbles[i].picture { 58.0 } else { 0.0 };
-            // the small lines, 4 apart from the text
-            let small = |t: &str| -> Result<(Option<Small>, f32, f32)> {
-                if t.is_empty() {
-                    return Ok((None, 0.0, 0.0));
-                }
-                let (l, w, h) = self.layout_text(t, &sub, maxw)?;
-                Ok((Some((l, h)), w, h + 4.0))
-            };
-            let (head, hw, hh) = small(&self.bubbles[i].head)?;
-            let (note, nw, nh) = small(&self.bubbles[i].note)?;
-            let b = &mut self.bubbles[i];
-            b.w = ow.max(tw).max(hw).max(nw).max(buttons).min(maxw) + 2.0 * BPAD_X;
-            b.h = BPAD_Y + hh + oh + 4.0 + th + nh + 6.0 + BTN_H + BPAD_Y;
-            b.orig_layout = Some(ol);
-            b.tr_layout = Some(tl);
-            b.head_layout = head;
-            b.note_layout = note;
-            b.width_at = maxw;
-            b.font_at = fs;
+                    BPAD_Y - 8.0
+                };
+                (b.w, b.h) = (wide.min(maxw) + 2.0 * BPAD_X, y);
+                (b.width_at, b.font_at) = (maxw, fs);
+                Ok(())
+            })?;
         }
-        for b in &self.bubbles {
-            y += VGAP + b.h + VGAP;
-        }
-        Ok(y + PAD)
+        let all: f32 = self.bubbles.iter().map(|b| b.h + GAP).sum();
+        Ok(PAD + all + PAD - GAP)
     }
 
     pub fn scroll_to_bottom(&mut self) {
@@ -331,7 +471,7 @@ impl Chat {
         let (_, h) = self.size();
         let si = SCROLLINFO {
             cbSize: std::mem::size_of::<SCROLLINFO>() as u32,
-            fMask: SIF_RANGE | SIF_PAGE | SIF_POS | SIF_DISABLENOSCROLL,
+            fMask: SIF_RANGE | SIF_PAGE | SIF_POS,
             nMin: 0,
             nMax: self.total.max(0.0) as i32,
             nPage: h.max(1.0) as u32,
@@ -350,6 +490,8 @@ impl Chat {
     }
 
     pub fn resized(&mut self) {
+        // who was reading the newest stays with it, whatever changed: the window or the letters
+        let newest = self.scroll >= self.total - self.high - 24.0;
         if let Some(rt) = &self.rt {
             let mut rc = RECT::default();
             unsafe {
@@ -363,7 +505,8 @@ impl Chat {
         if let Ok(t) = self.layout() {
             self.total = t;
         }
-        self.scroll_by(0.0);
+        self.high = self.size().1;
+        self.scroll_by(if newest { self.total } else { 0.0 });
     }
 
     pub fn paint(&mut self) -> Result<()> {
@@ -394,185 +537,70 @@ impl Chat {
                 },
                 presentOptions: D2D1_PRESENT_OPTIONS_NONE,
             };
-            self.rt = Some(unsafe { self.d2d.CreateHwndRenderTarget(&props, &hp)? });
+            self.rt = Some(kit(|k| unsafe {
+                k.d2d.CreateHwndRenderTarget(&props, &hp)
+            })?);
+            for b in &mut self.bubbles {
+                b.thumb_bitmap = None;
+            }
         }
         let rt = self.rt.clone().unwrap();
         let (w, h) = self.size();
-        let (_, _, small) = self.formats()?;
+        let c = theme::colors();
+        let (scroll, hot) = (self.scroll, self.hot);
         self.hits.clear();
         unsafe {
             rt.SetDpi(self.dpi(), self.dpi());
             rt.BeginDraw();
-            rt.Clear(Some(&color(0xFDFDFE)));
-            let blue = rt.CreateSolidColorBrush(&color(0xD6EFFF), None)?;
-            let yellow = rt.CreateSolidColorBrush(&color(0xFFF0C2), None)?;
-            let ink = rt.CreateSolidColorBrush(&color(0x111111), None)?;
-            let ink_final = rt.CreateSolidColorBrush(&color(0x444444), None)?;
-            let ink_partial = rt.CreateSolidColorBrush(&color(0x777777), None)?;
-            let btn = rt.CreateSolidColorBrush(&color(0xFFFFFF), None)?;
-            let btn_edge = rt.CreateSolidColorBrush(&color(0xADADAD), None)?;
-            let btn_off = rt.CreateSolidColorBrush(&color(0xA0A0A0), None)?;
-            let green_bg = rt.CreateSolidColorBrush(&color(0xE8F5E9), None)?;
-            let green_edge = rt.CreateSolidColorBrush(&color(0x81C784), None)?;
-            let amber = rt.CreateSolidColorBrush(&color(0x8A4B00), None)?;
-            let green = rt.CreateSolidColorBrush(&color(0x2E7D32), None)?;
-            let mut y = PAD - self.scroll;
-            for b in &self.bubbles {
-                y += VGAP;
+            rt.Clear(Some(&theme::color(c.bg, 1.0)));
+        }
+        let drawn = kit(|kit| {
+            let pen = Pen { rt: &rt, kit };
+            if self.bubbles.is_empty() {
+                let l = kit.lay(EMPTY, &kit.format(14.0, false, false)?, w - 2.0 * PAD)?;
+                unsafe { l.0.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)? };
+                return pen.text(&l.0, PAD, ((h - l.2) / 2.0).max(PAD), c.hint);
+            }
+            let mut y = PAD - scroll;
+            for b in &mut self.bubbles {
                 let x = if b.is_ja { PAD } else { w - PAD - b.w };
                 if y + b.h >= 0.0 && y <= h {
-                    let r = D2D1_ROUNDED_RECT {
-                        rect: D2D_RECT_F {
-                            left: x,
-                            top: y,
-                            right: x + b.w,
-                            bottom: y + b.h,
-                        },
-                        radiusX: 16.0,
-                        radiusY: 16.0,
-                    };
-                    rt.FillRoundedRectangle(&r, if b.is_ja { &blue } else { &yellow });
-                    let mut ty = y + BPAD_Y;
-                    if let Some((l, h)) = &b.head_layout {
-                        let at = windows_numerics::Vector2 {
-                            X: x + BPAD_X,
-                            Y: ty,
-                        };
-                        rt.DrawTextLayout(at, l, &amber, D2D1_DRAW_TEXT_OPTIONS_NONE);
-                        ty += h + 4.0;
+                    b.paint(&pen, x, y, hot)?;
+                    for (a, r) in &b.acts {
+                        self.hits.push((moved(r, x, y), b.hit(*a)));
                     }
-                    if let Some(l) = &b.orig_layout {
-                        rt.DrawTextLayout(
-                            windows_numerics::Vector2 {
-                                X: x + BPAD_X,
-                                Y: ty,
-                            },
-                            l,
-                            if b.is_final { &ink_final } else { &ink_partial },
-                            D2D1_DRAW_TEXT_OPTIONS_NONE,
-                        );
-                        let mut m = DWRITE_TEXT_METRICS::default();
-                        l.GetMetrics(&mut m)?;
-                        ty += m.height + 4.0;
-                    }
-                    if let Some(l) = &b.tr_layout {
-                        rt.DrawTextLayout(
-                            windows_numerics::Vector2 {
-                                X: x + BPAD_X,
-                                Y: ty,
-                            },
-                            l,
-                            &ink,
-                            D2D1_DRAW_TEXT_OPTIONS_NONE,
-                        );
-                        let mut m = DWRITE_TEXT_METRICS::default();
-                        l.GetMetrics(&mut m)?;
-                        ty += m.height + 4.0;
-                    }
-                    if let Some((l, _)) = &b.note_layout {
-                        let at = windows_numerics::Vector2 {
-                            X: x + BPAD_X,
-                            Y: ty,
-                        };
-                        rt.DrawTextLayout(at, l, &amber, D2D1_DRAW_TEXT_OPTIONS_NONE);
-                    }
-                    // buttons, right-aligned: [直す] [校正] [原文] [コピー]
-                    let by = y + b.h - BPAD_Y - BTN_H;
-                    let mut bx = x + b.w - BPAD_X;
-                    let mut button = |label: &str,
-                                      width: f32,
-                                      enabled: bool,
-                                      hit: Option<Hit>,
-                                      is_green: bool| {
-                        bx -= width;
-                        let rr = D2D_RECT_F {
-                            left: bx,
-                            top: by,
-                            right: bx + width,
-                            bottom: by + BTN_H,
-                        };
-                        let rrr = D2D1_ROUNDED_RECT {
-                            rect: rr,
-                            radiusX: 4.0,
-                            radiusY: 4.0,
-                        };
-                        rt.FillRoundedRectangle(&rrr, if is_green { &green_bg } else { &btn });
-                        rt.DrawRoundedRectangle(
-                            &rrr,
-                            if is_green { &green_edge } else { &btn_edge },
-                            1.0,
-                            None,
-                        );
-                        let t: Vec<u16> = label.encode_utf16().collect();
-                        rt.DrawText(
-                            &t,
-                            &small,
-                            &rr,
-                            if is_green {
-                                &green
-                            } else if enabled {
-                                &ink
-                            } else {
-                                &btn_off
-                            },
-                            D2D1_DRAW_TEXT_OPTIONS_NONE,
-                            DWRITE_MEASURING_MODE_NATURAL,
-                        );
-                        if enabled {
-                            if let Some(hh) = hit {
-                                self.hits.push((rr, hh));
-                            }
-                        }
-                        bx -= 6.0;
-                    };
-                    let can_copy = b.can_copy();
-                    button(
-                        "コピー",
-                        52.0,
-                        can_copy,
-                        can_copy
-                            .then(|| Hit::CopyTranslated(b.translated.clone(), b.partial.clone())),
-                        false,
-                    );
-                    button(
-                        "原文",
-                        46.0,
-                        b.is_final,
-                        Some(Hit::CopyOriginal(b.original.clone())),
-                        false,
-                    );
-                    if !b.refined_from.is_empty() {
-                        button(
-                            "校正",
-                            40.0,
-                            true,
-                            Some(Hit::Refined(b.refined_from.clone())),
-                            true,
-                        );
-                    }
-                    if b.fixable {
-                        button(
-                            "直す",
-                            40.0,
-                            true,
-                            Some(Hit::Fix(b.original.clone())),
-                            false,
-                        );
-                    }
-                    if b.picture {
-                        button("画像", 52.0, true, Some(Hit::Picture(b.key)), false);
+                    if let Some(r) = b.thumb_at.filter(|_| b.picture) {
+                        self.hits.push((moved(&r, x, y), Hit::Picture(b.key)));
                     }
                 }
-                y += b.h + VGAP;
+                y += b.h + GAP;
             }
-            if let Err(e) = rt.EndDraw(None, None) {
-                if e.code() == windows::Win32::Foundation::D2DERR_RECREATE_TARGET {
-                    self.rt = None;
-                }
+            Ok(())
+        });
+        if let Err(e) = unsafe { rt.EndDraw(None, None) } {
+            if e.code() == windows::Win32::Foundation::D2DERR_RECREATE_TARGET {
+                self.rt = None;
+                self.redraw();
             }
         }
         self.update_scrollbar();
-        Ok(())
+        drawn
+    }
+
+    /// The pointer moved (None: it left): the button under it is shown so. True over a button.
+    pub fn hover(&mut self, at: Option<(i32, i32)>) -> bool {
+        let k = 96.0 / self.dpi();
+        let hot = at.map(|(x, y)| (x as f32 * k, y as f32 * k));
+        let under = |p: Option<(f32, f32)>| {
+            let p = p?;
+            self.hits.iter().position(|(r, _)| inside(r, p))
+        };
+        let (old, new) = (under(self.hot), under(hot));
+        self.hot = hot;
+        if old != new {
+            self.redraw();
+        }
+        new.is_some()
     }
 
     /// What is under a point (in pixels).

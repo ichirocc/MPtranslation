@@ -4,6 +4,7 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
 mod engine;
+mod logfile;
 mod logic;
 mod lookalike;
 mod models;

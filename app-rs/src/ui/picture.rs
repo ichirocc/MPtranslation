@@ -153,20 +153,21 @@ fn draw(dw: &IDWriteFactory, bare: &Picture, placed: &[Placed]) -> Result<Pictur
         rt.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
         rt.BeginDraw();
         for p in placed {
+            if p.cut {
+                let orange = rt.CreateSolidColorBrush(&color(0xE07000), None)?;
+                let r = D2D_RECT_F {
+                    left: p.x - 2.0,
+                    top: p.y - 2.0,
+                    right: p.x + p.w + 2.0,
+                    bottom: p.y + p.h + 2.0,
+                };
+                rt.DrawRectangle(&r, &orange, (p.size / 10.0).max(2.0), None);
+                continue;
+            }
             let ink = rt.CreateSolidColorBrush(&color(p.ink), None)?;
             let at = windows_numerics::Vector2 { X: p.x, Y: p.y };
             let l = layout(dw, &p.text, p.size, p.w)?;
             rt.DrawTextLayout(at, &l, &ink, D2D1_DRAW_TEXT_OPTIONS_NONE);
-            if p.cut {
-                let orange = rt.CreateSolidColorBrush(&color(0xE07000), None)?;
-                let r = D2D_RECT_F {
-                    left: p.x - 1.0,
-                    top: p.y,
-                    right: p.x + p.w,
-                    bottom: p.y + p.h,
-                };
-                rt.DrawRectangle(&r, &orange, 2.0, None);
-            }
         }
         rt.EndDraw(None, None)?;
         let _ = GdiFlush();
@@ -499,7 +500,10 @@ pub fn show(owner: HWND, font: HFONT, shown: Shown) {
         note = format!("橙色の枠{marks}か所を確かめてください（押すと直せます）");
     }
     if shown.cut > 0 {
-        note += &format!("。「…」で切った訳が{}か所", shown.cut);
+        note += &format!(
+            "。訳が入らず元の字のままの所が{}か所（押すと訳の全文が出ます）",
+            shown.cut
+        );
     }
     let mut new = Some(shown);
     let open = with_view(|v| {
