@@ -236,6 +236,15 @@ fn insulin_is_injected() {
         assert_eq!(own("ja", "ne", t), want, "{t}");
     }
     assert_eq!(own("ja", "ne", "血圧は130/80mmHgです。"), "mmHg=mmHg;");
+    for text in [
+        "水を200ml飲ませてください。",
+        "田中さんにお茶を飲ませてください。",
+    ] {
+        assert_eq!(own("ja", "ne", text), "飲ませて=पियाउनुहोस्;", "{text}");
+    }
+    // the speaker is the one who drinks
+    assert_eq!(own("ja", "ne", "私に水を飲ませてください。"), "");
+    assert_eq!(own("ja", "ne", "水を飲んでください。"), "");
 }
 
 #[test]
