@@ -33,6 +33,11 @@ pub enum Event {
         pair: String,
         ms: f64,
     },
+    /// The first translation while it is written; `Trans` with the same id takes its place.
+    TransDraft {
+        id: i64,
+        so_far: String,
+    },
     Status(String),
     /// From the app's own worker threads.
     InitDone {
@@ -47,6 +52,8 @@ pub enum Event {
     /// the reader for handwriting is there; the error is the line for the user
     HandReader(Result<(), String>),
     DownloadDone(Result<std::path::PathBuf, String>),
+    /// the downloaded models are deleted; the names of those that are still there
+    ModelsDeleted(Vec<String>),
     LoraDone {
         rc: i32,
         path: Option<String>,
@@ -133,6 +140,18 @@ unsafe extern "C" fn on_trans(
         ms,
     });
 }
+unsafe extern "C" fn on_draft(
+    id: i64,
+    _: *const c_char,
+    so_far: *const c_char,
+    _: *const c_char,
+    _: *mut c_void,
+) {
+    post(Event::TransDraft {
+        id,
+        so_far: s(so_far),
+    });
+}
 unsafe extern "C" fn on_status(st: *const c_char, _: *mut c_void) {
     post(Event::Status(s(st)));
 }
@@ -151,9 +170,11 @@ pub fn init(p: &CorePaths, refine: bool) -> i32 {
     );
     core::magi_set_partial_callback(Some(on_partial));
     core::magi_set_refined_callback(Some(on_refined));
+    core::magi_set_draft_callback(Some(on_draft));
     // The translation checks run inside magi_core.
     core::magi_set_validate_callback(None);
     core::magi_set_ja_refine_enabled(refine as i32);
+    load_words();
     let keep: Vec<Option<CString>> = vec![
         Some(cs(&p.plamo)),
         p.lora.as_deref().map(cs),
@@ -191,6 +212,16 @@ pub fn init(p: &CorePaths, refine: bool) -> i32 {
     unsafe { core::magi_init(&cfg) }
 }
 
+/// Reads the user's own words again (blocking while a sentence is translated).
+pub fn load_words() {
+    let d = cs(&crate::words::dir().to_string_lossy());
+    unsafe { core::magi_load_words(d.as_ptr()) };
+}
+/// Closes every model file, so that they can be deleted (blocking).
+pub fn unload() {
+    core::magi_shutdown();
+    core::magi_unload_models();
+}
 pub fn shutdown() {
     core::magi_shutdown();
 }

@@ -28,6 +28,11 @@ const ID_LOG: i32 = 361;
 const ID_TEXTS: i32 = 362;
 const ID_DAYS: i32 = 363;
 const ID_FOLDER: i32 = 364;
+const ID_WORDS: i32 = 371;
+const ID_DEL_LOG: i32 = 381;
+const ID_DEL_WORDS: i32 = 382;
+const ID_RESET: i32 = 383;
+const ID_DEL_MODELS: i32 = 384;
 
 pub const SIZES: [(&str, f64); 4] = [("小", 1.0), ("中", 1.25), ("大", 1.5), ("特大", 1.75)];
 const LOOKS: [(&str, &str); 3] = [("自動", "auto"), ("明るい", "light"), ("暗い", "dark")];
@@ -53,6 +58,10 @@ pub struct State {
     pub lora_on: bool,
     pub hand: Hand,
     pub log: Rules,
+    /// how many words of the user's own there are
+    pub words: usize,
+    /// the downloaded models, in bytes
+    pub models: u64,
     /// nothing is being loaded
     pub idle: bool,
     pub ready: bool,
@@ -131,6 +140,15 @@ impl View {
             ),
             ID_DAYS => (Kind::Menu, format!("{}日たったら", s.log.days), true),
             ID_FOLDER => (Kind::Soft, "開く".into(), true),
+            ID_WORDS => (Kind::Soft, "開く".into(), true),
+            ID_DEL_LOG => (Kind::Soft, "消す".into(), true),
+            ID_DEL_WORDS => (Kind::Soft, "消す".into(), s.words > 0),
+            ID_RESET => (Kind::Soft, "戻す".into(), s.idle),
+            ID_DEL_MODELS => (
+                Kind::Soft,
+                "消す".into(),
+                s.idle && s.models > 0 && s.hand != Hand::Coming,
+            ),
             _ => {
                 let (t, size) = SIZES[(id - ID_SIZE) as usize % SIZES.len()];
                 (Kind::Choice((s.font - size).abs() < 0.01), t.into(), true)
@@ -160,6 +178,17 @@ impl View {
             &[]
         };
         let sizes: Vec<i32> = (0..SIZES.len() as i32).map(|i| ID_SIZE + i).collect();
+        let words = match s.words {
+            0 => "利用者の名前、薬、決まった文など".into(),
+            n => format!("{n}件"),
+        };
+        let models = match s.models {
+            0 => "ありません".into(),
+            n => format!(
+                "約{:.1} GB。次に使うとき、もう一度取得します",
+                n as f64 / 1e9
+            ),
+        };
         vec![
             (
                 "訳し方と見え方",
@@ -177,6 +206,10 @@ impl View {
                         &[ID_REFINE],
                     ),
                 ],
+            ),
+            (
+                "言葉",
+                vec![item("聞き取りと訳の言葉を足す", &words, &[ID_WORDS])],
             ),
             (
                 "モデル",
@@ -197,6 +230,19 @@ impl View {
                     item("聞き取った文と訳した文も残す", "", &[ID_TEXTS]),
                     item("古い記録を消す", "", &[ID_DAYS]),
                     item("記録のフォルダ", "", &[ID_FOLDER]),
+                ],
+            ),
+            (
+                "データを消す",
+                vec![
+                    item("記録をすべて消す", "", &[ID_DEL_LOG]),
+                    item("足した言葉をすべて消す", "", &[ID_DEL_WORDS]),
+                    item(
+                        "設定をはじめの状態に戻す",
+                        "モデルの場所と追加学習はそのままです",
+                        &[ID_RESET],
+                    ),
+                    item("取得したモデルを消す", &models, &[ID_DEL_MODELS]),
                 ],
             ),
         ]
@@ -358,6 +404,15 @@ pub fn say(t: &str) {
     });
 }
 
+/// Shows the last rows, to be looked at.
+#[cfg(test)]
+pub fn to_end() {
+    with_view(|v| {
+        v.scroll = 1e6;
+        v.place();
+    });
+}
+
 /// The window, when it is open.
 pub fn window() -> Option<HWND> {
     with_view(|v| v.hwnd)
@@ -417,8 +472,9 @@ fn create(owner: HWND, state: State) -> Result<HWND> {
             .into_iter()
             .chain((0..SIZES.len() as i32).map(|i| ID_SIZE + i))
             .chain((0..LOOKS.len() as i32).map(|i| ID_LOOK + i))
-            .chain([ID_REFINE, ID_MODEL, ID_LORA_PICK, ID_LORA_ON, ID_HAND])
-            .chain([ID_LOG, ID_TEXTS, ID_DAYS, ID_FOLDER]);
+            .chain([ID_REFINE, ID_WORDS, ID_MODEL, ID_LORA_PICK, ID_LORA_ON])
+            .chain([ID_HAND, ID_LOG, ID_TEXTS, ID_DAYS, ID_FOLDER])
+            .chain([ID_DEL_LOG, ID_DEL_WORDS, ID_RESET, ID_DEL_MODELS]);
         for id in ids {
             let (kind, t, _) = v.face(id);
             let look = Look {
@@ -430,15 +486,15 @@ fn create(owner: HWND, state: State) -> Result<HWND> {
         }
         let high = v.height();
         VIEW.with(|x| *x.borrow_mut() = Some(v));
-        fit(hwnd, owner, high);
+        fit(hwnd, owner, WIDTH, high);
         with_view(|v| v.refresh());
         theme::dress(hwnd);
         Ok(hwnd)
     }
 }
 
-/// As high as its rows when the screen has the room; over the middle of the main window.
-fn fit(hwnd: HWND, owner: HWND, high: f32) {
+/// `wide` and `high` inside when the screen has the room; over the middle of the main window.
+pub fn fit(hwnd: HWND, owner: HWND, wide: f32, high: f32) {
     let k = theme::scale(hwnd);
     unsafe {
         let mut m = MONITORINFO {
@@ -455,7 +511,7 @@ fn fit(hwnd: HWND, owner: HWND, high: f32) {
         let frame = (rc.right - rc.left - inner.right).min((40.0 * k) as i32);
         let caption = rc.bottom - rc.top - inner.bottom;
         let area = m.rcWork;
-        let w = (WIDTH * k) as i32 + frame;
+        let w = (wide * k) as i32 + frame;
         let h = ((high * k) as i32 + caption).min(area.bottom - area.top);
         let x = (own.left + own.right - w) / 2;
         let y = (own.top + own.bottom - h) / 2;
@@ -473,6 +529,54 @@ fn ask_days(hwnd: HWND, now: u32) -> Option<u32> {
         .map(|d| (format!("{d}日たったら消す"), *d == now))
         .collect();
     super::menu_under(hwnd, button, &[&names]).map(|(_, i)| DAYS[i])
+}
+
+/// Asks before something is deleted for good.
+fn sure(hwnd: HWND, q: &str) -> bool {
+    let how = MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2;
+    super::message_box(hwnd, &format!("{q}\n消すと、元に戻せません。"), how) == IDYES
+}
+
+fn delete(hwnd: HWND, id: i32, s: &State) {
+    match id {
+        ID_DEL_LOG if sure(hwnd, "このパソコンに残した記録を、すべて消しますか？") => {
+            let left = crate::settings::delete_logs();
+            say(if left == 0 {
+                "記録を消しました"
+            } else {
+                "消せない記録がありました。記録のフォルダを開いて確かめてください"
+            });
+        }
+        ID_DEL_WORDS
+            if sure(
+                hwnd,
+                &format!("自分で足した言葉（{}件）を、すべて消しますか？", s.words),
+            ) =>
+        {
+            let left = crate::words::delete_all(&crate::words::dir());
+            std::thread::spawn(crate::engine::load_words);
+            super::words::reopen();
+            super::with_app(|a| a.show_prefs());
+            say(if left.is_empty() {
+                "足した言葉を消しました"
+            } else {
+                "消せない言葉がありました"
+            });
+        }
+        ID_DEL_MODELS
+            if sure(
+                hwnd,
+                &format!(
+                    "取得したモデル（約{:.1} GB）を消して、アプリを閉じますか？\n\n{}\n\n次に使うときは、もう一度ダウンロードが必要です。追加学習（LoRA）、足した言葉、記録、設定は残ります。",
+                    s.models as f64 / 1e9,
+                    s.model_dir
+                ),
+            ) =>
+        {
+            super::with_app(|a| a.delete_models());
+        }
+        _ => {}
+    }
 }
 
 fn command(hwnd: HWND, id: i32) {
@@ -522,6 +626,20 @@ fn command(hwnd: HWND, id: i32) {
                     None,
                     SW_SHOWNORMAL,
                 );
+            }
+        }
+        ID_WORDS => {
+            if let Some(owner) = super::with_app(|a| a.hwnd) {
+                super::words::show(owner);
+            }
+        }
+        ID_DEL_LOG | ID_DEL_WORDS | ID_DEL_MODELS => delete(hwnd, id, &s),
+        ID_RESET => {
+            let q = "設定をはじめの状態に戻しますか？\n\n相手の言葉はネパール語、文字の大きさは「中」、前後の話から直すのは「切」、記録は文も入れて7日残す形になります。";
+            let how = MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2;
+            if super::message_box(hwnd, q, how) == IDYES {
+                super::with_app(|a| a.reset_settings());
+                say("設定をはじめの状態に戻しました");
             }
         }
         i if (ID_SIZE..ID_SIZE + SIZES.len() as i32).contains(&i) => {
@@ -613,7 +731,7 @@ extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
         WM_DPICHANGED => {
             let owner = unsafe { GetWindow(hwnd, GW_OWNER) }.unwrap_or(hwnd);
             if let Some(h) = with_view(|v| v.height()) {
-                fit(hwnd, owner, h);
+                fit(hwnd, owner, WIDTH, h);
             }
             with_view(|v| v.place());
             LRESULT(0)

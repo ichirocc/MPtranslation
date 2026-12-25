@@ -10,6 +10,7 @@ mod ocr;
 pub mod picture;
 pub mod prefs;
 pub mod theme;
+mod words;
 
 use crate::engine::{self, Event};
 use crate::logfile;
@@ -496,6 +497,12 @@ impl App {
                 prefs::Hand::There
             },
             log: s.log_rules(),
+            words: crate::words::count(&crate::words::dir()),
+            models: models::downloaded(Path::new(&s.model_dir))
+                .iter()
+                .filter_map(|p| std::fs::metadata(p).ok())
+                .map(|m| m.len())
+                .sum(),
             idle: !self.initializing && !self.lora_busy,
             ready: self.engine_ready,
         }
@@ -897,6 +904,7 @@ impl App {
                 pair,
                 ms,
             } => self.on_trans(id, src, tr, pair, ms),
+            Event::TransDraft { id, so_far } => self.on_draft(id, &so_far),
             Event::Status(st) => self.on_status(&st),
             Event::PictureRead { key, page } => return self.on_picture(key, page),
             Event::HandReader(r) => self.on_hand_reader(r),
@@ -904,6 +912,7 @@ impl App {
             Event::DownloadProgress(s) => self.status(&s),
             Event::DownloadDone(r) => return self.on_download_done(r),
             Event::LoraDone { rc, path } => self.on_lora_done(rc, path),
+            Event::ModelsDeleted(left) => return Some(Ask::ModelsDeleted(left)),
         }
         None
     }
@@ -919,6 +928,29 @@ impl App {
                     Some(LPARAM(-1)),
                 );
             }
+        }
+    }
+
+    /// The translation as far as it is written. It is only shown: the log, the copy buttons and
+    /// the pictures wait for the finished one.
+    fn on_draft(&mut self, id: i64, so_far: &str) {
+        if id <= self.min_valid_id || self.dropped.contains(&id) || so_far.trim().is_empty() {
+            return;
+        }
+        let key = match &self.batch {
+            Some(b) if b.id == id && b.frame.is_some() => return,
+            Some(b) if b.id == id => Some(b.key),
+            _ => self.pending.get(&id).copied(),
+        };
+        let follow = self.chat.at_bottom();
+        let Some(b) = key.and_then(|k| self.chat.get(k)) else {
+            return;
+        };
+        b.set_draft(so_far);
+        if follow {
+            self.chat.scroll_to_bottom();
+        } else {
+            self.chat.redraw();
         }
     }
 
@@ -949,6 +981,9 @@ impl App {
         }
         self.batch_done = None;
         self.last_done = None;
+        if let Some(b) = self.pending.get(&id).and_then(|&k| self.chat.get(k)) {
+            b.set_draft("");
+        }
         let is_ja = pair.starts_with("ja->");
         if pair == "queue_drop" {
             if let Some(k) = self.pending.remove(&id) {
@@ -1989,6 +2024,7 @@ impl App {
             } else if stopped {
                 bubble.translated = "(中止)".into();
             }
+            bubble.set_draft("");
             bubble.note = j.note(stopped, b.src == "ja");
             bubble.partial = j
                 .current()
@@ -2226,25 +2262,11 @@ impl App {
     }
 
     fn dress(&self) {
-        let c = theme::colors();
-        let ink = CHARFORMATW {
-            cbSize: std::mem::size_of::<CHARFORMATW>() as u32,
-            dwMask: CFM_COLOR,
-            crTextColor: theme::gdi(c.ink),
-            ..Default::default()
-        };
-        let back = LPARAM(theme::gdi(c.card).0 as isize);
-        unsafe {
-            SendMessageW(self.c.input, EM_SETBKGNDCOLOR, Some(WPARAM(0)), Some(back));
-            for who in [SCF_DEFAULT, SCF_ALL] {
-                let ink = Some(LPARAM(&ink as *const _ as isize));
-                let who = Some(WPARAM(who as usize));
-                SendMessageW(self.c.input, EM_SETCHARFORMAT, who, ink);
-            }
-        }
+        dress_box(self.c.input);
         for h in [Some(self.hwnd), prefs::window()].into_iter().flatten() {
             theme::dress(h);
         }
+        words::dress();
     }
 
     fn set_log(&mut self, r: logfile::Rules) {
@@ -2288,6 +2310,45 @@ impl App {
                 self.status("マイク開始失敗（接続・権限を確認）");
             }
         }
+    }
+
+    /// All but where the models are.
+    fn reset_settings(&mut self) {
+        let new = Settings::default();
+        self.set_direction(0);
+        self.set_partner(&new.target_lang);
+        self.set_refine(new.ja_refine_enabled);
+        self.set_font(new.font_scale);
+        self.set_log(new.log_rules());
+        self.set_look(&new.look);
+        self.status("設定をはじめの状態に戻しました");
+    }
+
+    /// Lets go of the downloaded models and deletes them; then the app closes.
+    fn delete_models(&mut self) {
+        if self.initializing || self.lora_busy || self.hand_loading || self.closing {
+            return;
+        }
+        self.stop_batch();
+        engine::stop_listening();
+        self.set_mic_highlight("none");
+        self.initializing = true;
+        self.engine_ready = false;
+        self.set_controls_enabled(false);
+        self.status("モデルを消しています...");
+        let dir = PathBuf::from(&self.settings.model_dir);
+        std::thread::spawn(move || {
+            engine::unload();
+            let mut left = Vec::new();
+            for p in models::downloaded(&dir) {
+                if let Err(e) = std::fs::remove_file(&p) {
+                    let name = p.file_name().unwrap_or_default().to_string_lossy();
+                    log(&format!("{name} not deleted: {e}"));
+                    left.push(name.into_owned());
+                }
+            }
+            engine::post(Event::ModelsDeleted(left));
+        });
     }
 
     fn set_refine(&mut self, on: bool) {
@@ -2435,6 +2496,8 @@ enum Ask {
         missing: Vec<String>,
         to_get: Vec<ModelFile>,
     },
+    /// the app closes after this; the files that are still there
+    ModelsDeleted(Vec<String>),
     /// the model for the partner's speech (`group`) is not there
     SpeechDownload {
         dir: PathBuf,
@@ -2496,6 +2559,19 @@ fn run_ask(hwnd: HWND, mut ask: Option<Ask>) {
                     });
                     None
                 }
+            }
+            Ask::ModelsDeleted(left) => {
+                if left.is_empty() {
+                    message_box(hwnd, "モデルを消しました。アプリを閉じます。", MB_OK);
+                } else {
+                    let t = format!(
+                        "消せなかったファイルがあります。アプリを入れたときの権限（管理者）が要るかもしれません。\n・{}\n\nアプリを閉じます。",
+                        left.join("\n・")
+                    );
+                    message_box(hwnd, &t, MB_OK | MB_ICONWARNING);
+                }
+                with_app(|a| a.close());
+                None
             }
             Ask::HandReader => {
                 ask_hand_reader(hwnd);
@@ -2808,6 +2884,25 @@ fn mic(name: &str) -> Option<Ask> {
         }
     })
     .flatten()
+}
+
+/// The colours of a box to type in.
+fn dress_box(h: HWND) {
+    let c = theme::colors();
+    let ink = CHARFORMATW {
+        cbSize: std::mem::size_of::<CHARFORMATW>() as u32,
+        dwMask: CFM_COLOR,
+        crTextColor: theme::gdi(c.ink),
+        ..Default::default()
+    };
+    let back = LPARAM(theme::gdi(c.card).0 as isize);
+    unsafe {
+        SendMessageW(h, EM_SETBKGNDCOLOR, Some(WPARAM(0)), Some(back));
+        for who in [SCF_DEFAULT, SCF_ALL] {
+            let ink = Some(LPARAM(&ink as *const _ as isize));
+            SendMessageW(h, EM_SETCHARFORMAT, Some(WPARAM(who as usize)), ink);
+        }
+    }
 }
 
 /// 切り取って訳す
@@ -3829,6 +3924,34 @@ mod tests {
         });
         shoot(hwnd, "2_talk");
         apart(hwnd);
+        // a translation while it is written, then the finished one in its place
+        with_app(|a| {
+            let k = a.new_bubble("夕食の後に2錠飲ませてください。", "翻訳中...", true, true);
+            a.pending.insert(7, k);
+            a.on_event(Event::TransDraft {
+                id: 7,
+                so_far: "बेलुकाको खाना पछि २".into(),
+            });
+            assert!(!a.chat.get(k).unwrap().can_copy());
+        });
+        shoot(hwnd, "2_talk_draft");
+        with_app(|a| {
+            a.on_event(Event::Trans {
+                id: 7,
+                src: "夕食の後に2錠飲ませてください。".into(),
+                tr: "बेलुकाको खाना पछि २ चक्की खुवाउनुहोस्।".into(),
+                pair: "ja->ne".into(),
+                ms: 900.0,
+            });
+            // one that comes late changes nothing
+            a.on_event(Event::TransDraft {
+                id: 7,
+                so_far: "२".into(),
+            });
+            let b = a.chat.bubbles.last().unwrap();
+            assert!(b.can_copy() && b.translated.ends_with("खुवाउनुहोस्।"));
+            a.on_status("idle");
+        });
         with_app(|a| {
             set_text(
                 a.c.input,
@@ -3853,6 +3976,11 @@ mod tests {
         let state = with_app(|a| a.prefs_state()).unwrap();
         prefs::show(hwnd, state);
         shoot(prefs::window().unwrap(), "6_settings");
+        prefs::to_end();
+        shoot(prefs::window().unwrap(), "15_settings_end");
+        words::show(hwnd);
+        words::sample();
+        shoot(words::window().unwrap(), "16_words");
         // dark: the settings, the conversation, a picture
         with_app(|a| {
             a.settings.look = "dark".into();
@@ -3860,7 +3988,9 @@ mod tests {
             a.show_prefs();
         });
         shoot(prefs::window().unwrap(), "11_dark_settings");
+        shoot(words::window().unwrap(), "17_dark_words");
         unsafe {
+            DestroyWindow(words::window().unwrap()).unwrap();
             DestroyWindow(prefs::window().unwrap()).unwrap();
         }
         with_app(|a| a.set_mic_highlight("none"));

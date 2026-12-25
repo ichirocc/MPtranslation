@@ -190,6 +190,7 @@ pub fn start(owner: HWND) {
     }
     let mut hidden = vec![owner];
     hidden.extend(super::prefs::window());
+    hidden.extend(super::words::window());
     unsafe {
         hidden.retain(|h| IsWindowVisible(*h).as_bool());
         for h in &hidden {

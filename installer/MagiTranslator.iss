@@ -28,6 +28,8 @@ WizardStyle=modern
 AppPublisher=MagiTranslator
 VersionInfoVersion={#MyAppVersion}
 UninstallDisplayIcon={app}\{#MyAppExeName}
+; The PLaMo Community License Agreement applies to everyone who uses the translation model; show it before installing (Article 4).
+LicenseFile=licenses\PLaMo_Community_License_ja.txt
 #ifdef DISK_SPAN
 DiskSpanning=yes
 ; Keep each file under GitHub's 2 GiB release-asset limit.
@@ -95,6 +97,9 @@ Type: files; Name: "{localappdata}\MagiTranslator\magi.log"
 Type: files; Name: "{localappdata}\MagiTranslator\speed_check.txt"
 Type: files; Name: "{localappdata}\MagiTranslator\magi.log.1"
 Type: files; Name: "{localappdata}\MagiTranslator\settings.json"
+; What was said and the words the user added hold people's names: they do not stay behind.
+Type: filesandordirs; Name: "{localappdata}\MagiTranslator\logs"
+Type: filesandordirs; Name: "{localappdata}\MagiTranslator\words"
 Type: dirifempty; Name: "{localappdata}\MagiTranslator"
 
 [Code]

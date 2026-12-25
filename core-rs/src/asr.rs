@@ -18,6 +18,7 @@ use crate::team::Team;
 use crate::terms::CareTerms;
 use crate::vietnamese::Vietnamese;
 use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Instant;
@@ -655,12 +656,43 @@ impl AsrEngine {
 
     /// Words added to the built-in caregiving lexicon (care_lexicon_ja.txt). -1 when the file cannot be read.
     pub fn load_care_lexicon(&self, path: &str) -> i32 {
-        let Ok(bytes) = std::fs::read(path) else {
+        let Some(words) = Self::lexicon_words(Path::new(path)) else {
             return -1;
         };
+        let n = words.len() as i32;
+        self.set_lexicon(words);
+        n
+    }
+
+    /// The same from several files, any of which may be missing.
+    pub fn load_care_lexicons(&self, paths: &[PathBuf]) {
+        self.set_lexicon(
+            paths
+                .iter()
+                .filter_map(|p| Self::lexicon_words(p))
+                .flatten(),
+        );
+    }
+
+    fn set_lexicon(&self, words: impl IntoIterator<Item = String>) {
+        let mut lex = refine::default_lexicon();
+        lex.extend(words);
+        *lock(&self.lexicon) = lex;
+    }
+
+    /// Closes the files of the models.
+    pub fn unload(&self) {
+        *lock(&self.models) = Models::default();
+        for has in [&self.has_nepali, &self.has_vietnamese, &self.has_whisper] {
+            has.store(false, Ordering::SeqCst);
+        }
+    }
+
+    fn lexicon_words(path: &Path) -> Option<Vec<String>> {
+        let bytes = std::fs::read(path).ok()?;
         let text = String::from_utf8_lossy(&bytes);
         let text = text.strip_prefix('\u{FEFF}').unwrap_or(&text);
-        let words: Vec<String> = text
+        let words = text
             .split('\n')
             .map(|l| {
                 l.trim_end_matches(['\r', ' ', '\t'])
@@ -670,11 +702,7 @@ impl AsrEngine {
             .take(2000)
             .map(str::to_string)
             .collect();
-        let n = words.len() as i32;
-        let mut lex = refine::default_lexicon();
-        lex.extend(words);
-        *lock(&self.lexicon) = lex;
-        n
+        Some(words)
     }
 
     /// Greedy transcription (partial previews).

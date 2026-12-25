@@ -72,6 +72,17 @@ pub fn log_dir() -> PathBuf {
     app_data_dir().join("logs")
 }
 
+/// Deletes the logs of every day and the ones of earlier versions; how many are left.
+pub fn delete_logs() -> usize {
+    let _g = FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let old = ["magi.log", "magi.log.1"].map(|f| app_data_dir().join(f));
+    let left = old
+        .iter()
+        .filter(|p| p.exists() && fs::remove_file(p).is_err())
+        .count();
+    left + crate::logfile::delete_all(&log_dir())
+}
+
 fn settings_path() -> PathBuf {
     app_data_dir().join("settings.json")
 }

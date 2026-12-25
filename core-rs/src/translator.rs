@@ -11,7 +11,7 @@ use crate::retry;
 use crate::text_util;
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -260,17 +260,25 @@ impl Translator {
 
     /// Facility glossary and phrase files next to the models.
     pub fn load_user_glossary(&mut self, dir: &Path) {
-        self.glossary.load_user(dir);
-        self.load_user_phrases(dir);
+        self.load_user_words(&[dir.to_path_buf()]);
+    }
+
+    /// The same from several folders, read afresh; a later folder counts before an earlier one.
+    pub fn load_user_words(&mut self, dirs: &[PathBuf]) {
+        self.glossary.load_builtin();
+        for d in dirs {
+            self.glossary.load_user(d);
+        }
+        self.load_user_phrases(dirs);
     }
 
     /// The facility's phrases.tsv (Japanese TAB Nepali [TAB ja>ne|ne>ja], the Android
     /// app's `#!jane phrases` file), asked before the built-in phrases, and its
     /// phrases_ja_vi.tsv (Japanese TAB Vietnamese). Missing files are fine; a file over
     /// 8 MiB is not read. Returns the lines taken from each.
-    pub fn load_user_phrases(&mut self, dir: &Path) -> (usize, usize) {
+    fn load_user_phrases(&mut self, dirs: &[PathBuf]) -> (usize, usize) {
         const MAX_BYTES: u64 = 8 * 1024 * 1024;
-        let read = |name: &str| {
+        let read = |dir: &Path, name: &str| {
             let path = dir.join(name);
             let small = std::fs::metadata(&path).is_ok_and(|m| m.len() <= MAX_BYTES);
             small
@@ -278,17 +286,18 @@ impl Translator {
                 .flatten()
                 .map(|b| String::from_utf8_lossy(&b).into_owned())
         };
-        let (user, n) = match read("phrases.tsv") {
-            Some(text) => {
-                let (book, parsed) = PhraseBook::from_text(&text);
-                (book, parsed.entries.len())
-            }
-            None => (PhraseBook::default(), 0),
-        };
-        self.phrases = Arc::new(user.with_fallback(PhraseBook::builtin()));
-        let vi = read("phrases_ja_vi.tsv")
-            .map(|t| ViPhrases::load(&t))
-            .unwrap_or_default();
+        let (mut book, mut n) = (PhraseBook::builtin(), 0);
+        for text in dirs.iter().filter_map(|d| read(d, "phrases.tsv")) {
+            let (user, parsed) = PhraseBook::from_text(&text);
+            n += parsed.entries.len();
+            book = Arc::new(user.with_fallback(book));
+        }
+        self.phrases = book;
+        // of two lines for the same sentence the first counts
+        let texts = dirs.iter().rev();
+        let texts = texts.filter_map(|d| read(d, "phrases_ja_vi.tsv"));
+        let text = texts.fold(String::new(), |a, t| a + &t + "\n");
+        let vi = ViPhrases::load(&text);
         let n_vi = vi.len();
         self.vi_phrases = vi.with_builtin();
         (n, n_vi)
