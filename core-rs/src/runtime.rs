@@ -39,7 +39,9 @@ use std::collections::{HashSet, VecDeque};
 use std::ffi::{c_char, c_void, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{
+    AtomicBool, AtomicI32, AtomicI64, AtomicPtr, AtomicU64, AtomicUsize, Ordering,
+};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -57,6 +59,11 @@ pub type TransCb = Option<
 /// checks, a second try), so it replaces the draft.
 pub type DraftCb =
     Option<unsafe extern "C" fn(i64, *const c_char, *const c_char, *const c_char, *mut c_void)>;
+/// Another wording of a translation (`find_alternatives`): (search id, the wording, its Japanese,
+/// state, user data). State 0: one was found; then, once, 1: the search is over, or 2: it was cut
+/// off (somebody spoke, another translation came, the model failed), both without texts.
+pub type AlternativeCb =
+    Option<unsafe extern "C" fn(i64, *const c_char, *const c_char, i32, *mut c_void)>;
 pub type StatusCb = Option<unsafe extern "C" fn(*const c_char, *mut c_void)>;
 pub type ValidateCb = Option<
     unsafe extern "C" fn(
@@ -147,6 +154,21 @@ struct TransTask {
     /// A Japanese translation of this task may become refine context (spec 4.4).
     ctx_ok: bool,
 }
+/// a search for other wordings
+struct OtherTask {
+    id: i64,
+    text: String,
+    src: String,
+    dst: String,
+    shown: String,
+}
+/// what the translation worker does next
+enum Work {
+    Trans(TransTask),
+    Other(OtherTask),
+    Warm,
+    Stop,
+}
 struct ContextEntry {
     text: String,
     weight: f32,
@@ -160,6 +182,8 @@ struct State {
     pending_pause: Option<PauseTask>,
     heard_ahead: Option<HeardAhead>,
     trans_queue: VecDeque<TransTask>,
+    /// looked for when nothing is to be translated
+    other: Option<OtherTask>,
     ja_context: VecDeque<ContextEntry>,
     /// the last Japanese texts heard, for the care words told by what was said before
     ja_heard: VecDeque<String>,
@@ -214,6 +238,7 @@ struct Callbacks {
     partial: PartialCb,
     refined: RefinedCb,
     draft: DraftCb,
+    alternative: AlternativeCb,
     user_data: *mut c_void,
 }
 // The callbacks are plain C function pointers and an opaque user pointer that
@@ -239,6 +264,7 @@ impl Default for Callbacks {
             partial: None,
             refined: None,
             draft: None,
+            alternative: None,
             user_data: std::ptr::null_mut(),
         }
     }
@@ -308,6 +334,9 @@ pub struct Runtime {
     trans_busy: AtomicBool,
     /// callers other than the translation worker waiting for the LLM lock
     llm_wanted: AtomicUsize,
+    /// the search for other wordings that is wanted (0: none), and the last id given
+    other_wanted: AtomicI64,
+    other_ids: AtomicI64,
     lora_error: AtomicBool,
     ja_refine_enabled: AtomicBool,
     listen_gen: AtomicU64,
@@ -357,6 +386,8 @@ impl Runtime {
             asr_busy: AtomicBool::new(false),
             trans_busy: AtomicBool::new(false),
             llm_wanted: AtomicUsize::new(0),
+            other_wanted: AtomicI64::new(0),
+            other_ids: AtomicI64::new(0),
             lora_error: AtomicBool::new(false),
             ja_refine_enabled: AtomicBool::new(false),
             listen_gen: AtomicU64::new(0),
@@ -636,6 +667,9 @@ impl Runtime {
     pub fn set_draft_callback(&self, d: DraftCb) {
         lock(&self.cb).draft = d;
     }
+    pub fn set_alternative_callback(&self, a: AlternativeCb) {
+        lock(&self.cb).alternative = a;
+    }
     pub fn set_refined_callback(&self, r: RefinedCb) {
         lock(&self.cb).refined = r;
     }
@@ -910,6 +944,38 @@ impl Runtime {
         }
         self.trans_cv.notify_one();
         id
+    }
+
+    /// Looks for other wordings of the translation `shown` once nothing is to be translated; a
+    /// search before it is given up. The id its results come with (`AlternativeCb`), or 0 when
+    /// they cannot be looked for (languages, a long text, no engine).
+    pub fn find_alternatives(&self, text: &str, src: &str, dst: &str, shown: &str) -> i64 {
+        if !self.workers_running.load(Ordering::SeqCst)
+            || shown.trim().is_empty()
+            || !Translator::has_alternatives(src, dst, text)
+        {
+            return 0;
+        }
+        let mut st = lock(&self.state);
+        let id = self.other_ids.fetch_add(1, Ordering::SeqCst) + 1;
+        self.other_wanted.store(id, Ordering::SeqCst);
+        st.other = Some(OtherTask {
+            id,
+            text: text.to_string(),
+            src: src.to_string(),
+            dst: dst.to_string(),
+            shown: shown.to_string(),
+        });
+        drop(st);
+        self.trans_cv.notify_all();
+        id
+    }
+
+    /// Gives the search up; nothing more comes from it (one result may be on its way).
+    pub fn stop_alternatives(&self) {
+        let mut st = lock(&self.state);
+        st.other = None;
+        self.other_wanted.store(0, Ordering::SeqCst);
     }
 
     pub fn clear_history(&self) -> i64 {
@@ -1264,20 +1330,34 @@ impl Runtime {
         // When PLaMo's caches should be warmed next (None: not before a translation).
         let mut warm_at: Option<Instant> = None;
         while self.workers_running.load(Ordering::SeqCst) {
-            let task = {
+            let work = {
                 let mut st = lock(&self.state);
                 loop {
                     if !self.workers_running.load(Ordering::SeqCst) {
-                        break None;
+                        break Work::Stop;
                     }
                     if let Some(t) = st.trans_queue.pop_front() {
                         // Set with the pop: the ASR worker checks it (under this lock) before a partial preview.
                         self.trans_busy.store(true, Ordering::SeqCst);
-                        break Some(t);
+                        break Work::Trans(t);
+                    }
+                    if st.other.is_some() {
+                        if self.warm_may_run() {
+                            if let Some(o) = st.other.take() {
+                                break Work::Other(o);
+                            }
+                        }
+                        // somebody speaks: after that
+                        st = self
+                            .trans_cv
+                            .wait_timeout(st, WARM_RECHECK)
+                            .unwrap_or_else(|e| e.into_inner())
+                            .0;
+                        continue;
                     }
                     let now = Instant::now();
                     st = match warm_at {
-                        Some(at) if at <= now && self.warm_may_run() => break None,
+                        Some(at) if at <= now && self.warm_may_run() => break Work::Warm,
                         // due but held back: look again soon
                         Some(at) => {
                             let wait = if at <= now { WARM_RECHECK } else { at - now };
@@ -1290,11 +1370,17 @@ impl Runtime {
                     };
                 }
             };
-            let Some(task) = task else {
-                if self.workers_running.load(Ordering::SeqCst) {
-                    warm_at = self.warm_caches();
+            let task = match work {
+                Work::Trans(t) => t,
+                Work::Other(o) => {
+                    self.run_alternatives(o);
+                    continue;
                 }
-                continue;
+                Work::Warm => {
+                    warm_at = self.warm_caches();
+                    continue;
+                }
+                Work::Stop => continue,
             };
             let (id, text, pair) = (
                 task.id,
@@ -1344,6 +1430,35 @@ impl Runtime {
             Ok(Some(_)) => Some(Instant::now()), // gave way: again once idle
             _ => None,
         }
+    }
+
+    /// A search for other wordings: gives way as `warm_caches`, and ends when it is not
+    /// wanted any more.
+    fn run_alternatives(&self, o: OtherTask) {
+        let wanted = || self.other_wanted.load(Ordering::SeqCst) == o.id;
+        let valid = || {
+            self.workers_running.load(Ordering::SeqCst)
+                && wanted()
+                && self.warm_may_run()
+                && lock(&self.state).trans_queue.is_empty()
+        };
+        let tell = |text: &str, back: &str, state: i32| {
+            let c = self.callbacks();
+            if let (Some(f), true) = (c.alternative, wanted()) {
+                let (t, b) = (cs(text), cs(back));
+                // SAFETY: a C callback the host registered for our threads.
+                unsafe { f(o.id, t.as_ptr(), b.as_ptr(), state, c.user_data) };
+            }
+        };
+        let r = catch_unwind(AssertUnwindSafe(|| {
+            let mut llm = lock(&self.llm);
+            let tr = llm.as_mut()?;
+            tr.set_tone(self.ja_tone.load(Ordering::SeqCst));
+            let mut found = |c: crate::alternatives::Choice| tell(&c.text, &c.back, 0);
+            tr.alternatives(&o.text, &o.src, &o.dst, &o.shown, &valid, &mut found)
+                .ok()
+        }));
+        tell("", "", if matches!(r, Ok(Some(_))) { 1 } else { 2 });
     }
 
     fn run_translation(&self, task: TransTask) {

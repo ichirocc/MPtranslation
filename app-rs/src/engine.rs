@@ -38,6 +38,13 @@ pub enum Event {
         id: i64,
         so_far: String,
     },
+    /// Another wording of a translation and its Japanese; then, without texts, the end of the
+    /// search (`over`) or that it was cut off.
+    Alternative {
+        id: i64,
+        found: Option<(String, String)>,
+        over: bool,
+    },
     Status(String),
     /// From the app's own worker threads.
     InitDone {
@@ -152,6 +159,19 @@ unsafe extern "C" fn on_draft(
         so_far: s(so_far),
     });
 }
+unsafe extern "C" fn on_alternative(
+    id: i64,
+    text: *const c_char,
+    back: *const c_char,
+    state: i32,
+    _: *mut c_void,
+) {
+    post(Event::Alternative {
+        id,
+        found: (state == 0).then(|| (s(text), s(back))),
+        over: state == 1,
+    });
+}
 unsafe extern "C" fn on_status(st: *const c_char, _: *mut c_void) {
     post(Event::Status(s(st)));
 }
@@ -190,6 +210,7 @@ pub fn init(p: &CorePaths, refine: bool) -> i32 {
     core::magi_set_partial_callback(Some(on_partial));
     core::magi_set_refined_callback(Some(on_refined));
     core::magi_set_draft_callback(Some(on_draft));
+    core::magi_set_alternative_callback(Some(on_alternative));
     // The translation checks run inside magi_core.
     core::magi_set_validate_callback(None);
     core::magi_set_ja_refine_enabled(refine as i32);
@@ -283,6 +304,14 @@ pub fn stop_listening() {
 pub fn translate(text: &str, src: &str, dst: &str) -> i64 {
     let (t, a, b) = (cs(text), cs(src), cs(dst));
     unsafe { core::magi_translate_text(t.as_ptr(), a.as_ptr(), b.as_ptr()) }
+}
+/// Looks for other wordings of a translation: the id they come with, 0 when it cannot.
+pub fn find_alternatives(text: &str, src: &str, dst: &str, shown: &str) -> i64 {
+    let (t, a, b, s) = (cs(text), cs(src), cs(dst), cs(shown));
+    unsafe { core::magi_find_alternatives(t.as_ptr(), a.as_ptr(), b.as_ptr(), s.as_ptr()) }
+}
+pub fn stop_alternatives() {
+    core::magi_stop_alternatives();
 }
 /// "" removes the LoRA. 0 on success (blocking).
 pub fn load_lora(path: &str) -> i32 {

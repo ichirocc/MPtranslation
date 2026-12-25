@@ -134,6 +134,8 @@ pub struct App {
     lora_busy: bool,
     /// the LoRA in use
     lora: Option<String>,
+    /// the search for other wordings: its id and its bubble
+    others: Option<(i64, u64)>,
     /// the bubble translated last: a doubt comes right after its translation
     last_done: Option<u64>,
     closing: bool,
@@ -921,6 +923,7 @@ impl App {
             } => self.on_trans(id, src, tr, pair, ms),
             Event::TransDraft { id, so_far } => self.on_draft(id, &so_far),
             Event::Status(st) => self.on_status(&st),
+            Event::Alternative { id, found, over } => self.on_alternative(id, found, over),
             Event::PictureRead { key, page } => return self.on_picture(key, page),
             Event::HandReader(r) => self.on_hand_reader(r),
             Event::InitDone { rc } => return self.on_init_done(rc),
@@ -967,6 +970,79 @@ impl App {
         } else {
             self.chat.redraw();
         }
+    }
+
+    /// 「ほかの言い方」 under a bubble: looks for them, or puts them away.
+    fn show_others(&mut self, key: u64) {
+        let open = self.chat.get(key).is_some_and(|b| b.others.is_some());
+        self.close_others();
+        if open {
+            return;
+        }
+        let Some(b) = self.chat.get(key) else { return };
+        let Some(s) = &b.said else { return };
+        let id = engine::find_alternatives(&s.text, &s.src, &s.dst, &b.translated);
+        if id <= 0 {
+            self.status("いまは、ほかの言い方を探せません（モデルの準備が要ります）");
+            return;
+        }
+        b.others = Some(chat::Others {
+            say: "ほかの言い方を探しています。数秒かかります…".into(),
+            ..Default::default()
+        });
+        b.invalidate();
+        self.others = Some((id, key));
+        self.chat.show_end_of(key);
+    }
+
+    fn close_others(&mut self) {
+        engine::stop_alternatives();
+        self.others = None;
+        for b in &mut self.chat.bubbles {
+            if b.others.take().is_some() {
+                b.invalidate();
+            }
+        }
+        self.chat.redraw();
+    }
+
+    fn on_alternative(&mut self, id: i64, found: Option<(String, String)>, over: bool) {
+        let Some((_, key)) = self.others.filter(|o| o.0 == id) else {
+            return;
+        };
+        let Some(b) = self.chat.get(key) else { return };
+        let Some(o) = &mut b.others else { return };
+        if let Some(f) = found {
+            o.rows.push(f);
+        } else {
+            o.say = match (o.rows.is_empty(), over) {
+                (false, _) => "押すと、訳の表示とコピーが入れ替わります。",
+                (true, true) => "ほかの言い方は見つかりませんでした。",
+                (true, false) => {
+                    "話し声か、ほかの訳が入ったので、探すのをやめました。もう一度押すと探せます。"
+                }
+            }
+            .into();
+        }
+        b.invalidate();
+        self.chat.show_end_of(key);
+    }
+
+    /// The chosen wording takes the place of the translation; the conversation the model is
+    /// given stays as it was.
+    fn choose_other(&mut self, key: u64, i: usize) {
+        let new = self.chat.get(key).and_then(|b| {
+            let o = b.others.as_ref()?;
+            o.rows.get(i).map(|r| r.0.clone())
+        });
+        let Some(new) = new else { return };
+        self.close_others();
+        if let Some(b) = self.chat.get(key) {
+            b.translated = new;
+            b.invalidate();
+        }
+        self.status("選んだ言い方に入れ替えました");
+        self.chat.redraw();
     }
 
     fn on_trans(&mut self, id: i64, src: String, tr: String, pair: String, ms: f64) {
@@ -1016,6 +1092,11 @@ impl App {
             return;
         }
         let err = "翻訳エラー（長文または推論失敗）";
+        let said = pair.split_once("->").map(|(s, d)| chat::Said {
+            text: src.clone(),
+            src: s.into(),
+            dst: d.into(),
+        });
         if let Some(k) = self.pending.remove(&id) {
             if tr.trim().is_empty() && raw.as_deref().is_some_and(|r| !r.is_empty()) {
                 // Typed text that failed: remove its bubble and give the text back.
@@ -1030,6 +1111,7 @@ impl App {
                     self.status("翻訳スキップ");
                 } else {
                     b.translated = tr;
+                    b.said = said;
                     b.invalidate();
                     self.last_done = Some(k);
                     self.last_latency = format!("{ms:.0}ms");
@@ -1038,7 +1120,12 @@ impl App {
             }
         } else if !tr.trim().is_empty() {
             self.last_latency = format!("{ms:.0}ms");
-            self.last_done = Some(self.new_bubble(&src, &tr, true, is_ja));
+            let k = self.new_bubble(&src, &tr, true, is_ja);
+            if let Some(b) = self.chat.get(k) {
+                b.said = said;
+                b.invalidate();
+            }
+            self.last_done = Some(k);
             self.status(&format!("完了 ({})", self.last_latency));
         } else {
             let restore = raw.filter(|r| !r.is_empty()).unwrap_or(src);
@@ -2259,6 +2346,7 @@ impl App {
     fn clear_history(&mut self) {
         self.stop_batch();
         self.batch_done = None;
+        self.close_others();
         self.chat.clear();
         self.pictures.clear();
         picture::close();
@@ -2557,6 +2645,14 @@ impl App {
             }
             Some(&Hit::Picture(key)) => {
                 self.show_picture(key);
+                return;
+            }
+            Some(&Hit::Others(key)) => {
+                self.show_others(key);
+                return;
+            }
+            Some(&Hit::Choose(key, i)) => {
+                self.choose_other(key, i);
                 return;
             }
             Some(Hit::Fix(t)) => {
@@ -3864,6 +3960,7 @@ fn create(smoke: bool) -> Option<HWND> {
             initializing: false,
             lora_busy: false,
             lora: None,
+            others: None,
             last_done: None,
             closing: false,
             quitting: false,
@@ -4383,6 +4480,41 @@ mod tests {
             let b = a.chat.bubbles.last().unwrap();
             assert!(b.can_copy() && b.translated.ends_with("खुवाउनुहोस्।"));
             a.on_status("idle");
+        });
+        // other wordings under the last bubble, as the engine sends them; then one is chosen
+        let key = with_app(|a| {
+            let b = a.chat.bubbles.last_mut().unwrap();
+            assert!(b.said.is_some());
+            b.others = Some(chat::Others::default());
+            let key = b.key;
+            a.others = Some((3, key));
+            let mut tell = |id: i64, t: &str, ja: &str| {
+                a.on_event(Event::Alternative {
+                    id,
+                    found: (!t.is_empty()).then(|| (t.into(), ja.into())),
+                    over: true,
+                })
+            };
+            // of a search that was given up
+            tell(2, "x", "y");
+            let after = "夕食の後に2錠飲ませてください。";
+            tell(3, "बेलुकाको खानापछि २ चक्की औषधि खुवाउनुहोस्।", after);
+            tell(3, "कृपया बेलुकाको खाना खाएपछि २ चक्की खुवाइदिनुहोस्।", after);
+            tell(3, "", "");
+            assert_eq!(
+                a.chat.get(key).unwrap().others.as_ref().unwrap().rows.len(),
+                2
+            );
+            key
+        })
+        .unwrap();
+        shoot(hwnd, "21_others");
+        apart(hwnd);
+        with_app(|a| {
+            a.choose_other(key, 0);
+            let b = a.chat.get(key).unwrap();
+            assert!(b.others.is_none() && b.translated.starts_with("बेलुकाको खानापछि"));
+            assert!(a.others.is_none());
         });
         with_app(|a| {
             set_text(
