@@ -1,0 +1,171 @@
+//! The log on this PC only: one file a day in %LOCALAPPDATA%\MagiTranslator\logs, never sent
+//! anywhere. The user decided (2026-12-25) that the recognised and translated sentences are
+//! kept too; both can be switched off, and old files are deleted.
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+/// All files together; the oldest go first.
+const MAX_BYTES: u64 = 10 * 1024 * 1024;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Rules {
+    pub on: bool,
+    /// the sentences themselves
+    pub texts: bool,
+    pub days: u32,
+}
+
+struct Log {
+    dir: PathBuf,
+    rules: Rules,
+    /// the day old files were last looked for
+    swept: String,
+}
+
+static LOG: Mutex<Option<Log>> = Mutex::new(None);
+
+/// Nothing is written before this.
+pub fn start(dir: PathBuf, rules: Rules) {
+    let mut g = LOG.lock().unwrap_or_else(|e| e.into_inner());
+    *g = Some(Log {
+        dir,
+        rules,
+        swept: String::new(),
+    });
+}
+
+pub fn set(rules: Rules) {
+    if let Some(l) = LOG.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+        l.rules = rules;
+        l.swept.clear();
+    }
+}
+
+/// A line without anybody's words. False: the log was not started.
+pub fn line(t: &str) -> bool {
+    put(|_| t.to_string())
+}
+
+/// A line about a sentence: `what` always, the sentences only when they are kept.
+pub fn sentence(what: &str, texts: &[&str]) {
+    put(|r| {
+        if !r.texts {
+            return what.to_string();
+        }
+        let one = |t: &&str| format!(" | {}", t.trim().replace("\r\n", "\n").replace('\n', "⏎"));
+        texts.iter().map(one).fold(what.to_string(), |a, t| a + &t)
+    });
+}
+
+fn put(t: impl FnOnce(Rules) -> String) -> bool {
+    let mut g = LOG.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(l) = g.as_mut() else { return false };
+    let now = crate::settings::now_string();
+    let (day, time) = now.split_once(' ').unwrap_or((&now, ""));
+    if l.swept != day {
+        l.swept = day.to_string();
+        // also with the log switched off: what is there does not stay for ever
+        sweep(&l.dir, day, l.rules.days);
+    }
+    if !l.rules.on {
+        return true;
+    }
+    let _ = fs::create_dir_all(&l.dir);
+    let path = l.dir.join(format!("magi-{day}.log"));
+    if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(f, "{time} {}", t(l.rules));
+    }
+    true
+}
+
+/// Days since the year 0 of the calendar, for "2026-12-25".
+fn number(day: &str) -> Option<i64> {
+    let mut p = day.split('-').map(|x| x.parse::<i64>().ok());
+    let (y, m, d) = (p.next()??, p.next()??, p.next()??);
+    if p.next().is_some() || !(1..=12).contains(&m) || !(1..=31).contains(&d) {
+        return None;
+    }
+    // the year begins with March: the leap day is the last one
+    let (y, m) = if m > 2 { (y, m - 3) } else { (y - 1, m + 9) };
+    Some(365 * y + y / 4 - y / 100 + y / 400 + (153 * m + 2) / 5 + d)
+}
+
+/// The day of one of our files; nothing else in the folder is touched.
+fn day_of(p: &Path) -> Option<i64> {
+    let n = p.file_name()?.to_str()?;
+    number(n.strip_prefix("magi-")?.strip_suffix(".log")?)
+}
+
+fn sweep(dir: &Path, today: &str, days: u32) {
+    let Some(today) = number(today) else { return };
+    let Ok(all) = fs::read_dir(dir) else { return };
+    let mut files: Vec<(i64, PathBuf)> = all
+        .flatten()
+        .filter_map(|e| Some((day_of(&e.path())?, e.path())))
+        .collect();
+    // the newest first
+    files.sort_by(|a, b| b.cmp(a));
+    let mut sum = 0;
+    for (day, p) in files {
+        sum += fs::metadata(&p).map_or(0, |m| m.len());
+        if today - day >= i64::from(days.max(1)) || (sum > MAX_BYTES && day != today) {
+            let _ = fs::remove_file(p);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn days_are_counted_over_months_and_leap_years() {
+        let n = |d| number(d).unwrap();
+        assert_eq!(n("2027-01-01") - n("2026-12-31"), 1);
+        assert_eq!(n("2028-03-01") - n("2028-02-28"), 2);
+        assert_eq!(n("2027-03-01") - n("2027-02-28"), 1);
+        assert_eq!(n("2027-12-25") - n("2026-12-25"), 365);
+        for bad in ["2026-12", "2026-13-01", "x", "2026-12-25-1"] {
+            assert_eq!(number(bad), None);
+        }
+    }
+
+    #[test]
+    fn keeps_what_was_chosen_and_deletes_old_files() {
+        let dir = std::env::temp_dir().join(format!("magi_log_{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let old = ["magi-2001-01-01.log", "magi-2001-01-08.log", "notes.log"];
+        for f in old {
+            fs::write(dir.join(f), "x").unwrap();
+        }
+        sweep(&dir, "2001-01-08", 7);
+        let there = |f: &str| dir.join(f).exists();
+        assert!(!there(old[0]) && there(old[1]) && there(old[2]));
+
+        let mut r = Rules {
+            on: true,
+            texts: true,
+            days: 7,
+        };
+        start(dir.clone(), r);
+        sentence("trans ja->ne 900ms", &["昼食は8割。\n残した。", "खाना"]);
+        r.texts = false;
+        set(r);
+        sentence("trans ja->ne 800ms", &["秘密"]);
+        r.on = false;
+        set(r);
+        line("nothing");
+        let files = fs::read_dir(&dir).unwrap().flatten();
+        let all: String = files
+            .filter(|e| e.file_name() != "notes.log")
+            .map(|e| fs::read_to_string(e.path()).unwrap())
+            .collect();
+        assert!(all.contains("trans ja->ne 900ms | 昼食は8割。⏎残した。 | खाना\n"));
+        assert!(all.contains("trans ja->ne 800ms\n"));
+        assert!(!all.contains("秘密") && !all.contains("nothing"));
+        *LOG.lock().unwrap() = None;
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

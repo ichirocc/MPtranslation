@@ -5,7 +5,8 @@
 use crate::page::{Gray, Page};
 use crate::paste::Boxed;
 
-/// Text smaller than this share of the print it replaces is not put there; it is cut (…).
+/// Text smaller than this share of the print it replaces is not put there: the print stays
+/// (Placed::cut). Half a sentence can say the opposite of the whole one.
 const SMALLEST: f32 = 0.55;
 
 /// Width and height of a text of this letter size, wrapped at this width.
@@ -47,7 +48,7 @@ pub struct Placed {
     pub size: f32,
     /// colour as 0xRRGGBB
     pub ink: u32,
-    /// not all of it had room
+    /// it had no room: the print stays, and this is its place, to be framed
     pub cut: bool,
 }
 
@@ -103,6 +104,37 @@ impl Picture {
             }
         }
         Picture { px, ..*self }
+    }
+
+    /// No larger than `w` x `h`, each new pixel the mean of those it stands for: small print
+    /// stays as clear as it can.
+    pub fn shrunk(&self, w: usize, h: usize) -> Picture {
+        if self.w <= w && self.h <= h || self.px.is_empty() {
+            return self.clone();
+        }
+        let k = (w as f32 / self.w as f32).min(h as f32 / self.h as f32);
+        let size = |v: usize| ((v as f32 * k) as usize).max(1);
+        let (w, h) = (size(self.w), size(self.h));
+        // where the pixels of a side begin, in the old picture
+        let from = |i: usize, new: usize, old: usize| i * old / new;
+        let mut px = Vec::with_capacity(4 * w * h);
+        for y in 0..h {
+            let (t, b) = (from(y, h, self.h), from(y + 1, h, self.h));
+            for x in 0..w {
+                let (l, r) = (from(x, w, self.w), from(x + 1, w, self.w));
+                let mut sum = [0u32; 4];
+                for yy in t..b {
+                    for p in self.px[4 * (yy * self.w + l)..4 * (yy * self.w + r)].chunks_exact(4) {
+                        for (s, v) in sum.iter_mut().zip(p) {
+                            *s += *v as u32;
+                        }
+                    }
+                }
+                let n = ((b - t) * (r - l)).max(1) as u32;
+                px.extend(sum.map(|s| ((s + n / 2) / n) as u8));
+            }
+        }
+        Picture { w, h, px }
     }
 
     /// The part around a box, `more` pixels on every side.
@@ -253,37 +285,6 @@ fn fit(text: &str, size: f32, w: f32, h: f32, measure: &Measure) -> Option<(f32,
     None
 }
 
-/// As much of the text as has room at the smallest size, with … at its end.
-fn shortened(text: &str, size: f32, w: f32, h: f32, measure: &Measure) -> (String, f32) {
-    let ends: Vec<usize> = text.char_indices().map(|c| c.0).collect();
-    let make = |n: usize| {
-        let t = &text[..ends[n]];
-        // whole words, where there is more than one
-        let t = t.rfind(' ').map_or(t, |i| &t[..i]);
-        format!("{}…", t.trim_end())
-    };
-    let fits = |t: &str| {
-        let (tw, th) = measure(t, size, w);
-        (tw <= w && th <= h).then_some(th)
-    };
-    let (mut low, mut high) = (0, ends.len());
-    while low + 1 < high {
-        let mid = (low + high) / 2;
-        if fits(&make(mid)).is_some() {
-            low = mid;
-        } else {
-            high = mid;
-        }
-    }
-    let t = if ends.is_empty() {
-        "…".into()
-    } else {
-        make(low)
-    };
-    let th = measure(&t, size, w).1;
-    (t, th)
-}
-
 /// The picture without the print of the translated frames, and the translations in their
 /// places. `translated`: by frame; None where the original stays (numbers, names).
 /// `picture` lies as the frames do (`Picture::levelled`).
@@ -318,16 +319,6 @@ pub fn compose(
 
         let paper = picture.paper(parts[0]);
         let ink = picture.ink(parts[0], paper);
-        for &a in &parts {
-            // the paper beside each line of its own: a shadow, a band of colour
-            let edge = high.div_ceil(6).max(2);
-            let around = picture.grown(a, [1; 4], |_| true);
-            let paper = picture.paper(around);
-            // over the edges of the letters, not over a ruled line
-            let all = picture.grown(a, [edge; 4], |s| 2 * picture.marks(s, paper) < size_of(s));
-            bare.fill(all, paper);
-        }
-
         // Lines side by side (vertical writing): the largest group of one tier.
         let mut room = parts[0];
         let join = |a: Area, b: &Area| Area {
@@ -372,14 +363,30 @@ pub fn compose(
         }
         let (w, h) = ((room.r - room.l) as f32, (room.b - room.t) as f32);
         let size = 1.05 * high as f32;
-        let (text, size, th, cut) = match fit(text, size, w, h, measure) {
-            Some((s, th)) => (text.clone(), s, th, false),
-            None => {
-                let s = SMALLEST * size;
-                let (t, th) = shortened(text, s, w, h, measure);
-                (t, s, th, true)
-            }
+        let Some((size, th)) = fit(text, size, w, h, measure) else {
+            let all = parts.iter().fold(parts[0], join);
+            out.push(Placed {
+                frame: i,
+                text: String::new(),
+                x: all.l as f32,
+                y: all.t as f32,
+                w: (all.r - all.l) as f32,
+                h: (all.b - all.t) as f32,
+                size: high as f32,
+                ink,
+                cut: true,
+            });
+            continue;
         };
+        for &a in &parts {
+            // the paper beside each line of its own: a shadow, a band of colour
+            let edge = high.div_ceil(6).max(2);
+            let around = picture.grown(a, [1; 4], |_| true);
+            let paper = picture.paper(around);
+            // over the edges of the letters, not over a ruled line
+            let all = picture.grown(a, [edge; 4], |s| 2 * picture.marks(s, paper) < size_of(s));
+            bare.fill(all, paper);
+        }
         // as high as the print was, unless that leaves the room
         let mid = if vertical {
             room.t as f32 + th / 2.0
@@ -390,14 +397,14 @@ pub fn compose(
         let y = (mid - th / 2.0).clamp(room.t as f32, low);
         let p = Placed {
             frame: i,
-            text,
+            text: text.clone(),
             x: room.l as f32,
             y,
             w,
             h: th,
             size,
             ink,
-            cut,
+            cut: false,
         };
         let used = Boxed {
             text: String::new(),
@@ -411,8 +418,9 @@ pub fn compose(
     }
     // One size in a column: a larger cell would look like emphasis.
     let column = |p: &Placed| page.frames[p.frame].cell.map(|c| c.1);
-    let sizes: Vec<_> = out.iter().map(|p| (column(p), p.size)).collect();
-    for p in &mut out {
+    let drawn = out.iter().filter(|p| !p.cut);
+    let sizes: Vec<_> = drawn.map(|p| (column(p), p.size)).collect();
+    for p in out.iter_mut().filter(|p| !p.cut) {
         let Some(c) = column(p) else { continue };
         let same = sizes.iter().filter(|s| s.0 == Some(c)).map(|s| s.1);
         let least = same.fold(p.size, f32::min);
@@ -495,6 +503,22 @@ mod tests {
     const DARK: [u8; 4] = [20, 20, 20, 0];
 
     #[test]
+    fn a_smaller_picture_keeps_its_shape_and_its_mean() {
+        let px = (0..40 * 20).flat_map(|i| [(i % 2 * 200) as u8, 10, 20, 0]);
+        let p = Picture {
+            w: 40,
+            h: 20,
+            px: px.collect(),
+        };
+        let s = p.shrunk(20, 100);
+        assert_eq!((s.w, s.h, s.px.len()), (20, 10, 800));
+        assert!(s.px.chunks_exact(4).all(|p| p == [100, 10, 20, 0]));
+        assert_eq!(p.shrunk(40, 20).px, p.px);
+        let long = p.shrunk(7, 7);
+        assert_eq!((long.w, long.h, long.px.len()), (7, 3, 84));
+    }
+
+    #[test]
     fn a_table_keeps_its_lines_and_sizes() {
         let mut s = Scene::new(400, 120);
         for y in [5, 60, 115] {
@@ -549,11 +573,14 @@ mod tests {
         assert_eq!((p[0].ink, p[0].cut), (0xFFFFFF, false));
         assert_eq!(bare.at(10, 15), [130, 70, 40, 0]);
         assert!(p[0].y + p[0].h <= 40.0);
-        assert!(
-            p[1].cut && p[1].text.ends_with('…') && p[1].x + p[1].w <= 80.0,
-            "{:?}",
-            p[1]
-        );
+        // the print stays whole, and nothing is written there
+        assert!(p[1].cut && p[1].text.is_empty(), "{:?}", p[1]);
+        assert_eq!((p[1].x, p[1].y, p[1].w, p[1].h), (10.0, 50.0, 60.0, 20.0));
+        for y in 48..72 {
+            for x in 6..74 {
+                assert_eq!(bare.at(x, y), s.0.at(x, y));
+            }
+        }
         assert_eq!(bare.at(81, 60), DARK);
     }
 

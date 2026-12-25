@@ -10,6 +10,41 @@ permissions:
   contents: read
 
 jobs:
+  screens:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            app-rs/target
+          key: rust-win-test-${{ hashFiles('core-rs/Cargo.lock', 'app-rs/Cargo.lock') }}-v1
+          restore-keys: rust-win-test-
+      # BIZ UDPGothic: every Japanese Windows has it, this one does not
+      - name: Japanese fonts
+        shell: pwsh
+        run: |
+          Add-WindowsCapability -Online -Name "Language.Fonts.Jpan~~~und-JPAN~0.0.1.0"
+          Add-WindowsCapability -Online -Name "Language.Fonts.Deva~~~und-DEVA~0.0.1.0"
+      - name: Open the windows with a made-up conversation
+        shell: bash
+        working-directory: app-rs
+        run: |
+          pip install -q pillow
+          mkdir "$RUNNER_TEMP/screens"
+          code=0
+          MAGI_SCREENS="$RUNNER_TEMP/screens" cargo test --release --locked screens -- --ignored --nocapture > "$RUNNER_TEMP/out.txt" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/out.txt"
+          # a part that could not be drawn only goes to the log
+          if grep "not drawn\|chat paint" "$RUNNER_TEMP/out.txt"; then code=1; fi
+          grep "^SCREEN\|SCREEN \|panicked\|not drawn\|chat paint" "$RUNNER_TEMP/out.txt" | head -20 | sed 's/%/%25/g; s/^/::notice::/'
+          cd "$RUNNER_TEMP/screens"
+          python -c "import glob; from PIL import Image; [Image.open(f).convert('RGB').save(f[:-3]+'png') for f in glob.glob('*.bmp')]"
+          for f in *.png; do echo "PNG $f $(base64 -w0 "$f")"; done
+          exit $code
   paste:
     runs-on: windows-latest
     timeout-minutes: 45
