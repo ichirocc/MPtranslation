@@ -97,6 +97,10 @@ pub struct Plamo {
     /// None: drafts on or off by measured speed; Some: forced (tests, A/B)
     pub drafts: Option<bool>,
     pub draft_stats: DraftStats,
+    /// vocabulary projections limited to one script, by language
+    heads: std::collections::HashMap<String, Arc<model::HeadSubset>>,
+    /// MAGI_PLAMO_VOCAB=0 keeps the whole vocabulary (A/B)
+    vocab_on: bool,
 }
 
 impl Plamo {
@@ -124,6 +128,8 @@ impl Plamo {
             recent: Default::default(),
             drafts,
             draft_stats: DraftStats::default(),
+            heads: Default::default(),
+            vocab_on: std::env::var("MAGI_PLAMO_VOCAB").as_deref() != Ok("0"),
         })
     }
 
@@ -427,6 +433,34 @@ impl Plamo {
         t
     }
 
+    /// Limits the next passes' candidate tokens to those that can be part of
+    /// text in `lang` (its script, digits, punctuation, control and byte
+    /// tokens), the others never chosen; None or a language without a rule:
+    /// the whole vocabulary. The projection then reads a fraction of its rows.
+    pub fn set_vocab(&mut self, lang: Option<&str>) {
+        let lang = lang.filter(|l| self.vocab_on && script_rule(l));
+        let head = lang.map(|l| {
+            if let Some(h) = self.heads.get(l) {
+                return h.clone();
+            }
+            let ids = (0..self.model.n_vocab as u32)
+                .filter(|&i| {
+                    let t = self.tok.types[i as usize];
+                    t != tokenizer::T_NORMAL || piece_in_script(&self.tok.piece(i as i32, true), l)
+                })
+                .collect();
+            let h = Arc::new(self.model.head_subset(ids));
+            self.heads.insert(l.to_string(), h.clone());
+            h
+        });
+        self.model.set_head(head);
+    }
+
+    /// Rows the vocabulary projection reads now (None: all).
+    pub fn vocab_rows(&self) -> Option<usize> {
+        self.model.head_rows()
+    }
+
     /// Loads (Some) or removes (None) a LoRA adapter; the old one stays on failure.
     pub fn set_lora(&mut self, path: Option<&Path>) -> Result<(), String> {
         match path {
@@ -439,6 +473,40 @@ impl Plamo {
         self.clear();
         Ok(())
     }
+}
+
+/// Languages `piece_in_script` has a rule for. Japanese has none: its kept
+/// rows are half the vocabulary (no measurable gain) and English terms in
+/// Japanese text (SpO2, CT, Wi-Fi) came out wrong without the others.
+fn script_rule(lang: &str) -> bool {
+    lang == "ne"
+}
+
+/// Whether a token's text can appear in Nepali text: the Devanagari script,
+/// ASCII (digits, punctuation, Latin with at most 2 letters or no small ones,
+/// for units and abbreviations such as mg, dL, CT, PCR, AED), the word-start
+/// mark, general punctuation and Latin-1 signs. Text that is not whole UTF-8
+/// (pieces of a character) stays. The phone app's rule allows one Latin
+/// letter only; with it 120mg/dL, 100ml and AED came out garbled.
+pub fn piece_in_script(piece: &[u8], lang: &str) -> bool {
+    let Ok(s) = std::str::from_utf8(piece) else {
+        return true;
+    };
+    let letters = s.chars().filter(|c| c.is_ascii_alphabetic()).count();
+    if letters > 2 && s.chars().any(|c| c.is_ascii_lowercase()) {
+        return false;
+    }
+    s.chars().all(|c| {
+        let u = c as u32;
+        u < 0x80
+            || c == '\u{2581}'
+            || (0x2000..=0x206F).contains(&u)
+            || (0xA0..=0xBF).contains(&u)
+            || match lang {
+                "ne" => (0x0900..=0x097F).contains(&u) || (0xA8E0..=0xA8FF).contains(&u),
+                _ => true,
+            }
+    })
 }
 
 /// Prompt lookup decoding's draft: the tokens that followed the latest earlier
@@ -469,7 +537,31 @@ pub fn lookup(ctx: &[i32], t: i32, k: usize) -> Vec<i32> {
 
 #[cfg(test)]
 mod tests {
-    use super::lookup;
+    use super::{lookup, piece_in_script};
+
+    #[test]
+    fn nepali_keeps_its_script_units_and_abbreviations() {
+        for p in [
+            "\u{2581}नमस्ते",
+            "छ।",
+            "120",
+            "mg",
+            "/dL",
+            "\u{2581}CT",
+            "PCR",
+            "AED",
+            "°C",
+            "%",
+            "\u{2581}A",
+        ] {
+            assert!(piece_in_script(p.as_bytes(), "ne"), "{p}");
+        }
+        for p in ["\u{2581}the", "ing", "mmHg", "こんにちは", "Việt", "привет"] {
+            assert!(!piece_in_script(p.as_bytes(), "ne"), "{p}");
+        }
+        // part of a character (UTF-8 cut in the middle) stays
+        assert!(piece_in_script(&"न".as_bytes()[..2], "ne"));
+    }
 
     #[test]
     fn lookup_continues_the_latest_earlier_occurrence() {
