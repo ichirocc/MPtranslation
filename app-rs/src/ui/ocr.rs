@@ -118,15 +118,10 @@ fn level(
 }
 
 /// Colour, shadow and white print made black on white: lines and gaps are found there.
-/// Each pixel as dark as its darkest colour: red print (a note in red) is not made a pale grey.
+/// Red print is kept dark (`print_gray`).
 fn clear_print(p: &Picture, h: f32) -> Gray {
     let r = 8.max((1.1 * h) as usize);
-    let darkest = Gray {
-        w: p.w,
-        h: p.h,
-        px: p.px.chunks_exact(4).map(|c| c[0].min(c[1]).min(c[2])).collect(),
-    };
-    darkest.dark_on_light(r).flat(r).evened(r)
+    p.print_gray().dark_on_light(r).flat(r).evened(r)
 }
 
 /// The reading of the finer reader (and its other one), unless it is worse than what Windows read.
