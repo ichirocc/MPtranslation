@@ -219,3 +219,127 @@ for cname, (c, k) in captures.items():
         for wname, way in cellways.items():
             way(p).save(f"{out}_cells/cell_{cname}__{n}__{wname}.png")
             open(f"{out}_cells/cell_{cname}__{n}__{wname}.txt", "w", encoding="utf-8").write(t)
+
+
+# ===== a "case history" screen of the same program (made up): selected row on blue, a block of vital-sign
+# fields with labels, empty boxes and units, a red note, time boxes split into hour and minute, staff number
+# and name, half-width kana inside the note, a note cut off at the bottom of its cell =====
+ORA, YEL, GRID, BLUEROW = (235, 120, 50), (250, 225, 110), (120, 130, 170), (60, 140, 235)
+
+
+def case():
+    W, H = 1100, 640
+    im = Image.new("RGB", (W, H), (236, 238, 230))
+    d = ImageDraw.Draw(im)
+    d.fontmode = "1"
+    f = lambda s: ImageFont.truetype(path, s)
+
+    def t(xy, s, size=15, fill="black"):
+        d.text(xy, s, font=f(size), fill=fill)
+
+    d.rectangle([0, 0, W, 20], fill=ORA)
+    t((W // 2 - 70, 2), "日々の暮らしの記録", 15, "white")
+    cols = [("記録日", 0, 80), ("実日時", 80, 160), ("生活リズム", 160, 250), ("データ", 250, 420), ("その時の様子", 420, 880),
+            ("記録者", 880, 1040), ("日報", 1040, 1100)]
+    for name, a, b in cols:
+        d.rectangle([a, 20, b, 40], fill=ORA, outline=(150, 70, 30))
+        t((a + 6, 22), name, 14, "white")
+    rows = [
+        ("12/ 3", "06", "45", "起床", [], "朝、自分で靴下を履かれる。足の指に赤みがないか確認し、看護師に伝える。", "black", ("004417", "見本　太郎"), True, 70),
+        ("", "09", "30", "健康状態", [("体温", "36.5", "℃"), ("血圧(高/低)", "", ""), ("", "128/76", "mmHg"), ("SpO2", "97", "%"),
+                                    ("血糖値", "", "mg/dl"), ("脈拍", "", "回/分")],
+         "看護師より左足の小指の皮膚が乾燥していると連絡あり。保湿クリームを塗布し、ｶﾞｰｾﾞで保護する。入浴時に観察していく。", (210, 30, 30),
+         ("013350", "例山　花代"), False, 160),
+        ("12/ 4", "08", "00", "申し送り", [], "申し送り\n新しい車いすに変わっています。古い車いすは倉庫に戻しています。", "black", ("m.tanaka", "田中　例子"), False, 90),
+        ("", "13", "15", "活動", [], "午後の体操に参加される。腕を上げる体操は痛みなくできている。歩く体操は途中で休みながら最後まで参加される。終わったあとお茶を一杯飲まれる。部屋に戻ってからは窓の外を見ながら歌を口ずさんでいる。", "black",
+         ("004417", "見本　太郎"), False, 72),   # four lines of text, the cell shows three and a half
+        ("12/ 5", "18", "15", "服薬", [], "ﾋﾞﾀﾐﾝ剤を1錠内服する。", "black", ("021904", "試験　一子"), False, 70),
+    ]
+    y = 40
+    truth = ["日々の暮らしの記録", "\t".join(c[0] for c in cols)]
+    for date, hh, mm, rhythm, data, note, ink, (sid, sname), selected, h in rows:
+        if selected:
+            d.rectangle([0, y, W, y + h], fill=BLUEROW)
+        for x in [80, 160, 250, 420, 880, 1040]:
+            d.line([(x, y), (x, y + h)], fill=GRID)
+        d.line([(0, y + h), (W, y + h)], fill=GRID)
+        if date:
+            t((8, y + 4), date, 14)
+        t((120, y + 4), date or "", 14) if False else None
+        d.ellipse([84, y + 24, 98, y + 38], fill=(150, 190, 240), outline=(40, 90, 200))
+        d.rectangle([102, y + 22, 156, y + 42], fill=(215, 220, 235), outline=GRID)
+        t((106, y + 24), hh, 16)
+        d.line([(127, y + 24), (127, y + 40)], fill=GRID)
+        t((131, y + 24), mm, 16)
+        d.rectangle([110, y + 48, 124, y + 62], outline="black", fill="white") if h > 64 else None
+        for k, part in enumerate([rhythm[i:i + 5] for i in range(0, len(rhythm), 5)]):
+            t((164, y + 4 + k * 18), part, 14)
+        for k, (lab, v, unit) in enumerate(data):
+            yy = y + 4 + k * 25
+            t((254, yy), lab, 13)
+            if lab.startswith("血圧"):
+                continue
+            d.rectangle([330, yy - 1, 372, yy + 18], fill="white", outline=GRID)
+            t((334, yy + 1), v, 13)
+            t((376, yy + 1), unit, 13)
+        d.rectangle([424, y + 4, 432, y + h - 6], fill=YEL)
+        # the note, wrapped hard at the cell edge, cut off at the bottom of its cell
+        lines = []
+        for part in note.split("\n"):
+            while part:
+                n = 1
+                while n < len(part) and f(15).getlength(part[:n + 1]) <= 440:
+                    n += 1
+                lines.append(part[:n])
+                part = part[n:]
+        layer = Image.new("RGB", (450, len(lines) * 18 + 4), BLUEROW if selected else (236, 238, 230))
+        ld = ImageDraw.Draw(layer)
+        ld.fontmode = "1"
+        for k, l in enumerate(lines):
+            ld.text((0, k * 18), l, font=f(15), fill=ink)
+        shown = layer.crop((0, 0, 450, min(layer.height, h - 6)))
+        im.paste(shown, (436, y + 3))
+        full = [l for k, l in enumerate(lines) if (k + 1) * 18 <= h - 6]
+        d.rectangle([884, y + 4, 1036, y + 24], fill="white", outline=GRID)
+        t((888, y + 6), sid, 14)
+        t((888, y + 30), sname, 14)
+        d.rectangle([1062, y + 22, 1078, y + 38], outline=(200, 40, 40))
+        cells = [c for c in [date, f"{hh}:{mm}", rhythm] if c]
+        for lab, v, unit in data:
+            cells += [c for c in (lab, v, unit) if c]
+        cells += ["".join(full), sid, sname]
+        truth.append("\t".join(cells))
+        y += h
+    return im, "\n".join(truth)
+
+
+def photo(im, seed=1):
+    """a phone photo of the monitor: seen a little from below, moire, uneven light, blur, JPEG"""
+    import io
+    rng = np.random.default_rng(seed)
+    a = np.asarray(scale(im, 2, Image.NEAREST)).astype(np.float32)
+    h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    a *= (0.88 + 0.12 * np.sin(xx / 2.3) * np.sin(yy / 2.9))[..., None] * 0.15 + 0.85 + 0.15 * (yy / h)[..., None]
+    a += rng.normal(0, 4, a.shape)
+    p = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    p = p.transform(p.size, Image.QUAD, (int(w * 0.02), 0, 0, h, w, h, int(w * 0.98), 0), Image.BILINEAR)
+    from PIL import ImageFilter
+    p = p.filter(ImageFilter.GaussianBlur(0.9))
+    b = io.BytesIO()
+    p.save(b, "JPEG", quality=80)
+    return Image.open(io.BytesIO(b.getvalue())).convert("RGB")
+
+
+cim, ctruth = case()
+for cname, c in {"shot": cim, "zoom150": scale(cim, 1.5, Image.BILINEAR), "photo": photo(cim)}.items():
+    for wname, way in {"as_is": lambda p: p, "softrules": lambda p: no_rules(p, True)}.items():
+        name = f"case_{cname}__{wname}"
+        way(c).save(f"{out}/{name}.png")
+        open(f"{out}/{name}.txt", "w", encoding="utf-8").write("0\n" + ctruth)
+# the split time boxes of the case screen, read on their own (as the cells above)
+for k, (y, want) in enumerate([(40, "06:45"), (40 + 70 + 160 + 90, "13:15")]):
+    box = cim.crop((100, y + 20, 158, y + 44))
+    for wname, way in cellways.items():
+        way(box).save(f"{out}_cells/cell_case__time{k}__{wname}.png")
+        open(f"{out}_cells/cell_case__time{k}__{wname}.txt", "w", encoding="utf-8").write(want)
