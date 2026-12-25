@@ -223,6 +223,15 @@ fn kanji_numbers_as_android() {
         ("1.5万円", "15000円"),
         ("1億2000万人", "120000000人"),
         ("0.5千", "500"),
+        // two units together
+        ("2億5千万円", "250000000円"),
+        ("5千万円", "50000000円"),
+        ("5百万円", "5000000円"),
+        ("5千5百万円", "55000000円"),
+        ("2千億円", "200000000000円"),
+        ("3億8000万円", "380000000円"),
+        ("1.5億円", "150000000円"),
+        ("1万2千3百円", "12300円"),
     ];
     for (input, want) in cases {
         assert_eq!(numbers::to_digits(input), want, "{input}");
@@ -387,4 +396,27 @@ fn a_short_answer_keeps_its_direction() {
         assert!(vi(Consent, s), "{s}");
     }
     assert!(!vi(Decline, " ") && !vi(Consent, ""));
+}
+
+/// Large numbers as the model reads them right.
+#[test]
+fn large_numbers_for_the_model() {
+    for (want, said) in [
+        ("2億5000万円", "2億5千万円"),
+        ("1500万円", "１５００万円"),
+        ("1億円", "一億円"),
+        ("500万です", "5百万です"),
+        ("120万円", "1200000円"),
+        ("1,234,567円", "123万4567円"),
+        ("3兆円", "3兆円"),
+        ("45000円", "4万5千円"),
+        ("50000千葉", "5万千葉"),
+        ("5000万人", "5千万人"),
+        ("500万人", "5百万人"),
+        ("番号は0901234567です", "番号は0901234567です"),
+        ("20261225に", "20261225に"),
+    ] {
+        let digits = crate::prep::normalize(said);
+        assert_eq!(numbers::large(said, &digits), want, "{said}");
+    }
 }

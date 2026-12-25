@@ -565,6 +565,11 @@ impl Translator {
         } else {
             text
         };
+        let text = if src_code == "ja" {
+            crate::check::numbers::large(raw_text, &text)
+        } else {
+            text
+        };
         // Glossary hints (ja <-> ne, ja -> vi), right before the current input.
         let terms: Vec<Term> = match (src_code, dst_code) {
             ("ja", "ne") => self.glossary.terms_ja_ne(&text),
