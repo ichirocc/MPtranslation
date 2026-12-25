@@ -23,6 +23,9 @@ typedef void (MAGI_CALL *magi_asr_partial_callback_t)(int64_t utt_id, const char
 /* Japanese ASR result chosen by context refine: refined text and the greedy original. */
 typedef void (MAGI_CALL *magi_asr_refined_callback_t)(int64_t utt_id, const char* refined_utf8, const char* original_utf8, void* user_data);
 typedef void (MAGI_CALL *magi_trans_callback_t)(int64_t utt_id, const char* source_utf8, const char* translated_utf8, const char* pair_utf8, double elapsed_ms, void* user_data);
+/* A translation in progress: the model's text so far for the first translation (at most every
+   120 ms); the trans callback with the finished translation follows and replaces it. */
+typedef void (MAGI_CALL *magi_trans_draft_callback_t)(int64_t utt_id, const char* source_utf8, const char* draft_utf8, const char* pair_utf8, void* user_data);
 typedef void (MAGI_CALL *magi_status_callback_t)(const char* status_utf8, void* user_data);
 /* Checks a ja <-> ne translation (ported from MagiTranslator's TranslationValidator). Returns 0 when it found
    no hard issue, a positive score when it did (larger = worse), or -1 when it does not check the pair.
@@ -64,6 +67,7 @@ MAGI_API int32_t MAGI_CALL magi_has_lora_error(void);
 MAGI_API int32_t MAGI_CALL magi_has_whisper_unsupported(void);
 MAGI_API void    MAGI_CALL magi_set_callbacks(magi_asr_callback_t on_asr, magi_trans_callback_t on_trans, magi_status_callback_t on_status, void* user_data);
 MAGI_API void    MAGI_CALL magi_set_partial_callback(magi_asr_partial_callback_t on_partial);
+MAGI_API void    MAGI_CALL magi_set_draft_callback(magi_trans_draft_callback_t on_draft);
 MAGI_API void    MAGI_CALL magi_set_ja_refine_enabled(int32_t enabled);
 /* With a validator, a translation that has a hard issue is made once more without the conversation history and
    the better of the two is kept; one that still has a hard issue is reported as status "check_meaning:KINDS".

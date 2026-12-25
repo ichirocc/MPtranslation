@@ -46,6 +46,12 @@ pub type RefinedCb = Option<unsafe extern "C" fn(i64, *const c_char, *const c_ch
 pub type TransCb = Option<
     unsafe extern "C" fn(i64, *const c_char, *const c_char, *const c_char, f64, *mut c_void),
 >;
+/// A translation in progress: (id, source text, text so far, pair, user data).
+/// Sent while the model writes the first translation, at most every 120 ms;
+/// the finished translation (TransCb) follows and may differ (finishing,
+/// checks, a second try), so it replaces the draft.
+pub type DraftCb =
+    Option<unsafe extern "C" fn(i64, *const c_char, *const c_char, *const c_char, *mut c_void)>;
 pub type StatusCb = Option<unsafe extern "C" fn(*const c_char, *mut c_void)>;
 pub type ValidateCb = Option<
     unsafe extern "C" fn(
@@ -180,11 +186,22 @@ struct Callbacks {
     status: StatusCb,
     partial: PartialCb,
     refined: RefinedCb,
+    draft: DraftCb,
     user_data: *mut c_void,
 }
 // The callbacks are plain C function pointers and an opaque user pointer that
 // the host promises may be used from our threads.
 unsafe impl Send for Callbacks {}
+
+/// The host's user pointer, carried into a draft sink on the translation worker.
+struct UserData(*mut c_void);
+// SAFETY: as for Callbacks.
+unsafe impl Send for UserData {}
+impl UserData {
+    fn ptr(&self) -> *mut c_void {
+        self.0
+    }
+}
 
 impl Default for Callbacks {
     fn default() -> Self {
@@ -194,6 +211,7 @@ impl Default for Callbacks {
             status: None,
             partial: None,
             refined: None,
+            draft: None,
             user_data: std::ptr::null_mut(),
         }
     }
@@ -488,6 +506,9 @@ impl Runtime {
     }
     pub fn set_partial_callback(&self, p: PartialCb) {
         lock(&self.cb).partial = p;
+    }
+    pub fn set_draft_callback(&self, d: DraftCb) {
+        lock(&self.cb).draft = d;
     }
     pub fn set_refined_callback(&self, r: RefinedCb) {
         lock(&self.cb).refined = r;
@@ -1113,7 +1134,21 @@ impl Runtime {
             match llm.as_mut() {
                 Some(tr) if valid() => {
                     tr.sync_history(task.hist_gen);
-                    tr.translate(&task.text, &task.src, &task.dst, &valid, Some(&validator))
+                    let c = self.callbacks();
+                    tr.set_draft(c.draft.map(|f| {
+                        let (id, src) = (task.id, cs(&task.text));
+                        let pair = cs(&format!("{}->{}", task.src, task.dst));
+                        let ud = UserData(c.user_data);
+                        Box::new(move |so_far: &str| {
+                            let d = cs(so_far);
+                            // SAFETY: a C callback the host registered for our threads.
+                            unsafe { f(id, src.as_ptr(), d.as_ptr(), pair.as_ptr(), ud.ptr()) };
+                        }) as crate::translator::DraftSink
+                    }));
+                    let out =
+                        tr.translate(&task.text, &task.src, &task.dst, &valid, Some(&validator));
+                    tr.set_draft(None);
+                    out
                 }
                 _ => Default::default(),
             }
