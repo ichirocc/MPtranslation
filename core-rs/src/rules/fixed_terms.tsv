@@ -1,5 +1,8 @@
-# Written by tools/android/DumpRules.java from MagiTranslator d6733d8b; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator 2d41d5e2; do not edit by hand.
 # from	to	pattern	translation ($1: the digits of group 1)	not when this is in the text
+ja	ne	(?<![0-9０-９〇一二三四五六七八九十百千.．第])九九(?![0-9０-９〇一二三四五六七八九十百千万億年月日時分度歳才%％パ.．点人個回番・]|です|でし|だった)	गुणन तालिका	
+ja	vi	(?<![0-9０-９〇一二三四五六七八九十百千.．第])九九(?![0-9０-９〇一二三四五六七八九十百千万億年月日時分度歳才%％パ.．点人個回番・]|です|でし|だった)	bảng cửu chương	
+ja	ne	氷点下(?!\s?[0-9０-９〇一二三四五六七八九十])	शून्यभन्दा तल	
 ja	ne	(?<!し)あさって(?!の方)|明後日(?!の方)	पर्सि	
 ja	vi	(?<!し)あさって(?!の方)|明後日(?!の方)	ngày kia	
 ja	ne	(?<!さき)(?:おととい|おとつい)(?!来い|きやがれ)|一昨日(?!来い)	अस्ति	
