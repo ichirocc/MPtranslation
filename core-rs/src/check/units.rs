@@ -48,9 +48,30 @@ pub fn units_consistent(src: &str, out: &str) -> bool {
     })
 }
 
+/// An injection that became something to eat or drink (インスリンを4単位打ってください ->
+/// इन्सुलिन ४ एकाइ खुराउनुहोस्). Not when the Japanese itself speaks of a meal or a medicine.
+pub fn injection_by_mouth(ja: &str, ne: &str) -> bool {
+    let any = |t: &str, words: &[&str]| words.iter().any(|w| t.contains(w));
+    any(ja, &["インスリン", "インシュリン", "注射", "ワクチン"])
+        && !any(ja, &["食", "飲", "薬", "水", "ご飯", "ごはん", "おやつ"])
+        && any(ne, &["खुरा", "खुवा", "पिउ", "पिला", "सेवन"])
+}
+
 #[cfg(test)]
 mod tests {
-    use super::units_consistent;
+    use super::{injection_by_mouth, units_consistent};
+
+    #[test]
+    fn an_injection_is_not_given_by_mouth() {
+        let ja = "インスリンを4単位打ってください。";
+        assert!(injection_by_mouth(ja, "इन्सुलिन ४ एकाइ खुराउनुहोस्।"));
+        assert!(!injection_by_mouth(ja, "इन्सुलिन ४ एकाइ सुई लगाउनुहोस्।"));
+        assert!(!injection_by_mouth(
+            "食事の前にインスリンを打ってください。",
+            "खाना खुवाउनु अघि इन्सुलिनको सुई लगाउनुहोस्।"
+        ));
+        assert!(!injection_by_mouth("お茶をどうぞ。", "चिया पिउनुहोस्।"));
+    }
 
     #[test]
     fn another_unit_is_seen() {
