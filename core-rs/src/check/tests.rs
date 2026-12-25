@@ -474,6 +474,12 @@ fn insulin_is_not_given_by_mouth() {
             false,
         ),
         ("お粥を食べさせてください。", "जाउलो खुवाउनुहोस्।", false),
+        // in a conversation about medicines (UNITTALK of eval-examples.yml)
+        (
+            "インスリンを4単位打ってください。",
+            "४ एकाइ इन्सुलिन सेवन गर्नुहोस्।",
+            true,
+        ),
     ] {
         assert_eq!(traps::care_word_swapped(ja, ne), swapped, "{ne}");
     }
