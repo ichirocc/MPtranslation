@@ -124,6 +124,16 @@ if (Test-Path $vswhere) {
 if ($crtCopied -eq 0) { Write-Warning "Visual C++ runtime DLLs not found; the installer's vc_redist step is then required." }
 else { Write-Host "  App-local VC++ runtime: $crtCopied DLLs" }
 
+# Licence texts and notices of everything in the package (models, data, Rust
+# crates, VC++ runtime). Required for redistribution: the PLaMo Community
+# License asks for a copy of the agreement and "Built with PLaMo".
+New-Item -ItemType Directory -Path "dist/MagiTranslator/licenses" -Force | Out-Null
+Copy-Item "installer/licenses/*" "dist/MagiTranslator/licenses/" -Force
+$py = Get-Command python -ErrorAction SilentlyContinue
+if (!$py) { $py = Get-Command py -ErrorAction SilentlyContinue }
+if (!$py) { throw "python is needed to write licenses/RUST_CRATES.txt" }
+Invoke-Checked { & $py.Source tools/third_party_licenses.py "dist/MagiTranslator/licenses/RUST_CRATES.txt" } "third_party_licenses.py failed"
+
 Write-Host "[4/6] Bundling models from '$ModelsDir'..."
 $destModels = "dist/MagiTranslator/models"
 New-Item -ItemType Directory -Path $destModels -Force | Out-Null
@@ -194,6 +204,12 @@ $modelNote
 
 [アンインストール]
 設定 → アプリ → インストールされているアプリ → MagiTranslator → アンインストール
+
+[利用条件]
+Built with PLaMo。翻訳には株式会社 Preferred Networks の PLaMo 3 Translate を使っています。
+同梱のモデルと部品の利用条件は、インストール先の licenses フォルダにあります
+（THIRD_PARTY_NOTICES.txt から読んでください）。PLaMo を商業目的（組織の中での利用を含む）で
+使うときは、PLaMo コミュニティライセンス契約の第 3 条の登録が必要です。
 
 [ファイルの確認]
 SHA256SUMS.txt に各ファイルの SHA-256 を記載しています。

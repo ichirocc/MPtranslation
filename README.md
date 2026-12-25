@@ -4,6 +4,12 @@
 介護現場向けのオフライン音声・テキスト翻訳アプリ（Windows 11 x64 / Intel Core i3 第9世代以降を推奨、AVX2 のない CPU でも動作（低速） / RAM 8GB）。
 
 
+## 入手（GitHub へのログインはいりません）
+
+最新のセットアップは [Releases の最新版](https://github.com/ichirocc/MPtranslation/releases/latest) から取れます。Assets のファイルをすべて同じフォルダに置き、`MagiTranslator-AllInOne-Setup-x64.exe` を実行してください。
+
+**Built with PLaMo.** 翻訳には株式会社 Preferred Networks の [PLaMo 3 Translate](https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF) を使っています。[PLaMo コミュニティライセンス契約](https://plamo.preferredai.jp/info/plamo-community-license-ja)が、このモデルを使うすべての人に適用されます。商業目的（組織の中での利用を含む）で使うときは、契約の第 3 条の登録が必要です。同梱のモデルと部品の利用条件は [`installer/licenses/THIRD_PARTY_NOTICES.txt`](installer/licenses/THIRD_PARTY_NOTICES.txt) にあり、セットアップでは `licenses` フォルダに入ります。
+
 ## 対応言語
 - 日本語 ↔ ネパール語 (`ja` ↔ `ne`)
 - 日本語 ↔ ベトナム語 (`ja` ↔ `vi`)

@@ -109,7 +109,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.release_tag }}
         run: |
-          $files = Get-ChildItem dist/setup -File | ForEach-Object { $_.FullName }
-          $notes = "Windows 11 (64bit) setup. Put every file in one folder and run MagiTranslator-AllInOne-Setup-x64.exe. See INSTALL.txt."
-          gh release create $env:TAG @files --target $env:GITHUB_SHA --title "MagiTranslator $env:TAG" --notes $notes
+          $files = @(Get-ChildItem dist/setup -File | ForEach-Object { $_.FullName })
+          $files += (Get-ChildItem installer/licenses/THIRD_PARTY_NOTICES.txt, installer/licenses/PLaMo_Community_License_ja.txt).FullName
+          gh release create $env:TAG @files --target $env:GITHUB_SHA --title "MagiTranslator $env:TAG" --notes-file installer/release_notes.md
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
