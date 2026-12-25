@@ -1582,22 +1582,31 @@ impl App {
         false
     }
 
-    /// Files dropped on the window: one picture at a time.
+    /// Files dropped on the window: one picture or text file at a time.
     fn take_files(&mut self, files: &[String]) {
         if !self.can_take_picture() {
             return;
         }
-        let mut pictures = files.iter().filter(|f| paste::is_picture(f));
-        let (Some(f), more) = (pictures.next(), pictures.next()) else {
-            self.status("ここに落として訳せるのは、画像のファイルだけです");
+        let mut usable = files
+            .iter()
+            .filter(|f| paste::is_picture(f) || picture_in::is_text(f));
+        let (Some(f), more) = (usable.next(), usable.next()) else {
+            self.status("ここに落として訳せるのは、画像とテキストのファイルだけです");
             return;
         };
         if more.is_some() {
-            self.status("画像は1枚ずつ落としてください");
+            self.status("ファイルは1つずつ落としてください");
             return;
         }
         match std::fs::read(f) {
-            Ok(b) => self.take_picture(b),
+            Ok(b) if paste::is_picture(f) => self.take_picture(b),
+            Ok(b) => match picture_in::text_of(&b) {
+                Some(t) if !t.trim().is_empty() => self.translate_text(&t),
+                Some(_) => self.status("ファイルに文字がありません"),
+                None => {
+                    self.status("このテキストのファイルは読めませんでした（文字コードが違います）")
+                }
+            },
             Err(_) => self.status(NOT_OPENED),
         }
     }
@@ -3865,9 +3874,9 @@ mod tests {
             with_app(|a| get_text(a.c.status)).unwrap()
         };
         let say = drop(&["C:\\a.docx"]);
-        assert!(say.contains("画像のファイルだけ"), "{say}");
-        let say = drop(&["C:\\a.png", "C:\\b.jpg"]);
-        assert!(say.contains("1枚ずつ"), "{say}");
+        assert!(say.contains("画像とテキストのファイルだけ"), "{say}");
+        let say = drop(&["C:\\a.png", "C:\\b.txt"]);
+        assert!(say.contains("1つずつ"), "{say}");
         let say = drop(&["C:\\記録\\ありません.png"]);
         assert_eq!(say, NOT_OPENED);
     }

@@ -1,6 +1,6 @@
-//! Other ways to bring a picture in, beside pasting and dropping: a picture file chosen in the open dialog, and a photo
-//! taken with the PC's camera (the Windows Camera app; its new photo in the Camera Roll is read). Both end in
-//! `App::take_files`, as a dropped file does. Shown as a menu under the "切り取って訳す" button.
+//! Other ways to bring a picture or a text in, beside pasting and dropping: a picture or text file chosen in the open
+//! dialog, and a photo taken with the PC's camera (the Windows Camera app; its new photo in the Camera Roll is read).
+//! All end in `App::take_files`, as a dropped file does. Shown as a menu under the "切り取って訳す" button.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
@@ -11,7 +11,7 @@ use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, SW_SHOWNORMAL, WM_DR
 
 use super::{capture_screen, menu_under, with_app, CAPTURE};
 
-const OPEN: &str = "画像のファイルを開いて訳す…";
+const OPEN: &str = "画像やテキストのファイルを開いて訳す…";
 const CAMERA: &str = "カメラで撮って訳す";
 /// how long a photo of the Camera app is waited for
 const CAMERA_WAIT: Duration = Duration::from_secs(10 * 60);
@@ -45,7 +45,7 @@ pub(super) fn menu(hwnd: HWND) {
     }
 }
 
-/// A picture file chosen in the open dialog.
+/// A picture or text file chosen in the open dialog.
 fn open(owner: HWND) -> Option<String> {
     use windows::Win32::System::Com::*;
     use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
@@ -53,18 +53,70 @@ fn open(owner: HWND) -> Option<String> {
     unsafe {
         let dlg: IFileOpenDialog =
             CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
-        let spec = [COMDLG_FILTERSPEC {
-            pszName: w!("画像"),
-            pszSpec: w!("*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.heic"),
-        }];
+        let spec = [
+            COMDLG_FILTERSPEC {
+                pszName: w!("画像とテキスト"),
+                pszSpec: w!("*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.heic;*.txt"),
+            },
+            COMDLG_FILTERSPEC {
+                pszName: w!("テキスト"),
+                pszSpec: w!("*.txt"),
+            },
+        ];
         dlg.SetFileTypes(&spec).ok()?;
-        dlg.SetTitle(w!("訳す画像を開く")).ok()?;
+        dlg.SetTitle(w!("訳すファイルを開く")).ok()?;
         dlg.Show(Some(owner)).ok()?;
         let item = dlg.GetResult().ok()?;
         let p = item.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
         let s = p.to_string().ok();
         CoTaskMemFree(Some(p.0 as *const _));
         s
+    }
+}
+
+/// A text file.
+pub(super) fn is_text(path: &str) -> bool {
+    path.to_ascii_lowercase().ends_with(".txt")
+}
+
+/// The text of a text file: UTF-8 or UTF-16 with a byte-order mark, UTF-8 without, else Shift_JIS (CP932), as
+/// Notepad saves Japanese. None when it is none of these.
+pub(super) fn text_of(b: &[u8]) -> Option<String> {
+    let utf16 = |b: &[u8], le: bool| {
+        let u: Vec<u16> = b
+            .chunks_exact(2)
+            .map(|c| {
+                if le {
+                    u16::from_le_bytes([c[0], c[1]])
+                } else {
+                    u16::from_be_bytes([c[0], c[1]])
+                }
+            })
+            .collect();
+        String::from_utf16(&u).ok()
+    };
+    let t = match b {
+        [0xEF, 0xBB, 0xBF, rest @ ..] => String::from_utf8(rest.to_vec()).ok(),
+        [0xFF, 0xFE, rest @ ..] => utf16(rest, true),
+        [0xFE, 0xFF, rest @ ..] => utf16(rest, false),
+        _ => String::from_utf8(b.to_vec()).ok().or_else(|| cp932(b)),
+    }?;
+    Some(t.replace("\r\n", "\n"))
+}
+
+fn cp932(b: &[u8]) -> Option<String> {
+    use windows::Win32::Globalization::{MultiByteToWideChar, MB_ERR_INVALID_CHARS};
+    if b.is_empty() || b.len() > i32::MAX as usize {
+        return None;
+    }
+    unsafe {
+        let n = MultiByteToWideChar(932, MB_ERR_INVALID_CHARS, b, None);
+        if n <= 0 {
+            return None;
+        }
+        let mut w = vec![0u16; n as usize];
+        let m = MultiByteToWideChar(932, MB_ERR_INVALID_CHARS, b, Some(&mut w));
+        (m == n).then(|| String::from_utf16_lossy(&w))
     }
 }
 
@@ -173,6 +225,26 @@ fn post_dropped(hwnd: HWND, file: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn text_files_in_every_saving() {
+        let t = "血圧は 120 です。\n薬を飲みました。";
+        let crlf = t.replace('\n', "\r\n");
+        assert_eq!(text_of(crlf.as_bytes()).as_deref(), Some(t));
+        let bom = [&[0xEF, 0xBB, 0xBF][..], t.as_bytes()].concat();
+        assert_eq!(text_of(&bom).as_deref(), Some(t));
+        let le: Vec<u8> = [0xFF, 0xFE]
+            .into_iter()
+            .chain(t.encode_utf16().flat_map(|u| u.to_le_bytes()))
+            .collect();
+        assert_eq!(text_of(&le).as_deref(), Some(t));
+        // 「薬です」 in Shift_JIS
+        assert_eq!(
+            text_of(&[0x96, 0xF2, 0x82, 0xC5, 0x82, 0xB7]).as_deref(),
+            Some("薬です")
+        );
+        assert!(is_text("C:\\メモ\\申し送り.TXT") && !is_text("a.png"));
+    }
 
     #[test]
     fn a_new_photo_is_found_once_written() {
