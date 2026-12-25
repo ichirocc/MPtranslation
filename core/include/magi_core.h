@@ -88,6 +88,16 @@ MAGI_API int32_t MAGI_CALL magi_load_care_lexicon(const char* path_utf8);
 MAGI_API int32_t MAGI_CALL magi_load_words(const char* dir_utf8);
 /* Whether my_words.tsv is used (on at first). Counts from the next magi_load_words or magi_init. */
 MAGI_API void    MAGI_CALL magi_use_word_table(int32_t on);
+/* Whether the readings of my_words.tsv put right what was heard, in Japanese (off at first). Counts from the next
+   magi_load_words or magi_init. */
+MAGI_API void    MAGI_CALL magi_use_words_by_sound(int32_t on);
+/* Whether a Japanese recording ends at a short pause when the sentence is over (off at first). Counts from the next
+   magi_start_listening. */
+MAGI_API void    MAGI_CALL magi_end_at_sentence(int32_t on);
+/* The voice model (CAM++) that cuts a recording where another person begins to speak, so that each one's words are an
+   utterance of their own (the parts after the first get new ids). It is read at the first recording of 3 s or more.
+   NULL or empty (as at first): recordings stay whole. */
+MAGI_API void    MAGI_CALL magi_use_voice_model(const char* path_utf8);
 /* After magi_shutdown: closes the files of the speech models, so that they can be deleted. */
 MAGI_API void    MAGI_CALL magi_unload_models(void);
 MAGI_API int32_t MAGI_CALL magi_start_listening(const char* source_lang, const char* target_lang);

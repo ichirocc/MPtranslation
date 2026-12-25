@@ -12,6 +12,7 @@ pub mod capture;
 pub mod check;
 pub mod fbank;
 pub mod glossary;
+pub mod kaldi;
 pub mod neg_request;
 pub mod nepali;
 pub mod nn;
@@ -28,6 +29,8 @@ pub mod ring;
 pub mod room;
 pub mod runtime;
 pub mod script;
+pub mod sentence_end;
+pub mod speaker;
 pub mod team;
 pub mod terms;
 pub mod text_util;
@@ -219,6 +222,30 @@ pub unsafe extern "C" fn magi_load_words(dir_utf8: *const c_char) -> i32 {
 #[no_mangle]
 pub extern "C" fn magi_use_word_table(on: i32) {
     guarded((), || rt().use_word_table(on != 0))
+}
+
+/// Whether the readings of the word table put right what was heard (off at first); counts from the next
+/// magi_load_words or magi_init.
+#[no_mangle]
+pub extern "C" fn magi_use_words_by_sound(on: i32) {
+    guarded((), || rt().use_words_by_sound(on != 0))
+}
+
+/// Whether a Japanese recording ends at a short pause when the sentence is over (off at first); counts from the
+/// next magi_start_listening.
+#[no_mangle]
+pub extern "C" fn magi_end_at_sentence(on: i32) {
+    guarded((), || rt().end_at_sentence(on != 0))
+}
+
+/// The voice model (CAM++) that cuts a recording where another person begins to speak, so that each one's words are
+/// an utterance of their own. NULL or empty (as at first): recordings stay whole.
+///
+/// # Safety
+/// `path_utf8` must be NULL or a NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn magi_use_voice_model(path_utf8: *const c_char) {
+    guarded((), || rt().use_voice_model(&text(path_utf8)))
 }
 
 /// Lets go of the speech models' files after magi_shutdown, so that they can be deleted.

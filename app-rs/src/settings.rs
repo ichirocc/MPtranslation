@@ -17,6 +17,10 @@ pub struct Settings {
     pub ja_refine_enabled: bool,
     /// the word table is used (words::TABLE)
     pub word_table: bool,
+    /// three trials of the hearing, off until they have been tried on a real PC (engine::Hearing)
+    pub end_at_sentence: bool,
+    pub speaker_split: bool,
+    pub words_by_sound: bool,
     pub target_lang: String,
     pub font_scale: f64,
     /// the LoRA used last, to be switched on again
@@ -47,6 +51,9 @@ impl Default for Settings {
             lora_disabled: false,
             ja_refine_enabled: false,
             word_table: true,
+            end_at_sentence: false,
+            speaker_split: false,
+            words_by_sound: false,
             target_lang: "ne".into(),
             font_scale: 1.25,
             lora_last: None,
@@ -240,6 +247,7 @@ mod tests {
         // not in an older file: the log is on, a week of it
         assert!(s.log_on && s.log_texts && s.log_days == 7);
         assert_eq!(s.look, "auto");
+        assert!(!s.end_at_sentence && !s.speaker_split && !s.words_by_sound);
         assert!(!s.over_apps && s.over_key == 0);
         assert!(s.window.is_none() && !s.window_full);
         assert_eq!(s.model_dir, d.to_string_lossy());

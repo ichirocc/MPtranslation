@@ -23,6 +23,7 @@ pub struct Callbacks {
     pub alloc_id: Box<dyn FnMut() -> i64 + Send>,
     pub on_chunk: Box<dyn FnMut(i64, Vec<f32>) + Send>,
     pub on_partial: Box<dyn FnMut(i64, Vec<f32>) + Send>,
+    pub on_pause: Box<dyn FnMut(i64, u64, Vec<f32>) + Send>,
     pub on_error: Box<dyn FnMut(&str) + Send>,
 }
 
@@ -38,6 +39,9 @@ impl VadSink for Sink<'_> {
     fn partial(&mut self, id: i64, pcm: Vec<f32>) {
         (self.0.on_partial)(id, pcm)
     }
+    fn pause(&mut self, id: i64, pause: u64, pcm: Vec<f32>) {
+        (self.0.on_pause)(id, pause, pcm)
+    }
 }
 
 #[derive(Default)]
@@ -48,13 +52,7 @@ pub struct Capture {
 
 impl Capture {
     /// Opens the default microphone and starts segmenting. False when no device could be opened.
-    pub fn start(
-        &mut self,
-        max_utt_ms: i32,
-        vad_silence_ms: i32,
-        partials: bool,
-        mut cbs: Callbacks,
-    ) -> bool {
+    pub fn start(&mut self, vad: Vad, mut cbs: Callbacks) -> bool {
         self.stop();
         let stop = Arc::new(AtomicBool::new(false));
         let (ready_tx, ready_rx) = mpsc::sync_channel::<bool>(1);
@@ -73,14 +71,7 @@ impl Capture {
                 let _ = ready_tx.send(true);
                 // `stream` stays alive (and keeps capturing) until this closure returns.
                 let _stream = stream;
-                run(
-                    consumer,
-                    rate,
-                    &stop_t,
-                    &lost,
-                    Vad::new(max_utt_ms, vad_silence_ms, partials),
-                    &mut cbs,
-                );
+                run(consumer, rate, &stop_t, &lost, vad, &mut cbs);
             });
         let Ok(handle) = handle else { return false };
         match ready_rx.recv_timeout(OPEN_TIMEOUT) {

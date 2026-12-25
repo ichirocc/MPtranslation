@@ -1155,8 +1155,20 @@ impl App {
         self.init_check = Some(check);
         self.status("モデル読込中...");
         let refine = self.settings.ja_refine_enabled;
+        let hearing = engine::Hearing {
+            end_at_sentence: self.settings.end_at_sentence,
+            words_by_sound: self.settings.words_by_sound,
+            voices: models::voices(&dir).filter(|_| self.settings.speaker_split),
+        };
+        log(&format!(
+            "trials of the hearing: end at sentence {}, words by sound {}, voices {}",
+            hearing.end_at_sentence,
+            hearing.words_by_sound,
+            hearing.voices.is_some()
+        ));
         std::thread::spawn(move || {
             engine::shutdown();
+            engine::set_hearing(&hearing);
             let rc = engine::init(&paths, refine);
             engine::post(Event::InitDone { rc });
         });

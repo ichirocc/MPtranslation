@@ -22,7 +22,7 @@ const MAX_ROWS: usize = 50_000;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Row {
     pub ja: String,
-    /// in kana, for the recognition; not used yet
+    /// in kana, for the recognition (terms::my_words)
     pub reading: String,
     pub ne: String,
     pub vi: String,
@@ -106,6 +106,13 @@ impl WordTable {
         let rows = self.rows.iter().take(ASR_ROWS);
         rows.map(|r| r.ja.clone())
             .filter(|w| w.chars().nth(1).is_some())
+    }
+
+    /// The rows with a reading, for the recognition: Japanese and kana a line, separated by a tab.
+    pub fn readings(&self) -> String {
+        let rows = self.rows.iter().filter(|r| !r.reading.is_empty());
+        rows.map(|r| format!("{}\t{}\n", r.ja, r.reading.replace(' ', "")))
+            .collect()
     }
 
     /// Rows found in the text, longest first; words inside a longer row are not found again.
@@ -405,6 +412,8 @@ mod tests {
         let ja: Vec<String> = t.japanese().collect();
         assert_eq!((t.rows.len(), ja.len()), (8, 7)); // not 会
         assert_eq!(ja[0], "ひだまりの間");
+        assert!(t.readings().contains("個浴\tこよく\n"));
+        assert!(!t.readings().contains("家族会"));
         // the first file counts
         let two = WordTable::parse(["\u{FEFF}#!jane my-words\nレク\t\tखेल\n", TABLE]);
         assert_eq!(two.whole("ja", "ne", "レク"), Some("खेल"));

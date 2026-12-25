@@ -58,6 +58,7 @@
 | `Parakeet_ne_v2.zip`（ネパール語音声認識・任意） | [ichirocc/ColabMagi の parakeet-ne-v2](https://github.com/ichirocc/ColabMagi/releases/tag/parakeet-ne-v2)（AI4Bharat の [IndicConformer](https://github.com/AI4Bharat/IndicConformerASR) を介護の言葉、数、ふだんの会話で学習し直したもの。MagiTranslator〈Android 版〉と同じファイル） | 153 MB | MIT |
 | `VietASR_encoder.int8.onnx`, `VietASR_decoder.int8.onnx`, `VietASR_joiner.int8.onnx`, `VietASR_tokens.txt`（ベトナム語音声認識・任意） | [zzasdf/viet_iter3_pseudo_label](https://huggingface.co/zzasdf/viet_iter3_pseudo_label)（VietASR 68M、Zipformer のトランスデューサ、int8。MagiTranslator〈Android 版〉と同じモデル。取得時に名前だけ変えます） | 73 MB | Apache-2.0 |
 | `Whisper_encoder.onnx`, `Whisper_decoder.onnx`, `whisper_tokens.txt`（VietASR かネパール語のモデルが無いときの聞き取り。自動では取得しない） | [onnx-community/whisper-large-v3-turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo)（int8） | 1.1 GB | MIT |
+| `Speaker_campplus_zh_en.onnx`（声の違いを聞き分ける・希望者だけ） | [sherpa-onnx の speaker-recongition-models](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models)（[3D-Speaker](https://github.com/modelscope/3D-Speaker) の CAM++。MagiTranslator〈Android 版〉と同じファイル。取得時に名前だけ変えます） | 28 MB | Apache-2.0 |
 | `PP-OCRv5_mobile_det.onnx`, `PP-OCRv5_mobile_rec.onnx`, `PP-OCRv5_mobile_rec.yml`（手書きの読み取り・希望者だけ） | [PaddlePaddle/PP-OCRv5_mobile_det_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx)、[PaddlePaddle/PP-OCRv5_mobile_rec_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx) | 21 MB | Apache-2.0 |
 
 - **ビルド時:** `build_all_in_one.ps1` がビルドした `MagiTranslator.exe --download-models` でモデルを取得し（3ファイルずつ並列）、インストーラ／ポータブル ZIP に同梱します。取得済みのファイルは SHA-256 で確かめて再取得せず、途中で止まった場合は続きから再開します。
@@ -72,6 +73,14 @@
 設定の「聞き取った日本語を前後の話から直す」をオンにすると、日本語の認識候補を直近3分の会話と介護用語で選び直します。否定・数値・カタカナの固有名が変わる候補は選びません。選び直した発言には「校正」マークが付き、マウスを重ねると元の認識結果が見られます。仕様は [docs/spec_ja_context_refine.md](docs/spec_ja_context_refine.md) を参照してください。
 
 施設ごとの語（利用者名・薬品名など）は、モデルフォルダ（`Parakeet_ja_v4.zip` と同じ場所）に `care_lexicon_ja.txt` を置くと追加できます。UTF-8 で1行1語、`#` で始まる行はコメントです（最大2,000語）。設定の「言葉」からも足せます（下）。
+
+## 聞き取りの試し（はじめはオフ）
+
+Android 版 magi.496 から写した 3 つです。実際のマイクではまだ試していないので、どれもはじめはオフです。画面のスイッチはまだ無く、`%LOCALAPPDATA%\MagiTranslator\settings.json` の値を `true` にして起動し直すと働きます。
+
+- **文が終わったらすぐ訳す**（`EndAtSentence`、日本語だけ）：声が 0.3 秒とだえたら先に聞き取り、「〜です」「〜ください」のような文の終わりの形なら、1 秒待たずにそこで区切って訳します。聞き取りの間に声が続けば区切りません。文の途中かもしれない形、名前、数、「はい」では、これまでどおり待ちます。公開の会話の録音 395 文で 56% を 0.5 秒早く区切り（聞き取りに 0.2 秒かかる場合）、文の途中で切れたものはありませんでした。終わりの形は `core/data/sentence_end.tsv` にあります。
+- **話す人ごとに分ける**（`SpeakerSplit`、`Speaker_campplus_zh_en.onnx` があるときだけ）：1 つの録音の中で別の人が話し始めた所で切り、1 人ずつの文にします。1.5 秒より短い返事と、同時に話した所は分けられません。1 人の声だけの録音 120 本では、誤って切れたものは 0、2 人が続けて話す短い録音（1 人 2〜5 秒）では 100 本中 51 本を分けました。声の特徴は 1 つの録音を調べる間だけメモリに置き、保存も送信もせず、だれの声かも決めません。
+- **用語集の読みで直す**（`WordsBySound`）：用語集（`my_words.tsv`）の読みの列がある言葉を、同じか近い音で別の字に聞き取ったとき、用語集の字に直します。同じ読みで字の違う人が 2 人いるときは、2 人とも用語集に入れてください。`Parakeet_ja_v4.zip` のモデルでだけ働きます。
 
 ## 言葉を画面で足す
 
@@ -97,6 +106,7 @@
 - 直しの元は `core/data/` の `asr_sentence_terms.bin`・`asr_sound_*`・`kanji_yomi.tsv` で、ビルド時にコアへ埋め込みます。数え方と作り方は [ichirocc/ColabMagi](https://github.com/ichirocc/ColabMagi) の `asr/` にあります。録音は入っていません。
 - `asr_sentence_terms.bin` の文の統計は、[CC-100](https://data.statmt.org/cc-100/)、[RealPersonaChat](https://github.com/nu-dialogue/real-persona-chat)（山下紗苗、井上昂治、郭傲、望月翔太、河原達也、東中竜一郎、CC BY-SA 4.0）と、自分たちで書いた文から数えたもので、CC BY-SA 4.0 で配布します。
 - 音を読む小さな計算は、[FLEURS](https://arxiv.org/abs/2205.12446) の日本語（CC BY 4.0）と、[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)（Apache-2.0、日本語の声の元は [Koniwa](https://github.com/koniwa/koniwa)、CC BY 3.0）で作った音声で学習し、その後、本人の同意を得た 1 人の読み上げで学習を続けました。
+- `asr_sound_guard.txt` と `asr_katakana_guard.txt`（直さないふだんの言葉）は、[wordfreq](https://github.com/rspeer/wordfreq)（Robyn Speer、CC BY-SA 4.0）の日本語の一覧から選んだもので、CC BY-SA 4.0 で配布します。
 - `kanji_yomi.tsv` は、[KANJIDIC2](https://www.edrdg.org/edrdg/licence.html)（© Electronic Dictionary Research and Development Group、CC BY-SA 4.0）から作りました。
 
 ### 前後の言葉で決める直し

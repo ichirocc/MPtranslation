@@ -270,16 +270,14 @@ impl SentenceTerms {
         enc: &[f32],
         d: usize,
         len: usize,
-        written: &[(usize, usize)],
-        vocab: &[String],
+        text: &[(char, usize)],
         keep: impl Iterator<Item = &'a str>,
     ) -> (String, Vec<Fix>) {
-        let text = SoundTerms::characters(written, vocab);
         let part = Part {
-            text: &text,
+            text,
             frames: len,
             heard: self.reader.hear(enc, d, len),
-            sentence: self.usual.sentence(&chars(&text)),
+            sentence: self.usual.sentence(&chars(text)),
         };
         let judged: Vec<(Candidate, f32, bool)> = self
             .places(terms, lp, nv, &part)
@@ -304,7 +302,7 @@ impl SentenceTerms {
             })
         };
         let line = |c: &Candidate| {
-            if terms.by_sound(&text, c, c.gap.max(LOWEST)).is_some() {
+            if terms.by_sound(text, c, c.gap.max(LOWEST)).is_some() {
                 AGREED.min(self.line)
             } else {
                 self.line
@@ -319,9 +317,9 @@ impl SentenceTerms {
         let found = judged
             .iter()
             .filter(|(c, sure, _)| *sure >= line(c) && !doubted(c, *sure) && !action(c))
-            .map(|(c, sure, by_ear)| terms.found(&text, *sure, c, *by_ear))
+            .map(|(c, sure, by_ear)| terms.found(text, *sure, c, *by_ear))
             .collect();
-        terms.settle(&text, found, keep)
+        terms.settle(text, found, keep)
     }
 
     /// what could be a term: the characters, how nearly its sounds were said there, whether only the ear found the place
@@ -608,8 +606,7 @@ mod tests {
             &enc,
             SOUNDS.len() + 1,
             4,
-            &[(0, 0), (1, 2), (4, 3)],
-            &vocab,
+            &SoundTerms::characters(&[(0, 0), (1, 2), (4, 3)], &vocab),
             keep.iter().copied(),
         );
         (text, fixes.into_iter().map(|f| (f.from, f.read)).collect())
@@ -710,8 +707,7 @@ mod tests {
                 &[0.0; 32],
                 SAID.len() + 1,
                 4,
-                &[(0, 0), (1, 2)],
-                &vocab,
+                &SoundTerms::characters(&[(0, 0), (1, 2)], &vocab),
                 std::iter::empty(),
             )
             .0
