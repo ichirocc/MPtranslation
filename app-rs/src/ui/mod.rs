@@ -99,6 +99,8 @@ pub struct App {
     batch_done: Option<Batch>,
     /// the bubble of the pasted picture being read
     reading: Option<u64>,
+    /// its text goes into the input box
+    reading_to_box: bool,
     /// the last pictures that were read, by bubble, with their translated cells
     pictures: Vec<Kept>,
     /// the reader for handwriting: asked about, on its way
@@ -216,6 +218,11 @@ fn set_text(h: HWND, s: &str) {
     unsafe {
         let _ = SetWindowTextW(h, &HSTRING::from(s));
     }
+}
+
+/// The line ends an input box shows.
+fn box_lines(t: &str) -> String {
+    t.replace("\r\n", "\n").replace('\n', "\r\n")
 }
 
 fn get_text(h: HWND) -> String {
@@ -715,7 +722,7 @@ impl App {
 
     fn restore_input(&self, text: &str) {
         if get_text(self.c.input).trim().is_empty() && !text.trim().is_empty() {
-            set_text(self.c.input, text);
+            set_text(self.c.input, &box_lines(text));
             unsafe {
                 SendMessageW(
                     self.c.input,
@@ -1169,15 +1176,15 @@ impl App {
             return;
         }
         let (src, dst) = logic::resolve_text_pair(&t, self.text_dir_mode, &self.target_lang);
-        // Nepali of several sentences goes one by one, like a pasted text: as one piece the
-        // model turned what some of them say round. So does any long text.
-        let long = t.chars().count() > paste::MAX_SENTENCE;
+        // a text of several pieces goes the way of 貼って訳す: one text, one translation,
+        // whichever button was pressed
+        let long = paste::pieces(&t, &src, &dst).len() > 1;
         if long && self.busy_pasting() {
             // the text stays in the box
             self.status("前の文章を訳しています。終わってから「翻訳」を押してください");
             return;
         }
-        if (long || src == "ne") && !self.busy_pasting() && paste::pieces(&t, &src).len() > 1 {
+        if long {
             self.start_batch(&t, src, dst, None);
             self.sent(t);
             return;
@@ -1238,7 +1245,7 @@ impl App {
         }
         match get_clip(self.hwnd) {
             Clip::Text(t) => self.translate_text(&t),
-            Clip::Picture(b) => self.read_picture(b),
+            Clip::Picture(b) => self.read_picture(b, false),
             Clip::Unusable(why) => self.status(why),
         }
     }
@@ -1257,7 +1264,9 @@ impl App {
         self.start_batch(t, src, dst, None);
     }
 
-    fn read_picture(&mut self, bytes: Vec<u8>) {
+    /// `to_box`: what is read goes into the input box; else it is translated at once.
+    fn read_picture(&mut self, bytes: Vec<u8>, to_box: bool) {
+        self.reading_to_box = to_box;
         let key = self.new_bubble("（画像）", logic::READING, true, true);
         self.reading = Some(key);
         self.update_paste_button();
@@ -1277,6 +1286,15 @@ impl App {
         self.reading = None;
         let mut ask = None;
         match page {
+            Ok(seen) if self.reading_to_box => {
+                self.chat.remove(key);
+                self.chat.redraw();
+                let p = &seen.page;
+                if self.insert(&p.text()) {
+                    let head = picture_head(p).replace('\n', " ");
+                    self.status(&format!("{head} 直して「翻訳」を押してください"));
+                }
+            }
             Ok(seen) => {
                 let p = &seen.page;
                 let t: String = p.text().chars().take(paste::MAX_PASTE).collect();
@@ -1701,7 +1719,8 @@ impl App {
         true
     }
 
-    /// The clipboard's text into the input box; a picture is read and translated.
+    /// The clipboard's text, or the text read from its picture, into the input box. Nothing
+    /// is translated yet: that is 貼って訳す.
     fn paste(&mut self) {
         let clip = match get_clip(self.hwnd) {
             Clip::Text(t) => t,
@@ -1709,7 +1728,7 @@ impl App {
                 if self.busy_pasting() {
                     self.status("前の貼り付けを訳しています。終わってからもう一度押してください");
                 } else if self.engine_ready {
-                    self.read_picture(b);
+                    self.read_picture(b, true);
                 }
                 return;
             }
@@ -1718,6 +1737,12 @@ impl App {
                 return;
             }
         };
+        self.insert(&clip);
+    }
+
+    /// Puts a text into the input box where the cursor is; false when it is too long.
+    fn insert(&mut self, clip: &str) -> bool {
+        let clip = box_lines(clip);
         let (mut a, mut b) = (0u32, 0u32);
         unsafe {
             SendMessageW(
@@ -1734,7 +1759,7 @@ impl App {
             self.status(&format!(
                 "文章が長すぎます。{MAX_INPUT}文字までに分けてください"
             ));
-            return;
+            return false;
         }
         let w = wide(&clip);
         unsafe {
@@ -1746,6 +1771,7 @@ impl App {
             );
             let _ = SetFocus(Some(self.c.input));
         }
+        true
     }
 
     fn clear_history(&mut self) {
@@ -2751,6 +2777,7 @@ pub fn run(smoke: bool) -> i32 {
             hand_asked: false,
             hand_loading: false,
             reading: None,
+            reading_to_box: false,
             dropped: HashSet::new(),
             input_history: Vec::new(),
             history_idx: None,
