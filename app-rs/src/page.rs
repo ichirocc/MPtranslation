@@ -1380,39 +1380,44 @@ pub fn better_cell(new: &str, old: &str) -> bool {
 }
 
 impl Page {
-    /// `other`: the same picture read without its ruled lines, put into cells by the same
-    /// `rules`. Each cell keeps the reading that is better; a cell only `other` found is added.
-    /// Text outside the table stays as it was. Without the lines the reader can join the
-    /// words of two cells side by side into one: what reaches over a line is not taken.
+    /// `other`: the same picture read without its ruled lines. A frame that lies in one cell
+    /// of the `rules` keeps the reading of that cell that is better. Text outside the table
+    /// stays as it was, and so does the order. The cells are found by their places, not by
+    /// the numbers `compose` gave them: those depend on what was read. Without the lines the
+    /// reader can join the words of two cells side by side into one: what reaches over a
+    /// line is not taken.
     pub fn better_cells(&mut self, other: &Page, rules: &Rules) -> usize {
-        let over = |o: &Frame| {
-            let p = &o.place;
-            let h = o.parts.iter().map(|b| b.h).fold(0.0, f32::max);
+        let cell = |f: &Frame| -> Option<(usize, usize)> {
+            let p = &f.place;
+            let h = f.parts.iter().map(|b| b.h).fold(0.0, f32::max);
             let cross = |lines: &[f32], from: f32, to: f32| {
                 lines
                     .iter()
                     .any(|&l| l > from + 0.5 * h && l < to - 0.5 * h)
             };
-            cross(&rules.down, p.x, p.x + p.w) || cross(&rules.across, p.y, p.y + p.h)
+            if cross(&rules.down, p.x, p.x + p.w) || cross(&rules.across, p.y, p.y + p.h) {
+                return None;
+            }
+            Some((
+                between(&rules.across, mid_y(p))?,
+                between(&rules.down, mid_x(p))?,
+            ))
         };
         let mut used = 0;
-        for o in other.frames.iter().filter(|o| o.cell.is_some() && !over(o)) {
-            match self.frames.iter_mut().find(|f| f.cell == o.cell) {
-                Some(f) if better_cell(&o.text, &f.text) => {
+        for o in &other.frames {
+            let Some(c) = cell(o) else { continue };
+            let mine: Vec<usize> = (0..self.frames.len())
+                .filter(|&i| cell(&self.frames[i]) == Some(c))
+                .collect();
+            // a cell the first reading cut in two is left as it is
+            if let [i] = mine[..] {
+                let f = &mut self.frames[i];
+                if better_cell(&o.text, &f.text) {
+                    let at = f.cell;
                     *f = o.clone();
+                    f.cell = at;
                     used += 1;
                 }
-                Some(_) => {}
-                None if better_cell(&o.text, "") => {
-                    let after = |f: &Frame| f.cell.is_some_and(|c| Some(c) > o.cell);
-                    let at = self.frames.iter().position(after);
-                    // after the last cell when no cell comes later
-                    let last = self.frames.iter().rposition(|f| f.cell.is_some());
-                    let at = at.or(last.map(|l| l + 1)).unwrap_or(self.frames.len());
-                    self.frames.insert(at, o.clone());
-                    used += 1;
-                }
-                None => {}
             }
         }
         used
@@ -1435,6 +1440,15 @@ pub fn misread_number(t: &str) -> bool {
         return false;
     }
     let cs: Vec<char> = t.chars().collect();
+    // each other letter stands between digits or looks like one (9:00 入浴 is a time and a word)
+    let first = cs.iter().position(char::is_ascii_digit).unwrap_or(0);
+    let last = cs.iter().rposition(char::is_ascii_digit).unwrap_or(0);
+    let like = |i: usize| {
+        (first..=last).contains(&i) || ZERO_SHAPES.contains(cs[i]) || "Il|!".contains(cs[i])
+    };
+    if !(0..n).all(|i| cs[i].is_ascii_digit() || matches!(cs[i], ':' | '：') || like(i)) {
+        return false;
+    }
     if colon == 0 {
         // a number whose zeros were misread, or a time whose colon was (1た00: one letter
         // between digits, four digits at most)
@@ -1610,14 +1624,16 @@ mod tests {
             frames: vec![
                 // two cells joined into one word: over the line at 100
                 frame("見本花子熱は下がっており", b("", 10.0, 10.0, 300.0), (0, 0)),
-                frame("熱は下がっており", b("", 110.0, 10.0, 200.0), (0, 1)),
+                frame("熱は下がっており", b("", 110.0, 10.0, 200.0), (0, 2)),
                 frame("例田 一郎", b("", 10.0, 50.0, 80.0), (1, 0)),
             ],
             tilt: 0.0,
         };
-        assert_eq!(page.better_cells(&other, &rules), 2);
+        // the numbers of the cells differ: they are found by their places
+        assert_eq!(page.better_cells(&other, &rules), 1);
         let t: Vec<&str> = page.frames.iter().map(|f| f.text.as_str()).collect();
-        assert_eq!(t, ["見本 花子", "熱は下がっており", "例田 一郎"]);
+        assert_eq!(t, ["見本 花子", "熱は下がっており"]);
+        assert_eq!(page.frames[1].cell, Some((0, 1)));
     }
 
     #[test]
