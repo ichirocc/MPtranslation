@@ -4136,41 +4136,41 @@ mod tests {
         // × hides it, the sign brings it back
         unsafe { SendMessageW(hwnd, WM_CLOSE, Some(WPARAM(0)), None) };
         assert!(!shown(hwnd));
-        // stands for the other program
+        // another program with a text in it
         let ja = "昨夜は2回トイレに起きられた。食後の薬は、お茶ではなく水で飲んでいただく。";
-        let other = unsafe {
-            let how = WS_OVERLAPPEDWINDOW | WS_VISIBLE | WINDOW_STYLE(ES_MULTILINE as u32);
-            let (n, none) = (WINDOW_EX_STYLE::default(), PCWSTR::null());
-            let t = HSTRING::from(ja);
-            let h = CreateWindowExW(
-                n,
-                w!("EDIT"),
-                none,
-                how,
-                60,
-                60,
-                760,
-                420,
-                None,
-                None,
-                None,
-                None,
-            );
-            let h = h.unwrap();
-            SetWindowTextW(h, &t).unwrap();
-            let _ = SetForegroundWindow(h);
-            let _ = SetFocus(Some(h));
-            SendMessageW(h, EM_SETSEL, Some(WPARAM(0)), Some(LPARAM(-1)));
+        let file = std::env::temp_dir().join("magi_over.txt");
+        std::fs::write(&file, format!("\u{feff}{ja}")).unwrap();
+        let mut notepad = std::process::Command::new("notepad.exe")
+            .arg(&file)
+            .spawn()
+            .unwrap();
+        let front = || unsafe { GetForegroundWindow() };
+        let mut other = HWND::default();
+        for _ in 0..50 {
+            settle(200);
+            other = unsafe { FindWindowW(w!("Notepad"), None) }.unwrap_or_default();
+            if !other.is_invalid() {
+                break;
+            }
+        }
+        assert!(!other.is_invalid(), "notepad did not open");
+        settle(1500);
+        unsafe {
+            let _ = SetForegroundWindow(other);
             SetCursorPos(260, 160).unwrap();
-            h
-        };
+        }
         settle(300);
-        assert_eq!(unsafe { GetForegroundWindow() }, other);
+        assert_eq!(front(), other);
+        over::tests::choose_all();
+        settle(300);
         assert!(set_clipboard(hwnd, "前にコピーした文"));
         unsafe { SendMessageW(hwnd, WM_HOTKEY, Some(WPARAM(1)), None) };
-        for _ in 0..12 {
-            println!("OVER {}", over::tests::state());
+        for _ in 0..20 {
             settle(200);
+            println!("OVER {}", over::tests::state());
+            if over::window().is_some() {
+                break;
+            }
         }
         // without a model nothing is translated; the text did arrive
         let got = with_app(|a| a.chat.bubbles.last().unwrap().original.clone()).unwrap();
@@ -4178,11 +4178,7 @@ mod tests {
         assert_eq!(get_clipboard(hwnd).as_deref(), Some("前にコピーした文"));
         let small = over::window().expect("the small window says something");
         assert!(shown(small) && !shown(hwnd));
-        assert_eq!(
-            unsafe { GetForegroundWindow() },
-            other,
-            "it keeps the keyboard"
-        );
+        assert_eq!(front(), other, "it keeps the keyboard");
         let key = with_app(|a| {
             let b = a.chat.bubbles.last_mut().unwrap();
             b.translated =
@@ -4217,16 +4213,23 @@ mod tests {
         // nothing chosen: a word about it, and the clipboard as it was
         unsafe {
             let _ = SetForegroundWindow(other);
-            let _ = SetFocus(Some(other));
-            SendMessageW(other, EM_SETSEL, Some(WPARAM(0)), Some(LPARAM(0)));
         }
+        settle(300);
+        assert_eq!(front(), other);
+        over::tests::choose_nothing();
         settle(200);
         unsafe { SendMessageW(hwnd, WM_HOTKEY, Some(WPARAM(1)), None) };
         settle(1700);
         assert!(over::window().is_some() && over::key().is_none());
         assert_eq!(get_clipboard(hwnd).as_deref(), Some("前にコピーした文"));
         over::close();
-        unsafe { DestroyWindow(other).unwrap() };
+        unsafe {
+            let _ = PostMessageW(Some(other), WM_CLOSE, WPARAM(0), LPARAM(0));
+        }
+        settle(500);
+        let _ = notepad.kill();
+        let _ = notepad.wait();
+        let _ = std::fs::remove_file(&file);
         with_app(|a| a.set_over(false, 0));
     }
 

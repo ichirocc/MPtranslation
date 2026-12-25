@@ -60,7 +60,7 @@ pub fn begin() -> bool {
     let front = unsafe { GetForegroundWindow() };
     let mut pid = 0;
     unsafe { GetWindowThreadProcessId(front, Some(&mut pid)) };
-    if front.is_invalid() || pid == std::process::id() && !cfg!(test) {
+    if front.is_invalid() || pid == std::process::id() {
         return false;
     }
     // there Ctrl+C stops what is running
@@ -116,7 +116,7 @@ pub fn tick(owner: HWND) -> Step {
             g.before = Some((kept, number));
             g.last = number;
             g.since = Instant::now();
-            copy_key();
+            with_control(VK_C);
         }
         Some((kept, before)) if number != *before => {
             if number == g.last {
@@ -148,7 +148,8 @@ fn any_down() -> bool {
         .any(|k| unsafe { GetAsyncKeyState(k.0 as i32) } < 0)
 }
 
-fn copy_key() {
+/// Ctrl and a key, to the window in front.
+fn with_control(letter: VIRTUAL_KEY) {
     let key = |vk: VIRTUAL_KEY, up: bool| INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {
@@ -166,8 +167,8 @@ fn copy_key() {
     };
     let all = [
         key(VK_CONTROL, false),
-        key(VK_C, false),
-        key(VK_C, true),
+        key(letter, false),
+        key(letter, true),
         key(VK_CONTROL, true),
     ];
     unsafe {
@@ -591,6 +592,15 @@ extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
 #[cfg(test)]
 pub mod tests {
     use super::*;
+
+    pub fn choose_all() {
+        with_control(VK_A);
+    }
+
+    /// To the start of the text: nothing is chosen any more.
+    pub fn choose_nothing() {
+        with_control(VK_HOME);
+    }
 
     /// Where the taking of the text is, for the log of the look-check.
     pub fn state() -> String {
