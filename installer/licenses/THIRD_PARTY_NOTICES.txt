@@ -1,0 +1,103 @@
+MagiTranslator Windows - 同梱物の利用条件と表示 / Third-party notices
+
+Built with PLaMo
+この製品の翻訳は、株式会社 Preferred Networks の PLaMo 3 Translate を使っています。
+This product's translation uses PLaMo 3 Translate by Preferred Networks, Inc.
+
+各モデルの取得元は、セットアップの中の models フォルダと同じ名前で、README の
+「モデルと外部ライブラリ」にも載せています: https://github.com/ichirocc/MPtranslation
+
+========================================================================
+1. 翻訳モデル / Translation model
+========================================================================
+plamo-3-translate-0.8b-Q4_K_M.gguf
+  Source: https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF
+  License: PLaMo Community License Agreement (PLaMo コミュニティライセンス契約)
+           -> licenses/PLaMo_Community_License_ja.txt, licenses/PLaMo_Community_License_en.txt
+  Copyright Preferred Networks, Inc. Unmodified.
+  この契約は、このモデルを使うすべての人に適用されます。商業目的での利用（組織の
+  内部での利用を含む）には、PFN への事前登録などの条件があります（契約の第 3 条）。
+  The agreement applies to everyone who uses this model. Commercial use (including
+  use inside an organisation) requires prior registration with PFN and other
+  conditions (Article 3).
+  訳した文（生成物）を公表するときは、PLaMo の出力であることを明示してください（第 5 条）。
+
+========================================================================
+2. 音声認識モデル / Speech recognition models
+========================================================================
+Parakeet_ja_v4.zip (Japanese)
+  Source: https://huggingface.co/dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue
+          (DeNA Co., Ltd., trained further from https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja by NVIDIA)
+  License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+           https://creativecommons.org/licenses/by/4.0/
+  Changes: converted to ONNX and packed in one ZIP by ichirocc/MagiTranslator (models-v1).
+           The model weights are not retrained.
+
+Parakeet_ne_v2.zip (Nepali)
+  Source: AI4Bharat IndicConformer (ai4bharat/indicconformer_stt_ne_hybrid_rnnt_large),
+          https://github.com/AI4Bharat/IndicConformerASR
+  License: MIT License (copyright AI4Bharat). Text: see the MIT licence below.
+  Changes: trained further on care words, numbers and everyday speech in
+           https://github.com/ichirocc/ColabMagi (release parakeet-ne-v2).
+
+VietASR_encoder.int8.onnx, VietASR_decoder.int8.onnx, VietASR_joiner.int8.onnx, VietASR_tokens.txt (Vietnamese)
+  Source: https://huggingface.co/zzasdf/viet_iter3_pseudo_label (VietASR, Zipformer transducer, int8)
+  License: Apache License 2.0 -> licenses/Apache-2.0.txt
+  Changes: file names only.
+
+Whisper_encoder.onnx, Whisper_decoder.onnx, whisper_vocab.json, whisper_added_tokens.json (only when present)
+  Source: https://huggingface.co/onnx-community/whisper-large-v3-turbo (int8 ONNX of openai/whisper-large-v3-turbo)
+  License: MIT License, Copyright (c) 2022 OpenAI. Text: see the MIT licence below.
+
+========================================================================
+3. 画像の読み取り / Picture reading
+========================================================================
+PP-OCRv5_mobile_det.onnx, PP-OCRv5_mobile_rec.onnx, PP-OCRv5_mobile_rec.yml
+(downloaded only when the user asks for handwriting reading)
+  Source: https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx,
+          https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx
+  License: Apache License 2.0 -> licenses/Apache-2.0.txt
+Printed-text reading uses Windows.Media.Ocr, a part of Windows (not included here).
+
+========================================================================
+4. 組み込みのデータ / Data built into MagiTranslator.exe
+========================================================================
+asr_sentence_terms.bin (sentence statistics for the speech-term repair)
+  Counted from CC-100 (https://data.statmt.org/cc-100/), RealPersonaChat
+  (https://github.com/nu-dialogue/real-persona-chat; 山下紗苗、井上昂治、郭傲、望月翔太、
+  河原達也、東中竜一郎; CC BY-SA 4.0) and sentences written by the project.
+  Distributed under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+kanji_yomi.tsv
+  Made from KANJIDIC2 (c) Electronic Dictionary Research and Development Group,
+  CC BY-SA 4.0 (https://www.edrdg.org/edrdg/licence.html). Distributed under CC BY-SA 4.0.
+The small sound reader of the speech-term repair was trained on FLEURS (CC BY 4.0),
+speech made with Kokoro-82M (Apache-2.0; Japanese voice from Koniwa, CC BY 3.0) and one
+consenting reader. No recordings are included.
+
+========================================================================
+5. プログラムの部品 / Program components
+========================================================================
+Rust crates: licenses/RUST_CRATES.txt (names, versions and licence texts).
+Microsoft Visual C++ Redistributable (vc_redist.x64.exe and the app-local CRT DLLs):
+  redistributed under the Microsoft Visual Studio licence terms for distributable code.
+
+========================================================================
+MIT License (for the items marked MIT above)
+========================================================================
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
