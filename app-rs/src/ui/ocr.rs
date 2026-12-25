@@ -175,25 +175,34 @@ fn gaps(
     };
     let limit = OcrEngine::MaxImageDimension()?;
     let k = paste::reading_scale(clear.w as u32, clear.h as u32, limit, Some(h));
-    let ruled = without_rules(engine, &clear, &rules, h, k)?.map(|r| compose(&r));
-    let finish = |page: &mut Page| -> Result<()> {
+    // what is read once more only adds: where it fails, the first reading stands
+    let ruled = match without_rules(engine, &clear, &rules, h, k) {
+        Ok(r) => r.map(|r| compose(&r)),
+        Err(e) => {
+            crate::settings::log(&format!("table not read without its rules: {e}"));
+            None
+        }
+    };
+    let finish = |page: &mut Page| {
         if let Some(other) = &ruled {
-            let n = page.better_cells(other);
+            let n = page.better_cells(other, &rules);
             crate::settings::log(&format!("table read without its rules: {n} cells taken"));
         }
-        as_numbers(&picture.gray(), page)
+        if let Err(e) = as_numbers(&picture.gray(), page) {
+            crate::settings::log(&format!("numbers not read again: {e}"));
+        }
     };
     let mut page = compose(&read);
     let gaps = page::unread(&clear, &read);
     if gaps.is_empty() {
-        finish(&mut page)?;
+        finish(&mut page);
         page.add_unread(page::unread(&clear, &page.shown(&read)));
         return Ok((page, picture));
     }
     let again = recognize(engine, &bitmap(&open(&bare.bmp())?, k, 0)?)?.shrunk(k as f32);
     read.fill(&gaps, again.levelled().0);
     let mut page = compose(&read);
-    finish(&mut page)?;
+    finish(&mut page);
     let left = page::unread(&clear, &page.shown(&read));
     crate::settings::log(&format!(
         "picture: {} gaps, {} left",

@@ -1381,11 +1381,22 @@ pub fn better_cell(new: &str, old: &str) -> bool {
 
 impl Page {
     /// `other`: the same picture read without its ruled lines, put into cells by the same
-    /// lines. Each cell keeps the reading that is better; a cell only `other` found is added.
-    /// Text outside the table stays as it was.
-    pub fn better_cells(&mut self, other: &Page) -> usize {
+    /// `rules`. Each cell keeps the reading that is better; a cell only `other` found is added.
+    /// Text outside the table stays as it was. Without the lines the reader can join the
+    /// words of two cells side by side into one: what reaches over a line is not taken.
+    pub fn better_cells(&mut self, other: &Page, rules: &Rules) -> usize {
+        let over = |o: &Frame| {
+            let p = &o.place;
+            let h = o.parts.iter().map(|b| b.h).fold(0.0, f32::max);
+            let cross = |lines: &[f32], from: f32, to: f32| {
+                lines
+                    .iter()
+                    .any(|&l| l > from + 0.5 * h && l < to - 0.5 * h)
+            };
+            cross(&rules.down, p.x, p.x + p.w) || cross(&rules.across, p.y, p.y + p.h)
+        };
         let mut used = 0;
-        for o in other.frames.iter().filter(|o| o.cell.is_some()) {
+        for o in other.frames.iter().filter(|o| o.cell.is_some() && !over(o)) {
             match self.frames.iter_mut().find(|f| f.cell == o.cell) {
                 Some(f) if better_cell(&o.text, &f.text) => {
                     *f = o.clone();
