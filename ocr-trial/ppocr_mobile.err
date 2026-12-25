@@ -1,14 +1,14 @@
-[32m[INFO] 2026-12-24 11:07:41,076 [RapidOCR] base.py:23: Using engine_name: onnxruntime[0m
-[32m[INFO] 2026-12-24 11:07:41,145 [RapidOCR] download_file.py:68: Initiating download: https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx[0m
-[32m[INFO] 2026-12-24 11:07:43,034 [RapidOCR] download_file.py:82: Download size: 4.60MB[0m
-[32m[INFO] 2026-12-24 11:07:43,208 [RapidOCR] download_file.py:95: Successfully saved to: C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_det_mobile.onnx[0m
-[32m[INFO] 2026-12-24 11:07:43,210 [RapidOCR] main.py:63: Using C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_det_mobile.onnx[0m
-[32m[INFO] 2026-12-24 11:07:43,620 [RapidOCR] base.py:23: Using engine_name: onnxruntime[0m
-[32m[INFO] 2026-12-24 11:07:43,622 [RapidOCR] download_file.py:60: File exists and is valid: C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_ppocr_mobile_v2.0_cls_mobile.onnx[0m
-[32m[INFO] 2026-12-24 11:07:43,622 [RapidOCR] main.py:63: Using C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_ppocr_mobile_v2.0_cls_mobile.onnx[0m
-[32m[INFO] 2026-12-24 11:07:43,674 [RapidOCR] base.py:23: Using engine_name: onnxruntime[0m
-[32m[INFO] 2026-12-24 11:07:43,676 [RapidOCR] download_file.py:68: Initiating download: https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile.onnx[0m
-[32m[INFO] 2026-12-24 11:07:46,137 [RapidOCR] download_file.py:82: Download size: 15.86MB[0m
-[32m[INFO] 2026-12-24 11:07:46,400 [RapidOCR] download_file.py:95: Successfully saved to: C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_rec_mobile.onnx[0m
-[32m[INFO] 2026-12-24 11:07:46,402 [RapidOCR] main.py:63: Using C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_rec_mobile.onnx[0m
-[33m[WARNING] 2026-12-24 11:08:31,763 [RapidOCR] main.py:164: The text detection result is empty[0m
+[32m[INFO] 2026-12-25 06:31:07,058 [RapidOCR] base.py:23: Using engine_name: onnxruntime[0m
+[32m[INFO] 2026-12-25 06:31:07,113 [RapidOCR] download_file.py:68: Initiating download: https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx[0m
+[32m[INFO] 2026-12-25 06:31:08,485 [RapidOCR] download_file.py:82: Download size: 4.60MB[0m
+[32m[INFO] 2026-12-25 06:31:08,677 [RapidOCR] download_file.py:95: Successfully saved to: C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_det_mobile.onnx[0m
+[32m[INFO] 2026-12-25 06:31:08,679 [RapidOCR] main.py:63: Using C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_det_mobile.onnx[0m
+[32m[INFO] 2026-12-25 06:31:09,022 [RapidOCR] base.py:23: Using engine_name: onnxruntime[0m
+[32m[INFO] 2026-12-25 06:31:09,023 [RapidOCR] download_file.py:60: File exists and is valid: C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_ppocr_mobile_v2.0_cls_mobile.onnx[0m
+[32m[INFO] 2026-12-25 06:31:09,023 [RapidOCR] main.py:63: Using C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_ppocr_mobile_v2.0_cls_mobile.onnx[0m
+[32m[INFO] 2026-12-25 06:31:09,063 [RapidOCR] base.py:23: Using engine_name: onnxruntime[0m
+[32m[INFO] 2026-12-25 06:31:09,063 [RapidOCR] download_file.py:68: Initiating download: https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile.onnx[0m
+[32m[INFO] 2026-12-25 06:31:10,971 [RapidOCR] download_file.py:82: Download size: 15.86MB[0m
+[32m[INFO] 2026-12-25 06:31:11,234 [RapidOCR] download_file.py:95: Successfully saved to: C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_rec_mobile.onnx[0m
+[32m[INFO] 2026-12-25 06:31:11,237 [RapidOCR] main.py:63: Using C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_rec_mobile.onnx[0m
+[33m[WARNING] 2026-12-25 06:31:47,748 [RapidOCR] main.py:164: The text detection result is empty[0m
