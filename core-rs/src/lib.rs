@@ -34,7 +34,9 @@ pub mod vad;
 pub mod vietnamese;
 pub mod voice;
 
-use runtime::{AsrCb, Config, PartialCb, RefinedCb, Runtime, StatusCb, TransCb, ValidateCb};
+use runtime::{
+    AsrCb, Config, DraftCb, PartialCb, RefinedCb, Runtime, StatusCb, TransCb, ValidateCb,
+};
 use std::ffi::{c_char, c_void, CStr};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::OnceLock;
@@ -159,6 +161,14 @@ pub extern "C" fn magi_set_callbacks(
 #[no_mangle]
 pub extern "C" fn magi_set_partial_callback(on_partial: PartialCb) {
     guarded((), || rt().set_partial_callback(on_partial))
+}
+
+/// Translations in progress (DraftCb in runtime.rs): the first translation's text
+/// while the model writes it; the finished one (the translation callback)
+/// replaces it. NULL turns drafts off.
+#[no_mangle]
+pub extern "C" fn magi_set_draft_callback(on_draft: DraftCb) {
+    guarded((), || rt().set_draft_callback(on_draft))
 }
 
 #[no_mangle]

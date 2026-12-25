@@ -220,7 +220,18 @@ pub struct Translator {
     rules: Rules,
     /// Japanese output in the polite style (default on, as the Android app's setPolite)
     polite: bool,
+    /// Gets the text of the first translation while the model writes it (`set_draft`).
+    draft: RefCell<Option<DraftSink>>,
+    /// True while that first translation is being written.
+    drafting: std::cell::Cell<bool>,
 }
+
+/// Receives a translation in progress: the model's text so far, before the
+/// finishing and the checks (the finished translation may differ).
+pub type DraftSink = Box<dyn FnMut(&str) + Send>;
+
+/// Drafts are sent at most this often while the model writes.
+const DRAFT_EVERY: std::time::Duration = std::time::Duration::from_millis(120);
 
 impl Translator {
     /// Loads PLaMo (memory-mapped, CPU only). None when the model cannot be used.
@@ -240,6 +251,8 @@ impl Translator {
             last_question: None,
             rules: Rules::default(),
             polite: true,
+            draft: RefCell::new(None),
+            drafting: std::cell::Cell::new(false),
         };
         t.glossary.load_builtin();
         Some(t)
@@ -323,6 +336,13 @@ impl Translator {
     }
 
     /// Japanese output in the polite style (on by default).
+    /// Where the first translation's text goes while the model writes it (None:
+    /// nowhere). A translation answered without the model (phrase book, counting)
+    /// sends none. The finished translation is the same with or without a sink.
+    pub fn set_draft(&mut self, sink: Option<DraftSink>) {
+        *self.draft.borrow_mut() = sink;
+    }
+
     pub fn set_polite(&mut self, on: bool) {
         self.polite = on;
     }
@@ -747,7 +767,11 @@ impl Translator {
 
         res.input = text.clone();
         let mut best = Cand::default();
-        if !cand(self, &text, true, true, true, &mut best, &mut err) {
+        // the first translation is shown while it is written (set_draft)
+        self.drafting.set(true);
+        let first_ok = cand(self, &text, true, true, true, &mut best, &mut err);
+        self.drafting.set(false);
+        if !first_ok {
             res.err = err;
             return res;
         }
@@ -1263,6 +1287,11 @@ impl Translator {
             0
         };
         let mut looped: Option<String> = None;
+        // the text so far for set_draft's sink, now and then
+        let mut draft = self.draft.borrow_mut();
+        let mut draft = draft.as_mut().filter(|_| self.drafting.get());
+        let mut drafted_at: Option<Instant> = None;
+        let mut drafted = String::new();
         // generous for Nepali written from short Japanese, and a bound on a loop the guard
         // does not see (one without spaces)
         let max_gen = MAX_GEN
@@ -1281,6 +1310,17 @@ impl Translator {
                 if let Some(at) = retry::loop_cut(&so_far, repeats) {
                     looped = Some(so_far[..at].to_string());
                     return false;
+                }
+                if let Some(sink) = draft.as_mut() {
+                    let shown = so_far.trim_matches(['\n', '\r', ' ', '\t']);
+                    if !shown.is_empty()
+                        && shown != drafted
+                        && drafted_at.is_none_or(|t| t.elapsed() >= DRAFT_EVERY)
+                    {
+                        sink(shown);
+                        drafted = shown.to_string();
+                        drafted_at = Some(Instant::now());
+                    }
                 }
                 true
             });
