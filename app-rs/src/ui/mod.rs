@@ -431,6 +431,7 @@ impl App {
         prefs::say(s);
     }
 
+    /// Typing can begin before the models are there: only sending has to wait.
     fn set_controls_enabled(&self, enabled: bool) {
         let can = enabled && !self.initializing && !self.lora_busy;
         for h in [
@@ -439,7 +440,6 @@ impl App {
             self.c.send,
             self.c.paste,
             self.c.paste_tr,
-            self.c.input,
             self.c.clear,
         ] {
             enable(h, can);
@@ -1349,7 +1349,9 @@ impl App {
 
     fn send_text(&mut self) {
         let t = get_text(self.c.input).trim().to_string();
-        if t.is_empty() || !self.engine_ready {
+        // Enter does not send either while the button is off
+        let off = unsafe { !IsWindowEnabled(self.c.send).as_bool() };
+        if t.is_empty() || !self.engine_ready || off {
             return;
         }
         let (src, dst) = logic::resolve_text_pair(&t, self.text_dir_mode, &self.target_lang);
@@ -2798,15 +2800,18 @@ extern "system" fn input_subclass(
 thread_local! {
     /// a word is being typed that is not in the box yet
     static COMPOSING: Cell<bool> = const { Cell::new(false) };
+    /// the font of the input box: this kind of box does not give back the one it was given
+    static HINT_FONT: Cell<HFONT> = Cell::new(HFONT::default());
 }
 
 /// What the empty box is for.
 fn input_hint(hwnd: HWND) {
     unsafe {
         let dc = GetDC(Some(hwnd));
-        let font = SendMessageW(hwnd, WM_GETFONT, None, None).0;
-        let old = SelectObject(dc, HGDIOBJ(font as *mut _));
-        SetBkMode(dc, TRANSPARENT);
+        let old = SelectObject(dc, HINT_FONT.get().into());
+        // over what is there already: letters drawn twice get rough edges
+        SetBkMode(dc, OPAQUE);
+        SetBkColor(dc, theme::gdi(theme::colors().card));
         SetTextColor(dc, theme::gdi(theme::colors().hint));
         let mut rc = RECT::default();
         let _ = GetClientRect(hwnd, &mut rc);
@@ -2859,6 +2864,7 @@ impl App {
         };
         set(self.c.status, self.small_font);
         set(self.c.input, self.input_font);
+        HINT_FONT.set(self.input_font);
         for f in old.into_iter().filter(|f| !f.is_invalid()) {
             unsafe {
                 let _ = DeleteObject(f.into());
