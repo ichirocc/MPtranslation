@@ -18,6 +18,9 @@ static NE_ORDINAL: LazyLock<Regex> = LazyLock::new(|| {
 static NE_MULTIPLIED: LazyLock<Regex> = LazyLock::new(|| {
     p("(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(सय|हजार|लाख|करोड)(?![\\u0900-\\u0963\\u0966-\\u097F])")
 });
+static NE_SCALES: LazyLock<Regex> = LazyLock::new(|| {
+    p("(?<![\\d.])\\d{1,9}\\s+(?:हजार|लाख|करोड)(?:\\s+\\d{1,3}\\s+(?:सय|हजार|लाख))+(?![\\u0900-\\u0963\\u0966-\\u097F])")
+});
 /// A minus said in words before a number is its sign (माइनस ५ डिग्री = -5度); ऋण also
 /// means "loan", so only before degrees.
 static NE_MINUS: LazyLock<Regex> = LazyLock::new(|| {
@@ -104,6 +107,7 @@ pub fn of(s: &str) -> Vec<String> {
     let a = j::replace(&NE_MINUS, &a, " -", 0);
     // साढे दुई बजे = 2時半 (2:30)
     let a = j::replace_all_with(&NE_HALF_PAST, &a, |c| format!("{} 30 ", group(c, 1)));
+    let a = j::replace_all_with(&NE_SCALES, &a, |c| scales(group(c, 0)));
     let a = j::replace_all_with(&NE_MULTIPLIED, &a, |c| {
         let d = group(c, 1);
         // up to 12 digits before the point are multiplied; a longer run stays as written
@@ -123,6 +127,30 @@ pub fn of(s: &str) -> Vec<String> {
         .flatten()
         .map(|m| LEADING_ZEROS.replace(m.as_str(), "$1").into_owned())
         .collect()
+}
+
+/// ३ लाख ५० हजार = 350000: 35万 written so was marked as lost, and translated again (3 of 12
+/// sentences, 2026-12-25). As it stands when the scales do not go down.
+fn scales(t: &str) -> String {
+    let same = || t.to_string();
+    let words: Vec<&str> = t.split_whitespace().collect();
+    let (mut sum, mut above) = (0u64, u64::MAX);
+    for pair in words.chunks(2) {
+        let [n, scale] = pair else { return same() };
+        let scale: u64 = match *scale {
+            "सय" => 100,
+            "हजार" => 1_000,
+            "लाख" => 100_000,
+            _ => 10_000_000,
+        };
+        let part = n.parse::<u64>().ok().and_then(|n| n.checked_mul(scale));
+        match part.filter(|p| *p < above) {
+            Some(part) => sum = sum.saturating_add(part),
+            None => return same(),
+        }
+        above = scale;
+    }
+    sum.to_string()
 }
 
 /// `digits` (ASCII, at most one point) times 10^`zeros`, exactly, written as

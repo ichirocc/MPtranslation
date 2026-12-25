@@ -37,10 +37,47 @@ fn amounts(text: &str) -> Vec<(String, &'static str)> {
     found
 }
 
+static PIECES: LazyLock<Regex> = LazyLock::new(|| {
+    p("(?:(एउटा)|(दुईटा|दुइटा|दुईवटा|दुइवटा)|(तीनटा|तीनवटा)|(चारवटा)|(पाँचवटा)|([1-9१-९]) ?(?:वटा|ओटा|थान|चक्की))(?![\\u0900-\\u0963\\u0966-\\u097F])")
+});
+/// a day or a time is spoken of in the Nepali too
+static NE_TIME: LazyLock<Regex> = LazyLock::new(|| {
+    p("दिन(?!ु|े|्|छ|होस)|पटक|चोटि|चोटी|पल्ट|हप्ता|महिना|महीना|गते|तारिख|खुराक|मात्रा|छाक|रोज|सधैं|सधैँ|हरेक|प्रति|दैनिक")
+});
+static JA_TIMES: LazyLock<Regex> = LazyLock::new(|| p("([0-9０-９]+|[一二三四五])(?:日|回)(?!目)"));
+
+/// दुईवटा (two of them) that became 2日分 or 2回.
+fn pieces_as_days(src: &str, out: &str) -> bool {
+    if j::is_match(&NE_TIME, src) {
+        return false;
+    }
+    let said: Vec<usize> = PIECES
+        .captures_iter(src)
+        .flatten()
+        .filter_map(|c| match c.get(6) {
+            Some(d) => digit_runs(d.as_str()).pop()?.parse().ok(),
+            None => (1..=5).find(|&i| c.get(i).is_some()),
+        })
+        .collect();
+    !said.is_empty()
+        && JA_TIMES.captures_iter(out).flatten().any(|c| {
+            let n = j::group(&c, 1);
+            let n = "一二三四五"
+                .chars()
+                .position(|k| n.starts_with(k))
+                .map(|i| i + 1)
+                .or_else(|| digit_runs(n).pop()?.parse().ok());
+            n.is_some_and(|n| said.contains(&n))
+        })
+}
+
 /// False when a number stands in the translation with another unit than it had. A number
 /// without a unit there says nothing (the unit may be written in another way), and a number
 /// that is gone is for `numbers_consistent`.
 pub fn units_consistent(src: &str, out: &str) -> bool {
+    if pieces_as_days(src, out) {
+        return false;
+    }
     let there = amounts(out);
     amounts(src).iter().all(|(n, unit)| {
         let mut same = there.iter().filter(|(m, _)| m == n).peekable();
@@ -55,7 +92,7 @@ static PER_DAY: LazyLock<Regex> = LazyLock::new(|| {
 /// दिनुहोस् (please give) is not दिन (a day)
 static GIVE: LazyLock<Regex> = LazyLock::new(|| p("दिनु|दिनहोस्"));
 static DAY: LazyLock<Regex> = LazyLock::new(|| {
-    p("(?i)दिन|दैनिक|रोज|नित्य|हरेक|प्रति|बिहान|बेलुका|बेलुकी|साँझ|राति|दिउँसो|सधै|नियमित|२४|24|ngày|hằng|hàng|mỗi|sáng|trưa|chiều|tối|đêm|luôn|thường xuyên|đều đặn")
+    p("(?i)दिन|दैनिक|रोज|नित्य|हरेक|प्रति|दैनिक|बिहान|बेलुका|बेलुकी|साँझ|राति|दिउँसो|सधै|नियमित|२४|24|ngày|hằng|hàng|mỗi|sáng|trưa|chiều|tối|đêm|luôn|thường xuyên|đều đặn")
 });
 
 /// The Japanese without a "1日" the source does not say: ०.५ mg को चक्की एउटा दिनुहोस् ("give
@@ -114,6 +151,30 @@ mod tests {
             ("१ तारिख", "1日です。", "1日です。"),
         ] {
             assert_eq!(without_added_day(src, ja), want, "{src}");
+        }
+    }
+
+    #[test]
+    fn pieces_that_became_days_are_seen() {
+        for (src, out, right) in [
+            ("यो दुईवटा दिनुहोस्।", "これを２日ください。", false),
+            ("यो औषधि दुईवटा दिनुहोस्।", "この薬を2日分ください。", false),
+            ("यो एउटा दिनुहोस्।", "これは一日ください。", false),
+            (
+                "यो औषधि 1 वटा दिनुहोस्।",
+                "この薬を1回服用してください。",
+                false,
+            ),
+            ("यो औषधि दुईवटा दिनुहोस्।", "この薬を2錠ください。", true),
+            (
+                "यो औषधि दुईवटा दिनको २ पटक दिनुहोस्।",
+                "この薬を2錠、1日2回ください。",
+                true,
+            ),
+            ("यो औषधि एउटा दिनुहोस्।", "この薬を2日後にください。", true),
+            ("२ दिन दिनुहोस्।", "2日ください。", true),
+        ] {
+            assert_eq!(units_consistent(src, out), right, "{src} {out}");
         }
     }
 

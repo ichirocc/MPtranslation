@@ -34,7 +34,7 @@
 | `Glossary.longestHints`（日→越の用語はいちばん長いものだけ） | 前から同じ動き（`terms_ja`）。違いは並びだけで、この版は文に出る順、Android 版は表の順 |
 | 大きな数を数字だけでモデルに渡す（`KanjiNumber`、2億5千万円 → 250000000円） | 数え方は写したが、モデルに渡す文では「2億5000万円」に戻す（`numbers::large`）。公開モデルは桁をまちがえた：ネ 8/24・越 10/24 → どちらも 24/24（2026-12-25） |
 | 日↔越の訳の検査（`NanoViCheck`） | Gemini Nano の答えを確かめるためのもので、この版に同じ検査がない |
-| NumberRepair・JaBelowZero・CountingNumbers.followNe | Android 版でも既定でオフ |
+| JaBelowZero・CountingNumbers.followNe と、NumberRepair の 5 桁より小さい数 | Android 版でも既定でオフ。NumberRepair の 5 桁以上は `core-rs/src/check/zeros.rs`（magi.503、依頼 24） |
 | 長い発話を先に 1 文ずつ訳す（longTurn） | スマホの待ち時間のための変更。この版では未測定 |
 | 内蔵の辞書を行ごとに直す画面（DictOverlay）と、その名前の表への反映 | 自分の言葉は設定の「言葉」で足せる（依頼 15）。内蔵の行は、同じ言葉を足して上書きする |
 | ネパール語の複数の文を 1 文ずつ訳す（TextParts） | この版の貼り付けの処理（`app-rs/src/paste.rs` の `pieces`）がもと。同じ動き |
