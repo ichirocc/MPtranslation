@@ -91,12 +91,14 @@ def gray(im):
     return np.asarray(im.convert("L")).astype(np.int16)
 
 
-def no_rules(im):
-    """long dark runs, across and down, made the colour of the paper around them"""
+def no_rules(im, soft=False):
+    """long dark runs, across and down, made the colour of the paper around them; soft: also their blurred edges
+    (a capture shown enlarged), found with a lighter threshold and widened by one pixel to each side"""
     a = np.asarray(im).copy()
     g = gray(im)
     dark = g < 128
     h, w = dark.shape
+    gone = np.zeros_like(dark)
     for y in range(h):
         run = 0
         for x in range(w + 1):
@@ -104,7 +106,7 @@ def no_rules(im):
                 run += 1
                 continue
             if run > 60:
-                a[y, x - run:x] = (236, 238, 240)
+                gone[y, x - run:x] = True
             run = 0
     for x in range(w):
         run = 0
@@ -113,8 +115,16 @@ def no_rules(im):
                 run += 1
                 continue
             if run > 60:
-                a[y - run:y, x] = (236, 238, 240)
+                gone[y - run:y, x] = True
             run = 0
+    if soft:  # the blurred edge: a pixel beside a rule that is clearly darker than the paper
+        edge = np.zeros_like(gone)
+        edge[1:] |= gone[:-1]
+        edge[:-1] |= gone[1:]
+        edge[:, 1:] |= gone[:, :-1]
+        edge[:, :-1] |= gone[:, 1:]
+        gone |= edge & (g < 215)
+    a[gone] = (236, 238, 240)
     return Image.fromarray(a)
 
 
@@ -147,6 +157,8 @@ ways = {
     "x2": lambda p, k: scale(p, 2, Image.LANCZOS),
     "x3": lambda p, k: scale(p, 3, Image.LANCZOS),
     "norules": lambda p, k: no_rules(p),
+    "softrules": lambda p, k: no_rules(p, True),
+    "softrules_x2": lambda p, k: scale(no_rules(p, True), 2, Image.LANCZOS),
     "norules_x2": lambda p, k: scale(no_rules(p), 2, Image.LANCZOS),
     "flat_norules_x2": lambda p, k: scale(flat(no_rules(p)), 2, Image.LANCZOS),
     "cells_x2": lambda p, k: scale(spread(p, xs, tops, k), 2, Image.LANCZOS),
