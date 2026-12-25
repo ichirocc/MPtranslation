@@ -11,29 +11,87 @@
 use std::cell::UnsafeCell;
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Condvar, Mutex};
-use std::thread::JoinHandle;
+use std::sync::{Arc, Mutex, OnceLock};
+use std::thread::{JoinHandle, Thread};
 use std::time::{Duration, Instant};
 
 /// How long an idle worker keeps polling for the next step before parking.
 const SPIN: Duration = Duration::from_millis(2);
+
+/// Sharing the cores between teams (the speech team and PLaMo's): each team
+/// has as many threads as the machine has cores, and a step uses all of them
+/// while no other team is working. While another team works too, a step uses
+/// a share (half with two teams), as the fixed split did before. Which thread
+/// computes a chunk never changes its result, so neither does the share.
+const SLOTS: usize = 8;
+/// A team counts as working for this long after its last step ended (the
+/// pauses between the steps of one pass are shorter).
+const GRACE: Duration = Duration::from_millis(5);
+/// Teams that share cores. Per slot: until when (ns since the epoch) the
+/// team counts as working, u64::MAX while a step runs, 0 when idle or free.
+struct Pool {
+    busy: [AtomicU64; SLOTS],
+    taken: [AtomicBool; SLOTS],
+}
+
+impl Pool {
+    const fn new() -> Pool {
+        Pool {
+            busy: [const { AtomicU64::new(0) }; SLOTS],
+            taken: [const { AtomicBool::new(false) }; SLOTS],
+        }
+    }
+
+    fn take_slot(&self) -> Option<usize> {
+        (0..SLOTS).find(|&i| {
+            self.taken[i]
+                .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+                .is_ok()
+        })
+    }
+
+    /// Teams other than `me` that are working now.
+    fn others_busy(&self, me: Option<usize>) -> usize {
+        let now = now_ns();
+        (0..SLOTS)
+            .filter(|&j| Some(j) != me && self.busy[j].load(Ordering::Relaxed) > now)
+            .count()
+    }
+}
+
+/// All teams of the program.
+static ALL: Pool = Pool::new();
+/// Off: every step uses all of its team's threads (the old fixed split,
+/// for the speed check's comparison).
+static SHARING: AtomicBool = AtomicBool::new(true);
+
+/// Turns the sharing of cores between teams on or off (speed comparisons).
+pub fn set_sharing(on: bool) {
+    SHARING.store(on, Ordering::SeqCst);
+}
+
+fn now_ns() -> u64 {
+    static EPOCH: OnceLock<Instant> = OnceLock::new();
+    EPOCH.get_or_init(Instant::now).elapsed().as_nanos() as u64 + 1
+}
 
 type Job = dyn Fn(usize) + Sync;
 
 struct Shared {
     /// The current step (a borrowed closure, valid while `pending > 0`).
     job: UnsafeCell<Option<*const Job>>,
-    /// Number of the current step; a change means "new work".
-    step: AtomicU64,
+    /// Number of the current step (high bits; a change means "new work")
+    /// and how many threads take part in it (low 8 bits, caller included:
+    /// workers 1..n run it).
+    state: AtomicU64,
     /// Workers that have not finished the current step.
     pending: AtomicUsize,
     /// A worker's step panicked.
     failed: AtomicBool,
     panic: Mutex<Option<Box<dyn std::any::Any + Send>>>,
     stop: AtomicBool,
-    sleeping: AtomicUsize,
-    lock: Mutex<()>,
-    wake: Condvar,
+    /// per worker (index = worker number): parked, waiting for an unpark
+    parked: Vec<AtomicBool>,
 }
 
 // SAFETY: `job` is written only by the caller of `run` while no worker reads
@@ -44,63 +102,91 @@ unsafe impl Send for Shared {}
 pub struct Team {
     shared: Arc<Shared>,
     workers: Vec<JoinHandle<()>>,
-    /// one step at a time (the team is shared by `&self`)
-    busy: Mutex<()>,
+    /// the workers' threads (worker i at index i - 1), to unpark them
+    handles: Vec<Thread>,
+    /// one step at a time (the team is shared by `&self`); holds the number
+    /// of the last step
+    busy: Mutex<u64>,
+    pool: &'static Pool,
+    /// this team's place in the pool (None: all taken, the team then never
+    /// makes others share, but still shares with them)
+    slot: Option<usize>,
 }
 
 impl Team {
     /// A team of `n` threads: the caller of `run` plus `n - 1` workers.
     pub fn new(n: usize, name: &str) -> std::io::Result<Team> {
+        Team::in_pool(n, name, &ALL)
+    }
+
+    fn in_pool(n: usize, name: &str, pool: &'static Pool) -> std::io::Result<Team> {
         let shared = Arc::new(Shared {
             job: UnsafeCell::new(None),
-            step: AtomicU64::new(0),
+            state: AtomicU64::new(0),
             pending: AtomicUsize::new(0),
             failed: AtomicBool::new(false),
             panic: Mutex::new(None),
             stop: AtomicBool::new(false),
-            sleeping: AtomicUsize::new(0),
-            lock: Mutex::new(()),
-            wake: Condvar::new(),
+            parked: (0..n.clamp(1, 255))
+                .map(|_| AtomicBool::new(false))
+                .collect(),
         });
-        let mut workers = Vec::new();
-        for i in 1..n.max(1) {
-            let s = shared.clone();
+        let mut t = Team {
+            shared,
+            workers: Vec::new(),
+            handles: Vec::new(),
+            busy: Mutex::new(0),
+            pool,
+            slot: pool.take_slot(),
+        };
+        for i in 1..n.clamp(1, 255) {
+            let s = t.shared.clone();
             let h = std::thread::Builder::new()
                 .name(format!("{name}-{i}"))
-                .spawn(move || worker(&s, i));
-            match h {
-                Ok(h) => workers.push(h),
-                Err(e) => {
-                    let t = Team {
-                        shared,
-                        workers,
-                        busy: Mutex::new(()),
-                    };
-                    drop(t);
-                    return Err(e);
-                }
-            }
+                .spawn(move || worker(&s, i))?; // on error, dropping `t` stops the others
+            t.handles.push(h.thread().clone());
+            t.workers.push(h);
         }
-        Ok(Team {
-            shared,
-            workers,
-            busy: Mutex::new(()),
-        })
+        Ok(t)
     }
 
     pub fn threads(&self) -> usize {
         self.workers.len() + 1
     }
 
-    /// Runs `f(i)` once on every thread of the team (i = 0 on the caller) and
+    /// Threads the next step uses: all while no other team works, else a share.
+    fn width(&self) -> usize {
+        let t = self.threads();
+        if t == 1 || !SHARING.load(Ordering::Relaxed) {
+            return t;
+        }
+        (t / (self.pool.others_busy(self.slot) + 1)).max(1)
+    }
+
+    /// Runs `f(i)` once on every thread that takes part in this step (i = 0
+    /// on the caller; all threads of the team while no other team works) and
     /// returns when all have finished. A panic in any of them is passed on.
     pub fn run(&self, f: &(dyn Fn(usize) + Sync)) {
         let s = &*self.shared;
-        if self.workers.is_empty() {
+        let mut last = self.busy.lock().unwrap_or_else(|e| e.into_inner());
+        struct Mark<'a>(Option<&'a AtomicU64>);
+        impl Drop for Mark<'_> {
+            fn drop(&mut self) {
+                if let Some(b) = self.0 {
+                    b.store(now_ns() + GRACE.as_nanos() as u64, Ordering::Relaxed);
+                }
+            }
+        }
+        let n = self.width();
+        let mine = self.slot.map(|i| &self.pool.busy[i]);
+        if let Some(b) = mine {
+            b.store(u64::MAX, Ordering::Relaxed);
+        }
+        let _mark = Mark(mine);
+        if n == 1 {
             f(0);
             return;
         }
-        let _one = self.busy.lock().unwrap_or_else(|e| e.into_inner());
         s.failed.store(false, Ordering::SeqCst);
         s.panic.lock().unwrap_or_else(|e| e.into_inner()).take();
         // SAFETY: no step is running (pending == 0), so no worker reads `job`.
@@ -113,11 +199,13 @@ impl Team {
                 *const Job,
             >(p));
         }
-        s.pending.store(self.workers.len(), Ordering::SeqCst);
-        s.step.fetch_add(1, Ordering::SeqCst);
-        if s.sleeping.load(Ordering::SeqCst) > 0 {
-            let _g = s.lock.lock().unwrap_or_else(|e| e.into_inner());
-            s.wake.notify_all();
+        s.pending.store(n - 1, Ordering::SeqCst);
+        *last += 1;
+        s.state.store((*last << 8) | n as u64, Ordering::SeqCst);
+        for w in 1..n {
+            if s.parked[w].load(Ordering::SeqCst) {
+                self.handles[w - 1].unpark();
+            }
         }
         struct Wait<'a>(&'a Shared);
         impl Drop for Wait<'_> {
@@ -161,31 +249,37 @@ impl Team {
 fn worker(s: &Shared, i: usize) {
     let mut seen = 0u64;
     loop {
-        // wait for a new step: poll for a while, then park
+        // wait for a step this worker takes part in: poll for a while, then
+        // park (at once after a step without it: the other team is working)
         let t0 = Instant::now();
         let mut polls = 0u32;
-        loop {
+        let mut spin = true;
+        let st = loop {
             if s.stop.load(Ordering::Acquire) {
                 return;
             }
-            if s.step.load(Ordering::Acquire) != seen {
-                break;
+            let st = s.state.load(Ordering::Acquire);
+            if st >> 8 != seen {
+                if (st & 0xff) as usize > i {
+                    break st;
+                }
+                seen = st >> 8;
+                spin = false;
+                continue;
             }
             polls = polls.wrapping_add(1);
-            if !polls.is_multiple_of(64) || t0.elapsed() < SPIN {
+            if spin && (!polls.is_multiple_of(64) || t0.elapsed() < SPIN) {
                 std::hint::spin_loop();
                 continue;
             }
-            s.sleeping.fetch_add(1, Ordering::SeqCst);
-            let mut g = s.lock.lock().unwrap_or_else(|e| e.into_inner());
-            while s.step.load(Ordering::SeqCst) == seen && !s.stop.load(Ordering::SeqCst) {
-                g = s.wake.wait(g).unwrap_or_else(|e| e.into_inner());
+            s.parked[i].store(true, Ordering::SeqCst);
+            if s.state.load(Ordering::SeqCst) >> 8 == seen && !s.stop.load(Ordering::SeqCst) {
+                std::thread::park();
             }
-            drop(g);
-            s.sleeping.fetch_sub(1, Ordering::SeqCst);
-        }
-        seen = s.step.load(Ordering::Acquire);
-        // SAFETY: set before `step` changed and kept until `pending` reaches 0.
+            s.parked[i].store(false, Ordering::SeqCst);
+        };
+        seen = st >> 8;
+        // SAFETY: set before `state` changed and kept until `pending` reaches 0.
         let job = unsafe { (*s.job.get()).expect("team step without work") };
         let r = catch_unwind(AssertUnwindSafe(|| unsafe { (*job)(i) }));
         if let Err(p) = r {
@@ -199,12 +293,15 @@ fn worker(s: &Shared, i: usize) {
 impl Drop for Team {
     fn drop(&mut self) {
         self.shared.stop.store(true, Ordering::SeqCst);
-        {
-            let _g = self.shared.lock.lock().unwrap_or_else(|e| e.into_inner());
-            self.shared.wake.notify_all();
+        for h in &self.handles {
+            h.unpark();
         }
         for h in self.workers.drain(..) {
             let _ = h.join();
+        }
+        if let Some(i) = self.slot {
+            self.pool.busy[i].store(0, Ordering::SeqCst);
+            self.pool.taken[i].store(false, Ordering::SeqCst);
         }
     }
 }
@@ -243,7 +340,10 @@ mod tests {
 
     #[test]
     fn every_chunk_once_and_panics_pass_on() {
-        let t = Team::new(4, "test").unwrap();
+        // a pool of its own: a team of another test working at the same time takes half the
+        // threads, and the last step then ran on 2 instead of 4
+        static POOL: Pool = Pool::new();
+        let t = Team::in_pool(4, "test", &POOL).unwrap();
         for n in [0usize, 1, 3, 100, 1000] {
             let hits: Vec<AtomicUsize> = (0..n).map(|_| AtomicUsize::new(0)).collect();
             t.for_chunks(n, &|c| {
@@ -272,6 +372,46 @@ mod tests {
             n.fetch_add(1, Ordering::Relaxed);
         });
         assert_eq!(n.load(Ordering::Relaxed), 4);
+    }
+
+    #[test]
+    fn a_working_team_takes_half() {
+        // a pool of their own: other tests' teams run at the same time
+        static POOL: Pool = Pool::new();
+        let a = Team::in_pool(4, "test-a", &POOL).unwrap();
+        let b = Team::in_pool(4, "test-b", &POOL).unwrap();
+        // let both teams' last steps age out
+        std::thread::sleep(GRACE * 2);
+        let count = |t: &Team| {
+            let n = AtomicUsize::new(0);
+            t.run(&|_| {
+                n.fetch_add(1, Ordering::Relaxed);
+            });
+            n.load(Ordering::Relaxed)
+        };
+        assert_eq!(count(&a), 4);
+        // while a step of b runs, a step of a uses half the threads
+        let inner = AtomicUsize::new(0);
+        b.run(&|i| {
+            if i == 0 {
+                inner.store(count(&a), Ordering::Relaxed);
+            }
+        });
+        assert_eq!(inner.load(Ordering::Relaxed), 2);
+        // shortly after, b still counts as working
+        assert_eq!(count(&a), 2);
+        std::thread::sleep(GRACE * 2);
+        assert_eq!(count(&a), 4);
+        // chunks are all done whatever the share
+        let sum = AtomicUsize::new(0);
+        b.run(&|i| {
+            if i == 0 {
+                a.for_chunks(1000, &|c| {
+                    sum.fetch_add(c, Ordering::Relaxed);
+                });
+            }
+        });
+        assert_eq!(sum.load(Ordering::Relaxed), 1000 * 999 / 2);
     }
 
     #[test]

@@ -11,9 +11,12 @@
 
 ## 文章や画像を貼り付けて訳す
 
-- **「貼って訳す」ボタン:** コピーした文章を、すぐに訳します（10,000 文字まで）。1 文ずつ訳して、改行はそのまま残します。訳している間はボタンが「中止」になります。向きは文字で決めます（ネパール文字なら日本語へ、日本語なら相手の言葉へ）。
-- **日本語の画像:** 画面の切り取り（Win＋Shift＋S）、コピーした写真、エクスプローラーでコピーした画像ファイルを貼ると、文字を読み取って訳します。読み取りは Windows に付いている機能（`Windows.Media.Ocr`）で、ネットにはつなぎません。読みちがえることがあるので、吹き出しの原文を確かめてください。手書き、縦書き、ネパール語とベトナム語の画像には向きません。
-- **「貼付」ボタンと Ctrl+V:** 文字を入力欄に入れます（1,000 文字まで。直してから「翻訳」）。入力欄の右クリックで、切り取り・コピー・貼り付けも選べます。
+- **「貼って訳す」ボタン:** コピーした文章を、すぐに訳します（10,000 文字まで）。1 文ずつ訳して、改行はそのまま残します。訳している間はボタンが「翻訳を中止」になります。`Ctrl+Shift+V` でも同じです。向きは文字で決めます（ネパール文字なら日本語へ、日本語なら相手の言葉へ）。
+- **吹き出しの印:** 訳している間は「翻訳中 3/12文」、途中で止めると「■ 中止：3/12文まで」、確かめてほしい文は「⚠ 数字を確認：…」と出ます。印はコピーされません。途中までの訳をコピーすると、状態の行で知らせます。
+- **日本語の画像:** 画面の切り取り（Win＋Shift＋S）、コピーした写真、エクスプローラーでコピーした画像ファイルを貼ると、文字を読み取って訳します。読み取りは Windows に付いている機能（`Windows.Media.Ocr`）で、ネットにはつなぎません。読みちがえることがあるので、吹き出しの原文を確かめ、違うところは「直す」で入力欄に入れて直してください。横向きや逆さの写真は 4 方向で読んで正しい向きを選びます。斜めから撮った写真や反った紙は、表の線、ノートの罫線、行の書き出しを手がかりにまっすぐに直してから読みます。ノートのように 1 行ずつ傾いた字は、行ごとに水平に直して読み直します。表は行と列を保って読み（コピーすると Excel に貼れます）、升目ごとに訳します。数だけの升目と、「担当」「氏名」などの列やよくある名字の人の名前は、元のまま残します。段組みと印刷の縦書きも読みます。小さい字は、画像の画素数によらず、読みやすい高さになるまで（最大 4 倍）拡大して読みます。`0 25mg` や `12・00` のように数字の形がくずれた所は、「⚠ 読みを確認」と出します（直しません）。手書き、ネパール語とベトナム語の画像には向きません。色の付いた行や影の中の字も読み、読めなかった所には「画像」の窓で橙色の印を付けます。そこを押すと、日本語を自分で入れて訳せます。
+- **形の同じ字:** 「ロ」と「口」、「夕」と「タ」、「ー」と「一」、「O」と「0」などは、前後の字から見分けます（永田 1998 と同じ考え方。並びの統計は聞き取りの直しと同じものです）。「O」と「0」を変えたとき、また決め手が弱いときは、確認の印を付けます。「×」と「X」、「1」と「l・I・i・j」も、数字や英字との並びで決めます（昼食X → 昼食×、2l:00 → 21:00、500m1 → 500ml）。「2l」のように 2 リットルか 21 か決められないものは、変えずに印を付けます。「ブドゥ糖」のような小さい字の取りちがえも直します。「靜」「顏」のような旧字体は、読み取りが今の字と区別できないので「静」「顔」にします。「ビ」と「ピ」のように形の違う字は、薬の名前が変わるおそれがあるので直しません。
+- **手書きの読み取り（希望者だけ）:** 「訳した画像」の窓の「手書き用を入れる」を押すと、PP-OCRv5（約 21 MB）を取得します。画像を読み取れなかったときにも一度だけ尋ねます。入れたあとは Windows の読み取りと両方で読み、数字が食い違った枠に確認の印を付けます。計算は Rust の [rten](https://github.com/robertknight/rten) で、このパソコンの中だけで行います。行を探す計算も、見つけた行を読む計算も、CPU のコアを並行して使います。中国の字体（压 など）は日本の字に限って読みます。行は PP-OCR と同じく傾いた四角で切り出します。字が斜めに傾いた行は、手書き文字の研究の方法（Vinciarelli・Luettin 2001）で傾きを測り、そのままと、まっすぐに直したものの 2 回読みます。2 回で数字が違えば確認の印を付けます。「12/24」を「12124」と読まないように、数字にはさまれた「1」が同じ行のほかの数字よりはっきり斜めなら「/」と読み、確認の印を付けます。「-」と「ー」は字の幅で見分けます。読み取りが知らない記号（※ など）は、だまって抜かさずに「〓」と書いて印を付けます。
+- **「貼付」ボタンと Ctrl+V:** 文字を入力欄に入れます（10,000 文字まで。直してから「翻訳」）。300 文字を超える文章は、「貼って訳す」と同じく 1 文ずつ訳します。入力欄の右クリックで、切り取り・コピー・貼り付けも選べます。
 - 1 文ずつ訳すのは、まとめて渡すと意味が逆になる文があったためです（「スイッチを切る」→「入れます」、「転ばなかった」→「暴れませんでした」）。5 文ずつの文章 16 組（ネ→日）の chrF は、まとめて訳すと介護 60.9・日常 39.2、1 文ずつで 59.3・40.2 と、ほぼ同じです。
 
 ## モデルと外部ライブラリ（自動取得）
@@ -24,10 +27,12 @@
 | `plamo-3-translate-0.8b-Q4_K_M.gguf`（翻訳・必須） | [pfnet/plamo-3-translate-0.8b-GGUF](https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF) | 573 MB | PLaMo Community License |
 | `Parakeet_ja_v4.zip`（日本語音声認識・必須） | [ichirocc/MagiTranslator の models-v1](https://github.com/ichirocc/MagiTranslator/releases/tag/models-v1)（DeNA の [parakeet-tdt_ctc-0.6b-ja-dialogue](https://huggingface.co/dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue)。[nvidia/parakeet-tdt_ctc-0.6b-ja](https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja) を会話の音声で学習し直したもの。MagiTranslator〈Android 版〉と同じファイル） | 565 MB | CC-BY-4.0 |
 | `Parakeet_ne_v2.zip`（ネパール語音声認識・任意） | [ichirocc/ColabMagi の parakeet-ne-v2](https://github.com/ichirocc/ColabMagi/releases/tag/parakeet-ne-v2)（AI4Bharat の [IndicConformer](https://github.com/AI4Bharat/IndicConformerASR) を介護の言葉、数、ふだんの会話で学習し直したもの。MagiTranslator〈Android 版〉と同じファイル） | 153 MB | MIT |
-| `Whisper_encoder.onnx`, `Whisper_decoder.onnx`, `whisper_tokens.txt`（ベトナム語音声認識・任意） | [onnx-community/whisper-large-v3-turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo)（int8） | 1.1 GB | MIT |
+| `VietASR_encoder.int8.onnx`, `VietASR_decoder.int8.onnx`, `VietASR_joiner.int8.onnx`, `VietASR_tokens.txt`（ベトナム語音声認識・任意） | [zzasdf/viet_iter3_pseudo_label](https://huggingface.co/zzasdf/viet_iter3_pseudo_label)（VietASR 68M、Zipformer のトランスデューサ、int8。MagiTranslator〈Android 版〉と同じモデル。取得時に名前だけ変えます） | 73 MB | Apache-2.0 |
+| `Whisper_encoder.onnx`, `Whisper_decoder.onnx`, `whisper_tokens.txt`（VietASR かネパール語のモデルが無いときの聞き取り・任意） | [onnx-community/whisper-large-v3-turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo)（int8） | 1.1 GB | MIT |
+| `PP-OCRv5_mobile_det.onnx`, `PP-OCRv5_mobile_rec.onnx`, `PP-OCRv5_mobile_rec.yml`（手書きの読み取り・希望者だけ） | [PaddlePaddle/PP-OCRv5_mobile_det_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx)、[PaddlePaddle/PP-OCRv5_mobile_rec_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx) | 21 MB | Apache-2.0 |
 
 - **ビルド時:** `build_all_in_one.ps1` がビルドした `MagiTranslator.exe --download-models` でモデルを取得し（3ファイルずつ並列）、インストーラ／ポータブル ZIP に同梱します。取得済みのファイルは SHA-256 で確かめて再取得せず、途中で止まった場合は続きから再開します。
-- **アプリの初回起動時:** モデルが無ければ自動ダウンロードを提案します。相手の言葉のモデル（ネパール語は `Parakeet_ne_v2.zip`、ベトナム語は Whisper）が無い状態で「相手」マイクを押した場合も同様です。ネパール語は、ダウンロードを断っても Whisper があればそれで聞き取ります。モデルフォルダに書き込めない場合は `%LOCALAPPDATA%\MagiTranslator\models` に保存します。
+- **アプリの初回起動時:** モデルが無ければ自動ダウンロードを提案します。相手の言葉のモデル（ネパール語は `Parakeet_ne_v2.zip`、ベトナム語は VietASR の 4 ファイル）が無い状態で「相手」マイクを押した場合も同様です。ダウンロードを断っても、Whisper があればそれで聞き取ります。ネパール語と VietASR の両方があるときは Whisper を読み込みません（使わないので、メモリが約 1.1 GB 空きます）。モデルフォルダに書き込めない場合は `%LOCALAPPDATA%\MagiTranslator\models` に保存します。
 - **外部ライブラリ:** VC++ ランタイムは、ビルド時に自動で取得します。Rust のライブラリ（`cpal` など）は `core-rs/Cargo.lock` で版を固定しています。ONNX Runtime と llama.cpp は使いません（下記）。
 - 3.1 以前が取得した `Whisper_decoder_with_past.onnx`（427 MB）と、ネパール語の前の版 `Parakeet_ne_v1.zip`（153 MB）は使わなくなりました。インストーラとアプリが、以前に取得したものだけを消します。
 - 前の版の日本語モデル（`encoder.int8.onnx`・`decoder_joint.int8.onnx`・`tokens.txt`、664 MB）だけがある場合も、そのまま使えます（用語の直しは働きません）。「あ (日本語)」マイクを初めて押したときに、新しいモデルのダウンロードを提案します。新しいモデルがそろうと、次の起動で前の 3 ファイルを消します。
@@ -47,6 +52,12 @@
 - `asr_sentence_terms.bin` の文の統計は、[CC-100](https://data.statmt.org/cc-100/)、[RealPersonaChat](https://github.com/nu-dialogue/real-persona-chat)（山下紗苗、井上昂治、郭傲、望月翔太、河原達也、東中竜一郎、CC BY-SA 4.0）と、自分たちで書いた文から数えたもので、CC BY-SA 4.0 で配布します。
 - 音を読む小さな計算は、[FLEURS](https://arxiv.org/abs/2205.12446) の日本語（CC BY 4.0）と、[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)（Apache-2.0、日本語の声の元は [Koniwa](https://github.com/koniwa/koniwa)、CC BY 3.0）で作った音声で学習し、その後、本人の同意を得た 1 人の読み上げで学習を続けました。
 - `kanji_yomi.tsv` は、[KANJIDIC2](https://www.edrdg.org/edrdg/licence.html)（© Electronic Dictionary Research and Development Group、CC BY-SA 4.0）から作りました。
+
+### 前後の言葉で決める直し
+
+同じ音やよく似た音のふだんの言葉になった介護の言葉（「水様便」が「水曜便」、「副食」が「服飾」など）は、すぐ隣の言葉で直します。「解除お願いします」の「介助」のように、その文だけでは決められない言葉は、直前の日本語の発言 3 つに、体を支える話や歯みがきの話があるときだけ直します。どの日本語モデルでも働き、直した発言には「校正」マークが付きます。
+
+決まりは `core/data/` の `asr_care_fix.tsv`・`asr_care_context.tsv`・`care_frame_words.tsv`・`asr_context_fix.tsv` で、Android 版（magi.470、PR 167 まで）と同じものです。計算は `core-rs/src/terms/heard.rs` にあります。
 
 ## 介護・医療用語集（日本語↔ネパール語）
 
@@ -178,7 +189,19 @@ Actions の「Build MagiTranslator Windows All-in-One」を手動実行（Run wo
 - アーティファクト `MagiTranslator-Setup-Win11-x64`: セットアップ本体（容量が大きいときは `.bin` に分割）、`INSTALL.txt`（インストール手順）、`SHA256SUMS.txt`
 - アーティファクト `MagiTranslator-Portable-Win11-x64`: インストール不要のポータブル版 ZIP
 - `release_tag` に `v3.2.0` などを入れると、セットアップ一式を GitHub Release としても公開します
-- ビルドのたびに、ランナー上でサイレントインストール → `MagiTranslator.exe --smoke`（モデル読み込み・ネパール語モデルと Whisper の確認・翻訳1文）→ アンインストールを自動確認します
+- ビルドのたびに、ランナー上でサイレントインストール → `MagiTranslator.exe --smoke`（モデル読み込み・ネパール語モデル・VietASR・Whisper の確認・翻訳1文）→ アンインストールを自動確認します
+- モデル同梱のビルドでは、続けて `MagiTranslator.exe --bench`（下の「速さの測定」）を AVX-512 を使わない経路で走らせ、結果を実行の Summary に載せます
+
+## 速さの測定（このパソコンで）
+
+スタートメニューの「MagiTranslator 速さの測定」を開くと（MagiTranslator は閉じておく）、5 分ほどで次を測り、結果をメモ帳で開きます（`%LOCALAPPDATA%\MagiTranslator\speed_check.txt`）。パソコンの名前や個人の情報は書きません。
+
+- 翻訳（日本語→ネパール語 5 文）と聞き取り（6 秒の音声。日本語と、VietASR か Whisper があればベトナム語）を、前の分け方（コアの半分）・全コア・全スレッド（ハイパースレッディング込み）で。どの設定でも結果が同じかも確かめます
+- 聞き取りと翻訳を同時に動かしたとき（前の分け方と新しい分け方）
+- 60 秒続けて翻訳したときの速さの変化（薄いノートパソコンは熱で遅くなります）
+- メモリの空きと、このアプリが使った量
+
+開発用には `core-rs` の `cargo run --release --example bench -- MODEL_DIR` で同じ測定ができます。
 
 ## プログラム（すべて Rust）
 
@@ -189,15 +212,15 @@ Actions の「Build MagiTranslator Windows All-in-One」を手動実行（Run wo
 | UI スレッド | 画面の状態を1か所（`App`）で持つ。ほかのスレッドは結果をキューに入れて知らせるだけで、画面の状態には触れない |
 | 準備・ダウンロード・LoRA スレッド | モデルの確認と読み込み、ダウンロード（再開・SHA-256 確認つき）、LoRA の切り替え。終わったらキューで知らせる |
 | 録音スレッド | マイク（WASAPI / `cpal`）→ 16 kHz 変換 → 発話区間の検出。音声コールバックとの受け渡しはロックなしのリングバッファ |
-| 音声認識スレッド | Parakeet（日本語）・IndicConformer（ネパール語）・Whisper（ベトナム語）（Rust 実装、`core-rs/src/nn`）。確定した発話を優先し、途中表示は翻訳が空いているときだけ |
+| 音声認識スレッド | Parakeet（日本語）・IndicConformer（ネパール語）・VietASR（ベトナム語。無ければ Whisper）（Rust 実装、`core-rs/src/nn`）。確定した発話を優先し、途中表示は翻訳が空いているときだけ |
 | 翻訳スレッド | PLaMo 3 Translate（Rust 実装、`core-rs/src/plamo`）。空いている間に、翻訳の方向ごとに次のプロンプトの先頭（会話の履歴）を計算してキャッシュに入れておく。新しい翻訳・確定した発話の認識・LoRA の切り替え・履歴の消去・終了が来たら、層の切れ目で手を止めて譲る |
-| 計算チーム | 翻訳と音声認識はそれぞれ専用のスレッドチーム（`core-rs/src/team.rs`）で行列計算を分担。待機中のスレッドは短く回ってから眠るので、細かい並列計算を次々に始められる |
+| 計算チーム | 翻訳と音声認識はそれぞれ専用のスレッドチーム（`core-rs/src/team.rs`）で行列計算を分担。どちらのチームも CPU の全コアぶんのスレッドを持ち、相手が休んでいる間は全コアで、両方が動いている間は半分ずつで計算する（前は常に半分ずつだった）。どのスレッドが計算しても結果は同じなので、訳と聞き取りはビットまで変わらない。待機中のスレッドは短く回ってから眠るので、細かい並列計算を次々に始められる |
 
 - 起動時は PLaMo と音声認識モデルを並列で読み込み、音声の特徴量（メル）も複数スレッドで計算します。
 - 履歴の消去や停止は世代番号で管理し、古い会話の結果は表示しません。履歴の消去は翻訳スレッドが次の翻訳の前に行うので、翻訳チェックのコールバックの中から `magi_clear_history` を呼んでも止まりません。コールバックの中から `magi_init`・`magi_shutdown`・`magi_load_lora` を呼んだ場合は何もせずに失敗を返します。
 - コールバックはコアのロックを持たない状態で呼ぶので、コールバックの中から他の関数を呼んでも止まりません（例外は `core/include/magi_core.h` に記載）。
 - C API のどの関数でも、Rust 側のパニックは外に出しません。
-- ベトナム語の音声認識（Whisper large-v3-turbo）は、雑音から「Hãy subscribe cho kênh…」のような動画の締めの言葉を作ることがあります。このモデルでは「無音らしさ」の確率が使えないため、声の周期（60〜400 Hz）がほとんど無い音声は認識せず、こうした定型句や確信度の低い結果（平均対数確率 −1.0 未満）は捨てます。
+- Whisper large-v3-turbo（VietASR が無いときのベトナム語）は、雑音から「Hãy subscribe cho kênh…」のような動画の締めの言葉を作ることがあります。このモデルでは「無音らしさ」の確率が使えないため、声の周期（60〜400 Hz）がほとんど無い音声は認識せず、こうした定型句や確信度の低い結果（平均対数確率 −1.0 未満）は捨てます。
 - ネパール語の音声認識（IndicConformer）は、雑音や日本語の声には何も書かないように学習してあるので、声の有無の検査を通しません（通すと、数を 1 つだけ言う短い声の 1 割が捨てられました）。句読点は書かず、数はデーヴァナーガリーの数字か数の言葉で書きます。平均対数確率が −0.5 未満の文の訳は、日本語の聞き取りの文脈に使いません。
 - 公開の本物の声 1,960 本で Android 版の基準の実装と比べると、語の誤り率は読み上げで 20.3%（Android 版 20.3%）、ふだんの会話で 42.9%（42.8%）、0〜100 の数の正答は 75.7%（76.1%）です。違いは 8 bit の計算の丸めだけです。これまでの Whisper large-v3-turbo は、同じ読み上げで 88.4% でした（AI Lab が公開した結果を同じ数え方で数えたもの）。ふだんの会話では、いまのモデルは 5 本に 1 本で何も書きません（ColabMagi で直しています）。
 - 音声認識のネットワーク（Parakeet と IndicConformer の Conformer エンコーダとトランスデューサのデコーダ、Whisper のエンコーダと KV キャッシュ付きデコーダ）は `core-rs/src/nn` の Rust 実装で、`.onnx` から重みだけを読みます（ネパール語の ZIP は、展開せずに中の `.onnx` を読みます）。int8 の行列積は整数のまま正確に計算し、AVX-512 VNNI・AVX2 を実行時に選びます。ONNX Runtime は要りません。

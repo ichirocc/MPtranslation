@@ -1,0 +1,291 @@
+//! Care words that are heard as everyday words of the same or a near sound (介助 as 解除, 水様便 as 水曜便),
+//! put right by the words beside them and by what was said before. It needs the text only, so it works with
+//! every Japanese model.
+//!
+//! The same as the Android app's JaCareAsrFix and CareFrameFix. The rules are its tables, copied unchanged
+//! (core/data/asr_care_fix.tsv, asr_care_context.tsv, care_frame_words.tsv, asr_context_fix.tsv): change them
+//! there first.
+use crate::check::jregex::{self as j, p};
+use crate::rewrite::tables::lines;
+use fancy_regex::Regex;
+use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
+
+/// How many earlier Japanese texts a rule may look at.
+pub const EARLIER: usize = 3;
+
+struct Rules {
+    fix: Vec<(Regex, &'static str)>,
+    /// what must be in the text or in the earlier ones, what is replaced, by what
+    context: Vec<(Regex, Regex, &'static str)>,
+    /// the same, but only the text itself is looked at
+    grooming: Vec<(Regex, Regex, &'static str)>,
+}
+
+static RULES: LazyLock<Rules> = LazyLock::new(|| Rules {
+    fix: lines(include_str!("../../../core/data/asr_care_fix.tsv"))
+        .filter_map(|l| l.split_once('\t'))
+        .map(|(from, to)| (p(from), to))
+        .collect(),
+    context: lines(include_str!("../../../core/data/asr_care_context.tsv"))
+        .filter_map(|l| {
+            let [when, from, to] = l.split('\t').collect::<Vec<_>>()[..] else {
+                return None;
+            };
+            Some((p(when), p(from), to))
+        })
+        .collect(),
+    grooming: lines(include_str!("../../../core/data/asr_context_fix.tsv"))
+        .filter_map(|l| {
+            let [_, when, from, to, ..] = l.split('\t').collect::<Vec<_>>()[..] else {
+                return None;
+            };
+            Some((p(when), p(from), to))
+        })
+        .collect(),
+});
+
+/// The words of 「〜さんを ＿ に ＿ して」.
+#[derive(Default)]
+struct Slots {
+    /// word -> how it is read
+    place: HashMap<&'static str, &'static str>,
+    act: HashMap<&'static str, &'static str>,
+    /// readings of what is written there instead
+    read: HashMap<&'static str, &'static str>,
+    /// right where they stand
+    valid: HashSet<&'static str>,
+}
+
+static SLOTS: LazyLock<Slots> = LazyLock::new(|| {
+    let mut s = Slots::default();
+    for l in lines(include_str!("../../../core/data/care_frame_words.tsv")) {
+        let mut f = l.split('\t');
+        let (kind, word) = (f.next().unwrap_or(""), f.next().unwrap_or(""));
+        let reading = f.next().unwrap_or("");
+        match kind {
+            _ if word.is_empty() => {}
+            "place" => drop(s.place.insert(word, reading)),
+            "act" => drop(s.act.insert(word, reading)),
+            "read" => drop(s.read.insert(word, reading)),
+            "valid" => drop(s.valid.insert(word)),
+            _ => {}
+        }
+    }
+    s
+});
+
+const PLACES: &str = "ベッド|ベット|ペット|車椅子|車いす|くるまいす|クルマイス|ストレッチャー";
+const HELPERS: &str = "(?:[一二三四五1-5１-５](?:人|名)(?:介助)?で、?)";
+
+/// 「〜さんをベッドから車椅子に移して」: moving a person between a bed and a wheelchair is 移乗.
+static TRANSFER: LazyLock<Regex> = LazyLock::new(|| {
+    p(&format!(
+        "(さん|様|さま)([をがの]、?)({HELPERS}?(?:(?:{PLACES})から)?{HELPERS}?(?:{PLACES})に{HELPERS}?)(移し|移動し|移動|異常し|以上し|移乗し|移乗)(て|ます)"
+    ))
+});
+static BED: LazyLock<Regex> = LazyLock::new(|| p("ベット|ペット"));
+static CHAIR: LazyLock<Regex> = LazyLock::new(|| p("車いす|くるまいす|クルマイス"));
+static FRAME: LazyLock<Regex> = LazyLock::new(|| {
+    p("(さん|様|さま)を(、?)([^、。をにへ]{1,6}?)([にへ])(お[^、。しす]{1,3}|[^、。しすおにへ]{1,3})(して|します|しました|しましょう)")
+});
+/// 「(人)ありがとうございます」: subtitles' notes about a speaker or a sound.
+static NOTE: LazyLock<Regex> = LazyLock::new(|| p("[(（][^()（）\\n]{1,10}[)）]"));
+static SPACES: LazyLock<Regex> = LazyLock::new(|| p("\\s{2,}"));
+
+/// The text with its care words put right. `earlier`: the Japanese texts before it.
+pub fn put_right<'a>(text: &str, earlier: impl IntoIterator<Item = &'a str>) -> String {
+    let earlier: Vec<&str> = earlier.into_iter().collect();
+    frames(&by_context(&by_words(text), &earlier.join("\n")))
+}
+
+/// The text as a later one looks back on it: without what was decided by the texts before it.
+pub fn remembered(text: &str) -> String {
+    frames(&by_words(text))
+}
+
+fn by_words(text: &str) -> String {
+    let mut out = without_notes(text);
+    for (from, to) in &RULES.fix {
+        out = j::replace_java(from, &out, to, 0);
+    }
+    out
+}
+
+fn by_context(text: &str, earlier: &str) -> String {
+    let mut out = text.to_string();
+    for (when, from, to) in &RULES.context {
+        if j::is_match(when, &out) || j::is_match(when, earlier) {
+            out = j::replace_java(from, &out, to, 0);
+        }
+    }
+    out
+}
+
+fn without_notes(text: &str) -> String {
+    if !text.contains(['(', '（']) {
+        return text.to_string();
+    }
+    let out = j::replace_java(&NOTE, text, " ", 0);
+    let out = j::replace_java(&SPACES, &out, " ", 0);
+    let out = out.trim_matches(|c: char| c <= ' ');
+    // a note alone stays: the caller judges it
+    if out.chars().filter(|c| c.is_alphabetic()).count() >= 2 {
+        out.to_string()
+    } else {
+        text.to_string()
+    }
+}
+
+fn frames(text: &str) -> String {
+    let moved = j::replace_all_with(&TRANSFER, text, |c| {
+        let places = j::replace_java(&BED, j::group(c, 3), "ベッド", 0);
+        let places = j::replace_java(&CHAIR, &places, "車椅子", 0);
+        let g = |i| j::group(c, i);
+        format!("{}{}{places}移乗し{}", g(1), g(2), g(5))
+    });
+    let mut out = j::replace_all_with(&FRAME, &moved, |c| {
+        let g = |i| j::group(c, i);
+        let place = near(g(3), &SLOTS.place).unwrap_or(g(3));
+        let act = near(g(5), &SLOTS.act).unwrap_or(g(5));
+        format!("{}を{}{place}{}{act}{}", g(1), g(2), g(4), g(6))
+    });
+    for (when, from, to) in &RULES.grooming {
+        if j::is_match(when, &out) {
+            out = j::replace_java(from, &out, to, 0);
+        }
+    }
+    out
+}
+
+/// The one word of the slot whose reading is at most one kana away; None when `word` is right, its reading is
+/// not known, or two words are as near.
+fn near(word: &str, slot: &HashMap<&'static str, &'static str>) -> Option<&'static str> {
+    if slot.contains_key(word) || SLOTS.valid.contains(word) {
+        return None;
+    }
+    let hiragana = word.chars().all(|c| ('ぁ'..='ん').contains(&c));
+    let read = match SLOTS.read.get(word) {
+        Some(r) => r,
+        None if hiragana => word,
+        None => return None,
+    };
+    let mut by_distance: Vec<(usize, &str)> =
+        slot.iter().map(|(w, r)| (distance(read, r), *w)).collect();
+    by_distance.sort_unstable();
+    match by_distance[..] {
+        [(d, w), ref rest @ ..] if d <= 1 && rest.first().is_none_or(|n| n.0 > d) => Some(w),
+        _ => None,
+    }
+}
+
+/// How many characters have to be put in, left out or changed.
+fn distance(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.chars().enumerate() {
+        let mut corner = row[0];
+        row[0] = i + 1;
+        for (k, y) in b.iter().enumerate() {
+            let above = row[k + 1];
+            row[k + 1] = (above.min(row[k]) + 1).min(corner + usize::from(x != *y));
+            corner = above;
+        }
+    }
+    row[b.len()]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn alone(text: &str) -> String {
+        put_right(text, [])
+    }
+
+    #[test]
+    fn every_rule_is_read() {
+        let r = &*RULES;
+        let rows = |t: &'static str| lines(t).count();
+        assert_eq!(
+            r.fix.len(),
+            rows(include_str!("../../../core/data/asr_care_fix.tsv"))
+        );
+        assert_eq!(
+            r.context.len(),
+            rows(include_str!("../../../core/data/asr_care_context.tsv"))
+        );
+        assert_eq!(
+            r.grooming.len(),
+            rows(include_str!("../../../core/data/asr_context_fix.tsv"))
+        );
+        for t in [
+            include_str!("../../../core/data/asr_care_fix.tsv"),
+            include_str!("../../../core/data/asr_care_context.tsv"),
+        ] {
+            for l in lines(t) {
+                j::read(l.split('\t').next().unwrap()).unwrap_or_else(|e| panic!("{l}: {e}"));
+            }
+        }
+        for l in lines(include_str!("../../../core/data/asr_care_context.tsv")) {
+            j::read(l.split('\t').nth(1).unwrap()).unwrap_or_else(|e| panic!("{l}: {e}"));
+        }
+    }
+
+    #[test]
+    fn by_the_words_beside() {
+        for (heard, right) in [
+            ("ベッドに異常して", "ベッドに移乗して"),
+            (
+                "昨夜から水曜便が続いています。",
+                "昨夜から水様便が続いています。",
+            ),
+            ("服飾は半分残しました。", "副食は半分残しました。"),
+            (
+                "左足に外反麻痺 ?? があります。",
+                "左足に外反母趾があります。",
+            ),
+            ("(人)ありがとうございます", "ありがとうございます"),
+        ] {
+            assert_eq!(alone(heard), right);
+        }
+        for right in [
+            "以上です",
+            "異常はありません",
+            "服飾の学校に行きます。",
+            "シャーベットを食べました。",
+            "りんごの皮むきをします。",
+            "解除してください",
+            "(拍手)",
+        ] {
+            assert_eq!(alone(right), right);
+        }
+    }
+
+    #[test]
+    fn by_what_was_said_before() {
+        let before = "一人では立ち上がれません。";
+        assert_eq!(
+            put_right("解除お願いします。", [before]),
+            "介助お願いします。"
+        );
+        assert_eq!(
+            put_right("解除お願いします。", [before, "アラームが鳴っています。"]),
+            "解除お願いします。"
+        );
+        assert_eq!(remembered("解除お願いします。"), "解除お願いします。");
+    }
+
+    #[test]
+    fn frames_of_moving_a_person() {
+        assert_eq!(
+            alone("田中さんをベットから車いすに移します"),
+            "田中さんをベッドから車椅子に移乗します"
+        );
+        assert_eq!(
+            alone("田中さんを教室にお連れして"),
+            "田中さんを居室にお連れして"
+        );
+        assert_eq!(alone("荷物をベッドに移して"), "荷物をベッドに移して");
+    }
+}

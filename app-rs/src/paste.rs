@@ -5,7 +5,7 @@
 /// The longest pasted text, in characters.
 pub const MAX_PASTE: usize = 10_000;
 /// A sentence longer than this (no full stops) is cut at a comma or a space.
-const MAX_SENTENCE: usize = 300;
+pub const MAX_SENTENCE: usize = 300;
 
 /// One sentence of a pasted text. `lead` is what stands before its translation (line
 /// breaks); a piece that holds nothing to translate (---, 140/90) is copied as it is.
@@ -14,6 +14,8 @@ pub struct Piece {
     pub lead: String,
     pub text: String,
     pub copy: bool,
+    /// the cell (or line) of the text it belongs to; empty ones do not count
+    pub cell: usize,
 }
 
 fn is_ja(c: char) -> bool {
@@ -151,28 +153,84 @@ fn cut_long(t: String) -> Vec<String> {
     out
 }
 
+/// Headings of a table under which people's names stand.
+const NAME_HEADS: &str = "担当 担当者 担当職員 氏名 名前 お名前 利用者 利用者名 利用者氏名 入居者 \
+    入居者名 患者名 職員 職員名 記録者 作成者 記入者 報告者 確認者 実施者 介助者 スタッフ フリガナ ふりがな";
+/// What is no name although it stands under such a heading or begins like one.
+const NO_NAME: &str = "勤 番 員 師 士 長 医 看 介 助 未 定 全 各 者 家族 本人 他 休 欠 不在 不明 交代 中止 \
+    なし 無 有 同 上 様子 病 院 薬 局 施設 室 階 棟 部 課 班 係 組 店 市 町 村 区 県 駅 記録 確認 訪問 \
+    対応 入浴 食 朝 昼 夕 夜 年 月 日 時 分 内容 性別 備考 体温 電話 住所 名 さん達";
+/// Common family names of two or more characters that are no words themselves.
+const FAMILY: &str = "佐藤 鈴木 高橋 田中 伊藤 渡辺 渡邊 渡部 山本 中村 小林 加藤 吉田 山田 佐々木 山口 \
+    松本 井上 木村 斎藤 斉藤 齋藤 清水 山崎 阿部 池田 橋本 山下 石川 中島 前田 藤田 小川 後藤 岡田 \
+    長谷川 村上 近藤 石井 坂本 遠藤 青木 藤井 西村 福田 太田 三浦 藤原 岡本 松田 中川 中野 原田 小野 \
+    田村 竹内 金子 和田 中山 石田 上田 森田 柴田 酒井 工藤 横山 宮崎 宮本 内田 高木 安藤 谷口 大野 \
+    丸山 今井 高田 藤本 武田 村田 上野 杉山 増田 平野 大塚 千葉 久保 松井 小島 岩崎 桜井 野口 松尾 \
+    野村 木下 菊地 菊池 佐野 大西 杉本 新井 浜田 市川 古川 水野 小松 島田 小山 山内 西田 菅原 川口 \
+    福島 松岡 荒木 大久保 野田 川崎 飯田 矢野 吉川 本田 久保田 沢田 中田 秋山 服部 樋口 川上 永井";
+
+/// Is this cell of a Japanese table a person's name? `head`: under a heading for names.
+/// Names stay as they are: a wrong reading of one in other letters helps nobody.
+fn is_name(cell: &str, head: bool) -> bool {
+    let t = cell.trim();
+    let bare = ["さん", "様", "氏", "殿"]
+        .iter()
+        .find_map(|e| t.strip_suffix(e))
+        .unwrap_or(t);
+    let letters: String = bare
+        .chars()
+        .filter(|c| !matches!(c, ' ' | '\u{3000}' | '・'))
+        .collect();
+    let family = FAMILY
+        .split_whitespace()
+        .filter(|f| letters.starts_with(f))
+        .max_by_key(|f| f.len());
+    // after a known family name only the rest can speak against it (長谷川, 村上)
+    let rest = family.map_or(letters.as_str(), |f| &letters[f.len()..]);
+    let n = rest.chars().count();
+    (family.is_some() && n <= 3 || head && (1..=8).contains(&n))
+        && rest.chars().all(|c| is_ja(c) || c == 'ー')
+        && !NO_NAME.split_whitespace().any(|w| rest.contains(w))
+}
+
 /// The sentences of a pasted text in order; its lines and empty lines are kept.
 pub fn pieces(text: &str, src: &str) -> Vec<Piece> {
     let mut out: Vec<Piece> = Vec::new();
     let mut breaks = 0;
+    // the columns of the table with names in them
+    let mut under: Vec<bool> = Vec::new();
+    let mut filled = 0;
     for line in text.replace("\r\n", "\n").split(['\n', '\r']) {
-        let mut first = true;
-        for t in sentences(line).into_iter().flat_map(cut_long) {
-            let lead = if out.is_empty() {
-                String::new()
-            } else if first {
-                "\n".repeat(breaks.min(2))
-            } else {
-                String::new()
-            };
-            first = false;
-            let copy = !to_translate(&t, src);
-            out.push(Piece {
-                lead,
-                text: t,
-                copy,
-            });
-            breaks = 0;
+        // the cells of a copied table are apart, whatever they say
+        let mut tabs = 0;
+        let cells: Vec<&str> = line.split('\t').collect();
+        let table = src == "ja" && cells.len() > 1;
+        let heads = |c: &&str| NAME_HEADS.split_whitespace().any(|h| h == c.trim());
+        if !table {
+            under.clear();
+        } else if cells.iter().any(heads) {
+            under = cells.iter().map(heads).collect();
+        }
+        for (i, cell) in cells.iter().enumerate() {
+            let head = under.get(i) == Some(&true) && !heads(cell);
+            let name = table && is_name(cell, head);
+            for t in sentences(cell).into_iter().flat_map(cut_long) {
+                let mut lead = String::new();
+                if !out.is_empty() {
+                    lead = "\n".repeat(breaks.min(2));
+                }
+                lead.extend(std::iter::repeat_n('\t', tabs));
+                (breaks, tabs) = (0, 0);
+                let copy = name || !to_translate(&t, src);
+                out.push(Piece {
+                    lead,
+                    text: t,
+                    copy,
+                    cell: filled,
+                });
+            }
+            filled += !cell.trim().is_empty() as usize;
+            tabs += 1;
         }
         breaks += 1;
     }
@@ -188,8 +246,12 @@ pub struct Job {
     space: &'static str,
     pub out: String,
     pub failed: usize,
-    /// sentences (from 1) whose translation the checks doubt
-    pub doubt: Vec<usize>,
+    /// the pieces that failed
+    lost: Vec<usize>,
+    /// the translations by piece
+    parts: Vec<String>,
+    /// pieces whose translation the checks doubt, and what in it
+    doubt: Vec<(usize, String)>,
 }
 
 impl Job {
@@ -200,10 +262,33 @@ impl Job {
             space: if dst == "ja" { "" } else { " " },
             out: String::new(),
             failed: 0,
+            lost: Vec::new(),
+            parts: Vec::new(),
             doubt: Vec::new(),
         };
         j.copy_on();
         j
+    }
+
+    /// Only these cells of a text (`page::Page::cells_of`), as they are treated in the whole.
+    pub fn of_cells(text: &str, cells: std::ops::Range<usize>, src: &str, dst: &str) -> Job {
+        let mut own: Vec<Piece> = pieces(text, src);
+        own.retain(|p| cells.contains(&p.cell));
+        own.iter_mut().for_each(|p| p.cell -= cells.start);
+        if let Some(p) = own.first_mut() {
+            p.lead.clear();
+        }
+        let mut j = Job::new("", src, dst);
+        j.pieces = own;
+        j.copy_on();
+        j
+    }
+
+    /// What the checks doubt, by cell.
+    pub fn doubts(&self) -> impl Iterator<Item = (usize, &str)> {
+        self.doubt
+            .iter()
+            .map(|(at, what)| (self.pieces[*at].cell, what.as_str()))
     }
 
     /// The sentence to translate now; None when all are done.
@@ -219,8 +304,24 @@ impl Job {
         self.at
     }
 
+    /// The translation of each cell (or line) that is not empty, for the translated picture:
+    /// None where nothing in it is translated (yet), or not all of it could be.
+    pub fn cells(&self) -> Vec<Option<String>> {
+        let n = self.pieces.last().map_or(0, |p| p.cell + 1);
+        let mut out = vec![None; n];
+        for (cell, out) in out.iter_mut().enumerate() {
+            let own = || (0..self.pieces.len()).filter(|&i| self.pieces[i].cell == cell);
+            let ready = own().all(|i| i < self.at && !self.lost.contains(&i));
+            if ready && own().any(|i| !self.pieces[i].copy) {
+                let t: Vec<&str> = own().map(|i| self.parts[i].as_str()).collect();
+                *out = Some(t.join(self.space));
+            }
+        }
+        out
+    }
+
     /// The sentence translated last (copied ones do not count).
-    pub fn last_translated(&self) -> Option<usize> {
+    fn last_translated(&self) -> Option<usize> {
         self.pieces[..self.at].iter().rposition(|p| !p.copy)
     }
 
@@ -232,6 +333,7 @@ impl Job {
             self.out.push_str(self.space);
         }
         self.out.push_str(t);
+        self.parts.push(t.to_string());
         self.at += 1;
     }
 
@@ -249,6 +351,7 @@ impl Job {
         if t.is_empty() {
             let t = format!("〔訳せませんでした：{now}〕");
             self.failed += 1;
+            self.lost.push(self.at);
             self.add(&t);
         } else {
             self.add(t);
@@ -256,11 +359,39 @@ impl Job {
         self.copy_on();
     }
 
-    /// The checks doubt the sentence translated last (`position` when it was sent).
-    pub fn doubted(&mut self, at: usize) {
-        if !self.doubt.contains(&(at + 1)) {
-            self.doubt.push(at + 1);
+    /// The checks doubt `what` (否定・数字) in the sentence translated last.
+    pub fn doubted(&mut self, what: &str) {
+        if let Some(at) = self.last_translated() {
+            self.doubt.push((at, what.to_string()));
         }
+    }
+
+    /// The line under the translation: how far it is, where it was stopped, and the
+    /// sentences to look at, in Japanese (`ja_source`: the original is Japanese).
+    pub fn note(&self, stopped: bool, ja_source: bool) -> String {
+        const SHOWN: usize = 5;
+        let mut l = Vec::new();
+        if stopped {
+            l.push(format!("■ 中止：{}/{}文まで", self.at, self.total()));
+        } else if self.current().is_some() {
+            l.push(format!("── 翻訳中 {}/{}文 ──", self.at + 1, self.total()));
+        }
+        for (at, what) in self.doubt.iter().take(SHOWN) {
+            let t = if ja_source {
+                &self.pieces[*at].text
+            } else {
+                &self.parts[*at]
+            };
+            let mut short: String = t.chars().take(40).collect();
+            if short.len() < t.len() {
+                short.push('…');
+            }
+            l.push(format!("⚠ {what}を確認：{short}"));
+        }
+        if self.doubt.len() > SHOWN {
+            l.push(format!("⚠ ほかに{}文", self.doubt.len() - SHOWN));
+        }
+        l.join("\n")
     }
 
     /// What the status line says at the end.
@@ -270,9 +401,7 @@ impl Job {
             s += &format!(" 訳せなかった文: {}", self.failed);
         }
         if !self.doubt.is_empty() {
-            let n: Vec<String> = self.doubt.iter().take(8).map(|n| n.to_string()).collect();
-            let more = if self.doubt.len() > 8 { "など" } else { "" };
-            s += &format!(" ⚠ {}文目{more}の訳を確認してください", n.join("・"));
+            s += &format!(" ⚠ {}文の訳を確認してください", self.doubt.len());
         }
         s
     }
@@ -295,11 +424,12 @@ pub struct Boxed {
 pub fn line_of(words: &[Boxed]) -> Option<Boxed> {
     let first = words.first()?;
     let mut l = first.clone();
+    let high = words.iter().map(|w| w.h).fold(0.0, f32::max);
     for (a, b) in words.iter().zip(&words[1..]) {
         let latin = |c: Option<char>| c.is_some_and(|c| c.is_ascii() && !c.is_whitespace());
         if latin(a.text.chars().last())
             && latin(b.text.chars().next())
-            && b.x - (a.x + a.w) > 0.2 * a.h.max(b.h)
+            && b.x - (a.x + a.w) > space(a, b) * high
         {
             l.text.push(' ');
         }
@@ -311,6 +441,20 @@ pub fn line_of(words: &[Boxed]) -> Option<Boxed> {
     Some(l)
 }
 
+/// The least gap that is a space, in line heights. A thin 1 or a point stands in a full
+/// place of its own: 12:00 and 0.25 have gaps up to 0.38 inside, a space gives 0.5 and more
+/// (measured on 143 spaces and 343 numbers read by Windows).
+fn space(a: &Boxed, b: &Boxed) -> f32 {
+    let digit = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit());
+    let sign = |c: Option<char>| c.is_some_and(|c| ".,:/".contains(c));
+    let (x, y) = (a.text.chars().last(), b.text.chars().next());
+    match (digit(x), digit(y)) {
+        (true, true) => 0.36,
+        _ if sign(x) && digit(y) || digit(x) && sign(y) => 0.45,
+        _ => 0.2,
+    }
+}
+
 fn starts_item(t: &str) -> bool {
     let mut cs = t.chars();
     let Some(c) = cs.next() else { return true };
@@ -318,10 +462,126 @@ fn starts_item(t: &str) -> bool {
     {
         return true;
     }
+    // 18:00, also with its colon misread
+    let four: String = t.chars().take(5).collect();
+    let time: Vec<&str> = four.split([':', '：', '・', '.', ' ']).collect();
+    if let [a, b] = time[..] {
+        let all = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
+        if all(a) && all(b) && b.len() == 2 {
+            return true;
+        }
+    }
     c.is_numeric()
         && cs
             .find(|c| !c.is_numeric())
             .is_some_and(|c| ".．)）、:：".contains(c))
+}
+
+/// How much the text read from a picture looks like Japanese. A picture read upside down or
+/// on its side gives rare kanji and odd signs (。準斛畢当コ。準ユ9 0t乙判Ø白): Windows does not
+/// say how sure it is, so the characters tell the direction.
+pub fn reading_score(t: &str) -> i32 {
+    let mut s = 0;
+    let mut kana = 0; // hiragana in a row
+    for c in t.chars() {
+        let hira = ('ぁ'..='ん').contains(&c);
+        s += match c {
+            // from the second on: words and endings, not one stray sign
+            _ if hira => 1 + 2 * kana.min(1),
+            '。' | '、' | '・' | '「' | '」' | 'ー' | '0'..='9' => 0,
+            _ if is_ja(c) => 1,
+            c if c.is_whitespace() || "()（）：:/.．％%-－~～!?！？+".contains(c) => 0,
+            // a Latin letter alone is as likely misread as meant
+            c if c.is_ascii_alphabetic() => -1,
+            _ => -3,
+        };
+        kana = if hira { kana + 1 } else { 0 };
+    }
+    s
+}
+
+/// Plainly the right way up: the other directions need not be tried.
+pub fn reads_well(t: &str) -> bool {
+    let n = t.chars().filter(|c| c.is_alphabetic()).count() as i32;
+    n >= 8 && reading_score(t) * 10 >= n * 13
+}
+
+/// Which direction to take (index of `texts`, the first is the picture as it is): another
+/// one only when it is clearly better.
+pub fn best_direction(texts: &[String]) -> usize {
+    let as_is = texts.first().map_or(0, |t| reading_score(t)).max(0);
+    let (i, s) = texts
+        .iter()
+        .enumerate()
+        .map(|(i, t)| (i, reading_score(t)))
+        .rev()
+        .max_by_key(|x| x.1)
+        .unwrap_or((0, 0));
+    if s >= 3 && s * 2 > as_is * 3 {
+        i
+    } else {
+        0
+    }
+}
+
+/// Endings after which a new line is a new item, although nothing marks the end.
+const FINISHED: &[&str] = &[
+    "です",
+    "ます",
+    "ました",
+    "ません",
+    "ください",
+    "下さい",
+    "お知らせ",
+    "お願い",
+    "ご案内",
+    "円",
+];
+
+/// The text `a` of a full line can go on in the next one, `b` (as PhotoLines in the Android
+/// app): signs and lists have short lines of the same width.
+fn unfinished(a: &str, b: &str) -> bool {
+    let (Some(last), Some(first)) = (a.chars().last(), b.chars().next()) else {
+        return false;
+    };
+    if last.is_numeric() || "%％℃".contains(last) || FINISHED.iter().any(|e| a.ends_with(e)) {
+        return false;
+    }
+    let hira = |c: char| ('ぁ'..='ん').contains(&c);
+    match a.chars().count() {
+        0..=7 => "をはがにでてのと、".contains(last),
+        8..=15 => {
+            last == '、'
+                || hira(last)
+                || hira(first)
+                || last.is_ascii_alphanumeric() && first.is_ascii_alphanumeric()
+        }
+        _ => true,
+    }
+}
+
+/// Signs that never begin a line of Japanese.
+const NO_START: [char; 24] = [
+    '。', '、', '」', '』', '）', '】', '！', '？', '，', '．', 'ー', '々', 'っ', 'ゃ', 'ゅ', 'ょ',
+    'ッ', 'ャ', 'ュ', 'ョ', 'ァ', 'ィ', 'ェ', 'ォ',
+];
+
+/// Without the small kana printed over a line to tell how it is read (furigana): inside the
+/// text they would tear the sentences apart.
+pub fn without_furigana(lines: &mut Vec<Boxed>) {
+    let kana = |c: char| ('ぁ'..='ヿ').contains(&c) || c.is_whitespace();
+    let all = lines.clone();
+    lines.retain(|l| {
+        let under = |b: &Boxed| {
+            let gap = b.y - (l.y + l.h);
+            l.h < 0.65 * b.h
+                && gap.abs() < 0.4 * b.h
+                && l.x > b.x - 0.5 * b.h
+                && l.x + l.w < b.x + b.w + 0.5 * b.h
+                && b.text.contains(|c: char| ('一'..='龥').contains(&c))
+        };
+        !(l.text.chars().all(kana) && all.iter().any(under))
+    });
 }
 
 /// The text of a picture: a line that runs to the right edge goes on in the next one (the
@@ -337,13 +597,17 @@ pub fn text_of(lines: &[Boxed]) -> String {
                 .trim_end()
                 .ends_with(['。', '！', '？', '!', '?', '：', ':', '」', '）', ')']);
             let big = a.h.max(l.h);
-            let wrapped = !ended
+            // 。 and small ゃ never begin a line of Japanese, 「 never ends one: a narrow box
+            // of an old program cut the sentence there
+            let cut = l.text.trim_start().starts_with(NO_START)
+                || a.text.trim_end().ends_with(['「', '『', '（', '【']);
+            let near = l.y > a.y && l.y - (a.y + a.h) < 1.2 * big && l.x < a.x + 3.0 * a.h;
+            let whole = !ended
                 && !starts_item(&l.text)
+                && unfinished(a.text.trim(), l.text.trim())
                 && a.x + a.w > right - 2.5 * a.h
-                && l.y > a.y
-                && l.y - (a.y + a.h) < 1.2 * big
-                && (a.h - l.h).abs() < 0.4 * big
-                && l.x < a.x + 3.0 * a.h;
+                && (a.h - l.h).abs() < 0.4 * big;
+            let wrapped = near && (cut || whole);
             if !wrapped {
                 out.push('\n');
             } else if out.ends_with(|c: char| c.is_ascii_alphanumeric())
@@ -406,19 +670,24 @@ pub fn is_picture(path: &str) -> bool {
     .any(|e| p.ends_with(e))
 }
 
-/// The size a picture is read at: small ones doubled (small print is read better), none
-/// over the reader's limit.
-pub fn reading_size(w: u32, h: u32, limit: u32) -> (u32, u32) {
-    let long = w.max(h).max(1) as f64;
-    let k = if long > limit as f64 {
-        limit as f64 / long
-    } else if long < 1600.0 {
-        2.0f64.min(limit as f64 / long)
-    } else {
-        1.0
-    };
-    let s = |v: u32| ((v as f64 * k) as u32).max(1);
-    (s(w), s(h))
+/// Print lower than this (pixels) is read better at twice the size; larger print is not, and
+/// handwriting gets much worse (91% -> 33% in docs/picture-translation.md).
+pub const SMALL_PRINT: f32 = 20.0;
+
+/// The height that small print is brought to: phones and screens differ in their pixels, the
+/// reader wants letters of one size.
+const GOOD_PRINT: f32 = 26.0;
+
+/// How much smaller or larger a picture of this size is read: as it is, less over the
+/// reader's limit; `print`: the height of its print, once it was read (0: nothing found).
+/// Small print is enlarged as far as it needs, whatever the size of the picture.
+pub fn reading_scale(w: u32, h: u32, limit: u32, print: Option<f32>) -> f64 {
+    let fits = limit as f64 / w.max(h).max(1) as f64;
+    match print {
+        Some(p) if p <= 0.0 => 2.0f64.min(fits),
+        Some(p) if p < SMALL_PRINT => ((GOOD_PRINT / p) as f64).min(4.0).min(fits),
+        _ => 1.0f64.min(fits),
+    }
 }
 
 #[cfg(test)]
@@ -427,6 +696,33 @@ mod tests {
 
     fn texts(t: &str, src: &str) -> Vec<String> {
         pieces(t, src).into_iter().map(|p| p.text).collect()
+    }
+
+    #[test]
+    fn japanese_lines() {
+        let l = |t: &str, x: f32, y: f32, w: f32, h: f32| Boxed {
+            text: t.into(),
+            x,
+            y,
+            w,
+            h,
+        };
+        // a sign that cannot begin a line; a bracket that cannot end one
+        let t = [
+            l("微熱のため入浴は中止", 10.0, 10.0, 200.0, 20.0),
+            l("。", 10.0, 36.0, 6.0, 6.0),
+            l("本人は「", 10.0, 62.0, 80.0, 20.0),
+            l("寒い」と話す", 10.0, 88.0, 120.0, 20.0),
+        ];
+        assert_eq!(text_of(&t), "微熱のため入浴は中止。\n本人は「寒い」と話す");
+        let mut f = vec![
+            l("びねつ", 10.0, 0.0, 40.0, 9.0),
+            l("微熱のため中止", 10.0, 10.0, 140.0, 20.0),
+            l("おふろ", 10.0, 40.0, 60.0, 20.0),
+        ];
+        without_furigana(&mut f);
+        let f: Vec<&str> = f.iter().map(|b| b.text.as_str()).collect();
+        assert_eq!(f, ["微熱のため中止", "おふろ"]);
     }
 
     #[test]
@@ -488,17 +784,25 @@ mod tests {
             } else {
                 format!("<{n}>")
             };
-            let at = j.position();
             j.done(&tr);
             if n == 2 {
-                j.doubted(at);
+                j.doubted("数字");
+                assert_eq!(
+                    j.note(false, false),
+                    "── 翻訳中 3/5文 ──\n⚠ 数字を確認：<2>"
+                );
+                assert_eq!(
+                    j.note(true, true),
+                    "■ 中止：2/5文まで\n⚠ 数字を確認：रक्तचाप: 140/90।"
+                );
             }
         }
+        assert_eq!(j.note(false, false), "⚠ 数字を確認：<2>");
         assert_eq!(j.out, "<1>\n<2>〔訳せませんでした：ज्वरो छैन।〕\n---\n\n<4>");
         assert_eq!((j.total(), j.failed), (5, 1));
         assert_eq!(
             j.summary(),
-            "完了 (5文) 訳せなかった文: 1 ⚠ 2文目の訳を確認してください"
+            "完了 (5文) 訳せなかった文: 1 ⚠ 1文の訳を確認してください"
         );
         let mut j = Job::new("はい。いいえ。", "ja", "ne");
         j.done("हो।");
@@ -506,6 +810,49 @@ mod tests {
         assert_eq!(j.out, "हो। होइन।");
         assert!(Job::new(" \r\n ", "ja", "ne").current().is_none());
         assert_eq!(Job::new("140/90", "ja", "ne").out, "140/90");
+        // for the translated picture: by cell; what stays as it is or failed has none
+        let mut j = Job::new("7:30\t起床。検温。\t\t田中\n\n入浴\n排泄", "ja", "ne");
+        for t in ["उठ्ने।", "तापक्रम।", ""] {
+            j.done(t);
+        }
+        let t = Some("उठ्ने। तापक्रम।".to_string());
+        assert_eq!(j.cells(), [None, t, None, None, None]);
+
+        // one cell again: a name is still a name, the doubt is about its cell
+        let t = "時刻\t担当\n7:30\t橘\n一。二。\n三";
+        assert_eq!(Job::of_cells(t, 3..4, "ja", "ne").current(), None);
+        let mut j = Job::of_cells(t, 4..6, "ja", "ne");
+        j.done("a");
+        j.doubted("数字");
+        j.done("b");
+        j.done("c");
+        assert_eq!(j.cells(), [Some("a b".to_string()), Some("c".to_string())]);
+        assert_eq!(j.doubts().collect::<Vec<_>>(), [(0, "数字")]);
+
+        // names in a table stay, other words under the same heading do not
+        let left = |t: &str| {
+            let p = pieces(t, "ja").into_iter().filter(|p| !p.copy);
+            p.map(|p| p.text).collect::<Vec<_>>().join("|")
+        };
+        assert_eq!(
+            left("時刻\t内容\t担当\n7:30\t朝食後\t山田\n8:00\t検温\t夜勤者\n9:00\t入浴\t長谷川 花子様\n\t\t看護師"),
+            "時刻|内容|担当|朝食後|検温|夜勤者|入浴|看護師"
+        );
+        assert_eq!(left("利用者\t体温\nグエン\t36.8\n橘\t37.2"), "利用者|体温");
+        assert_eq!(
+            left("氏名\t佐藤 太郎\n備考\t高橋病院へ"),
+            "氏名|備考|高橋病院へ"
+        );
+        assert_eq!(left("昼食後\t田中\n担当\t未定"), "昼食後|担当|未定");
+        // outside a table nothing is left out
+        assert_eq!(left("担当\n山田"), "担当|山田");
+
+        let mut j = Job::new("時刻\t内容\t担当\n7:30\t朝食後\t\n\t中止", "ja", "ne");
+        for t in ["समय", "विवरण", "जिम्मेवार", "खाजापछि", "बन्द"]
+        {
+            j.done(t);
+        }
+        assert_eq!(j.out, "समय\tविवरण\tजिम्मेवार\n7:30\tखाजापछि\n\tबन्द");
     }
 
     fn b(text: &str, x: f32, y: f32, w: f32, h: f32) -> Boxed {
@@ -549,6 +896,45 @@ mod tests {
     }
 
     #[test]
+    fn direction_of_a_picture() {
+        // read by Windows from the pictures of tests/pictures.py
+        let best =
+            |t: &[&str]| best_direction(&t.iter().map(|t| t.to_string()).collect::<Vec<_>>());
+        let long = "本日の入浴は中止になりました。体調の悪い方は、早めに職員へお知らせください。";
+        let down = "。準国崖畢当コ。準ユ9 0t乙判Ø白貊。Ⅵ昇〉9コ古、判Ⅵ⑦。角コ下申判YØ白";
+        let side = "。ト都ミ焏リ。ト灸愈LØ田。コ和〉q〈呱リ呻|・こ距Ø。都リ習e(YØ田";
+        assert!(reads_well(long) && !reads_well(down) && !reads_well(side));
+        assert_eq!(best(&[down, side, long, ""]), 2);
+        assert_eq!(best(&[long, down, "", side]), 0);
+        let sign = "土足厳禁\n関係者以外立入禁止";
+        assert_eq!(best(&["", sign, "", "下嶐Y督早当"]), 1);
+        assert_eq!(best(&[sign, "", "下嶐Y督早当", ""]), 0);
+        let kana = "こにすわってまってください\nトイレ";
+        assert_eq!(
+            best(&["「ロ一い蚪0ペ0ペ〈滝ワ", "Ⅵ昇〉ユc聿ユc 4準ココ", "", kana]),
+            3
+        );
+        assert!(reads_well(
+            "申し送り\n昼食後に薬を飲ませてください。\n血圧は140/90でした。"
+        ));
+        // nothing to choose by: as it is
+        assert_eq!(best(&["", "", "", ""]), 0);
+        assert_eq!(best(&["出口", "", "口田", ""]), 0);
+        assert_eq!(best_direction(&[]), 0);
+
+        let l = |t: &str, y: f32| b(t, 0., y, 400., 20.);
+        assert_eq!(
+            text_of(&[
+                l("禁煙", 0.),
+                l("飲食", 30.),
+                l("ここで待ってください", 60.),
+                l("トイレ", 90.)
+            ]),
+            "禁煙\n飲食\nここで待ってください\nトイレ"
+        );
+    }
+
+    #[test]
     fn clipboard_picture_becomes_a_bmp() {
         let dib = |bits: u16, comp: u32, used: u32, rest: usize| {
             let mut d = vec![0u8; 40 + rest];
@@ -572,8 +958,14 @@ mod tests {
         assert_eq!(start(dib(32, 0, 0, 0)), None);
         assert_eq!(bmp_file(&[12, 0, 0, 0]), None);
         assert!(is_picture("C:\\a\\B.JPG") && !is_picture("a.txt"));
-        assert_eq!(reading_size(800, 600, 10000), (1600, 1200));
-        assert_eq!(reading_size(4000, 3000, 2600), (2600, 1950));
-        assert_eq!(reading_size(1800, 900, 2600), (1800, 900));
+        assert_eq!(reading_scale(800, 600, 2600, None), 1.0);
+        assert_eq!(reading_scale(4000, 3000, 2600, None), 0.65);
+        assert_eq!(reading_scale(800, 600, 2600, Some(26.0)), 1.0);
+        assert_eq!(reading_scale(800, 600, 2600, Some(13.0)), 2.0);
+        assert_eq!(reading_scale(2000, 600, 2600, Some(13.0)), 1.3);
+        assert_eq!(reading_scale(800, 600, 9000, Some(6.5)), 4.0);
+        assert_eq!(reading_scale(800, 600, 9000, Some(2.0)), 4.0);
+        assert!((reading_scale(800, 600, 9000, Some(18.0)) - 1.444).abs() < 0.01);
+        assert_eq!(reading_scale(800, 600, 9000, Some(0.0)), 2.0);
     }
 }

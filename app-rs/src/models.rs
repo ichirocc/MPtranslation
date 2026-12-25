@@ -12,8 +12,17 @@ use std::sync::LazyLock;
 pub const GROUP_TRANSLATION: &str = "translation";
 pub const GROUP_ASR_JA: &str = "asr-ja";
 pub const GROUP_ASR_NE: &str = "asr-ne";
+pub const GROUP_ASR_VI: &str = "asr-vi";
 pub const GROUP_WHISPER: &str = "whisper";
-pub const ALL_GROUPS: [&str; 4] = [GROUP_TRANSLATION, GROUP_ASR_JA, GROUP_ASR_NE, GROUP_WHISPER];
+/// Reads handwriting in pictures; only for those who ask for it, not part of `ALL_GROUPS`.
+pub const GROUP_HAND: &str = "ocr-hand";
+pub const ALL_GROUPS: [&str; 5] = [
+    GROUP_TRANSLATION,
+    GROUP_ASR_JA,
+    GROUP_ASR_NE,
+    GROUP_ASR_VI,
+    GROUP_WHISPER,
+];
 
 pub const PLAMO: &str = "plamo-3-translate-0.8b-Q4_K_M.gguf";
 /// The Japanese model of the Android app: every part in one archive.
@@ -24,6 +33,9 @@ pub const P_ENC: &str = "encoder.int8.onnx";
 pub const P_DEC: &str = "decoder_joint.int8.onnx";
 pub const P_VOCAB: &str = "tokens.txt";
 pub const NEPALI: &str = "Parakeet_ne_v2.zip";
+/// VietASR (the Vietnamese model of the Android app): four files, named as
+/// magi_core reads them.
+pub use magi_core::vietnamese::FILE_NAMES as VIETNAMESE;
 pub const W_ENC: &str = "Whisper_encoder.onnx";
 pub const W_DEC: &str = "Whisper_decoder.onnx";
 pub const W_VOCAB: &str = "whisper_tokens.txt";
@@ -83,6 +95,7 @@ pub struct ModelCheck {
     /// Only the earlier Japanese model is there.
     pub old_japanese: bool,
     pub has_nepali: bool,
+    pub has_vietnamese: bool,
     pub has_whisper: bool,
     pub missing_override_lora: bool,
     pub missing_required: Vec<&'static str>,
@@ -97,6 +110,8 @@ pub struct CorePaths {
     pub p_dec: String,
     pub p_vocab: String,
     pub nepali: Option<String>,
+    /// the models folder, when VietASR's files are there
+    pub vietnamese: Option<String>,
     pub w_enc: Option<String>,
     pub w_dec: Option<String>,
     pub w_vocab: Option<String>,
@@ -144,14 +159,19 @@ pub fn validate(dir: &Path, override_lora: Option<&str>, lora_disabled: bool) ->
     }
     .map(s);
     let has_nepali = at_least(&dir.join(NEPALI), 10 * MB);
+    let has_vietnamese = VIETNAMESE.iter().all(|n| at_least(&dir.join(n), 1024));
     let has_whisper = at_least(&dir.join(W_ENC), MB)
         && at_least(&dir.join(W_DEC), MB)
         && at_least(&dir.join(W_VOCAB), 1024);
+    // Whisper hears only what has no model of its own: with both, it is not
+    // loaded (1.1 GB of memory kept free).
+    let load_whisper = has_whisper && !(has_nepali && has_vietnamese);
     ModelCheck {
         is_ready: missing.is_empty(),
         old_japanese,
         has_nepali,
-        has_whisper,
+        has_vietnamese,
+        has_whisper: load_whisper,
         missing_override_lora,
         missing_required: missing,
         paths: CorePaths {
@@ -161,9 +181,10 @@ pub fn validate(dir: &Path, override_lora: Option<&str>, lora_disabled: bool) ->
             p_dec,
             p_vocab,
             nepali: has_nepali.then(|| s(NEPALI)),
-            w_enc: has_whisper.then(|| s(W_ENC)),
-            w_dec: has_whisper.then(|| s(W_DEC)),
-            w_vocab: has_whisper.then(|| s(W_VOCAB)),
+            vietnamese: has_vietnamese.then(|| dir.to_string_lossy().into_owned()),
+            w_enc: load_whisper.then(|| s(W_ENC)),
+            w_dec: load_whisper.then(|| s(W_DEC)),
+            w_vocab: load_whisper.then(|| s(W_VOCAB)),
         },
     }
 }
@@ -538,7 +559,10 @@ mod tests {
         for g in ALL_GROUPS {
             assert!(MANIFEST.files.iter().any(|f| f.group == g));
         }
-        for n in [W_ENC, W_DEC, PLAMO, JAPANESE, NEPALI] {
+        for n in [W_ENC, W_DEC, PLAMO, JAPANESE, NEPALI]
+            .into_iter()
+            .chain(VIETNAMESE)
+        {
             assert!(MANIFEST.files.iter().any(|f| f.target == n), "{n}");
         }
         for (n, _) in OBSOLETE.into_iter().chain(OLD_JAPANESE) {
@@ -619,14 +643,49 @@ mod tests {
     }
 
     #[test]
+    fn whisper_is_left_out_when_both_partner_models_are_there() {
+        let d = std::env::temp_dir().join(format!("magi_partner_{}", std::process::id()));
+        fs::create_dir_all(&d).unwrap();
+        let put = |name: &str, size: u64| {
+            fs::File::create(d.join(name))
+                .unwrap()
+                .set_len(size)
+                .unwrap();
+        };
+        for n in [W_ENC, W_DEC] {
+            put(n, 2 << 20);
+        }
+        put(W_VOCAB, 4096);
+        put(NEPALI, 20 << 20);
+        let c = validate(&d, None, false);
+        assert!(c.has_whisper && c.has_nepali && !c.has_vietnamese && c.paths.w_enc.is_some());
+        for n in VIETNAMESE {
+            put(n, 4096);
+        }
+        let c = validate(&d, None, false);
+        assert!(c.has_vietnamese && c.paths.vietnamese.is_some());
+        assert!(!c.has_whisper && c.paths.w_enc.is_none() && c.paths.w_vocab.is_none());
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
     fn validate_and_tokens() {
         let d = std::env::temp_dir().join(format!("magi_models_{}", std::process::id()));
         fs::create_dir_all(&d).unwrap();
         let c = validate(&d, Some("/no/such.gguf"), false);
         assert!(!c.is_ready && c.missing_override_lora);
         assert!(!c.has_whisper && !c.has_nepali && c.paths.nepali.is_none());
+        assert!(!c.has_vietnamese && c.paths.vietnamese.is_none());
         assert_eq!(c.missing_required, [PLAMO, JAPANESE]);
-        assert_eq!(missing_files(&d, &ALL_GROUPS).len(), MANIFEST.files.len());
+        let asked = MANIFEST.files.iter().filter(|f| f.group == GROUP_HAND);
+        assert_eq!(asked.clone().count(), 3);
+        for n in [crate::ppocr::FIND, crate::ppocr::READ, crate::ppocr::SIGNS] {
+            assert!(asked.clone().any(|f| f.target == n), "{n}");
+        }
+        assert_eq!(
+            missing_files(&d, &ALL_GROUPS).len(),
+            MANIFEST.files.len() - 3
+        );
         fs::write(d.join("whisper_vocab.json"), "{\"a\":1,\"A\":0}").unwrap();
         fs::write(d.join("whisper_added_tokens.json"), "{\"<|en|>\":2}").unwrap();
         write_whisper_tokens_if_possible(&d).unwrap();

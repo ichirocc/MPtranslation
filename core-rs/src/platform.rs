@@ -62,6 +62,61 @@ pub fn physical_cores() -> usize {
     4
 }
 
+/// Memory of the machine and of this process, in bytes (0: unknown).
+#[derive(Default, Clone, Copy, Debug)]
+pub struct Memory {
+    pub total: u64,
+    pub available: u64,
+    /// this process now (working set) and at most so far
+    pub used_now: u64,
+    pub used_peak: u64,
+}
+
+#[cfg(windows)]
+pub fn memory() -> Memory {
+    use windows_sys::Win32::System::ProcessStatus::{
+        K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS,
+    };
+    use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    use windows_sys::Win32::System::Threading::GetCurrentProcess;
+    let mut m = Memory::default();
+    unsafe {
+        let mut st: MEMORYSTATUSEX = std::mem::zeroed();
+        st.dwLength = std::mem::size_of::<MEMORYSTATUSEX>() as u32;
+        if GlobalMemoryStatusEx(&mut st) != 0 {
+            m.total = st.ullTotalPhys;
+            m.available = st.ullAvailPhys;
+        }
+        let mut pc: PROCESS_MEMORY_COUNTERS = std::mem::zeroed();
+        pc.cb = std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
+        if K32GetProcessMemoryInfo(GetCurrentProcess(), &mut pc, pc.cb) != 0 {
+            m.used_now = pc.WorkingSetSize as u64;
+            m.used_peak = pc.PeakWorkingSetSize as u64;
+        }
+    }
+    m
+}
+
+#[cfg(not(windows))]
+pub fn memory() -> Memory {
+    let kb = |text: &str, key: &str| -> u64 {
+        text.lines()
+            .find(|l| l.starts_with(key))
+            .and_then(|l| l.split_whitespace().nth(1))
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(0)
+            * 1024
+    };
+    let info = std::fs::read_to_string("/proc/meminfo").unwrap_or_default();
+    let me = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    Memory {
+        total: kb(&info, "MemTotal:"),
+        available: kb(&info, "MemAvailable:"),
+        used_now: kb(&me, "VmRSS:"),
+        used_peak: kb(&me, "VmHWM:"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

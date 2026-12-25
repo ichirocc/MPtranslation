@@ -29,6 +29,42 @@
       "license": "MIT (ai4bharat/indicconformer_stt_ne_hybrid_rnnt_large, trained further in ichirocc/ColabMagi)"
     },
     {
+      "group": "asr-vi",
+      "required": false,
+      "target": "VietASR_encoder.int8.onnx",
+      "url": "https://huggingface.co/zzasdf/viet_iter3_pseudo_label/resolve/e827965a37aab92a4455566fac49c0e80a23afef/exp/encoder-epoch-12-avg-8.int8.onnx",
+      "size": 70876129,
+      "sha256": "b3abdef7a660fea7faf5e076b3c7613b0fc98406707103784d018189bb522124",
+      "license": "Apache-2.0 (zzasdf/viet_iter3_pseudo_label, VietASR)"
+    },
+    {
+      "group": "asr-vi",
+      "required": false,
+      "target": "VietASR_decoder.int8.onnx",
+      "url": "https://huggingface.co/zzasdf/viet_iter3_pseudo_label/resolve/e827965a37aab92a4455566fac49c0e80a23afef/exp/decoder-epoch-12-avg-8.int8.onnx",
+      "size": 1308690,
+      "sha256": "0cf67da076d09c78b47c39de5fee80cb6608593db8eaf1b6ca9fd0d818220677",
+      "license": "Apache-2.0 (zzasdf/viet_iter3_pseudo_label, VietASR)"
+    },
+    {
+      "group": "asr-vi",
+      "required": false,
+      "target": "VietASR_joiner.int8.onnx",
+      "url": "https://huggingface.co/zzasdf/viet_iter3_pseudo_label/resolve/e827965a37aab92a4455566fac49c0e80a23afef/exp/joiner-epoch-12-avg-8.int8.onnx",
+      "size": 1033417,
+      "sha256": "38ec49e1c18e4feb0cad4de13e25c83a866cf56f4a66f22e8ff579d591a69a46",
+      "license": "Apache-2.0 (zzasdf/viet_iter3_pseudo_label, VietASR)"
+    },
+    {
+      "group": "asr-vi",
+      "required": false,
+      "target": "VietASR_tokens.txt",
+      "url": "https://huggingface.co/zzasdf/viet_iter3_pseudo_label/resolve/e827965a37aab92a4455566fac49c0e80a23afef/data/Vietnam_bpe_2000_new/tokens.txt",
+      "size": 25847,
+      "sha256": "f536d03c2e95ebd2930cf0abec88e823bd17d3c1933da7ae6a82db3b80605e15",
+      "license": "Apache-2.0 (zzasdf/viet_iter3_pseudo_label, VietASR)"
+    },
+    {
       "group": "whisper",
       "required": false,
       "target": "Whisper_encoder.onnx",
@@ -63,6 +99,33 @@
       "size": 34648,
       "sha256": "3c51f66c4c21f9e126970078f11ae77a78c74aee8df606ee9daba86e467108e0",
       "license": "MIT (openai/whisper-large-v3-turbo)"
+    },
+    {
+      "group": "ocr-hand",
+      "required": false,
+      "target": "PP-OCRv5_mobile_det.onnx",
+      "url": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx/resolve/e6f4fa85f00e168c862bc462aebca69eef9b3d3d/inference.onnx",
+      "size": 4826518,
+      "sha256": "a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d",
+      "license": "Apache-2.0 (PaddlePaddle/PP-OCRv5_mobile_det_onnx)"
+    },
+    {
+      "group": "ocr-hand",
+      "required": false,
+      "target": "PP-OCRv5_mobile_rec.onnx",
+      "url": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx/resolve/ed152b8b495f84de93cda5709d768548a9127622/inference.onnx",
+      "size": 16534782,
+      "sha256": "da72dc72ca4dc220df0dfde68c1dedc31c58d3e76a25871122e5056227d50092",
+      "license": "Apache-2.0 (PaddlePaddle/PP-OCRv5_mobile_rec_onnx)"
+    },
+    {
+      "group": "ocr-hand",
+      "required": false,
+      "target": "PP-OCRv5_mobile_rec.yml",
+      "url": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx/resolve/ed152b8b495f84de93cda5709d768548a9127622/inference.yml",
+      "size": 148345,
+      "sha256": "5dfeb2777f6d0db8177d8128a8acfcf6e6276dc4ac73ea3bf0dc06d6a5e85d8e",
+      "license": "Apache-2.0 (PaddlePaddle/PP-OCRv5_mobile_rec_onnx)"
     }
   ],
   "whisper_tokens": {

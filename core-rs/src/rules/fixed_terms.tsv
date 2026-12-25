@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator 8b5240d9; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator 9d60a8f3; do not edit by hand.
 # from	to	pattern	translation ($1: the digits of group 1)	not when this is in the text
 ja	ne	(?<!し)あさって(?!の方)|明後日(?!の方)	पर्सि	
 ja	vi	(?<!し)あさって(?!の方)|明後日(?!の方)	ngày kia	
@@ -465,6 +465,13 @@ vi	ja	(?<!\p{L})(?:[Qq]uàng|[Cc]hoàng) khăn(?! (?:tắm|giấy|tay|mặt|tr�
 vi	ja	(?<!\p{L})[Tt][íý] nữa(?!\p{L}| (?:là|thì))	あとで	
 vi	ja	(?<!\p{L})[Mm]ai (?:mốt|kia|này)(?!\p{L})	そのうち	
 vi	ja	(?<!\p{L}|[Mm]ột )[Nn]gày kia(?!\p{L})	あさって	
+vi	ja	(?<!\p{L}|(?:[Hh]ết|[Cc]ả|[Tt]hêm|[Mm]ấy|[Vv]ài|[Dd]ăm|[Nn]hiều|[Nn]hiêu|[Íí]t|[0-9]|(?<!(?:[Tt]hứ|[Tt]háng|[Nn]gày|[Mm]ùng|[Mm]ồng) )(?:[Nn]ửa|[Mm]ột|[Mm]ốt|[Hh]ai|[Bb]a|[Bb]ốn|[Tt]ư|[Nn]ăm|[Ll]ăm|[Ss]áu|[Bb]ảy|[Bb]ẩy|[Tt]ám|[Cc]hín|[Mm]ười|[Mm]ươi|[Cc]hục|[Tt]răm|[Nn]ghìn|[Nn]gàn)) )[Tt]uần sau nữa(?!\p{L}| (?:là|thì) (?:đủ|hết|tròn|được|xong|vừa))	再来週	
+vi	ja	(?<!\p{L}|(?:[Hh]ết|[Cc]ả|[Tt]hêm|[Mm]ấy|[Vv]ài|[Dd]ăm|[Nn]hiều|[Nn]hiêu|[Íí]t|[0-9]|(?<!(?:[Tt]hứ|[Tt]háng|[Nn]gày|[Mm]ùng|[Mm]ồng) )(?:[Nn]ửa|[Mm]ột|[Mm]ốt|[Hh]ai|[Bb]a|[Bb]ốn|[Tt]ư|[Nn]ăm|[Ll]ăm|[Ss]áu|[Bb]ảy|[Bb]ẩy|[Tt]ám|[Cc]hín|[Mm]ười|[Mm]ươi|[Cc]hục|[Tt]răm|[Nn]ghìn|[Nn]gàn)) )[Tt]háng sau nữa(?!\p{L}| (?:là|thì) (?:đủ|hết|tròn|được|xong|vừa))	再来月	
+vi	ja	(?<!\p{L}|(?:[Hh]ết|[Cc]ả|[Tt]hêm|[Mm]ấy|[Vv]ài|[Dd]ăm|[Nn]hiều|[Nn]hiêu|[Íí]t|[0-9]|(?<!(?:[Tt]hứ|[Tt]háng|[Nn]gày|[Mm]ùng|[Mm]ồng) )(?:[Nn]ửa|[Mm]ột|[Mm]ốt|[Hh]ai|[Bb]a|[Bb]ốn|[Tt]ư|[Nn]ăm|[Ll]ăm|[Ss]áu|[Bb]ảy|[Bb]ẩy|[Tt]ám|[Cc]hín|[Mm]ười|[Mm]ươi|[Cc]hục|[Tt]răm|[Nn]ghìn|[Nn]gàn)) )[Nn]ăm sau nữa(?!\p{L}| (?:là|thì) (?:đủ|hết|tròn|được|xong|vừa))	再来年	
+vi	ja	(?<!\p{L}|(?:[Hh]ết|[Cc]ả|[Tt]hêm|[Mm]ấy|[Vv]ài|[Dd]ăm|[Nn]hiều|[Nn]hiêu|[Íí]t|[0-9]|(?<!(?:[Tt]hứ|[Tt]háng|[Nn]gày|[Mm]ùng|[Mm]ồng) )(?:[Nn]ửa|[Mm]ột|[Mm]ốt|[Hh]ai|[Bb]a|[Bb]ốn|[Tt]ư|[Nn]ăm|[Ll]ăm|[Ss]áu|[Bb]ảy|[Bb]ẩy|[Tt]ám|[Cc]hín|[Mm]ười|[Mm]ươi|[Cc]hục|[Tt]răm|[Nn]ghìn|[Nn]gàn)) )[Tt]uần trước nữa(?!\p{L})	先々週	
+vi	ja	(?<!\p{L}|(?:[Hh]ết|[Cc]ả|[Tt]hêm|[Mm]ấy|[Vv]ài|[Dd]ăm|[Nn]hiều|[Nn]hiêu|[Íí]t|[0-9]|(?<!(?:[Tt]hứ|[Tt]háng|[Nn]gày|[Mm]ùng|[Mm]ồng) )(?:[Nn]ửa|[Mm]ột|[Mm]ốt|[Hh]ai|[Bb]a|[Bb]ốn|[Tt]ư|[Nn]ăm|[Ll]ăm|[Ss]áu|[Bb]ảy|[Bb]ẩy|[Tt]ám|[Cc]hín|[Mm]ười|[Mm]ươi|[Cc]hục|[Tt]răm|[Nn]ghìn|[Nn]gàn)) )[Tt]háng trước nữa(?!\p{L})	先々月	
+vi	ja	(?<!\p{L}|(?:[Hh]ết|[Cc]ả|[Tt]hêm|[Mm]ấy|[Vv]ài|[Dd]ăm|[Nn]hiều|[Nn]hiêu|[Íí]t|[0-9]|(?<!(?:[Tt]hứ|[Tt]háng|[Nn]gày|[Mm]ùng|[Mm]ồng) )(?:[Nn]ửa|[Mm]ột|[Mm]ốt|[Hh]ai|[Bb]a|[Bb]ốn|[Tt]ư|[Nn]ăm|[Ll]ăm|[Ss]áu|[Bb]ảy|[Bb]ẩy|[Tt]ám|[Cc]hín|[Mm]ười|[Mm]ươi|[Cc]hục|[Tt]răm|[Nn]ghìn|[Nn]gàn)) )[Nn]ăm trước nữa(?!\p{L})|(?<!(?:[Ss]ố|[Tt]hứ|[Pp]hòng|[Gg]iường|[Tt]ầng|[Ll]ầu|[Bb]àn|[Kk]hu|[Nn]hà|[Tt]rang) )(?<!\p{L}|(?:[Hh]ết|[Cc]ả|[Tt]hêm|[Mm]ấy|[Vv]ài|[Dd]ăm|[Nn]hiều|[Nn]hiêu|[Íí]t|[0-9]|(?<!(?:[Tt]hứ|[Tt]háng|[Nn]gày|[Mm]ùng|[Mm]ồng) )(?:[Nn]ửa|[Mm]ột|[Mm]ốt|[Hh]ai|[Bb]a|[Bb]ốn|[Tt]ư|[Nn]ăm|[Ll]ăm|[Ss]áu|[Bb]ảy|[Bb]ẩy|[Tt]ám|[Cc]hín|[Mm]ười|[Mm]ươi|[Cc]hục|[Tt]răm|[Nn]ghìn|[Nn]gàn)) )[Nn]ăm kia(?!\p{L})	おととし	
+vi	ja	(?<!\p{L})[Mm]ùi (?:khí )?gas?(?!\p{L}| (?:giường|trải|gối))	ガスのにおい	
 vi	ja	(?<!\p{L})[Ss]au mỗi bữa(?: ăn)?(?!\p{L})	毎食後	
 vi	ja	(?<!\p{L})[Tt]rước mỗi bữa(?: ăn)?(?!\p{L})	毎食前	
 vi	ja	(?<!\p{L})gộp (?:hai|2) (?:lần|liều)(?!\p{L})	2回分をまとめて	
@@ -637,6 +644,9 @@ ja	ne	毛布	कम्बल	電気毛布
 ja	ne	(?<=を)さすりましょうか	मुसारिदिऊँ	
 ja	ne	(?<=を)手伝いましょうか	मद्दत गरिदिऊँ	
 ja	ne	(?<=(?:毛布|布団|タオルケット)を)(?:かけ|掛け)ましょうか	ओढाइदिऊँ	
+ja	ne	検温(?![器計表])	तापक्रम जाँच	
+ja	ne	血圧測定(?!器)	रक्तचाप जाँच	
+ja	ne	声掛け(?=を)	बोलेर जानकारी दिने	
 ja	ne	(?<!\p{IsHan})湿布	दुखाइ कम गर्ने प्याच	
 ja	ne	(?<=(?:湿布|絆創膏|テープ)を)(?:貼|は)りましょうか	टाँसिदिऊँ	
 ja	vi	(?<=(?:コード|プラグ|コンセント|充電器)を)(?:抜|ぬ)(?=[いかき])	rút ra	
@@ -650,6 +660,7 @@ ja	vi	(?<!\p{IsKatakana}|ー)パッド(?=[がをはに])	miếng lót
 ja	vi	せーの(?:っ)?で	một, hai, ba cùng	
 ja	vi	(?:昨日|きのう)より	so với hôm qua	
 ja	vi	先週より	so với tuần trước	
+ne	ja	मास्क लगाउन(?=\s+(?:बिर्सनुभएन|नबिर्सनुहोस्))	マスクを着ける	
 ja	vi	ブレーキを(?:かけ|掛け)	khóa phanh	急ブレーキ|車を|運転|自転車|バイク|ペダル|踏|彼|彼女
 ja	vi	耳掃除	lấy ráy tai	
 ja	vi	お?風呂に入(?=って(?:い)?(?:ませ|ない|な))	tắm	
@@ -723,6 +734,7 @@ ja	vi	あっち(?=[にへ]行)	đằng kia
 ja	ne	座ってもらって(?=ください|下さい|ね|[。！!]|$)	बस्न लगाउनु	
 ja	vi	座ってもらって(?=ください|下さい|ね|[。！!]|$)	bảo bác ấy ngồi xuống	(?:さん|くん|君|様|看護師|先生|医師|医者|家族|息子|娘|職員|スタッフ|誰か|だれか|ヘルパー|業者|みんな|皆|人|子|方)に
 ja	ne	待ってもらって(?=ください|下さい|ね|[。！!]|$)	पर्खन लगाउनु	
+ja	vi	(?:乗り)?移ってもらって(?=ください|下さい|ね|[。！!]|$)	nhờ bác ấy chuyển sang	(?:さん|くん|君|様|看護師|先生|医師|医者|家族|息子|娘|職員|スタッフ|誰か|だれか|ヘルパー|業者|みんな|皆|人|子|方)に
 ja	vi	待ってもらって(?=ください|下さい|ね|[。！!]|$)	bảo bác ấy đợi	(?:さん|くん|君|様|看護師|先生|医師|医者|家族|息子|娘|職員|スタッフ|誰か|だれか|ヘルパー|業者|みんな|皆|人|子|方)に
 ja	ne	(?:お?着替えて|お?着替えをして)もらって(?=ください|下さい|ね|[。！!]|$)	लुगा फेर्न लगाउनु	
 ja	vi	(?:お?着替えて|お?着替えをして)もらって(?=ください|下さい|ね|[。！!]|$)	bảo bác ấy thay quần áo	(?:さん|くん|君|様|看護師|先生|医師|医者|家族|息子|娘|職員|スタッフ|誰か|だれか|ヘルパー|業者|みんな|皆|人|子|方)に
@@ -970,6 +982,8 @@ vi	ja	(?<!(?:[Nn]ằm|[Nn]gồi|[Đđ]ặt|[Cc]hống|[Qq]uỳ|[Rr]ơi|[Rr]ớt|
 ne	ja	(?<![\u0900-\u0963\u0966-\u097F])कराइरह[^\s।,?!]*	叫んでいる	
 ne	ja	(?<![\u0900-\u0963\u0966-\u097F])भात\s+बसाल[^\s।,?!]*	ご飯を炊く	
 ne	ja	(?<![\u0900-\u0963\u0966-\u097F])दाल\s+बसाल[^\s।,?!]*	ダルを火にかける	
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])ग्यासको\s+गन्ध(?=(?:मा|को|का|की|ले|लाई|सँग)?(?![\u0900-\u0963\u0966-\u097F]))	ガスのにおい	
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])चिलाएको\s+छैन(?![\u0900-\u0963])	かゆくない	
 ne	ja	(?<![\u0900-\u0963\u0966-\u097F])जुवा(?=(?:मा|को|का|की|ले|लाई|सँग)?(?![\u0900-\u0963\u0966-\u097F]))	賭け事	गोरु|नार्न|नारे|हलो
 ne	ja	(?<![\u0900-\u0963\u0966-\u097F])जुवा(?=मा\s+(?:गोरु|नार))	くびき	
 ne	ja	(?<=(?:दादुरा|कोरोना|कोभिड|फ्लु|फ्लू|इन्फ्लुएन्जा|टिटानस|टाइफाइड|हेपाटाइटिस|निमोनिया|रेबिज|पोलियो|रुबेला|धनुष्टङ्कार)(?:को|\sविरुद्धको|\sविरुद्ध)?\s)(?:टीका|टिका)(?![\u0900-\u0963\u0966-\u097F])	ワクチン	

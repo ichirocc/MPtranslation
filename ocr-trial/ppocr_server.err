@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 [32m[INFO] 2026-12-24 15:19:57,223 [RapidOCR] base.py:23: Using engine_name: onnxruntime[0m
 [32m[INFO] 2026-12-24 15:19:57,280 [RapidOCR] download_file.py:68: Initiating download: https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/det/ch_PP-OCRv5_det_server.onnx[0m
 [32m[INFO] 2026-12-24 15:19:59,685 [RapidOCR] download_file.py:82: Download size: 84.04MB[0m
@@ -11,3 +12,18 @@
 [32m[INFO] 2026-12-24 15:20:11,259 [RapidOCR] download_file.py:82: Download size: 80.66MB[0m
 [32m[INFO] 2026-12-24 15:20:12,348 [RapidOCR] download_file.py:95: Successfully saved to: C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_rec_server.onnx[0m
 [32m[INFO] 2026-12-24 15:20:12,350 [RapidOCR] main.py:63: Using C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_rec_server.onnx[0m
+=======
+[32m[INFO] 2026-12-24 11:08:49,621 [RapidOCR] base.py:23: Using engine_name: onnxruntime[0m
+[32m[INFO] 2026-12-24 11:08:49,676 [RapidOCR] download_file.py:68: Initiating download: https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/det/ch_PP-OCRv5_det_server.onnx[0m
+[32m[INFO] 2026-12-24 11:08:51,114 [RapidOCR] download_file.py:82: Download size: 84.04MB[0m
+[32m[INFO] 2026-12-24 11:08:52,335 [RapidOCR] download_file.py:95: Successfully saved to: C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_det_server.onnx[0m
+[32m[INFO] 2026-12-24 11:08:52,337 [RapidOCR] main.py:63: Using C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_det_server.onnx[0m
+[32m[INFO] 2026-12-24 11:08:56,336 [RapidOCR] base.py:23: Using engine_name: onnxruntime[0m
+[32m[INFO] 2026-12-24 11:08:56,338 [RapidOCR] download_file.py:60: File exists and is valid: C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_ppocr_mobile_v2.0_cls_mobile.onnx[0m
+[32m[INFO] 2026-12-24 11:08:56,338 [RapidOCR] main.py:63: Using C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_ppocr_mobile_v2.0_cls_mobile.onnx[0m
+[32m[INFO] 2026-12-24 11:08:56,384 [RapidOCR] base.py:23: Using engine_name: onnxruntime[0m
+[32m[INFO] 2026-12-24 11:08:56,386 [RapidOCR] download_file.py:68: Initiating download: https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/ch_PP-OCRv5_rec_server.onnx[0m
+[32m[INFO] 2026-12-24 11:08:57,692 [RapidOCR] download_file.py:82: Download size: 80.66MB[0m
+[32m[INFO] 2026-12-24 11:08:58,768 [RapidOCR] download_file.py:95: Successfully saved to: C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_rec_server.onnx[0m
+[32m[INFO] 2026-12-24 11:08:58,772 [RapidOCR] main.py:63: Using C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_rec_server.onnx[0m
+>>>>>>> origin/main

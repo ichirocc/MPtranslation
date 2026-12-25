@@ -17,7 +17,7 @@ mod answer;
 mod idioms;
 mod normalizer;
 
-pub use answer::{clarify, declines};
+pub use answer::{clarify, declines, meant, Meant};
 pub use idioms::{hindi_to_ne, ne_honorific, ne_particles, rewrite};
 pub use normalizer::{modernize, normalize};
 

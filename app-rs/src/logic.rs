@@ -98,6 +98,23 @@ fn has_hint(text: &str, hints: &[&str]) -> bool {
     })
 }
 
+/// What a check doubts in the translation just made (否定・数字), None for any other status.
+pub fn doubt_kinds(status: &str) -> Option<String> {
+    Some(match status {
+        "check_numbers" => "数字".into(),
+        "check_language" => "言語".into(),
+        "output_truncated" => "途中で切れた訳".into(),
+        s if s.starts_with("check_meaning:") => {
+            let l = check_label(s);
+            let from = l.find('「').map_or(0, |i| i + '「'.len_utf8());
+            // 「または」 is itself in brackets: up to the last one
+            let to = l.rfind('」').unwrap_or(l.len());
+            l[from..to].to_string()
+        }
+        _ => return None,
+    })
+}
+
 /// "check_meaning:NEGATION_LOST,NUMBER_LOST" -> what the reader should look at.
 pub fn check_label(status: &str) -> String {
     let kinds = status.strip_prefix("check_meaning:").unwrap_or("");
@@ -105,6 +122,7 @@ pub fn check_label(status: &str) -> String {
     for k in kinds.split(',').filter(|k| !k.is_empty()) {
         let w = match k {
             "NEGATION_LOST" => "否定",
+            "ANSWER_FLIPPED" => "はい・いいえ",
             "NUMBER_LOST" => "数字",
             "QUESTION_WORD_LOST" | "WH_LOST" => "疑問詞",
             "CURRENCY_MISMATCH" => "通貨",
@@ -193,6 +211,12 @@ mod tests {
             check_label("check_meaning:"),
             "⚠ 訳文の「意味」を確認してください"
         );
+        assert_eq!(
+            doubt_kinds("check_meaning:NEGATION_LOST,ALTERNATIVE_LOST").unwrap(),
+            "否定・「または」"
+        );
+        assert_eq!(doubt_kinds("check_numbers").unwrap(), "数字");
+        assert_eq!(doubt_kinds("idle"), None);
         assert_eq!(status_label("idle", "120ms"), "待機中 (120ms)");
     }
 }

@@ -1,0 +1,591 @@
+//! The translated picture (docs/picture-translation.md, 3.2): the print of every translated
+//! frame is painted over with its paper, and the translation is fitted into the blank room
+//! around it. Ruled lines, coloured bands, photos and what stays as it is are not touched.
+//! Nothing here draws letters: `Measure` says how large a text comes out.
+use crate::page::{Gray, Page};
+use crate::paste::Boxed;
+
+/// Text smaller than this share of the print it replaces is not put there; it is cut (…).
+const SMALLEST: f32 = 0.55;
+
+/// Width and height of a text of this letter size, wrapped at this width.
+pub type Measure<'a> = dyn Fn(&str, f32, f32) -> (f32, f32) + 'a;
+
+/// A picture in colour: blue, green, red and an unused byte, row by row from the top.
+#[derive(Clone, Default, PartialEq)]
+pub struct Picture {
+    pub w: usize,
+    pub h: usize,
+    pub px: Vec<u8>,
+}
+
+impl std::fmt::Debug for Picture {
+    /// its size only: millions of pixels say nothing in a message
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "Picture {}x{}", self.w, self.h)
+    }
+}
+
+/// A pasted picture that was read: kept to show its translation.
+#[derive(Debug)]
+pub struct Seen {
+    pub page: Page,
+    pub picture: Picture,
+}
+
+/// A translation and where it goes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Placed {
+    /// the frame of the page
+    pub frame: usize,
+    pub text: String,
+    pub x: f32,
+    pub y: f32,
+    /// it is wrapped at this width
+    pub w: f32,
+    pub h: f32,
+    pub size: f32,
+    /// colour as 0xRRGGBB
+    pub ink: u32,
+    /// not all of it had room
+    pub cut: bool,
+}
+
+fn luma(p: &[u8]) -> i32 {
+    (p[0] as i32 * 29 + p[1] as i32 * 150 + p[2] as i32 * 77) >> 8
+}
+
+/// Whole pixels: left, top, right, bottom (the last two not included).
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Area {
+    l: usize,
+    t: usize,
+    r: usize,
+    b: usize,
+}
+
+impl Picture {
+    pub fn gray(&self) -> Gray {
+        Gray {
+            w: self.w,
+            h: self.h,
+            px: self.px.chunks_exact(4).map(|p| luma(p) as u8).collect(),
+        }
+    }
+
+    fn at(&self, x: usize, y: usize) -> &[u8] {
+        let i = 4 * (y * self.w + x);
+        &self.px[i..i + 4]
+    }
+
+    /// The picture turned so that lines lying at `angle` (degrees, clockwise) are level.
+    pub fn levelled(&self, angle: f32) -> Picture {
+        if angle.abs() < 0.05 || self.px.is_empty() {
+            return self.clone();
+        }
+        let (sin, cos) = angle.to_radians().sin_cos();
+        let (cx, cy) = (self.w as f32 / 2.0, self.h as f32 / 2.0);
+        let mut px = Vec::with_capacity(self.px.len());
+        for y in 0..self.h {
+            for x in 0..self.w {
+                let (dx, dy) = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
+                let fx = (cx + dx * cos - dy * sin - 0.5).clamp(0.0, (self.w - 1) as f32);
+                let fy = (cy + dx * sin + dy * cos - 0.5).clamp(0.0, (self.h - 1) as f32);
+                let (x0, y0) = (fx as usize, fy as usize);
+                let (x1, y1) = ((x0 + 1).min(self.w - 1), (y0 + 1).min(self.h - 1));
+                let (u, v) = (fx - x0 as f32, fy - y0 as f32);
+                for c in 0..4 {
+                    let at = |x, y| self.at(x, y)[c] as f32;
+                    let up = at(x0, y0) * (1.0 - u) + at(x1, y0) * u;
+                    let low = at(x0, y1) * (1.0 - u) + at(x1, y1) * u;
+                    px.push((up * (1.0 - v) + low * v + 0.5) as u8);
+                }
+            }
+        }
+        Picture { px, ..*self }
+    }
+
+    /// The part around a box, `more` pixels on every side.
+    pub fn crop(&self, b: &Boxed, more: f32) -> Picture {
+        let b = Boxed {
+            text: String::new(),
+            x: b.x - more,
+            y: b.y - more,
+            w: b.w + 2.0 * more,
+            h: b.h + 2.0 * more,
+        };
+        let Some(a) = self.area(&b) else {
+            return Picture::default();
+        };
+        let rows =
+            (a.t..a.b).flat_map(|y| &self.px[4 * (y * self.w + a.l)..4 * (y * self.w + a.r)]);
+        Picture {
+            w: a.r - a.l,
+            h: a.b - a.t,
+            px: rows.copied().collect(),
+        }
+    }
+
+    fn area(&self, b: &Boxed) -> Option<Area> {
+        let a = Area {
+            l: b.x.max(0.0) as usize,
+            t: b.y.max(0.0) as usize,
+            r: ((b.x + b.w).ceil().max(0.0) as usize).min(self.w),
+            b: ((b.y + b.h).ceil().max(0.0) as usize).min(self.h),
+        };
+        (a.l < a.r && a.t < a.b).then_some(a)
+    }
+
+    /// The middle of the colours in an area: its paper, as print covers less than half of it.
+    fn paper(&self, a: Area) -> [u8; 4] {
+        std::array::from_fn(|c| {
+            let mut n = [0usize; 256];
+            for y in a.t..a.b {
+                (a.l..a.r).for_each(|x| n[self.at(x, y)[c] as usize] += 1);
+            }
+            let half = (a.r - a.l) * (a.b - a.t) / 2;
+            let mut sum = 0;
+            let mid = n.iter().position(|k| {
+                sum += k;
+                sum > half
+            });
+            mid.unwrap_or(255) as u8
+        })
+    }
+
+    /// The colour of the print in an area: the middle of what differs most from the paper.
+    fn ink(&self, a: Area, paper: [u8; 4]) -> u32 {
+        let p = luma(&paper);
+        let all = || (a.t..a.b).flat_map(|y| (a.l..a.r).map(move |x| self.at(x, y)));
+        let far = all().map(|c| (luma(c) - p).abs()).max().unwrap_or(0);
+        let mut print: Vec<&[u8]> = all()
+            .filter(|c| 10 * (luma(c) - p).abs() >= 7 * far)
+            .collect();
+        print.sort_by_key(|c| luma(c));
+        let c = print.get(print.len() / 2).copied().unwrap_or(&[0, 0, 0, 0]);
+        (c[2] as u32) << 16 | (c[1] as u32) << 8 | c[0] as u32
+    }
+
+    /// How many pixels of a strip are not paper.
+    fn marks(&self, a: Area, paper: [u8; 4]) -> usize {
+        let p = luma(&paper);
+        let mark = |c: &[u8]| {
+            (luma(c) - p).abs() > 36
+                || c.iter()
+                    .zip(&paper)
+                    .take(3)
+                    .any(|(a, b)| a.abs_diff(*b) > 60)
+        };
+        (a.t..a.b)
+            .map(|y| (a.l..a.r).filter(|&x| mark(self.at(x, y))).count())
+            .sum()
+    }
+
+    /// `a` made larger on one side after the other, while the next strip passes `ok`.
+    fn grown(&self, mut a: Area, most: [usize; 4], ok: impl Fn(Area) -> bool) -> Area {
+        for (side, most) in most.into_iter().enumerate() {
+            for _ in 0..most {
+                let s = match side {
+                    0 if a.r < self.w => Area {
+                        l: a.r,
+                        r: a.r + 1,
+                        ..a
+                    },
+                    1 if a.l > 0 => Area {
+                        l: a.l - 1,
+                        r: a.l,
+                        ..a
+                    },
+                    2 if a.b < self.h => Area {
+                        t: a.b,
+                        b: a.b + 1,
+                        ..a
+                    },
+                    3 if a.t > 0 => Area {
+                        t: a.t - 1,
+                        b: a.t,
+                        ..a
+                    },
+                    _ => break,
+                };
+                if !ok(s) {
+                    break;
+                }
+                match side {
+                    0 => a.r += 1,
+                    1 => a.l -= 1,
+                    2 => a.b += 1,
+                    _ => a.t -= 1,
+                }
+            }
+        }
+        a
+    }
+
+    fn fill(&mut self, a: Area, c: [u8; 4]) {
+        for y in a.t..a.b {
+            for x in a.l..a.r {
+                let i = 4 * (y * self.w + x);
+                self.px[i..i + 4].copy_from_slice(&c);
+            }
+        }
+    }
+}
+
+fn size_of(a: Area) -> usize {
+    (a.r - a.l) * (a.b - a.t)
+}
+
+fn cross(a: Area, b: Area) -> bool {
+    a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b
+}
+
+/// The largest size, from `size` down to `SMALLEST` of it, at which the text has room.
+fn fit(text: &str, size: f32, w: f32, h: f32, measure: &Measure) -> Option<(f32, f32)> {
+    let mut s = size;
+    while s >= SMALLEST * size {
+        let (tw, th) = measure(text, s, w);
+        if tw <= w && th <= h {
+            return Some((s, th));
+        }
+        s *= 0.94;
+    }
+    None
+}
+
+/// As much of the text as has room at the smallest size, with … at its end.
+fn shortened(text: &str, size: f32, w: f32, h: f32, measure: &Measure) -> (String, f32) {
+    let ends: Vec<usize> = text.char_indices().map(|c| c.0).collect();
+    let make = |n: usize| {
+        let t = &text[..ends[n]];
+        // whole words, where there is more than one
+        let t = t.rfind(' ').map_or(t, |i| &t[..i]);
+        format!("{}…", t.trim_end())
+    };
+    let fits = |t: &str| {
+        let (tw, th) = measure(t, size, w);
+        (tw <= w && th <= h).then_some(th)
+    };
+    let (mut low, mut high) = (0, ends.len());
+    while low + 1 < high {
+        let mid = (low + high) / 2;
+        if fits(&make(mid)).is_some() {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    let t = if ends.is_empty() {
+        "…".into()
+    } else {
+        make(low)
+    };
+    let th = measure(&t, size, w).1;
+    (t, th)
+}
+
+/// The picture without the print of the translated frames, and the translations in their
+/// places. `translated`: by frame; None where the original stays (numbers, names).
+/// `picture` lies as the frames do (`Picture::levelled`).
+pub fn compose(
+    page: &Page,
+    picture: &Picture,
+    translated: &[Option<String>],
+    measure: &Measure,
+) -> (Picture, Vec<Placed>) {
+    let mut bare = picture.clone();
+    let mut out: Vec<Placed> = Vec::new();
+    // no room there for others: every frame's print, then the translations
+    let mut taken: Vec<(usize, Area)> = Vec::new();
+    for (i, f) in page.frames.iter().enumerate() {
+        taken.extend(f.parts.iter().filter_map(|b| Some((i, picture.area(b)?))));
+    }
+    for (i, f) in page.frames.iter().enumerate() {
+        let Some(Some(text)) = translated.get(i) else {
+            continue;
+        };
+        let parts: Vec<Area> = f.parts.iter().filter_map(|b| picture.area(b)).collect();
+        if parts.is_empty() || text.trim().is_empty() {
+            continue;
+        }
+        let vertical = parts.iter().all(|a| a.b - a.t > 2 * (a.r - a.l));
+        let mut print: Vec<usize> = parts
+            .iter()
+            .map(|a| if vertical { a.r - a.l } else { a.b - a.t })
+            .collect();
+        print.sort_unstable();
+        let high = print[print.len() / 2].max(4);
+
+        let paper = picture.paper(parts[0]);
+        let ink = picture.ink(parts[0], paper);
+        for &a in &parts {
+            // the paper beside each line of its own: a shadow, a band of colour
+            let edge = high.div_ceil(6).max(2);
+            let around = picture.grown(a, [1; 4], |_| true);
+            let paper = picture.paper(around);
+            // over the edges of the letters, not over a ruled line
+            let all = picture.grown(a, [edge; 4], |s| 2 * picture.marks(s, paper) < size_of(s));
+            bare.fill(all, paper);
+        }
+
+        // Lines side by side (vertical writing): the largest group of one tier.
+        let mut room = parts[0];
+        let join = |a: Area, b: &Area| Area {
+            l: a.l.min(b.l),
+            t: a.t.min(b.t),
+            r: a.r.max(b.r),
+            b: a.b.max(b.b),
+        };
+        if vertical {
+            let mut groups: Vec<Area> = Vec::new();
+            for p in &parts {
+                match groups.iter_mut().find(|g| g.t < p.b && p.t < g.b) {
+                    Some(g) => *g = join(*g, p),
+                    None => groups.push(*p),
+                }
+            }
+            room = groups
+                .into_iter()
+                .max_by_key(|g| size_of(*g))
+                .unwrap_or(room);
+        } else {
+            room = parts.iter().fold(room, join);
+            // a later cell of the row, or of another row, begins its column
+            let next = page.frames.iter().filter(|g| match (f.cell, g.cell) {
+                (Some(a), Some(b)) => b.1 > a.1 && g.place.x > f.place.x,
+                _ => false,
+            });
+            let edge = next.map(|g| g.place.x as usize).min().unwrap_or(picture.w);
+            let free = |s: Area| {
+                picture.marks(s, paper) <= size_of(s) / 40
+                    && !taken.iter().any(|(k, t)| *k != i && cross(*t, s))
+            };
+            let gap = high / 3;
+            let right = edge.saturating_sub(room.r);
+            let was = room;
+            room = picture.grown(room, [right, 0, 0, 0], free);
+            room.r = room.r.saturating_sub(gap).max(was.r);
+            let wide = room;
+            room = picture.grown(room, [0, 0, 4 * high, high], free);
+            room.b = room.b.saturating_sub(gap / 3).max(wide.b);
+            room.t = (room.t + gap / 3).min(wide.t);
+        }
+        let (w, h) = ((room.r - room.l) as f32, (room.b - room.t) as f32);
+        let size = 1.05 * high as f32;
+        let (text, size, th, cut) = match fit(text, size, w, h, measure) {
+            Some((s, th)) => (text.clone(), s, th, false),
+            None => {
+                let s = SMALLEST * size;
+                let (t, th) = shortened(text, s, w, h, measure);
+                (t, s, th, true)
+            }
+        };
+        // as high as the print was, unless that leaves the room
+        let mid = if vertical {
+            room.t as f32 + th / 2.0
+        } else {
+            f.place.y + f.place.h / 2.0
+        };
+        let low = (room.b as f32 - th).max(room.t as f32);
+        let y = (mid - th / 2.0).clamp(room.t as f32, low);
+        let p = Placed {
+            frame: i,
+            text,
+            x: room.l as f32,
+            y,
+            w,
+            h: th,
+            size,
+            ink,
+            cut,
+        };
+        let used = Boxed {
+            text: String::new(),
+            x: p.x,
+            y,
+            w,
+            h: th,
+        };
+        taken.extend(picture.area(&used).map(|a| (i, a)));
+        out.push(p);
+    }
+    // One size in a column: a larger cell would look like emphasis.
+    let column = |p: &Placed| page.frames[p.frame].cell.map(|c| c.1);
+    let sizes: Vec<_> = out.iter().map(|p| (column(p), p.size)).collect();
+    for p in &mut out {
+        let Some(c) = column(p) else { continue };
+        let same = sizes.iter().filter(|s| s.0 == Some(c)).map(|s| s.1);
+        let least = same.fold(p.size, f32::min);
+        if least < p.size {
+            let th = measure(&p.text, least, p.w).1;
+            p.y += (p.h - th) / 2.0;
+            (p.size, p.h) = (least, th);
+        }
+    }
+    (bare, out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::page::Frame;
+
+    /// letters half as wide as high, lines 1.3 high, wrapped at words
+    fn measure(t: &str, size: f32, w: f32) -> (f32, f32) {
+        let (mut lines, mut now, mut widest) = (1, 0.0f32, 0.0f32);
+        for word in t.split(' ') {
+            let n = word.chars().count() as f32 * size / 2.0;
+            if now > 0.0 && now + size / 2.0 + n > w {
+                lines += 1;
+                now = 0.0;
+            }
+            now += n + if now > 0.0 { size / 2.0 } else { 0.0 };
+            widest = widest.max(now);
+        }
+        (widest, 1.3 * size * lines as f32)
+    }
+
+    struct Scene(Picture, Page);
+    impl Scene {
+        fn new(w: usize, h: usize) -> Scene {
+            let px = [250, 250, 250, 0].repeat(w * h);
+            Scene(Picture { w, h, px }, Page::default())
+        }
+        fn paint(&mut self, x: usize, y: usize, w: usize, h: usize, c: [u8; 4]) {
+            let (l, t, r, b) = (x, y, x + w, y + h);
+            self.0.fill(Area { l, t, r, b }, c);
+        }
+        /// print: strokes that cover a third of the box
+        fn print(
+            &mut self,
+            x: usize,
+            y: usize,
+            w: usize,
+            h: usize,
+            cell: Option<(usize, usize)>,
+            c: [u8; 4],
+        ) {
+            for k in (0..w).step_by(6) {
+                self.paint(x + k, y, 2, h, c);
+            }
+            let place = Boxed {
+                text: String::new(),
+                x: x as f32,
+                y: y as f32,
+                w: w as f32,
+                h: h as f32,
+            };
+            self.1.frames.push(Frame {
+                text: "字".into(),
+                parts: vec![place.clone()],
+                place,
+                cell,
+                doubt: Vec::new(),
+                clipped: false,
+            });
+        }
+        fn compose(&self, t: &[&str]) -> (Picture, Vec<Placed>) {
+            let t: Vec<_> = t
+                .iter()
+                .map(|t| (!t.is_empty()).then(|| t.to_string()))
+                .collect();
+            compose(&self.1, &self.0, &t, &measure)
+        }
+    }
+    const DARK: [u8; 4] = [20, 20, 20, 0];
+
+    #[test]
+    fn a_table_keeps_its_lines_and_sizes() {
+        let mut s = Scene::new(400, 120);
+        for y in [5, 60, 115] {
+            s.paint(5, y, 390, 2, DARK);
+        }
+        for x in [5, 150, 393] {
+            s.paint(x, 5, 2, 112, DARK);
+        }
+        s.print(12, 20, 60, 24, Some((0, 0)), DARK);
+        s.print(160, 20, 60, 24, Some((0, 1)), DARK);
+        s.print(12, 76, 60, 24, Some((1, 0)), DARK);
+        s.print(160, 76, 60, 24, Some((1, 1)), DARK);
+        let (bare, p) = s.compose(&["", "short", "a word", "a much longer translation here"]);
+        assert_eq!(p.len(), 3);
+        // the frame left alone and the ruled lines are as before
+        for (x, y) in [(12, 30), (5, 30), (150, 80), (200, 60), (200, 5)] {
+            assert_eq!(bare.at(x, y), s.0.at(x, y), "{x} {y}");
+        }
+        // the print of the others is gone
+        for (x, y) in [(160, 30), (172, 43), (12, 80), (214, 99)] {
+            assert_eq!(bare.at(x, y), [250, 250, 250, 0], "{x} {y}");
+        }
+        for q in &p {
+            assert!(!q.cut && q.ink == 0x141414, "{q:?}");
+            let right = if q.frame == 2 { 150.0 } else { 393.0 };
+            let (top, low) = if q.frame == 1 {
+                (7.0, 60.0)
+            } else {
+                (62.0, 115.0)
+            };
+            assert!(
+                q.x + q.w <= right && q.y >= top && q.y + q.h <= low,
+                "{q:?}"
+            );
+        }
+        // one size for the second column, set by its longest cell
+        assert_eq!(p[0].size, p[2].size);
+        assert!(p[2].size < 25.0);
+    }
+
+    #[test]
+    fn no_room_is_said_and_colours_stay() {
+        let mut s = Scene::new(300, 80);
+        s.paint(0, 0, 300, 40, [130, 70, 40, 0]);
+        s.print(10, 10, 120, 20, None, [255, 255, 255, 0]);
+        s.print(10, 50, 60, 20, None, DARK);
+        s.paint(80, 42, 3, 36, DARK);
+        let (bare, p) = s.compose(&[
+            "white on blue",
+            "far too many words for this small place here",
+        ]);
+        assert_eq!((p[0].ink, p[0].cut), (0xFFFFFF, false));
+        assert_eq!(bare.at(10, 15), [130, 70, 40, 0]);
+        assert!(p[0].y + p[0].h <= 40.0);
+        assert!(
+            p[1].cut && p[1].text.ends_with('…') && p[1].x + p[1].w <= 80.0,
+            "{:?}",
+            p[1]
+        );
+        assert_eq!(bare.at(81, 60), DARK);
+    }
+
+    #[test]
+    fn two_columns_do_not_run_into_each_other() {
+        let mut s = Scene::new(400, 60);
+        s.print(10, 20, 100, 20, None, DARK);
+        s.print(200, 20, 100, 20, None, DARK);
+        let (_, p) = s.compose(&["one two three four five six", "one two three four five six"]);
+        assert!(p[0].x + p[0].w < 200.0 && p[1].x == 200.0);
+        assert!(p.iter().all(|p| !p.cut));
+    }
+
+    #[test]
+    fn a_tilted_picture_is_levelled() {
+        let mut s = Scene::new(201, 101);
+        s.paint(0, 50, 201, 1, DARK);
+        let back = s.0.levelled(10.0).levelled(-10.0);
+        assert!(luma(back.at(130, 50)) < 120 && luma(back.at(130, 60)) > 200);
+        // clockwise by 10 degrees: right of the middle the line of the picture lies higher
+        let t = s.0.levelled(10.0);
+        let dark = (0..101).min_by_key(|&y| luma(t.at(150, y))).unwrap();
+        assert!((40..=43).contains(&dark), "{dark}");
+        assert_eq!(s.0.levelled(0.0), s.0);
+        let c = Boxed {
+            text: String::new(),
+            x: 195.0,
+            y: 48.0,
+            w: 20.0,
+            h: 4.0,
+        };
+        let c = s.0.crop(&c, 1.0);
+        assert_eq!((c.w, c.h, c.at(3, 3)), (7, 6, &DARK[..]));
+    }
+}

@@ -16,6 +16,9 @@ const BPAD_Y: f32 = 10.0;
 const BTN_H: f32 = 22.0;
 const MAX_BUBBLES: usize = 200;
 
+/// a laid out small text and its height
+type Small = (IDWriteTextLayout, f32);
+
 pub struct Bubble {
     pub key: u64,
     pub original: String,
@@ -24,6 +27,15 @@ pub struct Bubble {
     pub is_ja: bool,
     /// The greedy recognition when context refine replaced it.
     pub refined_from: String,
+    /// small lines over the original and under the translation (never copied)
+    pub head: String,
+    pub note: String,
+    /// the translation is not all of it yet: "3/12文"
+    pub partial: Option<String>,
+    /// a picture's text: 直す puts it into the input box
+    pub fixable: bool,
+    /// its translated picture can be shown
+    pub picture: bool,
     // layout cache
     width_at: f32,
     font_at: f32,
@@ -31,6 +43,9 @@ pub struct Bubble {
     w: f32,
     orig_layout: Option<IDWriteTextLayout>,
     tr_layout: Option<IDWriteTextLayout>,
+    /// head and note with their heights
+    head_layout: Option<Small>,
+    note_layout: Option<Small>,
 }
 
 impl Bubble {
@@ -48,12 +63,19 @@ impl Bubble {
             is_final,
             is_ja,
             refined_from: String::new(),
+            head: String::new(),
+            note: String::new(),
+            partial: None,
+            fixable: false,
+            picture: false,
             width_at: -1.0,
             font_at: -1.0,
             h: 0.0,
             w: 0.0,
             orig_layout: None,
             tr_layout: None,
+            head_layout: None,
+            note_layout: None,
         }
     }
     pub fn can_copy(&self) -> bool {
@@ -68,8 +90,13 @@ impl Bubble {
 
 /// What a click in the view hit.
 pub enum Hit {
+    /// the translated picture of this bubble
+    Picture(u64),
     CopyOriginal(String),
-    CopyTranslated(String),
+    /// the translation, and how far it goes when it is not all of it
+    CopyTranslated(String, Option<String>),
+    /// the text of a picture, to be put right in the input box
+    Fix(String),
     Refined(String),
 }
 
@@ -238,12 +265,26 @@ impl Chat {
                     0.0
                 } else {
                     40.0
-                };
+                }
+                + if self.bubbles[i].fixable { 46.0 } else { 0.0 }
+                + if self.bubbles[i].picture { 58.0 } else { 0.0 };
+            // the small lines, 4 apart from the text
+            let small = |t: &str| -> Result<(Option<Small>, f32, f32)> {
+                if t.is_empty() {
+                    return Ok((None, 0.0, 0.0));
+                }
+                let (l, w, h) = self.layout_text(t, &sub, maxw)?;
+                Ok((Some((l, h)), w, h + 4.0))
+            };
+            let (head, hw, hh) = small(&self.bubbles[i].head)?;
+            let (note, nw, nh) = small(&self.bubbles[i].note)?;
             let b = &mut self.bubbles[i];
-            b.w = ow.max(tw).max(buttons).min(maxw) + 2.0 * BPAD_X;
-            b.h = BPAD_Y + oh + 4.0 + th + 6.0 + BTN_H + BPAD_Y;
+            b.w = ow.max(tw).max(hw).max(nw).max(buttons).min(maxw) + 2.0 * BPAD_X;
+            b.h = BPAD_Y + hh + oh + 4.0 + th + nh + 6.0 + BTN_H + BPAD_Y;
             b.orig_layout = Some(ol);
             b.tr_layout = Some(tl);
+            b.head_layout = head;
+            b.note_layout = note;
             b.width_at = maxw;
             b.font_at = fs;
         }
@@ -261,6 +302,12 @@ impl Chat {
         }
         self.update_scrollbar();
         self.redraw();
+    }
+
+    /// The end is in view (new text is followed only then: who scrolled up is reading).
+    pub fn at_bottom(&self) -> bool {
+        let (_, h) = self.size();
+        self.scroll >= self.total - h - 24.0
     }
 
     pub fn scroll_by(&mut self, dy: f32) {
@@ -367,6 +414,7 @@ impl Chat {
             let btn_off = rt.CreateSolidColorBrush(&color(0xA0A0A0), None)?;
             let green_bg = rt.CreateSolidColorBrush(&color(0xE8F5E9), None)?;
             let green_edge = rt.CreateSolidColorBrush(&color(0x81C784), None)?;
+            let amber = rt.CreateSolidColorBrush(&color(0x8A4B00), None)?;
             let green = rt.CreateSolidColorBrush(&color(0x2E7D32), None)?;
             let mut y = PAD - self.scroll;
             for b in &self.bubbles {
@@ -385,6 +433,14 @@ impl Chat {
                     };
                     rt.FillRoundedRectangle(&r, if b.is_ja { &blue } else { &yellow });
                     let mut ty = y + BPAD_Y;
+                    if let Some((l, h)) = &b.head_layout {
+                        let at = windows_numerics::Vector2 {
+                            X: x + BPAD_X,
+                            Y: ty,
+                        };
+                        rt.DrawTextLayout(at, l, &amber, D2D1_DRAW_TEXT_OPTIONS_NONE);
+                        ty += h + 4.0;
+                    }
                     if let Some(l) = &b.orig_layout {
                         rt.DrawTextLayout(
                             windows_numerics::Vector2 {
@@ -409,8 +465,18 @@ impl Chat {
                             &ink,
                             D2D1_DRAW_TEXT_OPTIONS_NONE,
                         );
+                        let mut m = DWRITE_TEXT_METRICS::default();
+                        l.GetMetrics(&mut m)?;
+                        ty += m.height + 4.0;
                     }
-                    // buttons, right-aligned: [校正] [原文] [コピー]
+                    if let Some((l, _)) = &b.note_layout {
+                        let at = windows_numerics::Vector2 {
+                            X: x + BPAD_X,
+                            Y: ty,
+                        };
+                        rt.DrawTextLayout(at, l, &amber, D2D1_DRAW_TEXT_OPTIONS_NONE);
+                    }
+                    // buttons, right-aligned: [直す] [校正] [原文] [コピー]
                     let by = y + b.h - BPAD_Y - BTN_H;
                     let mut bx = x + b.w - BPAD_X;
                     let mut button = |label: &str,
@@ -464,7 +530,8 @@ impl Chat {
                         "コピー",
                         52.0,
                         can_copy,
-                        can_copy.then(|| Hit::CopyTranslated(b.translated.clone())),
+                        can_copy
+                            .then(|| Hit::CopyTranslated(b.translated.clone(), b.partial.clone())),
                         false,
                     );
                     button(
@@ -482,6 +549,18 @@ impl Chat {
                             Some(Hit::Refined(b.refined_from.clone())),
                             true,
                         );
+                    }
+                    if b.fixable {
+                        button(
+                            "直す",
+                            40.0,
+                            true,
+                            Some(Hit::Fix(b.original.clone())),
+                            false,
+                        );
+                    }
+                    if b.picture {
+                        button("画像", 52.0, true, Some(Hit::Picture(b.key)), false);
                     }
                 }
                 y += b.h + VGAP;
