@@ -37,8 +37,8 @@ Windows 版を担当する会話（このリポジトリに PR を出す会話�
 | 7 | 2026-12-25 | 古い業務ソフトの画面キャプチャの表を読む（画像認識から。下に詳細。**追加あり：罫線を消すのは列を切り分けてから、時と分の枠、数と単位、半角カナ、赤い字**） | 未着手 |
 | 8 | 2026-12-25 | 設定画面を作る（[Issue 9](https://github.com/ichirocc/MPtranslation/issues/9#issuecomment-8050429930) の 5） | 未着手 |
 | 9 | 2026-12-25 | パソコンの中だけのログ（[Issue 9](https://github.com/ichirocc/MPtranslation/issues/9#issuecomment-8050539803)）。**本人の決定：文も残す（既定で ON、外へ送らない、古いものは自動で消す、切れる設定も付ける）** | 未着手 |
-| 10 | 2026-12-25 | 「貼付」「貼って訳す」「翻訳」の動きをそろえる（[Issue 9](https://github.com/ichirocc/MPtranslation/issues/9#issuecomment-8050653198)） | 済み（PR 47） |
-| 11 | 2026-12-25 | 表の画像の訳で、時刻だけのセル・見出し・句点だけの行の扱い（[Issue 9](https://github.com/ichirocc/MPtranslation/issues/9#issuecomment-8050429930) の 2〜4）。「3－10割」が 3-100% になる誤りは、スマホ版 PR 175 がマージされたら別に知らせる | 済み（PR 47）。「割」はスマホ版 PR 175 待ち |
+| 10 | 2026-12-25 | 「貼付」「貼って訳す」「翻訳」の動きをそろえる（[Issue 9](https://github.com/ichirocc/MPtranslation/issues/9#issuecomment-8050653198)） | 済み（PR 48） |
+| 11 | 2026-12-25 | 表の画像の訳で、時刻だけのセル・見出し・句点だけの行の扱い（[Issue 9](https://github.com/ichirocc/MPtranslation/issues/9#issuecomment-8050429930) の 2〜4）。「3－10割」が 3-100% になる誤りは、スマホ版 PR 175 がマージされたら別に知らせる | 済み（PR 48）。「割」はスマホ版 PR 175 待ち |
 
 ### 依頼 1：magi.455 と magi.456 の翻訳の直しを写す
 
