@@ -23,6 +23,9 @@ pub struct Settings {
     /// the recognised and translated sentences, too (the user's decision, 2026-12-25)
     pub log_texts: bool,
     pub log_days: u32,
+    /// where the window was: left, top, right, bottom in pixels, and whether it filled the screen
+    pub window: Option<[i32; 4]>,
+    pub window_full: bool,
     #[serde(skip)]
     pub model_dir_fallback_used: bool,
 }
@@ -40,6 +43,8 @@ impl Default for Settings {
             log_on: true,
             log_texts: true,
             log_days: 7,
+            window: None,
+            window_full: false,
             model_dir_fallback_used: false,
         }
     }
@@ -206,6 +211,7 @@ mod tests {
         assert_eq!(s.font_scale, 1.25);
         // not in an older file: the log is on, a week of it
         assert!(s.log_on && s.log_texts && s.log_days == 7);
+        assert!(s.window.is_none() && !s.window_full);
         assert_eq!(s.model_dir, d.to_string_lossy());
         assert!(s.model_dir_fallback_used);
         assert!(s.save_to(&p));

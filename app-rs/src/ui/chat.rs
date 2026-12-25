@@ -8,7 +8,6 @@ use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::Direct2D::Common::*;
 use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::Graphics::DirectWrite::*;
-use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
 use windows::Win32::UI::WindowsAndMessaging::GetClientRect;
 
 /// round the conversation, and between two bubbles
@@ -237,7 +236,7 @@ impl Bubble {
         if let (Some(r), Some(t)) = (self.thumb_at, &self.thumb) {
             let r = moved(&r, x, y);
             if self.thumb_bitmap.is_none() {
-                self.thumb_bitmap = Some(bitmap(p.rt, t)?);
+                self.thumb_bitmap = Some(theme::bitmap(p.rt, t)?);
             }
             unsafe {
                 p.rt.DrawBitmap(
@@ -266,22 +265,6 @@ impl Bubble {
         }
         Ok(())
     }
-}
-
-fn bitmap(rt: &ID2D1RenderTarget, p: &Picture) -> Result<ID2D1Bitmap> {
-    let size = D2D_SIZE_U {
-        width: p.w as u32,
-        height: p.h as u32,
-    };
-    let how = D2D1_BITMAP_PROPERTIES {
-        pixelFormat: D2D1_PIXEL_FORMAT {
-            format: DXGI_FORMAT_B8G8R8A8_UNORM,
-            alphaMode: D2D1_ALPHA_MODE_IGNORE,
-        },
-        dpiX: 96.0,
-        dpiY: 96.0,
-    };
-    unsafe { rt.CreateBitmap(size, Some(p.px.as_ptr() as *const _), 4 * p.w as u32, &how) }
 }
 
 impl Chat {
