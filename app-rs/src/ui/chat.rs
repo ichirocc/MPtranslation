@@ -56,6 +56,9 @@ pub struct Bubble {
     pub key: u64,
     pub original: String,
     pub translated: String,
+    /// the translation being written: shown pale and marked, never copied or kept, as the
+    /// finished one may have other numbers or a negation
+    draft: String,
     pub is_final: bool,
     pub is_ja: bool,
     /// The greedy recognition when context refine replaced it.
@@ -80,6 +83,7 @@ pub struct Bubble {
     w: f32,
     orig_layout: Option<IDWriteTextLayout>,
     tr_layout: Option<IDWriteTextLayout>,
+    draft_layout: Option<IDWriteTextLayout>,
     /// head and note with their heights
     head_layout: Option<Small>,
     note_layout: Option<Small>,
@@ -102,6 +106,7 @@ impl Bubble {
             key,
             original,
             translated,
+            draft: String::new(),
             is_final,
             is_ja,
             refined_from: String::new(),
@@ -118,6 +123,7 @@ impl Bubble {
             w: 0.0,
             orig_layout: None,
             tr_layout: None,
+            draft_layout: None,
             head_layout: None,
             note_layout: None,
             thumb_at: None,
@@ -129,6 +135,11 @@ impl Bubble {
         self.is_final
             && !self.translated.trim().is_empty()
             && !crate::logic::is_placeholder(&self.translated)
+    }
+    /// The translation as far as it is written; "" when it is finished or given up.
+    pub fn set_draft(&mut self, so_far: &str) {
+        self.draft = so_far.trim().to_string();
+        self.invalidate();
     }
     pub fn invalidate(&mut self) {
         self.width_at = -1.0;
@@ -233,6 +244,7 @@ impl Bubble {
         draw(&self.orig_layout, c.sub, 4.0)?;
         let done = self.is_final && !crate::logic::is_placeholder(&self.translated);
         draw(&self.tr_layout, if done { c.ink } else { c.hint }, 0.0)?;
+        draw(&self.draft_layout, c.hint, 0.0)?;
         if let (Some(r), Some(t)) = (self.thumb_at, &self.thumb) {
             let r = moved(&r, x, y);
             if self.thumb_bitmap.is_none() {
@@ -369,14 +381,24 @@ impl Chat {
                 let (l, lw, lh) = small(&b.head)?;
                 b.head_layout = l;
                 (y, wide) = (y + lh + if lh > 0.0 { 6.0 } else { 0.0 }, wide.max(lw));
-                (b.orig_layout, b.tr_layout) = (None, None);
+                (b.orig_layout, b.tr_layout, b.draft_layout) = (None, None, None);
                 if !b.only_picture {
                     let (l, lw, lh) = kit.lay(&b.original, &sub, maxw)?;
                     b.orig_layout = Some(l);
                     (y, wide) = (y + lh + 4.0, wide.max(lw));
-                    let (l, lw, lh) = kit.lay(&b.translated, &main, maxw)?;
-                    b.tr_layout = Some(l);
-                    (y, wide) = (y + lh, wide.max(lw));
+                    // the draft stands where "翻訳中..." was, or after the sentences that are done
+                    if b.draft.is_empty() || !crate::logic::is_placeholder(&b.translated) {
+                        let (l, lw, lh) = kit.lay(&b.translated, &main, maxw)?;
+                        b.tr_layout = Some(l);
+                        (y, wide) = (y + lh, wide.max(lw));
+                    }
+                    if !b.draft.is_empty() {
+                        let pale = kit.format(20.0 * fs, false, false)?;
+                        let t = format!("{}…（翻訳中）", b.draft);
+                        let (l, lw, lh) = kit.lay(&t, &pale, maxw)?;
+                        b.draft_layout = Some(l);
+                        (y, wide) = (y + lh, wide.max(lw));
+                    }
                 }
                 b.thumb_at = b.thumb.as_ref().filter(|p| p.w > 0 && p.h > 0).map(|p| {
                     let (pw, ph) = (p.w as f32 / k, p.h as f32 / k);

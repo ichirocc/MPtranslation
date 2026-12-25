@@ -443,6 +443,20 @@ pub fn remove_obsolete(dir: &Path) -> Vec<String> {
     gone
 }
 
+/// The files in `dir` that this app downloads or makes from a download, with those begun; never
+/// a LoRA or anything the user put there.
+pub fn downloaded(dir: &Path) -> Vec<PathBuf> {
+    let made = MANIFEST.whisper_tokens.iter().map(|w| w.target.as_str());
+    let names = MANIFEST.files.iter().map(|f| f.target.as_str()).chain(made);
+    let mut all: Vec<PathBuf> = names
+        .flat_map(|n| [dir.join(n), dir.join(format!("{n}.part"))])
+        .filter(|p| p.is_file())
+        .collect();
+    all.sort();
+    all.dedup();
+    all
+}
+
 /// Removes files of `groups` that have the right size but the wrong SHA-256
 /// (so they are downloaded again); returns their names. Used by the build.
 pub fn remove_corrupt(dir: &Path, groups: &[&str]) -> Vec<String> {
