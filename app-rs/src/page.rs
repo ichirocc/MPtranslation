@@ -1579,6 +1579,48 @@ mod tests {
     }
 
     #[test]
+    fn cells_read_without_rules() {
+        let b = |t: &str, x: f32, y: f32, w: f32| Boxed {
+            text: t.into(),
+            x,
+            y,
+            w,
+            h: 16.0,
+        };
+        let frame = |t: &str, place: Boxed, cell| Frame {
+            text: t.into(),
+            parts: vec![place.clone()],
+            place,
+            cell: Some(cell),
+            doubt: Vec::new(),
+            clipped: false,
+        };
+        let rules = Rules {
+            across: vec![0.0, 40.0, 80.0],
+            down: vec![0.0, 100.0, 400.0],
+        };
+        let mut page = Page {
+            frames: vec![
+                frame("見本 花子", b("", 10.0, 10.0, 80.0), (0, 0)),
+                frame("熱口下かっており", b("", 110.0, 10.0, 200.0), (0, 1)),
+            ],
+            tilt: 0.0,
+        };
+        let other = Page {
+            frames: vec![
+                // two cells joined into one word: over the line at 100
+                frame("見本花子熱は下がっており", b("", 10.0, 10.0, 300.0), (0, 0)),
+                frame("熱は下がっており", b("", 110.0, 10.0, 200.0), (0, 1)),
+                frame("例田 一郎", b("", 10.0, 50.0, 80.0), (1, 0)),
+            ],
+            tilt: 0.0,
+        };
+        assert_eq!(page.better_cells(&other, &rules), 2);
+        let t: Vec<&str> = page.frames.iter().map(|f| f.text.as_str()).collect();
+        assert_eq!(t, ["見本 花子", "熱は下がっており", "例田 一郎"]);
+    }
+
+    #[test]
     fn numbers_to_read_again() {
         for t in ["1 1 :圓", "17:0口", "圓4417", "1た00", "Il :00"] {
             assert!(misread_number(t), "{t}");
