@@ -4,6 +4,8 @@
 //! partial snapshots to a `VadSink`. The capture thread owns one `Vad`, so the
 //! logic is tested without an audio device.
 
+use crate::room::{HighPass, NoiseGate};
+use crate::voice::voiced;
 use std::collections::VecDeque;
 
 pub const SAMPLE_RATE: usize = 16000;
@@ -13,6 +15,8 @@ pub const MIN_UTTERANCE_SAMPLES: usize = 4800;
 /// Voiced time (frames above the gate) an utterance needs; a click or a cough
 /// of one 100 ms frame is not sent to recognition.
 const MIN_VOICED_MS: usize = 200;
+/// A 100 ms frame with this much pitch in it is part of a voice.
+const VOICED_FRAME_MS: f32 = 40.0;
 /// Trailing silence kept at the end of an utterance; the rest of the
 /// end-of-speech wait (vad_silence_ms) is cut before recognition.
 const KEEP_TAIL_SILENCE_MS: usize = 300;
@@ -39,10 +43,8 @@ pub struct Vad {
     speech_ms: usize,
     voiced_ms: usize,
     last_partial_ms: usize,
-    consecutive_max_cuts: u32,
-    calib_frames: u32,
-    calib_min_rms: f32,
-    bg_rms: f32,
+    high_pass: HighPass,
+    gate: NoiseGate,
     partials: bool,
 }
 
@@ -74,10 +76,8 @@ impl Vad {
             speech_ms: 0,
             voiced_ms: 0,
             last_partial_ms: 0,
-            consecutive_max_cuts: 0,
-            calib_frames: 0,
-            calib_min_rms: 1.0,
-            bg_rms: 0.003,
+            high_pass: HighPass::new(SAMPLE_RATE),
+            gate: NoiseGate::default(),
             partials,
         }
     }
@@ -120,7 +120,7 @@ impl Vad {
 
     /// Processes whole 100 ms frames; the rest waits for more samples.
     pub fn feed(&mut self, samples: &[f32], sink: &mut dyn VadSink) {
-        self.pending.extend_from_slice(samples);
+        self.add_pending(samples);
         let mut off = 0;
         while off + STEP <= self.pending.len() {
             let frame: Vec<f32> = self.pending[off..off + STEP].to_vec();
@@ -137,24 +137,13 @@ impl Vad {
         let sq: f64 = frame.iter().map(|&v| (v as f64 - mean).powi(2)).sum();
         let rms = (sq / STEP as f64).sqrt() as f32;
 
-        // Allow immediate speech onset even for soft voices during calibration (No.22),
-        // and keep 300 ms of preroll so the start of speech is not clipped.
-        if self.calib_frames < 3 && !self.in_speech {
-            if rms > 0.015 {
-                self.calib_frames = 3;
-            } else {
-                self.calib_min_rms = self.calib_min_rms.min(rms);
-                self.calib_frames += 1;
-                if self.calib_frames == 3 {
-                    self.bg_rms = (self.calib_min_rms * 0.9).clamp(0.003, 0.020);
-                }
-                self.push_preroll(frame);
-                return;
-            }
+        let near = self.gate.is_voice(rms);
+        // A soft part of the speech itself does not tell how loud the room is.
+        if !near && voiced(frame).0 < VOICED_FRAME_MS {
+            self.gate.hear_room(rms);
         }
 
-        let gate = 0.006f32.max(self.bg_rms * 2.2);
-        if rms > gate {
+        if near {
             if !self.in_speech {
                 self.in_speech = true;
                 self.silence_ms = 0;
@@ -177,12 +166,9 @@ impl Vad {
             self.silence_ms += 100;
             let soft_cut = self.speech_ms + 2000 >= self.max_utt_ms && self.silence_ms >= 300;
             if self.silence_ms >= self.silence_cut_ms || soft_cut {
-                self.consecutive_max_cuts = 0;
                 self.finish(sink);
             }
         } else {
-            let alpha = if rms < self.bg_rms { 0.15 } else { 0.05 };
-            self.bg_rms = self.bg_rms * (1.0 - alpha) + rms * alpha;
             self.push_preroll(frame);
         }
 
@@ -199,10 +185,6 @@ impl Vad {
         }
 
         if self.in_speech && self.speech_ms >= self.max_utt_ms {
-            self.consecutive_max_cuts += 1;
-            if self.consecutive_max_cuts >= 2 {
-                self.bg_rms = 0.03f32.min(self.bg_rms.max(rms * 0.8));
-            }
             self.preroll.clear();
             self.finish(sink);
         }
@@ -211,7 +193,14 @@ impl Vad {
     /// Samples that arrived after the last `feed` (stop/disconnect); they are
     /// added to the utterance by `flush` without further segmentation.
     pub fn append_pending(&mut self, samples: &[f32]) {
-        self.pending.extend_from_slice(samples);
+        self.add_pending(samples);
+    }
+
+    /// The rumble of the room is taken out here: recognition gets the filtered sound too.
+    fn add_pending(&mut self, samples: &[f32]) {
+        let high_pass = &mut self.high_pass;
+        self.pending
+            .extend(samples.iter().map(|&s| high_pass.process(s)));
     }
 
     /// Stop or device loss: the utterance in progress is finished with the
@@ -332,9 +321,14 @@ mod tests {
             .map(|i| (((i * 2654435761) % 1000) as f32 / 500.0 - 1.0) * amp)
             .collect()
     }
+    /// A tone that begins and ends softly over 20 ms.
     fn voice(ms: usize) -> Vec<f32> {
-        (0..SAMPLE_RATE * ms / 1000)
-            .map(|i| (i as f32 * 0.07).sin() * 0.2)
+        let n = SAMPLE_RATE * ms / 1000;
+        (0..n)
+            .map(|i| {
+                let edge = i.min(n - 1 - i) as f32 / 320.0;
+                (i as f32 * 0.07).sin() * 0.2 * edge.min(1.0)
+            })
             .collect()
     }
 
@@ -373,9 +367,32 @@ mod tests {
         let mut v = Vad::new(3000, 1000, false);
         let mut r = Rec::default();
         v.feed(&noise(300, 0.001), &mut r);
-        v.feed(&voice(7000), &mut r);
+        for _ in 0..14 {
+            v.feed(&voice(400), &mut r); // words with short gaps
+            v.feed(&noise(100, 0.001), &mut r);
+        }
         assert!(r.chunks.len() >= 2);
         assert!(r.chunks.iter().all(|c| c.1 <= SAMPLE_RATE * 3));
+    }
+
+    /// A loud steady sound begins and does not stop: it is let go, and a voice over it is still cut out.
+    #[test]
+    fn voice_over_a_steady_sound() {
+        let mut v = Vad::new(12000, 1000, false);
+        let mut r = Rec::default();
+        v.feed(&noise(20000, 0.05), &mut r);
+        let before = r.chunks.len();
+        v.feed(&noise(5000, 0.05), &mut r);
+        assert_eq!(r.chunks.len(), before);
+        let mut both = noise(2000, 0.05);
+        for (b, s) in both.iter_mut().zip(voice(2000)) {
+            *b += s;
+        }
+        v.feed(&both, &mut r);
+        v.feed(&noise(1500, 0.05), &mut r);
+        assert_eq!(r.chunks.len(), before + 1);
+        let ms = r.chunks[before].1 * 1000 / SAMPLE_RATE;
+        assert!((2300..=2700).contains(&ms), "{ms}");
     }
 
     #[test]

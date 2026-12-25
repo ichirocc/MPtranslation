@@ -24,6 +24,7 @@ pub mod refine;
 pub mod retry;
 pub mod rewrite;
 pub mod ring;
+pub mod room;
 pub mod runtime;
 pub mod script;
 pub mod team;
