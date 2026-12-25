@@ -205,9 +205,19 @@ static WARI_RANGE: LazyLock<Regex> = LazyLock::new(|| {
     p("(?<![\\d/:.,．，])(\\d|10)(割?)([-－‐–—−ー~～〜、]|から)(\\d|10)割(?![引増合り]|か(?!ら))")
 });
 /// magi.239: digits with 万 / 千 / 百 / 億 (4万5千円, 50万, 1億2000万) as one number, as Nepali writes it.
-/// 千万 and 百万 are one unit, too (2億5千万 became 200005000万); not any two units: 5万千葉.
+/// magi.485: a bare 千 / 百 is a unit only before 万 / 億 (2億5千万; 5万千葉 is 50000 and Chiba); a
+/// kanji part after digits belongs to the number when it has a unit of its own (2億五千万) and
+/// does not begin a word (3万八千代さん).
 static MIXED: LazyLock<Regex> = LazyLock::new(|| {
-    p("(?<![0-9０-９.,．])((?:[0-9０-９]+(?:[.．][0-9０-９]+)?(?:[千百][万億]|[億万千百]))+[0-9０-９]*)(?![0-9０-９])")
+    let amount = "[0-9０-９]+(?:[.．][0-9０-９]+)?";
+    let kanji = "[一二三四五六七八九]";
+    p(&format!(
+        "(?<![0-9０-９.,．])({amount}(?:[千百]?[億万]|[千百])\
+         (?:{amount}(?:[千百]?[億万]|[千百十])\
+         |(?:{kanji}?[十百千][億万]|{kanji}[億万十百千])(?![葉代鳥合貨屋里])(?:{kanji}(?=[円人名個枚本]))?\
+         |百(?=[円人名個枚本]))*\
+         [0-9０-９]*)(?![0-9０-９])"
+    ))
 });
 
 /// 一時 that means a period of time, rewritten to 一時期 (一時の keeps its 一時: a marker
@@ -392,6 +402,10 @@ fn mixed_value(g: &str) -> Option<String> {
         let c = match c {
             '０'..='９' => char::from(b'0' + (c as u32 - '０' as u32) as u8),
             '．' => '.',
+            '一'..='龠' if DIGITS.contains(c) => {
+                let d = DIGITS.chars().position(|d| d == c).unwrap_or(0);
+                char::from(b'0' + d as u8)
+            }
             c => c,
         };
         if c.is_ascii_digit() || c == '.' {
@@ -405,6 +419,7 @@ fn mixed_value(g: &str) -> Option<String> {
         };
         num.clear();
         match c {
+            '十' => section = section.add(n.mul(10)?)?,
             '百' => section = section.add(n.mul(100)?)?,
             '千' => section = section.add(n.mul(1000)?)?,
             '万' => {

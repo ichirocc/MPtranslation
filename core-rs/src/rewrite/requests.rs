@@ -95,6 +95,14 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
                 j::p(r"バグ(?:った|りました)(?=[。、！!]|$|ので|から|みたい)"),
                 "不具合が起きました",
             ),
+            // left behind at a place ("forgot and brought it"): only a place and a thing.
+            // 歌を忘れてきました, 家に帰る道を忘れてきた is a fading memory
+            (
+                j::p(&format!(
+                    "(?<={PLACE}に|{PLACE}に{THING}を)忘れてき(?:てしまった|てしまいました|ちゃった|ちゃいました|た|ました)(?=[。、！!]|$|ので|から|けど|よ|みたい)"
+                )),
+                "置き忘れました",
+            ),
             (
                 j::p(
                     r"((?<=^|[。、！!？?])(?:[0-9０-９]{1,3}|[一二三四五六七八九十]{1,3}))匹目(?=です|[。、！!？?]|$)",
@@ -113,6 +121,9 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
         birds: p("BIRDS"),
     }
 });
+
+const PLACE: &str = "(?:会社|職場|事務所|家|自宅|実家|病院|部屋|居室|寮|車|店|食堂|トイレ|お?風呂場?|浴室|脱衣所|ロッカー|更衣室|休憩室|玄関|駅|バス|電車|タクシー|施設|学校|デイ|デイサービス|どこか)";
+const THING: &str = r"(?!(?:お?歌|漢字|お?名前|言葉|顔|道|住所|場所|約束|番号|暗証番号|予定|時間|話|連絡|報告|予約|返事|相談|申請|申し送り)を)[\p{IsHan}ァ-ヶーA-Za-z]{1,8}";
 
 /// JaRequests.forVietnamese: offers (〜ましょうか), permissions (〜てもいいです) and warnings that
 /// the model turned round in Vietnamese, and whom a call for help speaks of (意識はあります: "I am
