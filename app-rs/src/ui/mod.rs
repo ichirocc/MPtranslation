@@ -328,6 +328,7 @@ fn get_clipboard(owner: HWND) -> Option<String> {
     }
 }
 
+const CAPTURE: &str = "切り取って訳す";
 const NOT_OPENED: &str = "画像のファイルを開けませんでした";
 
 /// The files dropped on the window.
@@ -724,6 +725,15 @@ impl App {
         let ay = cy + card_h - 54.0;
         let mut x = PAD + 12.0;
         let main = wants(self.c.send, Kind::Main);
+        // in the smallest window even two of the buttons need shorter words
+        let full = theme::wants(Kind::Quiet, CAPTURE);
+        let two = wants(self.c.paste_tr, Kind::Quiet) + full;
+        let t = if x + two <= w - PAD - 14.0 - main {
+            CAPTURE
+        } else {
+            "切り取る"
+        };
+        theme::change(self.c.capture, Kind::Quiet, Some(icon::CUT_OUT), t);
         let quiet = [self.c.paste, self.c.paste_tr, self.c.capture];
         let quiet = quiet.map(|h| (h, wants(h, Kind::Quiet)));
         let all: f32 = quiet.iter().map(|q| q.1).sum();
@@ -3341,13 +3351,7 @@ fn create(smoke: bool) -> Option<HWND> {
                 Some(icon::AT_ONCE),
                 true,
             ),
-            capture: btn(
-                ID_CAPTURE,
-                "切り取って訳す",
-                Quiet,
-                Some(icon::CUT_OUT),
-                true,
-            ),
+            capture: btn(ID_CAPTURE, CAPTURE, Quiet, Some(icon::CUT_OUT), true),
             send: btn(ID_SEND, "訳す", Main, None, true),
             mic_ja: btn(ID_MIC_JA, "日本語で話す", Mic(true), Some(icon::MIC), false),
             mic_target: btn(ID_MIC_TARGET, "", Mic(false), Some(icon::MIC), false),
