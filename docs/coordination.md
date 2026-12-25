@@ -38,7 +38,8 @@ Windows 版を担当する会話（このリポジトリに PR を出す会話�
 | 8 | 2026-12-25 | 設定画面を作る（[Issue 9](https://github.com/ichirocc/MPtranslation/issues/9#issuecomment-8050429930) の 5） | 未着手 |
 | 9 | 2026-12-25 | パソコンの中だけのログ（[Issue 9](https://github.com/ichirocc/MPtranslation/issues/9#issuecomment-8050539803)）。**本人の決定：文も残す（既定で ON、外へ送らない、古いものは自動で消す、切れる設定も付ける）** | 未着手 |
 | 10 | 2026-12-25 | 「貼付」「貼って訳す」「翻訳」の動きをそろえる（[Issue 9](https://github.com/ichirocc/MPtranslation/issues/9#issuecomment-8050653198)） | 未着手 |
-| 11 | 2026-12-25 | 表の画像の訳で、時刻だけのセル・見出し・句点だけの行の扱い（[Issue 9](https://github.com/ichirocc/MPtranslation/issues/9#issuecomment-8050429930) の 2〜4）。「3－10割」が 3-100% になる誤りは、スマホ版 PR 175 がマージされたら別に知らせる | 未着手 |
+| 11 | 2026-12-25 | 表の画像の訳で、時刻だけのセル・見出し・句点だけの行の扱い（[Issue 9](https://github.com/ichirocc/MPtranslation/issues/9#issuecomment-8050429930) の 2〜4）。「3－10割」が 3-100% になる誤りは依頼 12 へ | 未着手 |
+| 12 | 2026-12-25 | スマホ版 magi.479 の PR 175（介護記録の表の訳。**割の範囲 3－10割→30-100% がいちばん大事**）を写す（下に詳細） | 未着手 |
 
 ### 依頼 1：magi.455 と magi.456 の翻訳の直しを写す
 
@@ -197,6 +198,17 @@ PR 171 は依頼 6 を見てください。
 
 - 架空の画面では、赤い字のメモも黒い字と同じくらい読めた。写真にした場合はメモの後半が欠けた。
 - 提案：白黒にする段階で、RGB の一番小さい値を濃さに使う（赤い字を薄い灰色にしない）。
+
+### 依頼 12：magi.479 の介護記録の表の訳（スマホ版 PR 175）を写す
+
+スマホ版の main に、magi.479 として入りました。**PR の最初の形ではなく、MagiTranslator の main（f28b404）の形を写してください。** アプリの側で、規則の範囲を狭くしてあります。
+
+- `text/KanjiNumber.java`：割の範囲（「3－10割」→「30-100%」）。**いちばん大事です。** Windows 版の `core-rs/src/check/numbers.rs` の `WARI` は、今は後ろの「10割」だけを 100% にするので、「3-100%」になります。「居室1、8割」のような並びは範囲にしません。
+- `JaRequests.java`：「職員を…呼ばれる」（CALLS）、「と言われる」（SAID、ネパール語だけ）、「〜に入れてもらう」（HAVE_DONE、ネパール語だけ）
+- `JaNumberPhrases.java`：めいご様・おいご様、「私の分は部屋に取ってある」（「部分」は除く）
+- `FixedTerms.java`：後遺症、面会のお客様、着替え、クローゼットの中、来て下さる
+
+例文とテストは `FixedExpressionsTest.java`、くわしい表は MagiTranslator の `docs/CONSULT.md` の 9 にあります。
 
 ## 質問・意見（まとめ役から）
 
