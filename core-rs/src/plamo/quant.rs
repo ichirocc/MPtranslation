@@ -108,6 +108,17 @@ impl Out {
         self.ptr.add(t * self.stride + r).write(v)
     }
 
+    /// Rows r0..r0+n of token t's output.
+    ///
+    /// # Safety
+    /// The buffer outlives the slice, and nothing else reads or writes these
+    /// elements while it lives.
+    #[allow(clippy::mut_from_ref)]
+    pub unsafe fn span<'a>(self, t: usize, r0: usize, n: usize) -> &'a mut [f32] {
+        assert!(r0 + n <= self.stride && (t + 1) * self.stride <= self.len);
+        std::slice::from_raw_parts_mut(self.ptr.add(t * self.stride + r0), n)
+    }
+
     fn fits(self, tokens: usize, r_end: usize) -> bool {
         r_end <= self.stride
             && tokens

@@ -5,6 +5,7 @@
 //! (token, head). Splitting work over threads never changes a result.
 use super::attn::KvLayer;
 use super::gguf::{DType, Gguf, TensorInfo};
+use super::lora::LoraPair;
 use super::quant::{self, Q8Row};
 use crate::team::{Parts, Team};
 use std::cell::RefCell;
@@ -45,13 +46,6 @@ struct Layer {
 const ACT_SPLIT: usize = 4;
 
 /// A LoRA pair for one weight: y += scale * B (A x).
-pub struct LoraPair {
-    a: Vec<f32>, // r x k
-    b: Vec<f32>, // n x r
-    r: usize,
-    scale: f32,
-}
-
 pub struct Lora {
     pairs: std::collections::HashMap<String, LoraPair>,
 }
@@ -333,13 +327,36 @@ impl Model {
             qs.resize_with(t, Q8Row::default);
         }
         let qs = &mut qs[..t];
-        let parts = Parts::new(qs);
-        self.team.for_chunks(t, &|i| {
-            // SAFETY: chunk i writes row i only.
-            let slot = unsafe { parts.range(i, 1) };
-            quant::quantize_q8k_into(&x[i * m.k..(i + 1) * m.k], &mut slot[0]);
+        // The LoRA delta rides along in the same tasks (no extra hand-outs):
+        // its A x next to the quantizing, its B rows right after each chunk of
+        // rows. Same sums in the same order as a separate pass.
+        let lora = self.lora.as_ref().and_then(|l| l.pairs.get(&m.name));
+        let (rank, parts) = lora.map_or((0, 0), |l| (l.rank(), l.parts()));
+        let mut ax = vec![0f32; t * rank];
+        let axp = Parts::new(&mut ax);
+        let per = 1 + parts;
+        let parts_q = Parts::new(qs);
+        self.team.for_chunks(t * per, &|idx| {
+            let (i, g) = (idx / per, idx % per);
+            let xi = &x[i * m.k..(i + 1) * m.k];
+            match (g, lora) {
+                (0, _) => {
+                    // SAFETY: chunk (i, 0) writes row i only.
+                    let slot = unsafe { parts_q.range(i, 1) };
+                    quant::quantize_q8k_into(xi, &mut slot[0]);
+                }
+                (g, Some(l)) => {
+                    let j0 = (g - 1) * LoraPair::LANES;
+                    let len = LoraPair::LANES.min(rank - j0);
+                    // SAFETY: chunk (i, g) writes ranks j0..j0+len of token i only.
+                    let dst = unsafe { axp.range(i * rank + j0, len) };
+                    l.down_part(xi, g - 1, dst);
+                }
+                _ => {}
+            }
         });
         let qs = &*qs;
+        let ax = &ax;
         out.clear();
         out.resize(t * m.n, 0.0);
         let w = &self.g_bytes()[m.off..m.off + m.nbytes];
@@ -354,30 +371,14 @@ impl Model {
             // SAFETY: `out` is only written here until the team returns, and
             // chunks write disjoint rows r0..r0+n.
             unsafe { quant::rows(w, m.dtype, m.k, r0, n, qs, dst) };
-        });
-        if let Some(l) = self.lora.as_ref().and_then(|l| l.pairs.get(&m.name)) {
-            for ti in 0..t {
-                let xi = &x[ti * m.k..(ti + 1) * m.k];
-                let ax: Vec<f32> = (0..l.r)
-                    .map(|j| {
-                        l.a[j * m.k..(j + 1) * m.k]
-                            .iter()
-                            .zip(xi)
-                            .map(|(a, b)| a * b)
-                            .sum::<f32>()
-                    })
-                    .collect();
-                let o = &mut out[ti * m.n..(ti + 1) * m.n];
-                for (i, oi) in o.iter_mut().enumerate() {
-                    let d: f32 = l.b[i * l.r..(i + 1) * l.r]
-                        .iter()
-                        .zip(&ax)
-                        .map(|(a, b)| a * b)
-                        .sum();
-                    *oi += l.scale * d;
+            if let Some(l) = lora {
+                for ti in 0..t {
+                    // SAFETY: as above, rows r0..r0+n of token ti belong to this chunk.
+                    let o = unsafe { dst.span(ti, r0, n) };
+                    l.up_rows(&ax[ti * rank..(ti + 1) * rank], r0, o);
                 }
             }
-        }
+        });
     }
 
     fn g_bytes(&self) -> &[u8] {
@@ -703,7 +704,7 @@ impl Model {
                 quant::dequant_row(g.data(tb), tb.dtype, r, i, &mut b[i * r..(i + 1) * r]);
             }
             let scale = if alpha != 0.0 { alpha / r as f32 } else { 1.0 };
-            pairs.insert(base.to_string(), LoraPair { a, b, r, scale });
+            pairs.insert(base.to_string(), LoraPair::new(&a, &b, r, m.k, m.n, scale));
         }
         if pairs.is_empty() {
             return Err("LoRA has no tensors".into());
