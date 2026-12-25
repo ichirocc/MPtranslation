@@ -1424,6 +1424,97 @@ impl Page {
     }
 }
 
+impl Page {
+    /// Marks for the user where a reading is likely wrong, put right only where nothing can be
+    /// lost (request 7): a time split into an hour box and a minute box (06 45) is written
+    /// 06:45; a measured value outside what a body can have (体温 3.65, SpO2 9, 血圧 128/7) and
+    /// half-width kana (ｶﾞｰｾﾞ: ビ and ピ are told apart by a dot or two) are to be looked at.
+    pub fn marks(&mut self) {
+        for i in 0..self.frames.len() {
+            let before = i
+                .checked_sub(1)
+                .map(|k| self.frames[k].text.clone())
+                .unwrap_or_default();
+            let f = &mut self.frames[i];
+            let mut add = |d: String| {
+                if !f.doubt.contains(&d) {
+                    f.doubt.push(d);
+                }
+            };
+            if let Some(t) = split_time(&f.text) {
+                add(format!("{t}か{}", f.text.trim()));
+                f.text = t;
+                continue;
+            }
+            for d in out_of_range(&f.text, &before) {
+                add(d);
+            }
+            let half: String = f.text.chars().filter(|c| is_half_kana(*c)).collect();
+            if !half.is_empty() {
+                add(half);
+            }
+        }
+    }
+}
+
+/// The hour and the minute of a time read from two boxes side by side: "06 45", "13 | 15".
+pub fn split_time(t: &str) -> Option<String> {
+    let parts: Vec<&str> = t
+        .split(|c: char| c.is_whitespace() || "|｜".contains(c))
+        .filter(|p| !p.is_empty())
+        .collect();
+    let [h, m] = parts[..] else { return None };
+    let two = |s: &str, most: u32| {
+        s.len() == 2
+            && s.bytes().all(|b| b.is_ascii_digit())
+            && s.parse::<u32>().is_ok_and(|v| v <= most)
+    };
+    (two(h, 24) && two(m, 59)).then(|| format!("{h}:{m}"))
+}
+
+fn is_half_kana(c: char) -> bool {
+    ('\u{FF66}'..='\u{FF9F}').contains(&c)
+}
+
+/// Values of `t` that no body has, by the label in it or in `label` (the cell before):
+/// temperature 30-43, SpO2 50-100, pulse 30-200, blood pressure upper 60-250 above lower 30-150.
+pub fn out_of_range(t: &str, label: &str) -> Vec<String> {
+    let both = format!("{label} {t}");
+    let has = |words: &[&str]| words.iter().any(|w| both.contains(w));
+    let mut out = Vec::new();
+    let numbers: Vec<String> = t
+        .split(|c: char| !(c.is_ascii_digit() || c == '.' || c == '/'))
+        .filter(|n| n.chars().any(|c| c.is_ascii_digit()))
+        .map(str::to_string)
+        .collect();
+    for n in numbers {
+        if let Some((a, b)) = n.split_once('/') {
+            if has(&["血圧", "mmHg", "BP"]) {
+                let (a, b) = (a.parse::<u32>(), b.parse::<u32>());
+                let ok = matches!((a, b), (Ok(a), Ok(b)) if a > b && (60..=250).contains(&a) && (30..=150).contains(&b));
+                if !ok {
+                    out.push(n.clone());
+                }
+            }
+            continue;
+        }
+        let Ok(v) = n.parse::<f32>() else { continue };
+        let range = if has(&["体温", "℃", "KT"]) {
+            Some(30.0..=43.0)
+        } else if has(&["SpO2", "SPO2", "SpO₂", "酸素"]) {
+            Some(50.0..=100.0)
+        } else if has(&["脈拍", "脈"]) {
+            Some(30.0..=200.0)
+        } else {
+            None
+        };
+        if range.is_some_and(|r| !r.contains(&v)) {
+            out.push(n);
+        }
+    }
+    out
+}
+
 /// Letters a 0 is taken for by the Japanese reader, in a pixel font above all.
 const ZERO_SHAPES: &str = "圓園円囗口ロ回〇○◯OoQDΟ";
 
@@ -1634,6 +1725,51 @@ mod tests {
         let t: Vec<&str> = page.frames.iter().map(|f| f.text.as_str()).collect();
         assert_eq!(t, ["見本 花子", "熱は下がっており"]);
         assert_eq!(page.frames[1].cell, Some((0, 1)));
+    }
+
+    #[test]
+    fn marks_for_the_user() {
+        assert_eq!(split_time("06 45").as_deref(), Some("06:45"));
+        assert_eq!(split_time("13 | 15").as_deref(), Some("13:15"));
+        for t in ["06 75", "6 45", "06 45 12", "体温 36", "128 76"] {
+            assert_eq!(split_time(t), None, "{t}");
+        }
+        assert_eq!(out_of_range("3.65", "体温"), ["3.65"]);
+        assert!(out_of_range("36.5", "体温").is_empty());
+        assert!(out_of_range("36.5℃", "").is_empty());
+        assert_eq!(out_of_range("9", "SpO2"), ["9"]);
+        assert!(out_of_range("97", "SpO2").is_empty());
+        assert_eq!(out_of_range("128/7 mmHg", ""), ["128/7"]);
+        assert_eq!(out_of_range("76/128", "血圧"), ["76/128"]);
+        assert!(out_of_range("128/76", "血圧(高/低)").is_empty());
+        assert!(out_of_range("12/3", "記録日").is_empty());
+        assert!(out_of_range("300", "お茶").is_empty());
+        let frame = |t: &str| Frame {
+            text: t.into(),
+            parts: Vec::new(),
+            place: Boxed {
+                text: String::new(),
+                x: 0.0,
+                y: 0.0,
+                w: 1.0,
+                h: 1.0,
+            },
+            cell: None,
+            doubt: Vec::new(),
+            clipped: false,
+        };
+        let mut page = Page {
+            frames: vec![
+                frame("06 45"),
+                frame("体温"),
+                frame("3.65"),
+                frame("ｶﾞｰｾﾞで保護する"),
+            ],
+            tilt: 0.0,
+        };
+        page.marks();
+        assert_eq!(page.frames[0].text, "06:45");
+        assert_eq!(page.doubts(), ["06:45か06 45", "3.65", "ｶﾞｰｾﾞ"]);
     }
 
     #[test]
