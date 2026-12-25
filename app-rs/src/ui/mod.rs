@@ -8,6 +8,7 @@ mod capture;
 pub mod chat;
 mod ocr;
 pub mod picture;
+mod picture_in;
 pub mod prefs;
 pub mod theme;
 mod words;
@@ -2942,7 +2943,7 @@ fn on_command(hwnd: HWND, id: i32, code: u32) {
         ID_PASTE => with_app(|a| a.paste()).and(None),
         ID_PASTE_TR => with_app(|a| a.paste_translate()).and(None),
         ID_CAPTURE => {
-            capture_screen(hwnd);
+            picture_in::menu(hwnd);
             None
         }
         // Esc
