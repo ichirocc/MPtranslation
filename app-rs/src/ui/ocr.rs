@@ -118,10 +118,9 @@ fn level(
 }
 
 /// Colour, shadow and white print made black on white: lines and gaps are found there.
-/// Red print is kept dark (`print_gray`).
 fn clear_print(p: &Picture, h: f32) -> Gray {
     let r = 8.max((1.1 * h) as usize);
-    p.print_gray().dark_on_light(r).flat(r).evened(r)
+    p.gray().dark_on_light(r).flat(r).evened(r)
 }
 
 /// The reading of the finer reader (and its other one), unless it is worse than what Windows read.

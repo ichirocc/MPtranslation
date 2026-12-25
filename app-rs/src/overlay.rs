@@ -52,9 +52,6 @@ pub struct Placed {
     pub cut: bool,
 }
 
-/// How much more red than green and blue a pixel of red print is.
-const RED: i32 = 48;
-
 fn luma(p: &[u8]) -> i32 {
     (p[0] as i32 * 29 + p[1] as i32 * 150 + p[2] as i32 * 77) >> 8
 }
@@ -74,27 +71,6 @@ impl Picture {
             w: self.w,
             h: self.h,
             px: self.px.chunks_exact(4).map(|p| luma(p) as u8).collect(),
-        }
-    }
-
-    /// As `gray`, but red print (a note in red) as dark as its darkest colour, not a pale grey.
-    /// Only red: a pale yellow or blue band would turn as dark as print.
-    pub fn print_gray(&self) -> Gray {
-        Gray {
-            w: self.w,
-            h: self.h,
-            px: self
-                .px
-                .chunks_exact(4)
-                .map(|p| {
-                    let (b, g, r) = (p[0] as i32, p[1] as i32, p[2] as i32);
-                    if r >= g + RED && r >= b + RED {
-                        g.min(b) as u8
-                    } else {
-                        luma(p) as u8
-                    }
-                })
-                .collect(),
         }
     }
 
@@ -461,23 +437,6 @@ pub fn compose(
 mod tests {
     use super::*;
     use crate::page::Frame;
-
-    #[test]
-    fn red_print_stays_dark_coloured_bands_stay_pale() {
-        // BGRA: red print, pale yellow band, pale blue band, black print
-        let p = Picture {
-            w: 4,
-            h: 1,
-            px: vec![
-                40, 40, 210, 255, 150, 240, 255, 255, 255, 230, 200, 255, 20, 20, 20, 255,
-            ],
-        };
-        let g = p.print_gray().px;
-        assert!(g[0] <= 40, "{g:?}");
-        assert!(g[1] > 200 && g[2] > 200, "{g:?}");
-        assert!(g[3] < 30, "{g:?}");
-        assert!(p.gray().px[0] > 80);
-    }
 
     /// letters half as wide as high, lines 1.3 high, wrapped at words
     fn measure(t: &str, size: f32, w: f32) -> (f32, f32) {
