@@ -5,7 +5,7 @@ name: OCR trial (made-up care-record capture)
 on:
   push:
     branches: [ "claude/project-thread-po05sm" ]
-    paths: [ "ocr-trial/records.py", ".github/workflows/records-trial.yml" ]
+    paths: [ "ocr-trial/records.py", ".github/workflows/records-trial.yml", "app-rs/examples/ocr_dump.rs" ]
 
 permissions:
   contents: write
@@ -26,7 +26,10 @@ jobs:
           restore-keys: rust-win-test-
       - name: Japanese reader
         shell: pwsh
-        run: Add-WindowsCapability -Online -Name "Language.OCR~~~ja-JP~0.0.1.0"
+        run: |
+          Add-WindowsCapability -Online -Name "Language.OCR~~~ja-JP~0.0.1.0"
+          Add-WindowsCapability -Online -Name "Language.OCR~~~en-US~0.0.1.0"
+          Get-WindowsCapability -Online -Name "Language.OCR*" | Where-Object State -eq Installed | Format-List Name
       - name: Pictures
         shell: bash
         run: |
@@ -41,12 +44,14 @@ jobs:
           cargo test --release --locked layouts -- --ignored --nocapture > "$RUNNER_TEMP/out.txt" 2>&1 || true
           grep "^PAGE \|panicked\|error" "$RUNNER_TEMP/out.txt" > ../ocr-trial/records_app.txt || true
           cargo run --release --locked --example ocr_dump -- "$RUNNER_TEMP/rec" > ../ocr-trial/records_raw.jsonl || true
+          cargo run --release --locked --example ocr_dump -- "$RUNNER_TEMP/rec_cells" > ../ocr-trial/records_cells_ja.jsonl || true
+          MAGI_LANG=en-US cargo run --release --locked --example ocr_dump -- "$RUNNER_TEMP/rec_cells" > ../ocr-trial/records_cells_en.jsonl || true
           tail -5 "$RUNNER_TEMP/out.txt"
       - name: Commit the results
         shell: bash
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add ocr-trial/records_app.txt ocr-trial/records_raw.jsonl
+          git add ocr-trial/records_app.txt ocr-trial/records_raw.jsonl ocr-trial/records_cells_ja.jsonl ocr-trial/records_cells_en.jsonl
           git commit -m "ocr-trial: care-record look-alike results" || exit 0
           for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done

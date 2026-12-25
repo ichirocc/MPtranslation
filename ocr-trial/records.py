@@ -163,3 +163,47 @@ for cname, (c, k) in captures.items():
         name = f"rec_{cname}__{wname}"
         way(c, k).save(f"{out}/{name}.png")
         open(f"{out}/{name}.txt", "w", encoding="utf-8").write("0\n" + truth)
+
+
+# single cells, for reading again on their own: the times (pixel font, wide spacing) and the header row
+def crops(c, k):
+    ys = [int(y * k) for y in [4, 28] + tops]
+    xk = [int(x * k) for x in xs]
+    got = {"time1": (xk[1], ys[2], xk[2], ys[3], "11:00"), "time3": (xk[1], ys[4], xk[2], ys[5], "17:00"),
+           "head3": (xk[2], ys[1], xk[3], ys[2], "内容"), "head1": (xk[0], ys[1], xk[1], ys[2], "利用者名")}
+    return {n: (c.crop((a + 2, b + 2, cc - 1, d - 1)), t) for n, (a, b, cc, d, t) in got.items()}
+
+
+def pad(p, m=16, ground=None):
+    g = ground or p.getpixel((1, 1))
+    o = Image.new("RGB", (p.width + 2 * m, p.height + 2 * m), g)
+    o.paste(p, (m, m))
+    return o
+
+
+def tighten(p):
+    """the extra letter spacing taken out: blank columns between letters made one pixel wide"""
+    a = np.asarray(p)
+    ink = (gray(p) < 128).any(axis=0)
+    keep, blank = [], 0
+    for x, i in enumerate(ink):
+        blank = 0 if i else blank + 1
+        if blank <= 1:
+            keep.append(x)
+    return Image.fromarray(a[:, keep])
+
+
+cellways = {
+    "pad": lambda p: pad(p),
+    "pad_x3n": lambda p: scale(pad(p), 3, Image.NEAREST),
+    "pad_x3": lambda p: scale(pad(p), 3, Image.LANCZOS),
+    "flat_pad_x3": lambda p: scale(pad(flat(p), ground=(255, 255, 255)), 3, Image.LANCZOS),
+    "tight_pad_x3": lambda p: scale(pad(tighten(p)), 3, Image.LANCZOS),
+}
+import os
+os.makedirs(out + "_cells", exist_ok=True)
+for cname, (c, k) in captures.items():
+    for n, (p, t) in crops(c, k).items():
+        for wname, way in cellways.items():
+            way(p).save(f"{out}_cells/cell_{cname}__{n}__{wname}.png")
+            open(f"{out}_cells/cell_{cname}__{n}__{wname}.txt", "w", encoding="utf-8").write(t)

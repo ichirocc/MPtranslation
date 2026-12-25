@@ -11,7 +11,7 @@ fn main() {
 
     let dir = std::env::args().nth(1).expect("folder");
     let engine =
-        OcrEngine::TryCreateFromLanguage(&Language::CreateLanguage(&HSTRING::from("ja")).unwrap())
+        OcrEngine::TryCreateFromLanguage(&Language::CreateLanguage(&HSTRING::from(std::env::var("MAGI_LANG").unwrap_or("ja".into()))).unwrap())
             .unwrap();
     eprintln!("max {}", OcrEngine::MaxImageDimension().unwrap());
     let mut files: Vec<_> = std::fs::read_dir(&dir)
