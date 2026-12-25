@@ -1,19 +1,51 @@
-//! Pasted texts and pictures, without Win32: a long text is translated sentence by
-//! sentence (as one piece the model mixed up what neighbouring sentences say, and a very
-//! long one does not fit), and the lines read from a picture are put together again.
+//! Pasted texts and pictures, without Win32: a text is translated in small pieces (see
+//! `together`; a very long one does not fit), and the lines read from a picture are put together again.
 
 /// The longest pasted text, in characters.
 pub const MAX_PASTE: usize = 10_000;
 /// A sentence longer than this (no full stops) is cut at a comma or a space.
 pub const MAX_SENTENCE: usize = 300;
 
-/// One sentence of a pasted text. `lead` is what stands before its translation (line
+/// So many sentences of one line go to the model together, and so many characters.
+const TOGETHER: (usize, usize) = (4, 150);
+
+/// Sentences side by side as the model gets them, whichever button was pressed. Japanese and
+/// Vietnamese go together: alone, 便は3日出ていません became "since 3 days" or "the 3rd" and
+/// 今は寝ています "I am asleep" (26 texts read both ways, 2026-12-25). Nepali goes one by
+/// one: together, some sentences were turned round.
+fn together(all: Vec<String>, src: &str) -> Vec<(String, usize)> {
+    let mut out: Vec<(String, usize)> = Vec::new();
+    let sep = if src == "ja" { "" } else { " " };
+    for t in all {
+        let fits = |l: &(String, usize)| {
+            l.1 < TOGETHER.0
+                && l.0.chars().count() + t.chars().count() < TOGETHER.1
+                && to_translate(&l.0, src)
+                && to_translate(&t, src)
+        };
+        match out.last_mut().filter(|l| src != "ne" && fits(l)) {
+            Some(l) => {
+                l.0 += sep;
+                l.0 += &t;
+                l.1 += 1;
+            }
+            None => out.push((t, 1)),
+        }
+    }
+    out
+}
+
+/// One piece of a pasted text (a sentence, or a few). `lead` is what stands before its translation (line
 /// breaks); a piece that holds nothing to translate (---, 140/90) is copied as it is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Piece {
     pub lead: String,
     pub text: String,
     pub copy: bool,
+    /// how many sentences
+    pub count: usize,
+    /// a heading with a translation of its own
+    pub fixed: Option<&'static str>,
     /// the cell (or line) of the text it belongs to; empty ones do not count
     pub cell: usize,
 }
@@ -35,6 +67,39 @@ fn to_translate(t: &str, src: &str) -> bool {
         "ne" => t.chars().any(is_ne),
         _ => t.chars().any(char::is_alphabetic),
     }
+}
+
+/// A cell that is a time or a number with a zero misread as a letter of its shape (10:圓,
+/// 17:0口): it is copied as it was read, never translated (it came out as "10: ball").
+pub fn misread_time(t: &str) -> bool {
+    let t = t.trim();
+    let shape = |c: char| "圓園円囗口ロ回〇○◯OoQDΟ".contains(c);
+    let (n, odd) = t.chars().fold((0, 0), |(n, odd), c| {
+        (n + c.is_numeric() as usize, odd + shape(c) as usize)
+    });
+    n > 0
+        && (1..=2).contains(&odd)
+        && t.contains([':', '：'])
+        && t.chars()
+            .all(|c| c.is_numeric() || shape(c) || " :：~〜～-－".contains(c))
+}
+
+/// The usual headings of a care record in Nepali and Vietnamese: alone in a cell the model
+/// left them, or half of them, in Japanese (利用者名 -> सेवाग्राही 名).
+const HEADS: &str = include_str!("heads.tsv");
+
+fn heading(t: &str, dst: &str) -> Option<&'static str> {
+    let at = match dst {
+        "ne" => 1,
+        "vi" => 2,
+        _ => return None,
+    };
+    let t: String = t.chars().filter(|c| !c.is_whitespace()).collect();
+    HEADS
+        .lines()
+        .map(|l| l.split('\t').collect::<Vec<_>>())
+        .find(|l| l[0] == t)
+        .and_then(|l| l.get(at).copied())
 }
 
 /// Words a full stop belongs to: डा. राम, रु. ५००, BS. Lan.
@@ -194,7 +259,7 @@ fn is_name(cell: &str, head: bool) -> bool {
 }
 
 /// The sentences of a pasted text in order; its lines and empty lines are kept.
-pub fn pieces(text: &str, src: &str) -> Vec<Piece> {
+pub fn pieces(text: &str, src: &str, dst: &str) -> Vec<Piece> {
     let mut out: Vec<Piece> = Vec::new();
     let mut breaks = 0;
     // the columns of the table with names in them
@@ -214,18 +279,22 @@ pub fn pieces(text: &str, src: &str) -> Vec<Piece> {
         for (i, cell) in cells.iter().enumerate() {
             let head = under.get(i) == Some(&true) && !heads(cell);
             let name = table && is_name(cell, head);
-            for t in sentences(cell).into_iter().flat_map(cut_long) {
+            let all = sentences(cell).into_iter().flat_map(cut_long).collect();
+            for (t, count) in together(all, src) {
                 let mut lead = String::new();
                 if !out.is_empty() {
                     lead = "\n".repeat(breaks.min(2));
                 }
                 lead.extend(std::iter::repeat_n('\t', tabs));
                 (breaks, tabs) = (0, 0);
-                let copy = name || !to_translate(&t, src);
+                let copy = name || !to_translate(&t, src) || misread_time(&t);
+                let fixed = (table && !name).then(|| heading(&t, dst)).flatten();
                 out.push(Piece {
                     lead,
                     text: t,
-                    copy,
+                    copy: copy || fixed.is_some(),
+                    fixed,
+                    count,
                     cell: filled,
                 });
             }
@@ -257,7 +326,7 @@ pub struct Job {
 impl Job {
     pub fn new(text: &str, src: &str, dst: &str) -> Job {
         let mut j = Job {
-            pieces: pieces(text, src),
+            pieces: pieces(text, src, dst),
             at: 0,
             space: if dst == "ja" { "" } else { " " },
             out: String::new(),
@@ -272,7 +341,7 @@ impl Job {
 
     /// Only these cells of a text (`page::Page::cells_of`), as they are treated in the whole.
     pub fn of_cells(text: &str, cells: std::ops::Range<usize>, src: &str, dst: &str) -> Job {
-        let mut own: Vec<Piece> = pieces(text, src);
+        let mut own: Vec<Piece> = pieces(text, src, dst);
         own.retain(|p| cells.contains(&p.cell));
         own.iter_mut().for_each(|p| p.cell -= cells.start);
         if let Some(p) = own.first_mut() {
@@ -296,12 +365,14 @@ impl Job {
         self.pieces.get(self.at).map(|p| p.text.as_str())
     }
 
+    /// Sentences in all.
     pub fn total(&self) -> usize {
-        self.pieces.len()
+        self.pieces.iter().map(|p| p.count).sum()
     }
 
+    /// Sentences done.
     pub fn position(&self) -> usize {
-        self.at
+        self.pieces[..self.at].iter().map(|p| p.count).sum()
     }
 
     /// The translation of each cell (or line) that is not empty, for the translated picture:
@@ -312,7 +383,7 @@ impl Job {
         for (cell, out) in out.iter_mut().enumerate() {
             let own = || (0..self.pieces.len()).filter(|&i| self.pieces[i].cell == cell);
             let ready = own().all(|i| i < self.at && !self.lost.contains(&i));
-            if ready && own().any(|i| !self.pieces[i].copy) {
+            if ready && own().any(|i| !self.pieces[i].copy || self.pieces[i].fixed.is_some()) {
                 let t: Vec<&str> = own().map(|i| self.parts[i].as_str()).collect();
                 *out = Some(t.join(self.space));
             }
@@ -339,7 +410,7 @@ impl Job {
 
     fn copy_on(&mut self) {
         while let Some(p) = self.pieces.get(self.at).filter(|p| p.copy) {
-            let t = p.text.clone();
+            let t = p.fixed.map_or_else(|| p.text.clone(), str::to_string);
             self.add(&t);
         }
     }
@@ -372,9 +443,17 @@ impl Job {
         const SHOWN: usize = 5;
         let mut l = Vec::new();
         if stopped {
-            l.push(format!("■ 中止：{}/{}文まで", self.at, self.total()));
+            l.push(format!(
+                "■ 中止：{}/{}文まで",
+                self.position(),
+                self.total()
+            ));
         } else if self.current().is_some() {
-            l.push(format!("── 翻訳中 {}/{}文 ──", self.at + 1, self.total()));
+            l.push(format!(
+                "── 翻訳中 {}/{}文 ──",
+                self.position() + 1,
+                self.total()
+            ));
         }
         for (at, what) in self.doubt.iter().take(SHOWN) {
             let t = if ja_source {
@@ -601,7 +680,10 @@ pub fn text_of(lines: &[Boxed]) -> String {
             // of an old program cut the sentence there
             let cut = l.text.trim_start().starts_with(NO_START)
                 || a.text.trim_end().ends_with(['「', '『', '（', '【']);
-            let near = l.y > a.y && l.y - (a.y + a.h) < 1.2 * big && l.x < a.x + 3.0 * a.h;
+            // the box of a 。 alone is small and low in its line: its foot counts, not its top
+            let small = cut && l.h < 0.6 * a.h && l.text.trim().chars().count() <= 2;
+            let gap = l.y - (a.y + a.h) - if small { a.h - l.h } else { 0.0 };
+            let near = l.y > a.y && gap < 1.2 * big && l.x < a.x + 3.0 * a.h;
             let whole = !ended
                 && !starts_item(&l.text)
                 && unfinished(a.text.trim(), l.text.trim())
@@ -695,7 +777,7 @@ mod tests {
     use super::*;
 
     fn texts(t: &str, src: &str) -> Vec<String> {
-        pieces(t, src).into_iter().map(|p| p.text).collect()
+        pieces(t, src, "ja").into_iter().map(|p| p.text).collect()
     }
 
     #[test]
@@ -715,6 +797,12 @@ mod tests {
             l("寒い」と話す", 10.0, 88.0, 120.0, 20.0),
         ];
         assert_eq!(text_of(&t), "微熱のため入浴は中止。\n本人は「寒い」と話す");
+        // the box of a 。 is low in its line
+        let t = [
+            l("入浴しました", 10.0, 10.0, 120.0, 20.0),
+            l("。", 10.0, 52.0, 6.0, 6.0),
+        ];
+        assert_eq!(text_of(&t), "入浴しました。");
         let mut f = vec![
             l("びねつ", 10.0, 0.0, 40.0, 9.0),
             l("微熱のため中止", 10.0, 10.0, 140.0, 20.0),
@@ -750,19 +838,23 @@ mod tests {
     #[test]
     fn japanese_sentences() {
         assert_eq!(
-            texts(
-                "熱はありません。本当ですか！？「休みます。」と言いました。\r\n血圧",
-                "ja"
-            ),
+            sentences("熱はありません。本当ですか！？「休みます。」と言いました。"),
             [
                 "熱はありません。",
                 "本当ですか！？",
                 "「休みます。」と言いました。",
-                "血圧"
             ]
         );
+        // to the model a few together, never over a line's end; Nepali one by one
+        assert_eq!(
+            texts("一。二。三。四。五。\r\n血圧", "ja"),
+            ["一。二。三。四。", "五。", "血圧"]
+        );
+        assert_eq!(texts("Bà ngủ. Bà ăn.", "vi"), ["Bà ngủ. Bà ăn."]);
+        let long = "あ".repeat(80) + "。";
+        assert_eq!(texts(&long.repeat(2), "ja").len(), 2);
         // a bracket that never closes does not swallow the rest
-        assert_eq!(texts("「はい。次です。", "ja"), ["「はい。", "次です。"]);
+        assert_eq!(sentences("「はい。次です。"), ["「はい。", "次です。"]);
         let long = "あいうえおかきくけ、".repeat(70);
         let p = texts(&long, "ja");
         assert!(p.iter().all(|t| t.chars().count() <= MAX_SENTENCE));
@@ -805,14 +897,14 @@ mod tests {
             "完了 (5文) 訳せなかった文: 1 ⚠ 1文の訳を確認してください"
         );
         let mut j = Job::new("はい。いいえ。", "ja", "ne");
-        j.done("हो।");
-        j.done("होइन।");
-        assert_eq!(j.out, "हो। होइन।");
+        assert_eq!(j.note(false, true), "── 翻訳中 1/2文 ──");
+        j.done("हो। होइन।");
+        assert_eq!((j.out.as_str(), j.position()), ("हो। होइन।", 2));
         assert!(Job::new(" \r\n ", "ja", "ne").current().is_none());
         assert_eq!(Job::new("140/90", "ja", "ne").out, "140/90");
         // for the translated picture: by cell; what stays as it is or failed has none
         let mut j = Job::new("7:30\t起床。検温。\t\t田中\n\n入浴\n排泄", "ja", "ne");
-        for t in ["उठ्ने।", "तापक्रम।", ""] {
+        for t in ["उठ्ने। तापक्रम।", ""] {
             j.done(t);
         }
         let t = Some("उठ्ने। तापक्रम।".to_string());
@@ -822,16 +914,15 @@ mod tests {
         let t = "時刻\t担当\n7:30\t橘\n一。二。\n三";
         assert_eq!(Job::of_cells(t, 3..4, "ja", "ne").current(), None);
         let mut j = Job::of_cells(t, 4..6, "ja", "ne");
-        j.done("a");
+        j.done("a b");
         j.doubted("数字");
-        j.done("b");
         j.done("c");
         assert_eq!(j.cells(), [Some("a b".to_string()), Some("c".to_string())]);
         assert_eq!(j.doubts().collect::<Vec<_>>(), [(0, "数字")]);
 
         // names in a table stay, other words under the same heading do not
         let left = |t: &str| {
-            let p = pieces(t, "ja").into_iter().filter(|p| !p.copy);
+            let p = pieces(t, "ja", "").into_iter().filter(|p| !p.copy);
             p.map(|p| p.text).collect::<Vec<_>>().join("|")
         };
         assert_eq!(
@@ -848,11 +939,27 @@ mod tests {
         assert_eq!(left("担当\n山田"), "担当|山田");
 
         let mut j = Job::new("時刻\t内容\t担当\n7:30\t朝食後\t\n\t中止", "ja", "ne");
-        for t in ["समय", "विवरण", "जिम्मेवार", "खाजापछि", "बन्द"]
-        {
+        for t in ["खाजापछि", "बन्द"] {
             j.done(t);
         }
-        assert_eq!(j.out, "समय\tविवरण\tजिम्मेवार\n7:30\tखाजापछि\n\tबन्द");
+        // the usual headings have their own translation, in a table only
+        assert_eq!(j.out, "समय\tविवरण\tजिम्मेवार व्यक्ति\n7:30\tखाजापछि\n\tबन्द");
+        assert_eq!(j.cells()[1].as_deref(), Some("विवरण"));
+        assert_eq!(Job::new("内容", "ja", "ne").current(), Some("内容"));
+        for l in HEADS.lines() {
+            assert!(
+                l.split('\t').filter(|c| !c.trim().is_empty()).count() == 3,
+                "{l}"
+            );
+        }
+
+        // a time with a misread zero is copied as it is, other cells are not
+        let mut j = Job::new("10:圓\t入浴\n17:0口\t10:入浴\n円\t3回", "ja", "ne");
+        for t in ["a", "b", "c", "d"] {
+            j.done(t);
+        }
+        assert_eq!(j.out, "10:圓\ta\n17:0口\tb\nc\td");
+        assert_eq!(crate::page::broken_numbers("10:圓"), ["10:圓"]);
     }
 
     fn b(text: &str, x: f32, y: f32, w: f32, h: f32) -> Boxed {

@@ -197,7 +197,13 @@ static JUPPUN_AFTER: LazyLock<Regex> =
     LazyLock::new(|| p("^分(?:間|後|前|以内|ほど|くらい|ぐらい|程度|おき|ごと)"));
 /// magi.336: a body temperature only (34-42 度): もう1度5分後に is "once more, 5 minutes later", not 1.5度
 static TEMP_BU: LazyLock<Regex> = LazyLock::new(|| p("(?<![0-9])(3[4-9]|4[0-2])度(\\d)分"));
-static WARI: LazyLock<Regex> = LazyLock::new(|| p("(\\d+)割(?![引増合りか])"));
+/// か: 時間を割かれる; 8割から is a share
+static WARI: LazyLock<Regex> = LazyLock::new(|| p("(\\d+)割(?![引増合り]|か(?!ら))"));
+/// 3-10割, 3割～8割, 3から8割: both ends are shares ("3-100%" reads as almost nothing to all
+/// of it); 3、4割, too
+static WARI_RANGE: LazyLock<Regex> = LazyLock::new(|| {
+    p("(?<![\\d/:.,．，])(\\d|10)(割?)([-－‐–—−ー~～〜、]|から)(\\d|10)割(?![引増合り]|か(?!ら))")
+});
 /// magi.239: digits with 万 / 千 / 百 / 億 (4万5千円, 50万, 1億2000万) as one number, as Nepali writes it
 static MIXED: LazyLock<Regex> = LazyLock::new(|| {
     p("(?<![0-9０-９.,．])((?:[0-9０-９]+(?:[.．][0-9０-９]+)?[億万千百])+[0-9０-９]*)(?![0-9０-９])")
@@ -243,6 +249,20 @@ pub fn to_digits(text: &str) -> String {
 /// minutes, ३७ डिग्री २ मिनेट), 8割 -> 80%. 半年 stays (6か月 made आधा वर्ष look like a lost 6).
 fn same_value(t: &str) -> String {
     let t = TEMP_BU.replace_all(t, "${1}.${2}度").into_owned();
+    let t = j::replace_all_with(&WARI_RANGE, &t, |c| {
+        let n = |i| group(c, i).parse::<u32>().unwrap_or(0);
+        let (a, b) = (n(1), n(4));
+        let to = match group(c, 3) {
+            // 2、3割 is about two or three; 居室1、8割 is a room and a share, 8割、10割 two shares
+            "、" if b != a + 1 || !group(c, 2).is_empty() => {
+                return c.get(0).map_or("", |m| m.as_str()).to_string();
+            }
+            "、" => "、",
+            "から" => "%から",
+            _ => "-",
+        };
+        format!("{}{to}{}%", a * 10, b * 10)
+    });
     j::replace_all_with(&WARI, &t, |c| {
         match group(c, 1)
             .parse::<u64>()

@@ -58,6 +58,10 @@ fn main() {
     let t0 = Instant::now();
     let mut p = Plamo::load(std::path::Path::new(&a[1]), 1536, threads).expect("load");
     eprintln!("load {:?}", t0.elapsed());
+    // MAGI_LORA=<adapter.gguf>: the same run with a LoRA adapter, as the app loads it
+    if let Some(l) = std::env::var_os("MAGI_LORA") {
+        p.set_lora(Some(std::path::Path::new(&l))).expect("lora");
+    }
     let cases: Vec<(String, Vec<i32>)> = [0usize, 1, 3, 8]
         .iter()
         .map(|&n| {

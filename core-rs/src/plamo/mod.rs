@@ -15,6 +15,7 @@
 //! those of one-token-at-a-time generation bit for bit, so the text is too.
 pub mod attn;
 pub mod gguf;
+pub mod lora;
 pub mod model;
 pub mod quant;
 pub mod tokenizer;
