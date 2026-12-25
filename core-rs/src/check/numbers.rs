@@ -204,9 +204,10 @@ static WARI: LazyLock<Regex> = LazyLock::new(|| p("(\\d+)割(?![引増合り]|�
 static WARI_RANGE: LazyLock<Regex> = LazyLock::new(|| {
     p("(?<![\\d/:.,．，])(\\d|10)(割?)([-－‐–—−ー~～〜、]|から)(\\d|10)割(?![引増合り]|か(?!ら))")
 });
-/// magi.239: digits with 万 / 千 / 百 / 億 (4万5千円, 50万, 1億2000万) as one number, as Nepali writes it
+/// magi.239: digits with 万 / 千 / 百 / 億 (4万5千円, 50万, 1億2000万) as one number, as Nepali writes it.
+/// 千万 and 百万 are one unit, too (2億5千万 became 200005000万); not any two units: 5万千葉.
 static MIXED: LazyLock<Regex> = LazyLock::new(|| {
-    p("(?<![0-9０-９.,．])((?:[0-9０-９]+(?:[.．][0-9０-９]+)?[億万千百])+[0-9０-９]*)(?![0-9０-９])")
+    p("(?<![0-9０-９.,．])((?:[0-9０-９]+(?:[.．][0-9０-９]+)?(?:[千百][万億]|[億万千百]))+[0-9０-９]*)(?![0-9０-９])")
 });
 
 /// 一時 that means a period of time, rewritten to 一時期 (一時の keeps its 一時: a marker
@@ -343,9 +344,49 @@ fn mixed(t: &str) -> String {
     })
 }
 
+/// Large numbers for the model: 1500万円 written as 15000000円 came out ten or a hundred times
+/// too large or too small (8 of 24 right in Nepali, 10 in Vietnamese; 24 and 24 in this form,
+/// 2026-12-25). `converted` is `to_digits` of `original`. Long digits that count nothing (a
+/// telephone number, 20261225) stay as they are. Not in the Android app, which has its own model.
+pub fn large(original: &str, converted: &str) -> String {
+    static LONG: LazyLock<Regex> = LazyLock::new(|| p("(?<![\\d.,/-])[1-9]\\d{5,15}(?![\\d.,/-])"));
+    let original = j::nfkc(original);
+    j::replace_all_with(&LONG, converted, |c| {
+        let Some(m) = c.get(0) else {
+            return String::new();
+        };
+        let same = m.as_str().to_string();
+        let counts = converted[m.end()..].starts_with(['円', '人', '名', '個', '件', '本', '枚']);
+        if original.contains(&same) && !counts {
+            return same;
+        }
+        let Ok(n) = same.parse::<u64>() else {
+            return same;
+        };
+        if n % 10_000 != 0 {
+            // 1,234,567
+            let mut out = String::new();
+            for (i, d) in same.chars().enumerate() {
+                if i > 0 && (same.len() - i) % 3 == 0 {
+                    out.push(',');
+                }
+                out.push(d);
+            }
+            return out;
+        }
+        let parts = [
+            (n / 1_000_000_000_000, '兆'),
+            (n / 100_000_000 % 10_000, '億'),
+            (n / 10_000 % 10_000, '万'),
+        ];
+        let some = parts.iter().filter(|p| p.0 > 0);
+        some.map(|(n, unit)| format!("{n}{unit}")).collect()
+    })
+}
+
 /// The value of 4万5千 / 1.5万 / 1億2000万 (None: too large).
 fn mixed_value(g: &str) -> Option<String> {
-    let (mut total, mut section) = (Dec::ZERO, Dec::ZERO);
+    let (mut total, mut man, mut section) = (Dec::ZERO, Dec::ZERO, Dec::ZERO);
     let mut num = String::new();
     for c in g.chars() {
         let c = match c {
@@ -357,29 +398,29 @@ fn mixed_value(g: &str) -> Option<String> {
             num.push(c);
             continue;
         }
-        let n = if num.is_empty() {
-            Dec::ONE
-        } else {
-            Dec::parse(&num)?
+        let n = match (num.is_empty(), c) {
+            (false, _) => Dec::parse(&num)?,
+            (true, '万' | '億') => Dec::ZERO,
+            (true, _) => Dec::ONE,
         };
         num.clear();
         match c {
             '百' => section = section.add(n.mul(100)?)?,
             '千' => section = section.add(n.mul(1000)?)?,
             '万' => {
-                total = total.add(section.add(n)?.mul(10_000)?)?;
+                man = man.add(section.add(n)?.mul(10_000)?)?;
                 section = Dec::ZERO;
             }
             _ => {
-                total = total.add(section.add(n)?.mul(100_000_000)?)?;
-                section = Dec::ZERO;
+                total = total.add(man.add(section)?.add(n)?.mul(100_000_000)?)?;
+                (man, section) = (Dec::ZERO, Dec::ZERO);
             }
         }
     }
     if !num.is_empty() {
         section = section.add(Dec::parse(&num)?)?;
     }
-    Some(total.add(section)?.plain())
+    Some(total.add(man)?.add(section)?.plain())
 }
 
 fn to_digits_raw(text: &str) -> String {

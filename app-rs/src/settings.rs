@@ -17,6 +17,12 @@ pub struct Settings {
     pub ja_refine_enabled: bool,
     pub target_lang: String,
     pub font_scale: f64,
+    /// the LoRA used last, to be switched on again
+    pub lora_last: Option<String>,
+    pub log_on: bool,
+    /// the recognised and translated sentences, too (the user's decision, 2026-12-25)
+    pub log_texts: bool,
+    pub log_days: u32,
     #[serde(skip)]
     pub model_dir_fallback_used: bool,
 }
@@ -30,6 +36,10 @@ impl Default for Settings {
             ja_refine_enabled: false,
             target_lang: "ne".into(),
             font_scale: 1.25,
+            lora_last: None,
+            log_on: true,
+            log_texts: true,
+            log_days: 7,
             model_dir_fallback_used: false,
         }
     }
@@ -50,14 +60,22 @@ pub fn app_data_dir() -> PathBuf {
     base.join("MagiTranslator")
 }
 
+pub fn log_dir() -> PathBuf {
+    app_data_dir().join("logs")
+}
+
 fn settings_path() -> PathBuf {
     app_data_dir().join("settings.json")
 }
 
-/// One line to magi.log (rotated to magi.log.1 above 1 MB). Never conversation text.
+/// One line to the log of the day; before the window is there (command line), to magi.log
+/// (rotated to magi.log.1 above 1 MB). Never conversation text: that is logfile::sentence.
 pub fn log(msg: &str) {
     if cfg!(test) {
         println!("LOG {msg}");
+    }
+    if crate::logfile::line(msg) {
+        return;
     }
     let _g = FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let dir = app_data_dir();
@@ -74,7 +92,7 @@ pub fn log(msg: &str) {
     }
 }
 
-fn now_string() -> String {
+pub fn now_string() -> String {
     #[cfg(windows)]
     {
         let t = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
@@ -94,6 +112,14 @@ fn now_string() -> String {
 }
 
 impl Settings {
+    pub fn log_rules(&self) -> crate::logfile::Rules {
+        crate::logfile::Rules {
+            on: self.log_on,
+            texts: self.log_texts,
+            days: self.log_days,
+        }
+    }
+
     pub fn load() -> Settings {
         Self::load_from(&settings_path(), &bundled_model_dir())
     }
@@ -114,6 +140,9 @@ impl Settings {
         };
         if !s.font_scale.is_finite() || !(0.75..=2.0).contains(&s.font_scale) {
             s.font_scale = 1.25;
+        }
+        if !(1..=365).contains(&s.log_days) {
+            s.log_days = 7;
         }
         if s.target_lang != "ne" && s.target_lang != "vi" {
             s.target_lang = "ne".into();
@@ -175,6 +204,8 @@ mod tests {
         assert!(s.lora_disabled && s.ja_refine_enabled);
         assert_eq!(s.target_lang, "ne");
         assert_eq!(s.font_scale, 1.25);
+        // not in an older file: the log is on, a week of it
+        assert!(s.log_on && s.log_texts && s.log_days == 7);
         assert_eq!(s.model_dir, d.to_string_lossy());
         assert!(s.model_dir_fallback_used);
         assert!(s.save_to(&p));

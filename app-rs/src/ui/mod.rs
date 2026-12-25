@@ -7,8 +7,11 @@
 pub mod chat;
 mod ocr;
 pub mod picture;
+pub mod prefs;
+pub mod theme;
 
 use crate::engine::{self, Event};
+use crate::logfile;
 use crate::logic;
 use crate::models::{self, ModelFile};
 use crate::overlay::Seen;
@@ -16,11 +19,12 @@ use crate::paste;
 use crate::ppocr;
 use crate::settings::{log, Settings};
 use chat::{Chat, Hit};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use theme::{icon, Kind, Look};
 use windows::core::{w, HSTRING, PCWSTR, PWSTR};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
@@ -32,23 +36,24 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
+/// the height of the top bar, and of the status line over the input box, in DIPs
+const TOP: f32 = 54.0;
+const STATUS: f32 = 28.0;
+
 pub const TITLE: &str = "MagiTranslator Windows";
 const WM_APP_EVENTS: u32 = WM_APP + 1;
+/// the text in the input box changed
+const WM_APP_INPUT: u32 = WM_APP + 2;
 
 // control ids
 const ID_PAIR: i32 = 101;
-const ID_MODELDIR: i32 = 102;
-const ID_FONT: i32 = 103;
-const ID_LORA: i32 = 104;
+const ID_PREFS: i32 = 102;
 const ID_CLEAR: i32 = 105;
-const ID_REFINE: i32 = 106;
 const ID_STATUS: i32 = 107;
-const ID_TEXTDIR: i32 = 108;
 const ID_SEND: i32 = 109;
 const ID_PASTE: i32 = 110;
 const ID_INPUT: i32 = 111;
 const ID_MIC_JA: i32 = 112;
-const ID_MIC_STOP: i32 = 113;
 const ID_MIC_TARGET: i32 = 114;
 const ID_PASTE_TR: i32 = 115;
 // the input box's menu
@@ -62,20 +67,15 @@ const MAX_INPUT: usize = paste::MAX_PASTE;
 
 struct Controls {
     pair: HWND,
-    model_dir: HWND,
-    font: HWND,
-    lora: HWND,
     clear: HWND,
-    refine: HWND,
+    prefs: HWND,
     status: HWND,
     chat: HWND,
-    text_dir: HWND,
     paste: HWND,
     paste_tr: HWND,
     send: HWND,
     input: HWND,
     mic_ja: HWND,
-    mic_stop: HWND,
     mic_target: HWND,
     tooltip: HWND,
 }
@@ -86,8 +86,13 @@ pub struct App {
     chat: Chat,
     settings: Settings,
     ui_font: HFONT,
+    small_font: HFONT,
     input_font: HFONT,
-    mic_font: HFONT,
+    /// the card round the input box, in DIPs
+    card: (f32, f32, f32, f32),
+    /// rows of the input box, and whether it was empty at the last look
+    rows: i32,
+    empty: bool,
     /// utterance id -> bubble key
     pending: HashMap<i64, u64>,
     /// typed text by utterance id (given back when it fails)
@@ -117,6 +122,10 @@ pub struct App {
     engine_ready: bool,
     initializing: bool,
     lora_busy: bool,
+    /// the LoRA in use
+    lora: Option<String>,
+    /// the bubble translated last: a doubt comes right after its translation
+    last_done: Option<u64>,
     closing: bool,
     min_valid_id: i64,
     last_latency: String,
@@ -419,27 +428,59 @@ impl App {
 
     fn status(&self, s: &str) {
         set_text(self.c.status, s);
+        prefs::say(s);
     }
 
+    /// Typing can begin before the models are there: only sending has to wait.
     fn set_controls_enabled(&self, enabled: bool) {
         let can = enabled && !self.initializing && !self.lora_busy;
         for h in [
             self.c.mic_ja,
             self.c.mic_target,
-            self.c.mic_stop,
             self.c.send,
             self.c.paste,
             self.c.paste_tr,
-            self.c.input,
-            self.c.lora,
             self.c.clear,
-            self.c.refine,
         ] {
             enable(h, can);
         }
         let idle = !self.initializing && !self.lora_busy;
         enable(self.c.pair, idle);
-        enable(self.c.model_dir, idle);
+        self.show_prefs();
+    }
+
+    /// How things stand, for the settings window.
+    fn prefs_state(&self) -> prefs::State {
+        let s = &self.settings;
+        prefs::State {
+            lang: self.target_lang.clone(),
+            font: s.font_scale,
+            refine: s.ja_refine_enabled,
+            model_dir: s.model_dir.clone(),
+            lora: self
+                .lora
+                .clone()
+                .or_else(|| s.lora_last.clone())
+                .unwrap_or_default(),
+            lora_on: self.lora.is_some(),
+            hand: if self.hand_loading {
+                prefs::Hand::Coming
+            } else if self.can_get_hand_reader() {
+                prefs::Hand::Missing
+            } else {
+                prefs::Hand::There
+            },
+            log: s.log_rules(),
+            idle: !self.initializing && !self.lora_busy,
+            ready: self.engine_ready,
+        }
+    }
+
+    /// Tells the settings window, when it is open.
+    fn show_prefs(&self) {
+        if prefs::window().is_some() {
+            prefs::update(self.prefs_state());
+        }
     }
 
     fn set_tip(&self, h: HWND, text: &str) {
@@ -470,41 +511,55 @@ impl App {
         }
     }
 
-    fn update_lora_button(&self, active: Option<&str>) {
-        let on = active.is_some_and(|p| !p.is_empty() && Path::new(p).is_file());
-        set_text(self.c.lora, if on { "LoRA*" } else { "LoRA" });
-        let tip = if on {
-            let name = Path::new(active.unwrap())
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            format!("適用中: {name}\nクリック: 変更 / 右クリック: 解除")
-        } else {
-            "クリック: LoRA選択 / 右クリック: LoRA解除".to_string()
-        };
-        self.set_tip(self.c.lora, &tip);
+    /// The LoRA in use from now on; the last one is remembered, to be switched on again.
+    fn lora_in_use(&mut self, active: Option<&str>) {
+        self.lora = active
+            .filter(|p| !p.is_empty() && Path::new(p).is_file())
+            .map(str::to_string);
+        if self.lora.is_some() && self.settings.lora_last != self.lora {
+            self.settings.lora_last = self.lora.clone();
+            self.settings.save();
+        }
+        self.show_prefs();
     }
 
-    fn update_target_labels(&self) {
-        set_text(
-            self.c.mic_target,
-            if self.target_lang == "ne" {
-                "ने (相手)"
-            } else {
-                "Ă (相手)"
-            },
-        );
-        let tag = if self.target_lang == "ne" {
-            "ने"
+    fn partner(&self) -> &'static str {
+        if self.target_lang == "ne" {
+            "ネパール語"
         } else {
-            "Vi"
-        };
-        let t = match self.text_dir_mode {
-            1 => format!("日→{tag}"),
-            2 => format!("{tag}→日"),
-            _ => "自動".into(),
-        };
-        set_text(self.c.text_dir, &t);
+            "ベトナム語"
+        }
+    }
+
+    /// The languages, and the direction when it is not found out by itself.
+    fn pair_text(&self) -> String {
+        let p = self.partner();
+        match self.text_dir_mode {
+            1 => format!("日本語 → {p}"),
+            2 => format!("{p} → 日本語"),
+            _ => format!("日本語 と {p}"),
+        }
+    }
+
+    fn update_target_labels(&mut self) {
+        theme::change(self.c.pair, Kind::Title, None, &self.pair_text());
+        self.update_mics();
+        self.layout();
+    }
+
+    /// The two microphone buttons: the one that is on stops it.
+    fn update_mics(&self) {
+        for (h, name, lang) in [
+            (self.c.mic_ja, "ja", "日本語"),
+            (self.c.mic_target, "target", self.partner()),
+        ] {
+            if self.active_mic == name {
+                theme::change(h, Kind::Recording, Some(icon::STOP), "録音を止める");
+            } else {
+                let t = format!("{lang}で話す");
+                theme::change(h, Kind::Mic(name == "ja"), Some(icon::MIC), &t);
+            }
+        }
     }
 
     /// What the partner's microphone still needs, as its tooltip.
@@ -531,88 +586,130 @@ impl App {
 
     fn set_mic_highlight(&mut self, active: &'static str) {
         self.active_mic = active;
-        unsafe {
-            let _ = InvalidateRect(Some(self.c.mic_ja), None, true);
-            let _ = InvalidateRect(Some(self.c.mic_target), None, true);
-        }
+        self.update_mics();
     }
 
     fn layout(&mut self) {
+        self.place();
+        // another width breaks the text in the box into another number of rows
+        let rows = self.input_rows();
+        if rows != self.rows {
+            self.rows = rows;
+            self.place();
+        }
+    }
+
+    /// Rows of the input box, as many as it may show.
+    fn input_rows(&self) -> i32 {
+        let n = unsafe { SendMessageW(self.c.input, EM_GETLINECOUNT, None, None).0 };
+        n.clamp(2, 7) as i32
+    }
+
+    fn place(&mut self) {
+        const PAD: f32 = 20.0;
         let k = self.dpi_scale();
-        let px = |v: f32| (v * k).round() as i32;
         let mut rc = RECT::default();
         unsafe {
             let _ = GetClientRect(self.hwnd, &mut rc);
         }
-        let (w, h) = (rc.right, rc.bottom);
-        let mv = |hw: HWND, x: i32, y: i32, cx: i32, cy: i32| unsafe {
-            let _ = MoveWindow(hw, x, y, cx, cy, true);
+        let (w, h) = (rc.right as f32 / k, rc.bottom as f32 / k);
+        let px = |v: f32| (v * k).round() as i32;
+        let mv = |hw: HWND, x: f32, y: f32, cx: f32, cy: f32| unsafe {
+            let (l, t) = (px(x), px(y));
+            let _ = MoveWindow(hw, l, t, px(x + cx) - l, px(y + cy) - t, true);
         };
-        // top bar: one row of controls (wraps to two rows when narrow), then the status line
-        let (pad, bh) = (px(10.0), px(28.0));
-        let items: [(HWND, f32); 6] = [
-            (self.c.pair, 170.0),
-            (self.c.model_dir, 60.0),
-            (self.c.font, 60.0),
-            (self.c.lora, 60.0),
-            (self.c.clear, 76.0),
-            (self.c.refine, 86.0),
-        ];
-        let (mut x, mut y) = (pad, px(8.0));
-        for (hw, wd) in items {
-            let cx = px(wd);
-            if x + cx > w - pad && x > pad {
-                x = pad;
-                y += bh + px(4.0);
-            }
-            mv(hw, x, y, cx, if hw == self.c.pair { px(200.0) } else { bh });
-            x += cx + px(5.0);
+        let wants = |h: HWND, kind: Kind| theme::wants(kind, &get_text(h));
+        // the top: the languages on the left, two quiet buttons on the right
+        let (bh, by) = (34.0, (TOP - 34.0) / 2.0);
+        let quiet = wants(self.c.prefs, Kind::Quiet);
+        let mut x = w - PAD + 8.0 - quiet;
+        mv(self.c.prefs, x, by, quiet, bh);
+        let quiet = wants(self.c.clear, Kind::Quiet);
+        x -= quiet;
+        mv(self.c.clear, x, by, quiet, bh);
+        let pair = wants(self.c.pair, Kind::Title).min(x - PAD);
+        mv(self.c.pair, PAD - 8.0, by, pair, bh);
+        // from the bottom: the microphones, the card with the input box, the status line
+        let (mic_h, gap) = (54.0, 12.0);
+        let my = h - PAD - mic_h;
+        let half = (w - 2.0 * PAD - gap) / 2.0;
+        mv(self.c.mic_ja, PAD, my, half, mic_h);
+        mv(self.c.mic_target, PAD + half + gap, my, half, mic_h);
+        // the box grows with its text as long as the conversation keeps some room
+        let row = 26.0;
+        let around = 14.0 + 6.0 + 40.0 + 14.0;
+        let room = my - gap - TOP - STATUS - 130.0 - around;
+        let input_h = (self.rows as f32 * row).min(room).max(row);
+        let card_h = around + input_h;
+        let cy = my - gap - card_h;
+        self.card = (PAD, cy, w - 2.0 * PAD, card_h);
+        mv(
+            self.c.input,
+            PAD + 18.0,
+            cy + 14.0,
+            w - 2.0 * PAD - 28.0,
+            input_h,
+        );
+        let ay = cy + card_h - 54.0;
+        let mut x = PAD + 12.0;
+        for h in [self.c.paste, self.c.paste_tr] {
+            let quiet = wants(h, Kind::Quiet);
+            mv(h, x, ay + 3.0, quiet, 34.0);
+            x += quiet;
         }
-        y += bh + px(6.0);
-        mv(self.c.status, pad + px(2.0), y, w - 2 * pad, px(18.0));
-        let top = y + px(18.0) + px(8.0);
-        // bottom: input row, then the three microphone buttons
-        let mic_h = px(56.0);
-        let input_h = px(56.0);
-        let bottom_h = px(12.0) + input_h + px(10.0) + mic_h + px(12.0);
-        let chat_h = (h - top - bottom_h).max(px(60.0));
-        mv(self.c.chat, 0, top, w, chat_h);
-        let by = top + chat_h + px(12.0);
-        let ix = px(12.0);
-        mv(self.c.text_dir, ix, by, px(68.0), input_h);
-        mv(self.c.send, w - ix - px(64.0), by, px(64.0), input_h);
-        // the two paste buttons, one above the other
-        let (pw, ph) = (px(82.0), (input_h - px(4.0)) / 2);
-        let paste_x = w - ix - px(64.0) - px(6.0) - pw;
-        mv(self.c.paste, paste_x, by, pw, ph);
-        mv(self.c.paste_tr, paste_x, by + input_h - ph, pw, ph);
-        let in_x = ix + px(68.0) + px(6.0);
-        let in_w = (paste_x - px(6.0)) - in_x;
-        mv(self.c.input, in_x, by, in_w.max(px(40.0)), input_h);
-        let my = by + input_h + px(10.0);
-        let cw = (w - 2 * ix) / 3;
+        let main = wants(self.c.send, Kind::Main);
+        mv(self.c.send, w - PAD - 14.0 - main, ay, main, 40.0);
         mv(
-            self.c.mic_ja,
-            ix + px(4.0),
-            my,
-            cw - px(8.0),
-            mic_h - px(8.0),
+            self.c.status,
+            PAD + 2.0,
+            cy - STATUS + 6.0,
+            w - 2.0 * PAD - 4.0,
+            18.0,
         );
         mv(
-            self.c.mic_stop,
-            ix + cw + px(4.0),
-            my,
-            cw - px(8.0),
-            mic_h - px(8.0),
+            self.c.chat,
+            0.0,
+            TOP + 1.0,
+            w,
+            (cy - STATUS - TOP - 1.0).max(40.0),
         );
-        mv(
-            self.c.mic_target,
-            ix + 2 * cw + px(4.0),
-            my,
-            cw - px(8.0),
-            mic_h - px(8.0),
-        );
+        unsafe {
+            let _ = InvalidateRect(Some(self.hwnd), None, false);
+        }
         self.chat.resized();
+    }
+
+    /// The top bar and the card under the input box; everything else is a window of its own.
+    fn paint(&self, dc: HDC) {
+        let mut rc = RECT::default();
+        unsafe {
+            let _ = GetClientRect(self.hwnd, &mut rc);
+        }
+        let c = theme::colors();
+        let r = theme::on_dc(dc, &rc, self.dpi_scale(), |p, w, h| {
+            p.fill(theme::rect(0.0, 0.0, w, h), 0.0, c.bg)?;
+            p.fill(theme::rect(0.0, 0.0, w, TOP), 0.0, c.card)?;
+            p.fill(theme::rect(0.0, TOP, w, 1.0), 0.0, c.line)?;
+            let (x, y, cw, ch) = self.card;
+            p.card(theme::rect(x, y, cw, ch))
+        });
+        if let Err(e) = r {
+            log(&format!("window not drawn: {e}"));
+        }
+    }
+
+    /// The input box has another number of rows, or is empty now, or not any more.
+    fn input_changed(&mut self) {
+        let empty = unsafe { GetWindowTextLengthW(self.c.input) } == 0;
+        if empty != self.empty {
+            self.empty = empty;
+            unsafe {
+                let _ = InvalidateRect(Some(self.c.input), None, true);
+            }
+        }
+        if self.input_rows() != self.rows {
+            self.layout();
+        }
     }
 
     fn new_bubble(&mut self, original: &str, translated: &str, is_final: bool, is_ja: bool) -> u64 {
@@ -670,6 +767,7 @@ impl App {
                     original.chars().count(),
                     refined.chars().count()
                 ));
+                logfile::sentence(&format!("refined #{id}"), &[&original, &refined]);
                 if id > self.min_valid_id {
                     self.refined.insert(id, original);
                     while self.refined.len() > 64 {
@@ -678,6 +776,7 @@ impl App {
                 }
             }
             Event::Asr { id, text, lang, ms } => {
+                logfile::sentence(&format!("asr {lang} #{id} {ms:.0}ms"), &[&text]);
                 if id <= self.min_valid_id {
                     return None;
                 }
@@ -750,6 +849,7 @@ impl App {
             self.close();
             return;
         }
+        logfile::sentence(&format!("trans {pair} #{id} {ms:.0}ms"), &[&src, &tr]);
         let raw = self.raw_texts.remove(&id);
         if self.dropped.remove(&id) || id <= self.min_valid_id {
             return;
@@ -759,6 +859,7 @@ impl App {
             return;
         }
         self.batch_done = None;
+        self.last_done = None;
         let is_ja = pair.starts_with("ja->");
         if pair == "queue_drop" {
             if let Some(k) = self.pending.remove(&id) {
@@ -791,13 +892,14 @@ impl App {
                 } else {
                     b.translated = tr;
                     b.invalidate();
+                    self.last_done = Some(k);
                     self.last_latency = format!("{ms:.0}ms");
                     self.status(&format!("完了 ({})", self.last_latency));
                 }
             }
         } else if !tr.trim().is_empty() {
             self.last_latency = format!("{ms:.0}ms");
-            self.new_bubble(&src, &tr, true, is_ja);
+            self.last_done = Some(self.new_bubble(&src, &tr, true, is_ja));
             self.status(&format!("完了 ({})", self.last_latency));
         } else {
             let restore = raw.filter(|r| !r.is_empty()).unwrap_or(src);
@@ -821,10 +923,38 @@ impl App {
         if st == "mic_disconnected" {
             self.set_mic_highlight("none");
         }
+        if logic::doubt_kinds(st).is_some() && !st.starts_with("check_meaning:") {
+            log(&format!("translation check: {st}"));
+        }
         if self.batch_status(st) {
             return;
         }
+        self.doubt_in_bubble(st);
         self.status(&logic::status_label(st, &self.last_latency));
+    }
+
+    /// What is doubted stays under the translation: a line that goes away is not read.
+    fn doubt_in_bubble(&mut self, st: &str) {
+        let Some(what) = logic::doubt_kinds(st) else {
+            return;
+        };
+        let follow = self.chat.at_bottom();
+        let Some(b) = self.last_done.and_then(|k| self.chat.get(k)) else {
+            return;
+        };
+        let line = format!("⚠ {what}を確かめてください");
+        if !b.note.contains(&line) {
+            if !b.note.is_empty() {
+                b.note.push('\n');
+            }
+            b.note += &line;
+            b.invalidate();
+        }
+        if follow {
+            self.chat.scroll_to_bottom();
+        } else {
+            self.chat.redraw();
+        }
     }
 
     // ---- start-up: model check, download, engine init ----
@@ -932,7 +1062,7 @@ impl App {
                 self.init_dir.display()
             ));
             self.status("初期化エラー");
-            self.update_lora_button(None);
+            self.lora_in_use(None);
             self.finish_init(false);
             return None;
         }
@@ -949,7 +1079,7 @@ impl App {
             self.settings.lora_disabled = true;
             self.settings.save();
         }
-        self.update_lora_button(if lora_err { None } else { lora.as_deref() });
+        self.lora_in_use(if lora_err { None } else { lora.as_deref() });
         self.update_mic_tip();
         let nepali_failed = check.as_ref().is_some_and(|c| c.has_nepali) && !nepali_ok;
         let vietnamese_failed =
@@ -1010,7 +1140,54 @@ impl App {
             return None;
         }
         self.finish_init(true);
+        self.log_start();
         None
+    }
+
+    /// What a later look at the log has to know: this PC, the models.
+    fn log_start(&self) {
+        use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+        let mut m = MEMORYSTATUSEX {
+            dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
+            ..Default::default()
+        };
+        unsafe {
+            let _ = GlobalMemoryStatusEx(&mut m);
+        }
+        let n = std::thread::available_parallelism().map_or(0, |n| n.get());
+        log(&format!(
+            "start {} threads={n} memory={}MB free={}MB lang={} refine={}",
+            env!("CARGO_PKG_VERSION"),
+            m.ullTotalPhys >> 20,
+            m.ullAvailPhys >> 20,
+            self.target_lang,
+            self.settings.ja_refine_enabled
+        ));
+        let size = |p: &Path| std::fs::metadata(p).map_or(0, |m| m.len());
+        let plamo = self.init_dir.join(models::PLAMO);
+        log(&format!(
+            "models {} {} bytes; speech ne={} vi={} whisper={}",
+            models::PLAMO,
+            size(&plamo),
+            engine::has_nepali(),
+            engine::has_vietnamese(),
+            engine::has_whisper()
+        ));
+        if let Some(l) = self.lora.clone() {
+            // read while nobody waits for it
+            std::thread::spawn(move || {
+                use sha2::{Digest, Sha256};
+                let p = Path::new(&l);
+                let name = p.file_name().unwrap_or_default().to_string_lossy();
+                if let Ok(b) = std::fs::read(p) {
+                    let h: String = Sha256::digest(&b)[..6]
+                        .iter()
+                        .map(|x| format!("{x:02x}"))
+                        .collect();
+                    log(&format!("LoRA {name} {} bytes sha256 {h}", b.len()));
+                }
+            });
+        }
     }
 
     fn close(&self) {
@@ -1092,7 +1269,7 @@ impl App {
                 if !m.is_empty() {
                     self.status(&m);
                 }
-                self.update_lora_button(None);
+                self.lora_in_use(None);
                 self.set_controls_enabled(self.engine_ready);
                 None
             }
@@ -1172,7 +1349,9 @@ impl App {
 
     fn send_text(&mut self) {
         let t = get_text(self.c.input).trim().to_string();
-        if t.is_empty() || !self.engine_ready {
+        // Enter does not send either while the button is off
+        let off = unsafe { !IsWindowEnabled(self.c.send).as_bool() };
+        if t.is_empty() || !self.engine_ready || off {
             return;
         }
         let (src, dst) = logic::resolve_text_pair(&t, self.text_dir_mode, &self.target_lang);
@@ -1181,7 +1360,7 @@ impl App {
         let long = paste::pieces(&t, &src, &dst).len() > 1;
         if long && self.busy_pasting() {
             // the text stays in the box
-            self.status("前の文章を訳しています。終わってから「翻訳」を押してください");
+            self.status("前の文章を訳しています。終わってから「訳す」を押してください");
             return;
         }
         if long {
@@ -1226,15 +1405,15 @@ impl App {
     }
 
     fn update_paste_button(&self) {
-        let t = if self.busy_pasting() {
-            "翻訳を中止"
+        let (sign, t) = if self.busy_pasting() {
+            (icon::STOP, "翻訳を中止")
         } else {
-            "貼って訳す"
+            (icon::AT_ONCE, "貼ってすぐ訳す")
         };
-        set_text(self.c.paste_tr, t);
+        theme::change(self.c.paste_tr, Kind::Quiet, Some(sign), t);
     }
 
-    /// The button 貼って訳す: the clipboard's text or picture at once; 翻訳を中止 while one is running.
+    /// The button 貼ってすぐ訳す: the clipboard's text or picture at once; 翻訳を中止 while one is running.
     fn paste_translate(&mut self) {
         if !self.engine_ready {
             return;
@@ -1292,7 +1471,7 @@ impl App {
                 let p = &seen.page;
                 if self.insert(&p.text()) {
                     let head = picture_head(p).replace('\n', " ");
-                    self.status(&format!("{head} 直して「翻訳」を押してください"));
+                    self.status(&format!("{head} 直して「訳す」を押してください"));
                 }
             }
             Ok(seen) => {
@@ -1330,6 +1509,7 @@ impl App {
             return;
         }
         self.hand_loading = true;
+        self.show_prefs();
         let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
         self.status("手書き用の読み取りをダウンロード中...");
         picture::say("手書き用の読み取りをダウンロード中...");
@@ -1358,6 +1538,7 @@ impl App {
             Err(e) => e,
         };
         self.status(&t);
+        self.show_prefs();
         picture::offer(self.can_get_hand_reader());
         picture::say(&t);
     }
@@ -1369,7 +1550,7 @@ impl App {
         while self.pictures.len() >= KEPT {
             let old = self.pictures.remove(0).key;
             if let Some(b) = self.chat.get(old) {
-                b.picture = false;
+                (b.picture, b.thumb, b.only_picture) = (false, None, false);
                 b.invalidate();
             }
         }
@@ -1434,11 +1615,30 @@ impl App {
         }
         let (ja, tr) = (p.seen.page.text(), p.seen.page.text_with(&p.translated));
         let head = picture_head(&p.seen.page);
+        let thumb = match picture::translated(&p.seen, &p.translated) {
+            Ok((t, cut)) => {
+                let (w, h) = self.chat.thumb_room();
+                Some((t.shrunk(w, h), cut))
+            }
+            Err(e) => {
+                log(&format!("picture not drawn: {e}"));
+                None
+            }
+        };
         self.picture_doubts(b);
         if let Some(bubble) = self.chat.get(b.key) {
             bubble.picture = true;
+            // the texts stay beside a picture that does not show all of them
+            let cut = thumb.as_ref().map(|t| t.1);
+            bubble.only_picture = b.job.current().is_none() && cut == Some(0);
+            bubble.thumb = thumb.map(|t| t.0);
             if b.frame.is_some() {
                 (bubble.original, bubble.translated, bubble.head) = (ja, tr, head);
+            }
+            if let Some(n) = cut.filter(|n| *n > 0) {
+                bubble.head += &format!(
+                    "\n⚠ 訳が長くて画像に入らない所が{n}か所（オレンジの枠）。訳の全文は画像の上にあります"
+                );
             }
             bubble.invalidate();
         }
@@ -1560,9 +1760,11 @@ impl App {
         self.batch_done = self.batch.take();
         if let Some(b) = self.batch_done.take() {
             self.status(&b.job.summary());
-            if self.picture_ready(&b) {
+            // it is in the bubble; its own window opens when asked, or when it was put right there
+            if self.picture_ready(&b) && b.frame.is_some() {
                 self.show_picture(b.key);
             }
+            self.chat.scroll_to_bottom();
             self.batch_done = Some(b);
         }
         self.update_paste_button();
@@ -1600,14 +1802,14 @@ impl App {
     /// The text read from a picture goes into the input box, to be put right and sent.
     fn fix_original(&mut self, t: &str) {
         if !get_text(self.c.input).trim().is_empty() {
-            self.status("入力欄に文字が残っています。消してから「直す」を押してください");
+            self.status("入力欄に文字が残っています。消してから「原文を直す」を押してください");
         } else if t.encode_utf16().count() > MAX_INPUT {
             self.status(&format!(
-                "{MAX_INPUT}文字を超えるので入力欄に入りません。「原文」でコピーして直してください"
+                "{MAX_INPUT}文字を超えるので入力欄に入りません。「原文をコピー」で写して直してください"
             ));
         } else {
             self.restore_input(t);
-            self.status("原文を入力欄に入れました。直して「翻訳」を押してください");
+            self.status("原文を入力欄に入れました。直して「訳す」を押してください");
             unsafe {
                 let _ = SetFocus(Some(self.c.input));
             }
@@ -1786,31 +1988,43 @@ impl App {
             self.min_valid_id = engine::clear_history();
         }
         self.chat.scroll_to_bottom();
-        self.status("履歴を消去しました");
+        self.last_done = None;
+        self.status("会話を消しました");
     }
 
-    fn toggle_font(&mut self) {
-        let f = self.settings.font_scale;
-        self.settings.font_scale = if f >= 1.7 {
-            1.0
-        } else {
-            ((f + 0.25) * 100.0).round() / 100.0
-        };
+    fn set_font(&mut self, size: f64) {
+        self.settings.font_scale = size;
         self.settings.save();
-        self.chat.font_scale = self.settings.font_scale as f32;
+        self.chat.font_scale = size as f32;
         for b in &mut self.chat.bubbles {
             b.invalidate();
         }
         self.chat.resized();
+        self.show_prefs();
     }
 
-    fn pair_changed(&mut self) {
-        let i = unsafe { SendMessageW(self.c.pair, CB_GETCURSEL, None, None).0 };
-        let tag = if i == 1 { "vi" } else { "ne" };
+    fn set_log(&mut self, r: logfile::Rules) {
+        let s = &mut self.settings;
+        (s.log_on, s.log_texts, s.log_days) = (r.on, r.texts, r.days);
+        s.save();
+        logfile::set(s.log_rules());
+        self.show_prefs();
+    }
+
+    fn set_direction(&mut self, mode: u8) {
+        self.text_dir_mode = mode;
+        self.update_target_labels();
+    }
+
+    fn set_partner(&mut self, tag: &str) {
+        if self.target_lang == tag || self.initializing || self.lora_busy {
+            return;
+        }
         self.target_lang = tag.into();
         self.settings.target_lang = tag.into();
         self.settings.save();
         self.update_target_labels();
+        self.show_prefs();
         if !self.engine_ready {
             return;
         }
@@ -1832,19 +2046,18 @@ impl App {
         }
     }
 
-    fn refine_changed(&mut self) {
-        let on = unsafe { SendMessageW(self.c.refine, BM_GETCHECK, None, None).0 }
-            == BST_CHECKED.0 as isize;
+    fn set_refine(&mut self, on: bool) {
         self.settings.ja_refine_enabled = on;
         self.settings.save();
         if self.engine_ready {
             engine::set_refine(on);
         }
         self.status(if on {
-            "文脈校正 (N-best音響照合): ON"
+            "聞き取った日本語を前後の話から直します"
         } else {
-            "文脈校正: OFF (低遅延)"
+            "聞き取った日本語はそのまま訳します"
         });
+        self.show_prefs();
     }
 
     fn start_lora(&mut self, path: String) {
@@ -1875,14 +2088,14 @@ impl App {
                 self.settings.lora_path = Some(p.clone());
                 self.settings.lora_disabled = false;
                 self.settings.save();
-                self.update_lora_button(Some(p));
+                self.lora_in_use(Some(p));
                 self.status("LoRA適用完了");
             }
             (true, None) => {
                 self.settings.lora_path = None;
                 self.settings.lora_disabled = true;
                 self.settings.save();
-                self.update_lora_button(None);
+                self.lora_in_use(None);
                 self.status("LoRA解除（ベースモデル）");
             }
             (false, Some(_)) => self.status("LoRA読込失敗（旧LoRAを維持）"),
@@ -1961,7 +2174,10 @@ fn picture_head(p: &crate::page::Page) -> String {
         head += &format!("\n⚠ 読みを確認：{}{more}", d.join("、"));
     }
     if p.unread() > 0 {
-        head += &format!("\n⚠ 読めなかった所が{}か所（「画像」で確認）", p.unread());
+        head += &format!(
+            "\n⚠ 読めなかった所が{}か所（「大きく見て直す」で確認）",
+            p.unread()
+        );
     }
     head
 }
@@ -2023,7 +2239,7 @@ fn run_ask(hwnd: HWND, mut ask: Option<Ask>) {
                         .flatten(),
                         None => {
                             with_app(|a| {
-                                a.update_lora_button(None);
+                                a.lora_in_use(None);
                                 a.finish_init(false);
                             });
                             None
@@ -2031,7 +2247,7 @@ fn run_ask(hwnd: HWND, mut ask: Option<Ask>) {
                     }
                 } else {
                     with_app(|a| {
-                        a.update_lora_button(None);
+                        a.lora_in_use(None);
                         a.finish_init(false);
                     });
                     None
@@ -2135,7 +2351,7 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
                 let k = GetDpiForWindow(hwnd).max(96) as f32 / 96.0;
                 mmi.ptMinTrackSize = POINT {
                     x: (420.0 * k) as i32,
-                    y: ((480.0 * k) as i32).min(GetSystemMetrics(SM_CYSCREEN) * 4 / 5),
+                    y: ((540.0 * k) as i32).min(GetSystemMetrics(SM_CYSCREEN) * 4 / 5),
                 };
             }
             LRESULT(0)
@@ -2148,25 +2364,31 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
         }
         WM_DRAWITEM => {
             let dis = unsafe { &*(lp.0 as *const DRAWITEMSTRUCT) };
-            with_app(|a| a.draw_mic(dis));
+            theme::draw(dis);
             LRESULT(1)
         }
         WM_CTLCOLORSTATIC => {
             let hdc = HDC(wp.0 as *mut _);
             unsafe {
-                SetTextColor(hdc, COLORREF(0x555555));
-                SetBkColor(hdc, COLORREF(0xF9F6F4)); // #F4F6F9 as BGR
+                let c = theme::colors();
+                SetTextColor(hdc, theme::gdi(c.sub));
+                SetBkColor(hdc, theme::gdi(c.bg));
                 LRESULT(bar_brush().0 as isize)
             }
         }
-        WM_ERASEBKGND => {
-            let hdc = HDC(wp.0 as *mut _);
-            let mut rc = RECT::default();
+        WM_ERASEBKGND => LRESULT(1),
+        WM_PAINT => {
+            let mut ps = PAINTSTRUCT::default();
             unsafe {
-                let _ = GetClientRect(hwnd, &mut rc);
-                FillRect(hdc, &rc, bar_brush());
+                let dc = BeginPaint(hwnd, &mut ps);
+                with_app(|a| a.paint(dc));
+                let _ = EndPaint(hwnd, &ps);
             }
-            LRESULT(1)
+            LRESULT(0)
+        }
+        WM_APP_INPUT => {
+            with_app(|a| a.input_changed());
+            LRESULT(0)
         }
         WM_CLOSE => {
             let cancel = with_app(|a| {
@@ -2196,57 +2418,162 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
 
 fn bar_brush() -> HBRUSH {
     thread_local! {
-        static B: HBRUSH = unsafe { CreateSolidBrush(COLORREF(0xF9F6F4)) };
+        static B: HBRUSH = unsafe { CreateSolidBrush(theme::gdi(theme::colors().bg)) };
     }
     B.with(|b| *b)
 }
 
+/// The window's caption in the colour of the top bar (Windows 11; before it nothing happens).
+fn plain_caption(hwnd: HWND) {
+    use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CAPTION_COLOR};
+    let c = theme::gdi(theme::colors().card);
+    unsafe {
+        let size = std::mem::size_of::<COLORREF>() as u32;
+        let _ = DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &c as *const _ as _, size);
+    }
+}
+
+/// A menu under a button, its groups apart from each other: the group and the place in it.
+/// Nothing of App is borrowed while it is open.
+fn menu_under(hwnd: HWND, button: HWND, groups: &[&[(String, bool)]]) -> Option<(usize, usize)> {
+    unsafe {
+        let menu = CreatePopupMenu().ok()?;
+        for (g, items) in groups.iter().enumerate() {
+            if g > 0 {
+                let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
+            }
+            for (i, (t, on)) in items.iter().enumerate() {
+                let check = if *on { MF_CHECKED } else { MF_UNCHECKED };
+                let id = g * 100 + i + 1;
+                let _ = AppendMenuW(menu, MF_STRING | check, id, &HSTRING::from(t.as_str()));
+            }
+        }
+        let mut rc = RECT::default();
+        let _ = GetWindowRect(button, &mut rc);
+        let how = TPM_RETURNCMD | TPM_NONOTIFY;
+        let id = TrackPopupMenu(menu, how, rc.left, rc.bottom, None, hwnd, None);
+        let _ = DestroyMenu(menu);
+        let id = (id.0 as usize).checked_sub(1)?;
+        Some((id / 100, id % 100))
+    }
+}
+
+fn pair_menu(hwnd: HWND) {
+    let Some((button, lang, mode, partner)) = with_app(|a| {
+        (
+            a.c.pair,
+            a.target_lang.clone(),
+            a.text_dir_mode,
+            a.partner(),
+        )
+    }) else {
+        return;
+    };
+    let langs = [
+        ("日本語 と ネパール語".to_string(), lang == "ne"),
+        ("日本語 と ベトナム語".to_string(), lang == "vi"),
+    ];
+    let ways = [
+        ("訳す向き：文字を見て自動で決める".to_string(), mode == 0),
+        (format!("訳す向き：いつも日本語 → {partner}"), mode == 1),
+        (format!("訳す向き：いつも{partner} → 日本語"), mode == 2),
+    ];
+    match menu_under(hwnd, button, &[&langs, &ways]) {
+        Some((0, i)) => {
+            with_app(|a| a.set_partner(if i == 1 { "vi" } else { "ne" }));
+        }
+        Some((_, i)) => {
+            with_app(|a| a.set_direction(i as u8));
+        }
+        None => {}
+    }
+}
+
+/// `owner`: the window the question belongs to.
+fn choose_model_dir(owner: HWND) {
+    let busy = || with_app(|a| a.initializing || a.lora_busy).unwrap_or(true);
+    if busy() {
+        return;
+    }
+    let Some(p) = pick_folder(owner, "モデルフォルダを選択") else {
+        return;
+    };
+    // something may have begun while the question was open
+    if busy() {
+        return;
+    }
+    let ask = with_app(|a| {
+        a.settings.model_dir = p.to_string_lossy().into_owned();
+        a.settings.model_dir_fallback_used = false;
+        a.settings.save();
+        (a.hwnd, a.begin_init(p))
+    });
+    if let Some((hwnd, ask)) = ask {
+        run_ask(hwnd, ask);
+    }
+}
+
+fn choose_lora(owner: HWND) {
+    let ok = with_app(|a| a.engine_ready && !a.initializing && !a.lora_busy).unwrap_or(false);
+    if ok {
+        if let Some(p) = pick_lora(owner) {
+            with_app(|a| a.start_lora(p));
+        }
+    }
+}
+
+/// A microphone button: the one that is on stops it.
+fn mic(name: &str) -> Option<Ask> {
+    if with_app(|a| a.active_mic == name).unwrap_or(false) {
+        with_app(|a| a.set_mic_highlight("none"));
+        engine::stop_listening();
+        return None;
+    }
+    with_app(|a| {
+        if name == "ja" {
+            a.mic_ja()
+        } else {
+            a.mic_target()
+        }
+    })
+    .flatten()
+}
+
 fn on_command(hwnd: HWND, id: i32, code: u32) {
+    if id == ID_INPUT {
+        if code == EN_CHANGE {
+            // it may come while App is at work on the box itself
+            unsafe {
+                let _ = PostMessageW(Some(hwnd), WM_APP_INPUT, WPARAM(0), LPARAM(0));
+            }
+        }
+        return;
+    }
+    if code != BN_CLICKED {
+        return;
+    }
     let ask = match id {
-        ID_MIC_JA => with_app(|a| a.mic_ja()).flatten(),
-        ID_MIC_STOP => {
-            with_app(|a| a.set_mic_highlight("none"));
-            engine::stop_listening();
+        ID_MIC_JA => mic("ja"),
+        ID_MIC_TARGET => mic("target"),
+        ID_PAIR => {
+            pair_menu(hwnd);
             None
         }
-        ID_MIC_TARGET => with_app(|a| a.mic_target()).flatten(),
-        ID_TEXTDIR => {
-            with_app(|a| {
-                a.text_dir_mode = (a.text_dir_mode + 1) % 3;
-                a.update_target_labels();
-            });
+        ID_PREFS => {
+            if let Some(s) = with_app(|a| a.prefs_state()) {
+                prefs::show(hwnd, s);
+            }
             None
         }
         ID_SEND => with_app(|a| a.send_text()).and(None),
         ID_PASTE => with_app(|a| a.paste()).and(None),
         ID_PASTE_TR => with_app(|a| a.paste_translate()).and(None),
-        ID_CLEAR => with_app(|a| a.clear_history()).and(None),
-        ID_FONT => with_app(|a| a.toggle_font()).and(None),
-        ID_PAIR if code == CBN_SELCHANGE => with_app(|a| a.pair_changed()).and(None),
-        ID_REFINE if code == BN_CLICKED => with_app(|a| a.refine_changed()).and(None),
-        ID_MODELDIR => {
-            let busy = with_app(|a| a.initializing || a.lora_busy).unwrap_or(true);
-            if busy {
-                None
-            } else if let Some(p) = pick_folder(hwnd, "モデルフォルダを選択") {
-                with_app(|a| {
-                    a.settings.model_dir = p.to_string_lossy().into_owned();
-                    a.settings.model_dir_fallback_used = false;
-                    a.settings.save();
-                    a.begin_init(p)
-                })
-                .flatten()
-            } else {
-                None
-            }
-        }
-        ID_LORA => {
-            let ok =
-                with_app(|a| a.engine_ready && !a.initializing && !a.lora_busy).unwrap_or(false);
-            if ok {
-                if let Some(p) = pick_lora(hwnd) {
-                    with_app(|a| a.start_lora(p));
-                }
+        ID_CLEAR => {
+            let any = with_app(|a| !a.chat.bubbles.is_empty()).unwrap_or(false);
+            let q = "会話をすべて消しますか？\n消すと、元に戻せません。";
+            let how = MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2;
+            if any && message_box(hwnd, q, how) == IDYES {
+                with_app(|a| a.clear_history());
             }
             None
         }
@@ -2302,6 +2629,28 @@ extern "system" fn chat_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
             });
             LRESULT(0)
         }
+        WM_MOUSEMOVE => {
+            let (x, y) = (lp.0 as i16 as i32, (lp.0 >> 16) as i16 as i32);
+            let on = with_app(|a| a.chat.hover(Some((x, y)))).unwrap_or(false);
+            unsafe {
+                let sign = if on { IDC_HAND } else { IDC_ARROW };
+                SetCursor(LoadCursorW(None, sign).ok());
+                let mut t = TRACKMOUSEEVENT {
+                    cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32,
+                    dwFlags: TME_LEAVE,
+                    hwndTrack: hwnd,
+                    dwHoverTime: 0,
+                };
+                let _ = TrackMouseEvent(&mut t);
+            }
+            LRESULT(0)
+        }
+        WM_MOUSELEAVE => {
+            with_app(|a| a.chat.hover(None));
+            LRESULT(0)
+        }
+        // the cursor is set where the pointer moves
+        WM_SETCURSOR if lp.0 as u32 & 0xFFFF == HTCLIENT => LRESULT(1),
         WM_LBUTTONUP => {
             let x = (lp.0 & 0xFFFF) as i16 as i32;
             let y = ((lp.0 >> 16) & 0xFFFF) as i16 as i32;
@@ -2340,7 +2689,11 @@ fn input_menu(hwnd: HWND, lp: LPARAM) {
             (MENU_CUT, w!("切り取り(&T)"), on(b > a)),
             (MENU_COPY, w!("コピー(&C)"), on(b > a)),
             (MENU_PASTE, w!("貼り付け(&P)"), on(true)),
-            (MENU_PASTE_TR, w!("貼って訳す(&R)\tCtrl+Shift+V"), on(free)),
+            (
+                MENU_PASTE_TR,
+                w!("貼ってすぐ訳す(&R)\tCtrl+Shift+V"),
+                on(free),
+            ),
             (MENU_ALL, w!("すべて選択(&A)"), on(true)),
         ] {
             let _ = AppendMenuW(menu, flags, id, name);
@@ -2422,6 +2775,18 @@ extern "system" fn input_subclass(
     if msg == WM_CHAR && wp.0 == 0x16 {
         return LRESULT(0); // the Ctrl+V that pasted
     }
+    match msg {
+        WM_IME_STARTCOMPOSITION => COMPOSING.set(true),
+        WM_IME_ENDCOMPOSITION => COMPOSING.set(false),
+        WM_PAINT => {
+            let r = unsafe { DefSubclassProc(hwnd, msg, wp, lp) };
+            if !COMPOSING.get() && unsafe { GetWindowTextLengthW(hwnd) } == 0 {
+                input_hint(hwnd);
+            }
+            return r;
+        }
+        _ => {}
+    }
     if msg == WM_CONTEXTMENU {
         input_menu(hwnd, lp);
         return LRESULT(0);
@@ -2432,36 +2797,52 @@ extern "system" fn input_subclass(
     unsafe { DefSubclassProc(hwnd, msg, wp, lp) }
 }
 
-/// LoRA button: right click removes the LoRA.
-extern "system" fn lora_subclass(
-    hwnd: HWND,
-    msg: u32,
-    wp: WPARAM,
-    lp: LPARAM,
-    _id: usize,
-    _data: usize,
-) -> LRESULT {
-    if msg == WM_RBUTTONUP {
-        with_app(|a| {
-            if a.engine_ready && !a.initializing && !a.lora_busy {
-                a.start_lora(String::new());
-            }
-        });
-        return LRESULT(0);
+thread_local! {
+    /// a word is being typed that is not in the box yet
+    static COMPOSING: Cell<bool> = const { Cell::new(false) };
+    /// the font of the input box: this kind of box does not give back the one it was given
+    static HINT_FONT: Cell<HFONT> = Cell::new(HFONT::default());
+}
+
+/// What the empty box is for.
+fn input_hint(hwnd: HWND) {
+    unsafe {
+        let dc = GetDC(Some(hwnd));
+        let old = SelectObject(dc, HINT_FONT.get().into());
+        // over what is there already: letters drawn twice get rough edges
+        SetBkMode(dc, OPAQUE);
+        SetBkColor(dc, theme::gdi(theme::colors().card));
+        SetTextColor(dc, theme::gdi(theme::colors().hint));
+        let mut rc = RECT::default();
+        let _ = GetClientRect(hwnd, &mut rc);
+        // beside the caret, not under it
+        rc.left += (3.0 * theme::scale(hwnd)) as i32;
+        let mut t: Vec<u16> = "文を入力、または文字や画像を貼り付け"
+            .encode_utf16()
+            .collect();
+        DrawTextW(
+            dc,
+            &mut t,
+            &mut rc,
+            DT_LEFT | DT_TOP | DT_WORDBREAK | DT_NOPREFIX,
+        );
+        SelectObject(dc, old);
+        ReleaseDC(Some(hwnd), dc);
     }
-    unsafe { DefSubclassProc(hwnd, msg, wp, lp) }
 }
 
 impl App {
     fn recreate_fonts(&mut self) {
         let k = self.dpi_scale();
-        let mk = |size: f32, weight: i32| unsafe {
+        let family =
+            theme::kit(|k| Ok(k.family().clone())).unwrap_or_else(|_| "Yu Gothic UI".into());
+        let mk = |size: f32| unsafe {
             CreateFontW(
                 -(size * k).round() as i32,
                 0,
                 0,
                 0,
-                weight,
+                400,
                 0,
                 0,
                 0,
@@ -2470,85 +2851,23 @@ impl App {
                 CLIP_DEFAULT_PRECIS,
                 CLEARTYPE_QUALITY,
                 (VARIABLE_PITCH.0 | FF_SWISS.0) as u32,
-                w!("Yu Gothic UI"),
+                &family,
             )
         };
-        let (old1, old2, old3) = (self.ui_font, self.input_font, self.mic_font);
-        self.ui_font = mk(14.0, 400);
-        self.input_font = mk(16.0, 400);
-        self.mic_font = mk(16.0, 700);
+        let old = [self.ui_font, self.small_font, self.input_font];
+        // the picture's window has buttons of Windows still
+        self.ui_font = mk(14.0);
+        self.small_font = mk(12.0);
+        self.input_font = mk(16.0);
         let set = |h: HWND, f: HFONT| unsafe {
             SendMessageW(h, WM_SETFONT, Some(WPARAM(f.0 as usize)), Some(LPARAM(1)));
         };
-        for h in [
-            self.c.pair,
-            self.c.model_dir,
-            self.c.font,
-            self.c.lora,
-            self.c.clear,
-            self.c.refine,
-            self.c.status,
-            self.c.text_dir,
-            self.c.paste,
-            self.c.paste_tr,
-            self.c.send,
-        ] {
-            set(h, self.ui_font);
-        }
+        set(self.c.status, self.small_font);
         set(self.c.input, self.input_font);
-        for h in [self.c.mic_ja, self.c.mic_stop, self.c.mic_target] {
-            set(h, self.mic_font);
-        }
-        unsafe {
-            for f in [old1, old2, old3] {
-                if !f.is_invalid() {
-                    let _ = DeleteObject(f.into());
-                }
-            }
-        }
-    }
-
-    /// The three microphone buttons, coloured (the active one darker).
-    fn draw_mic(&self, dis: &DRAWITEMSTRUCT) {
-        let id = dis.CtlID as i32;
-        let (base, active) = match id {
-            ID_MIC_JA => (0xFFEFD6u32, self.active_mic == "ja"), // BGR of #D6EFFF
-            ID_MIC_TARGET => (0xC2F0FF, self.active_mic == "target"), // #FFF0C2
-            _ => (0xEBE7E5, false),                              // #E5E7EB
-        };
-        let fill = if active {
-            if id == ID_MIC_JA {
-                0xFFC87C
-            } else {
-                0x66D6FF
-            } // #7CC8FF / #FFD666
-        } else {
-            base
-        };
-        unsafe {
-            let br = CreateSolidBrush(COLORREF(fill));
-            FillRect(dis.hDC, &dis.rcItem, br);
-            let _ = DeleteObject(br.into());
-            let disabled = (dis.itemState.0 & ODS_DISABLED.0) != 0;
-            SetBkMode(dis.hDC, TRANSPARENT);
-            SetTextColor(
-                dis.hDC,
-                COLORREF(if disabled { 0x909090 } else { 0x111111 }),
-            );
-            let old = SelectObject(dis.hDC, self.mic_font.into());
-            let mut t: Vec<u16> = get_text(dis.hwndItem).encode_utf16().collect();
-            let mut rc = dis.rcItem;
-            DrawTextW(
-                dis.hDC,
-                &mut t,
-                &mut rc,
-                DT_CENTER | DT_VCENTER | DT_SINGLELINE,
-            );
-            SelectObject(dis.hDC, old);
-            if (dis.itemState.0 & ODS_FOCUS.0) != 0 {
-                let mut r = dis.rcItem;
-                let _ = InflateRect(&mut r, -3, -3);
-                let _ = DrawFocusRect(dis.hDC, &r);
+        HINT_FONT.set(self.input_font);
+        for f in old.into_iter().filter(|f| !f.is_invalid()) {
+            unsafe {
+                let _ = DeleteObject(f.into());
             }
         }
     }
@@ -2556,6 +2875,68 @@ impl App {
 
 /// Creates the window and runs the message loop; returns the exit code.
 pub fn run(smoke: bool) -> i32 {
+    let Some(hwnd) = create(smoke) else { return 1 };
+    // --smoke always tests the models installed next to the exe.
+    let dir = with_app(|a| {
+        if smoke {
+            crate::settings::bundled_model_dir()
+        } else {
+            PathBuf::from(&a.settings.model_dir)
+        }
+    });
+    let ask = with_app(|a| a.begin_init(dir.unwrap_or_default())).flatten();
+    run_ask(hwnd, ask);
+    let code = message_loop();
+    APP.with(|a| {
+        if let Ok(mut g) = a.try_borrow_mut() {
+            *g = None;
+        }
+    });
+    unsafe { windows::Win32::System::Com::CoUninitialize() };
+    code
+}
+
+fn message_loop() -> i32 {
+    unsafe {
+        let mut msg = MSG::default();
+        loop {
+            let r = GetMessageW(&mut msg, None, 0, 0);
+            if r.0 == 0 {
+                return msg.wParam.0 as i32;
+            }
+            if r.0 == -1 {
+                return 0;
+            }
+            dispatch(&msg);
+        }
+    }
+}
+
+fn dispatch(msg: &MSG) {
+    unsafe {
+        if msg.message == WM_KEYDOWN && msg.wParam.0 == VK_V.0 as usize {
+            let down = |k: VIRTUAL_KEY| GetKeyState(k.0 as i32) < 0;
+            if down(VK_CONTROL) && down(VK_SHIFT) && !down(VK_MENU) {
+                // held down or pressed twice, it does not stop what it started
+                with_app(|a| {
+                    if !a.busy_pasting() {
+                        a.paste_translate();
+                    }
+                });
+                return;
+            }
+        }
+        // Tab and Enter work in every window of the app
+        let window = GetAncestor(msg.hwnd, GA_ROOT);
+        if window.is_invalid() || !IsDialogMessageW(window, msg).as_bool() {
+            let _ = TranslateMessage(msg);
+            DispatchMessageW(msg);
+        }
+    }
+}
+
+/// The window with everything in it.
+fn create(smoke: bool) -> Option<HWND> {
     use windows::Win32::System::Com::*;
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
@@ -2565,6 +2946,8 @@ pub fn run(smoke: bool) -> i32 {
         };
         let _ = InitCommonControlsEx(&icc);
         let _ = LoadLibraryW(w!("Msftedit.dll"));
+        let settings = Settings::load();
+        logfile::start(crate::settings::log_dir(), settings.log_rules());
         let hinst: HINSTANCE = GetModuleHandleW(None).unwrap_or_default().into();
 
         let wc = WNDCLASSEXW {
@@ -2606,7 +2989,7 @@ pub fn run(smoke: bool) -> i32 {
             Ok(h) => h,
             Err(e) => {
                 log(&format!("CreateWindow failed: {e}"));
-                return 1;
+                return None;
             }
         };
         // Initial size 560 x 760 DIPs on this monitor.
@@ -2620,6 +3003,7 @@ pub fn run(smoke: bool) -> i32 {
             (760.0 * k) as i32,
             SWP_NOMOVE | SWP_NOZORDER,
         );
+        plain_caption(hwnd);
 
         let child =
             |class: PCWSTR, text: &str, style: WINDOW_STYLE, ex: WINDOW_EX_STYLE, id: i32| {
@@ -2639,43 +3023,40 @@ pub fn run(smoke: bool) -> i32 {
                 )
                 .unwrap_or_default()
             };
-        let btn = |text: &str, id: i32| {
-            child(
-                w!("BUTTON"),
-                text,
-                WINDOW_STYLE(BS_PUSHBUTTON as u32) | WS_TABSTOP,
-                WINDOW_EX_STYLE::default(),
-                id,
-            )
+        let btn = |id: i32, t: &str, kind: Kind, icon: Option<char>, on_card: bool| {
+            let look = Look {
+                kind,
+                icon,
+                on_card,
+            };
+            theme::button(hwnd, id, t, look)
         };
-        let mic = |text: &str, id: i32| {
-            child(
-                w!("BUTTON"),
-                text,
-                WINDOW_STYLE(BS_OWNERDRAW as u32) | WS_TABSTOP,
-                WINDOW_EX_STYLE::default(),
-                id,
-            )
-        };
+        use Kind::*;
+        // in the order Tab goes through them
         let c = Controls {
-            pair: child(
-                w!("COMBOBOX"),
+            input: child(
+                w!("RICHEDIT50W"),
                 "",
-                WINDOW_STYLE(CBS_DROPDOWNLIST as u32) | WS_TABSTOP | WS_VSCROLL,
+                WINDOW_STYLE((ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN) as u32)
+                    | WS_VSCROLL
+                    | WS_TABSTOP,
                 WINDOW_EX_STYLE::default(),
-                ID_PAIR,
+                ID_INPUT,
             ),
-            model_dir: btn("モデル", ID_MODELDIR),
-            font: btn("文字大", ID_FONT),
-            lora: btn("LoRA", ID_LORA),
-            clear: btn("履歴消去", ID_CLEAR),
-            refine: child(
-                w!("BUTTON"),
-                "文脈校正",
-                WINDOW_STYLE(BS_AUTOCHECKBOX as u32) | WS_TABSTOP,
-                WINDOW_EX_STYLE::default(),
-                ID_REFINE,
+            paste: btn(ID_PASTE, "貼り付け", Quiet, Some(icon::PASTE), true),
+            paste_tr: btn(
+                ID_PASTE_TR,
+                "貼ってすぐ訳す",
+                Quiet,
+                Some(icon::AT_ONCE),
+                true,
             ),
+            send: btn(ID_SEND, "訳す", Main, None, true),
+            mic_ja: btn(ID_MIC_JA, "日本語で話す", Mic(true), Some(icon::MIC), false),
+            mic_target: btn(ID_MIC_TARGET, "", Mic(false), Some(icon::MIC), false),
+            pair: btn(ID_PAIR, "", Title, None, true),
+            clear: btn(ID_CLEAR, "会話を消す", Quiet, Some(icon::DELETE), true),
+            prefs: btn(ID_PREFS, "設定", Quiet, Some(icon::SETTINGS), true),
             status: child(
                 w!("STATIC"),
                 "待機中",
@@ -2693,23 +3074,6 @@ pub fn run(smoke: bool) -> i32 {
                 WINDOW_EX_STYLE::default(),
                 0,
             ),
-            text_dir: btn("自動", ID_TEXTDIR),
-            paste: btn("貼付", ID_PASTE),
-            paste_tr: btn("貼って訳す", ID_PASTE_TR),
-            send: btn("翻訳", ID_SEND),
-            input: child(
-                w!("RICHEDIT50W"),
-                "",
-                WINDOW_STYLE((ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN) as u32)
-                    | WS_VSCROLL
-                    | WS_TABSTOP
-                    | WS_BORDER,
-                WINDOW_EX_STYLE::default(),
-                ID_INPUT,
-            ),
-            mic_ja: mic("あ (日本語)", ID_MIC_JA),
-            mic_stop: mic("マイク停止", ID_MIC_STOP),
-            mic_target: mic("ने (相手)", ID_MIC_TARGET),
             tooltip: CreateWindowExW(
                 WS_EX_TOPMOST,
                 TOOLTIPS_CLASSW,
@@ -2727,15 +3091,6 @@ pub fn run(smoke: bool) -> i32 {
             .unwrap_or_default(),
         };
         SendMessageW(c.tooltip, TTM_SETMAXTIPWIDTH, None, Some(LPARAM(420)));
-        for item in ["日本語 ↔ ネパール語", "日本語 ↔ ベトナム語"] {
-            let t = wide(item);
-            SendMessageW(
-                c.pair,
-                CB_ADDSTRING,
-                None,
-                Some(LPARAM(t.as_ptr() as isize)),
-            );
-        }
         SendMessageW(
             c.input,
             EM_EXLIMITTEXT,
@@ -2750,14 +3105,18 @@ pub fn run(smoke: bool) -> i32 {
             Some(LPARAM((IMF_AUTOFONT | IMF_DUALFONT | IMF_UIFONTS) as isize)),
         );
         let _ = SetWindowSubclass(c.input, Some(input_subclass), 1, 0);
-        let _ = SetWindowSubclass(c.lora, Some(lora_subclass), 2, 0);
+        SendMessageW(
+            c.input,
+            EM_SETEVENTMASK,
+            None,
+            Some(LPARAM(ENM_CHANGE as isize)),
+        );
 
-        let settings = Settings::load();
         let chat = match Chat::new(c.chat) {
             Ok(ch) => ch,
             Err(e) => {
                 log(&format!("Direct2D/DirectWrite unavailable: {e}"));
-                return 1;
+                return None;
             }
         };
         let mut app = App {
@@ -2767,7 +3126,10 @@ pub fn run(smoke: bool) -> i32 {
             settings,
             ui_font: HFONT::default(),
             input_font: HFONT::default(),
-            mic_font: HFONT::default(),
+            small_font: HFONT::default(),
+            card: (0.0, 0.0, 0.0, 0.0),
+            rows: 2,
+            empty: true,
             pending: HashMap::new(),
             raw_texts: HashMap::new(),
             refined: BTreeMap::new(),
@@ -2788,6 +3150,8 @@ pub fn run(smoke: bool) -> i32 {
             engine_ready: false,
             initializing: false,
             lora_busy: false,
+            lora: None,
+            last_done: None,
             closing: false,
             min_valid_id: 0,
             last_latency: String::new(),
@@ -2803,42 +3167,14 @@ pub fn run(smoke: bool) -> i32 {
         };
         app.target_lang = app.settings.target_lang.clone();
         app.chat.font_scale = app.settings.font_scale as f32;
-        SendMessageW(
-            app.c.pair,
-            CB_SETCURSEL,
-            Some(WPARAM(if app.target_lang == "vi" { 1 } else { 0 })),
-            None,
-        );
-        SendMessageW(
-            app.c.refine,
-            BM_SETCHECK,
-            Some(WPARAM(if app.settings.ja_refine_enabled {
-                BST_CHECKED.0 as usize
-            } else {
-                0
-            })),
-            None,
-        );
         app.recreate_fonts();
         app.update_target_labels();
-        app.set_tip(
-            app.c.refine,
-            "直近3分の会話と介護用語で、日本語の聞き取りを選び直します。否定・数値は変えません。",
-        );
-        app.set_tip(app.c.text_dir, "テキスト翻訳の方向");
         app.set_tip(app.c.paste, "コピーした文字を入力欄に入れます（Ctrl+V）");
         app.set_tip(
             app.c.paste_tr,
             "コピーした文章を1文ずつ、日本語の画像は文字を読み取って訳します（Ctrl+Shift+V）",
         );
-        app.update_lora_button(None);
         app.set_controls_enabled(false);
-        // --smoke always tests the models installed next to the exe.
-        let dir = if smoke {
-            crate::settings::bundled_model_dir()
-        } else {
-            PathBuf::from(&app.settings.model_dir)
-        };
         APP.with(|a| *a.borrow_mut() = Some(app));
 
         let hw = hwnd.0 as isize;
@@ -2860,43 +3196,192 @@ pub fn run(smoke: bool) -> i32 {
             },
         );
         let _ = UpdateWindow(hwnd);
-        let ask = with_app(|a| a.begin_init(dir)).flatten();
-        run_ask(hwnd, ask);
+        Some(hwnd)
+    }
+}
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Lets the windows draw themselves.
+    fn settle(ms: u64) {
+        let end = std::time::Instant::now() + std::time::Duration::from_millis(ms);
         let mut msg = MSG::default();
-        let mut code = 0;
-        loop {
-            let r = GetMessageW(&mut msg, None, 0, 0);
-            if r.0 == 0 {
-                code = msg.wParam.0 as i32;
-                break;
-            }
-            if r.0 == -1 {
-                break;
-            }
-            if msg.message == WM_KEYDOWN && msg.wParam.0 == VK_V.0 as usize {
-                let down = |k: VIRTUAL_KEY| GetKeyState(k.0 as i32) < 0;
-                if down(VK_CONTROL) && down(VK_SHIFT) && !down(VK_MENU) {
-                    // held down or pressed twice, it does not stop what it started
-                    with_app(|a| {
-                        if !a.busy_pasting() {
-                            a.paste_translate();
-                        }
-                    });
-                    continue;
+        while std::time::Instant::now() < end {
+            unsafe {
+                while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                    dispatch(&msg);
                 }
             }
-            if !IsDialogMessageW(hwnd, &msg).as_bool() {
-                let _ = TranslateMessage(&msg);
-                DispatchMessageW(&msg);
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    }
+
+    /// The window as it stands on the screen, to MAGI_SCREENS as .bmp.
+    fn shoot(hwnd: HWND, name: &str) {
+        unsafe {
+            // over the taskbar and whatever else is open
+            let how = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+            SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, how).unwrap();
+        }
+        settle(700);
+        let mut rc = RECT::default();
+        let px = unsafe {
+            let _ = GetWindowRect(hwnd, &mut rc);
+            let (w, h) = (rc.right - rc.left, rc.bottom - rc.top);
+            let screen = GetDC(None);
+            let dc = CreateCompatibleDC(Some(screen));
+            let bmp = CreateCompatibleBitmap(screen, w, h);
+            let old = SelectObject(dc, bmp.into());
+            BitBlt(dc, 0, 0, w, h, Some(screen), rc.left, rc.top, SRCCOPY).unwrap();
+            SelectObject(dc, old);
+            let mut info = BITMAPINFO::default();
+            info.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+            (info.bmiHeader.biWidth, info.bmiHeader.biHeight) = (w, h);
+            (info.bmiHeader.biPlanes, info.bmiHeader.biBitCount) = (1, 32);
+            let mut px = vec![0u8; (4 * w * h) as usize];
+            let to = Some(px.as_mut_ptr() as *mut _);
+            GetDIBits(dc, bmp, 0, h as u32, to, &mut info, DIB_RGB_COLORS);
+            let _ = DeleteObject(bmp.into());
+            let _ = DeleteDC(dc);
+            ReleaseDC(None, screen);
+            // the header of the file, then the one of the picture
+            let mut f = b"BM".to_vec();
+            for v in [54 + px.len() as u32, 0, 54, 40, w as u32, h as u32] {
+                f.extend(v.to_le_bytes());
+            }
+            f.extend([1u8, 0, 32, 0]);
+            f.extend([0u8; 24]);
+            f.extend(&px);
+            f
+        };
+        let to = PathBuf::from(std::env::var("MAGI_SCREENS").unwrap());
+        std::fs::write(to.join(format!("{name}.bmp")), &px).unwrap();
+        // a window that drew nothing has one colour
+        let body = &px[54..];
+        assert!(body.chunks_exact(4).any(|p| p[..3] != body[..3]), "{name}");
+        println!(
+            "SCREEN {name} {}x{}",
+            rc.right - rc.left,
+            rc.bottom - rc.top
+        );
+    }
+
+    fn size(hwnd: HWND, w: f32, h: f32) {
+        let k = theme::scale(hwnd);
+        unsafe {
+            let how = SWP_NOZORDER;
+            let (w, h) = ((w * k) as i32, (h * k) as i32);
+            SetWindowPos(hwnd, None, 0, 0, w, h, how).unwrap();
+        }
+    }
+
+    /// No button lies over another one or outside the window.
+    fn apart(hwnd: HWND) {
+        let all = with_app(|a| {
+            let c = &a.c;
+            let top = [c.pair, c.clear, c.prefs, c.paste, c.paste_tr, c.send];
+            let rest = [c.input, c.status, c.chat, c.mic_ja, c.mic_target];
+            [&top[..], &rest[..]].concat()
+        })
+        .unwrap();
+        let mut own = RECT::default();
+        let places: Vec<RECT> = unsafe {
+            let _ = GetWindowRect(hwnd, &mut own);
+            let of = |h: &HWND| {
+                let mut r = RECT::default();
+                let _ = GetWindowRect(*h, &mut r);
+                r
+            };
+            all.iter().map(of).collect()
+        };
+        for (i, a) in places.iter().enumerate() {
+            assert!(a.left >= own.left && a.right <= own.right, "{i} {a:?}");
+            assert!(a.bottom <= own.bottom && a.bottom > a.top, "{i} {a:?}");
+            for (j, b) in places.iter().enumerate().skip(i + 1) {
+                let over = a.left < b.right && b.left < a.right;
+                let over = over && a.top < b.bottom && b.top < a.bottom;
+                assert!(!over, "{i} over {j}: {a:?} {b:?}");
             }
         }
-        APP.with(|a| {
-            if let Ok(mut g) = a.try_borrow_mut() {
-                *g = None;
-            }
+    }
+
+    /// The real window with a made-up conversation, to be looked at.
+    #[test]
+    #[ignore = "opens windows; needs MAGI_SCREENS"]
+    fn screens() {
+        let hwnd = create(false).unwrap();
+        size(hwnd, 700.0, 760.0);
+        shoot(hwnd, "1_empty");
+        apart(hwnd);
+        with_app(|a| {
+            a.engine_ready = true;
+            a.set_controls_enabled(true);
+            a.chat.add(
+                "昼食の後に、薬を飲ませてください。",
+                "खाजा पछि औषधि खुवाउनुहोस्।",
+                true,
+                true,
+            );
+            a.chat.add(
+                "उहाँलाई अलि टाउको दुखेको छ।",
+                "少し頭が痛いそうです。",
+                true,
+                false,
+            );
+            let k = a.chat.add(
+                "血圧は118/71でした。お風呂には入れないでください。",
+                "रक्तचाप ११८/७१ थियो। नुहाइदिनुहोस्।",
+                true,
+                true,
+            );
+            a.last_done = Some(k);
+            a.on_status("check_meaning:NEGATION_LOST");
+            let (w, h) = (900, 420);
+            let px = (0..w * h).flat_map(|i| {
+                let line = i / w % 60 < 2 || i % w % 180 < 2;
+                [if line { 120 } else { 250 }; 4]
+            });
+            let k = a.chat.add("表", "तालिका", true, true);
+            let (tw, th) = a.chat.thumb_room();
+            let b = a.chat.get(k).unwrap();
+            let p = crate::overlay::Picture {
+                w,
+                h,
+                px: px.collect(),
+            };
+            b.thumb = Some(p.shrunk(tw, th));
+            (b.picture, b.only_picture) = (true, true);
+            b.head = "画像から読んだ文字です。数字と薬の名前を確かめてください。\n⚠ 読みを確認：10:15、36.1".into();
+            b.invalidate();
+            a.chat.scroll_to_bottom();
+            a.status("待機中");
         });
-        CoUninitialize();
-        code
+        shoot(hwnd, "2_talk");
+        apart(hwnd);
+        with_app(|a| {
+            set_text(
+                a.c.input,
+                &"朝の体操のあとに水分をとってもらいました。".repeat(6),
+            );
+            a.input_changed();
+            a.set_mic_highlight("ja");
+        });
+        shoot(hwnd, "3_typing");
+        apart(hwnd);
+        // the smallest there is, with the largest letters
+        with_app(|a| a.set_font(1.75));
+        size(hwnd, 100.0, 100.0);
+        shoot(hwnd, "4_small");
+        apart(hwnd);
+        with_app(|a| a.set_font(1.25));
+        size(hwnd, 1010.0, 700.0);
+        shoot(hwnd, "5_wide");
+        apart(hwnd);
+        size(hwnd, 700.0, 760.0);
+        let state = with_app(|a| a.prefs_state()).unwrap();
+        prefs::show(hwnd, state);
+        shoot(prefs::window().unwrap(), "6_settings");
     }
 }

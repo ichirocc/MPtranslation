@@ -3,6 +3,7 @@
 //! खोलिदिनु पर्‍यो "open the window, please" was read as something past).
 use super::tables;
 use crate::check::jregex as j;
+use crate::check::numbers::parse;
 use fancy_regex::Regex;
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -42,6 +43,8 @@ struct Ja {
     named_to: Regex,
     said: Regex,
     have_done: Regex,
+    words: Vec<(Regex, &'static str)>,
+    birds: Regex,
 }
 
 static JA: LazyLock<Ja> = LazyLock::new(|| {
@@ -81,6 +84,33 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
         named_to: j::p("(?:様|さま|さん|方|人|者|族)に[^、]{0,8}$"),
         said: p("SAID"),
         have_done: p("HAVE_DONE"),
+        // everyday words that only Nepali gets wrong (JaRequests.WORDS): "is flowing", "the fifth
+        // meat", "there is no place where snow fell"
+        words: vec![
+            (
+                j::p(r"バグって(?=い?(?:る|ます|ない|ません|た|ました))|バグっちゃって"),
+                "不具合が起きて",
+            ),
+            (
+                j::p(r"バグ(?:った|りました)(?=[。、！!]|$|ので|から|みたい)"),
+                "不具合が起きました",
+            ),
+            (
+                j::p(
+                    r"((?<=^|[。、！!？?])(?:[0-9０-９]{1,3}|[一二三四五六七八九十]{1,3}))匹目(?=です|[。、！!？?]|$)",
+                ),
+                "$1番目",
+            ),
+            (
+                j::p(r"積雪[はが]?、?ゼロ(?:です)?(?=[。、！!？?]|$|ので|から)"),
+                "雪は積もっていません",
+            ),
+            (
+                j::p(r"(?<=^|[。、！!？?]|[はも])触らないよ(?=[。、！!]|ね|$)"),
+                "触りませんよ",
+            ),
+        ],
+        birds: p("BIRDS"),
     }
 });
 
@@ -164,11 +194,38 @@ fn polite(verb: &str) -> String {
     format!("{stem}{i_row}ます")
 }
 
+/// JaRequests.BIRDS: 六羽 came out as "six chicks"; right as 6羽の鳥, wrong as 六羽の鳥
+fn birds(ja: &str) -> String {
+    if !ja.contains('羽') {
+        return ja.to_string();
+    }
+    j::replace_all_with(&JA.birds, ja, |c| {
+        let n = j::group(c, 1);
+        let digits = n.chars().all(|c| matches!(c, '0'..='9' | '０'..='９'));
+        let n = if digits {
+            n.to_string()
+        } else {
+            parse(n).to_string()
+        };
+        let end = c.get(0).map_or(0, |m| m.end());
+        let more = if ja[end..].starts_with('い') {
+            "が"
+        } else {
+            ""
+        };
+        format!("{n}羽の鳥{more}")
+    })
+}
+
 /// JaRequests.forNepali: what is left open or shut (閉めたままに was read as "not closed"),
 /// 〜ないようにしてください, giving up a medicine ("do not swallow it").
 pub fn ja_for_ne(ja: &str) -> String {
     let r = &*JA;
     let mut t = ja.to_string();
+    for (from, to) in &r.words {
+        t = j::replace_java(from, &t, to, 0);
+    }
+    t = birds(&t);
     if t.contains("たまま") {
         t = j::replace(&r.leave, &t, "ておいて", 0);
     }
