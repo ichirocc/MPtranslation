@@ -4,3 +4,5 @@
 vi	ja	(?<!\p{L})[Pp]hân(?= (?:(?:của )?[^.,?!]{1,12} )?(?:có|không)(?: có)?(?: lẫn)? (?:máu|nhầy|đờm|mủ)(?!\p{L}))	便	
 # in the middle of a sentence SourceWords leaves it: Hôm nay bà đi ngoài ra máu -> 今日はお産でした
 vi	ja	(?<!\p{L})(?:[Bb]ị )?(?:[Đđ]i ngoài|[Đđ]i cầu|[Đđ]i tiêu|[Đđ]ại tiện) (?:bị )?(?:ra|có) máu(?!\p{L}| ở)	血便が出る	
+# "nói líu lưỡi" (hint_words.tsv): the model kept the Japanese negative with it, "không nói líu lưỡi" = no slurring; eval-examples.yml, 2026-12-25
+ja	vi	ろれつが回(?:らな(?:い|く|かった)|りません|って(?:い)?(?:な(?:い|く|かった)|ません))	nói không rõ	

@@ -194,6 +194,24 @@ fn stool_is_named_for_the_public_model() {
     }
 }
 
+/// The public model kept the Japanese negative with the hint "nói líu lưỡi" and said there was
+/// no slurring: this version's own hint takes its place, for Vietnamese only.
+#[test]
+fn slurred_speech_is_not_denied() {
+    let all = |to: &str, t: &str| hints::everyday("ja", to, t, hints::own("ja", to, t, vec![]));
+    for t in [
+        "ろれつが回らないようです。",
+        "ろれつが回りません。",
+        "ろれつが回っていません。",
+        "今朝から、ろれつが回らなくなりました。",
+    ] {
+        let h = all("vi", t);
+        assert!(h.len() == 1 && h[0].target == "nói không rõ", "{t}: {h:?}");
+        assert_eq!(all("ne", t)[0].target, "बोली लरबरिने", "{t}");
+    }
+    assert!(all("vi", "ろれつが回っています。").is_empty());
+}
+
 /// Outputs of the Android app's Java on the same lines (tools/android/Parity.java).
 #[test]
 fn java_parity() {
