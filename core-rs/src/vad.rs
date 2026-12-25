@@ -20,6 +20,30 @@ const VOICED_FRAME_MS: f32 = 40.0;
 /// Trailing silence kept at the end of an utterance; the rest of the
 /// end-of-speech wait (vad_silence_ms) is cut before recognition.
 const KEEP_TAIL_SILENCE_MS: usize = 300;
+/// Speech that reaches the length limit is cut at the quietest point of its
+/// last 3 s (a breath, a gap between words); the rest begins the next utterance.
+const CUT_SEARCH_SAMPLES: usize = 3 * SAMPLE_RATE;
+/// The quietest point: the middle of a window this long, tried every 20 ms.
+const CUT_WINDOW: usize = SAMPLE_RATE / 10;
+const CUT_STEP: usize = SAMPLE_RATE / 50;
+
+/// Where to cut speech that reached the length limit while the speaker goes on
+/// (the same rule as the Android app's `PhraseSplit.quietestCut`).
+fn quietest_cut(speech: &[f32]) -> usize {
+    let from = speech
+        .len()
+        .saturating_sub(CUT_SEARCH_SAMPLES)
+        .max(speech.len() / 2);
+    let energy = |at: usize| -> f64 {
+        let window = &speech[at..at + CUT_WINDOW];
+        window.iter().map(|&v| v as f64 * v as f64).sum()
+    };
+    (from..(speech.len() + 1).saturating_sub(CUT_WINDOW))
+        .step_by(CUT_STEP)
+        .map(|at| (energy(at), at + CUT_WINDOW / 2))
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map_or(speech.len(), |(_, cut)| cut)
+}
 
 pub trait VadSink {
     /// Id for a new utterance (0 = none).
@@ -41,7 +65,8 @@ pub struct Vad {
     cur_id: i64,
     silence_ms: usize,
     speech_ms: usize,
-    voiced_ms: usize,
+    /// For every 100 ms of the utterance: above the gate or not.
+    voiced: Vec<bool>,
     last_partial_ms: usize,
     high_pass: HighPass,
     gate: NoiseGate,
@@ -74,7 +99,7 @@ impl Vad {
             cur_id: 0,
             silence_ms: 0,
             speech_ms: 0,
-            voiced_ms: 0,
+            voiced: Vec::new(),
             last_partial_ms: 0,
             high_pass: HighPass::new(SAMPLE_RATE),
             gate: NoiseGate::default(),
@@ -90,7 +115,7 @@ impl Vad {
             let keep = self.utterance.len().saturating_sub(cut);
             self.utterance.truncate(keep);
         }
-        if self.voiced_ms < MIN_VOICED_MS {
+        if self.voiced.iter().filter(|&&v| v).count() * 100 < MIN_VOICED_MS {
             self.utterance.clear();
         }
         let id = self.cur_id;
@@ -107,8 +132,28 @@ impl Vad {
         self.cur_id = 0;
         self.speech_ms = 0;
         self.silence_ms = 0;
-        self.voiced_ms = 0;
+        self.voiced.clear();
         self.last_partial_ms = 0;
+    }
+
+    /// The length limit, with the speaker going on: the speech up to its
+    /// quietest point is finished, the rest begins the next utterance.
+    fn cut_at_limit(&mut self, sink: &mut dyn VadSink) {
+        let cut = quietest_cut(&self.utterance);
+        let rest = self.utterance.split_off(cut);
+        let voiced = self.voiced.split_off((cut / STEP).min(self.voiced.len()));
+        // The end-of-speech silence, if any, lies in the rest.
+        let silence_ms = std::mem::take(&mut self.silence_ms);
+        self.finish(sink);
+        if rest.is_empty() {
+            return;
+        }
+        self.in_speech = true;
+        self.cur_id = sink.alloc_id();
+        self.speech_ms = rest.len() * 1000 / SAMPLE_RATE;
+        self.silence_ms = silence_ms.min(self.speech_ms);
+        self.utterance = rest;
+        self.voiced = voiced;
     }
 
     fn push_preroll(&mut self, frame: &[f32]) {
@@ -148,20 +193,22 @@ impl Vad {
                 self.in_speech = true;
                 self.silence_ms = 0;
                 self.speech_ms = 0;
-                self.voiced_ms = 0;
+                self.voiced.clear();
                 self.last_partial_ms = 0;
                 self.cur_id = sink.alloc_id();
                 for pr in self.preroll.drain(..) {
                     self.utterance.extend_from_slice(&pr);
+                    self.voiced.push(false);
                     self.speech_ms += 100;
                 }
             }
             self.utterance.extend_from_slice(frame);
             self.speech_ms += 100;
-            self.voiced_ms += 100;
+            self.voiced.push(true);
             self.silence_ms = 0;
         } else if self.in_speech {
             self.utterance.extend_from_slice(frame);
+            self.voiced.push(false);
             self.speech_ms += 100;
             self.silence_ms += 100;
             let soft_cut = self.speech_ms + 2000 >= self.max_utt_ms && self.silence_ms >= 300;
@@ -186,7 +233,7 @@ impl Vad {
 
         if self.in_speech && self.speech_ms >= self.max_utt_ms {
             self.preroll.clear();
-            self.finish(sink);
+            self.cut_at_limit(sink);
         }
     }
 
@@ -373,6 +420,25 @@ mod tests {
         }
         assert!(r.chunks.len() >= 2);
         assert!(r.chunks.iter().all(|c| c.1 <= SAMPLE_RATE * 3));
+    }
+
+    /// Speech without a pause is cut in the short gap before the limit, not at
+    /// the limit itself, and nothing is lost: the rest begins the next one.
+    #[test]
+    fn long_speech_is_cut_in_a_gap() {
+        let mut v = Vad::new(3000, 1000, false);
+        let mut r = Rec::default();
+        v.feed(&noise(300, 0.001), &mut r);
+        v.feed(&voice(2000), &mut r);
+        v.feed(&noise(200, 0.001), &mut r);
+        v.feed(&voice(1500), &mut r);
+        v.feed(&noise(1500, 0.001), &mut r);
+        assert_eq!(r.chunks.len(), 2);
+        assert_eq!((r.chunks[0].0, r.chunks[1].0), (1, 2));
+        let ms: Vec<usize> = r.chunks.iter().map(|c| c.1 * 1000 / SAMPLE_RATE).collect();
+        // 300 ms preroll + 2000 ms voice + a part of the 200 ms gap
+        assert!((2300..=2500).contains(&ms[0]), "{ms:?}");
+        assert_eq!(ms[0] + ms[1], 300 + 2000 + 200 + 1500 + 300);
     }
 
     /// A loud steady sound begins and does not stop: it is let go, and a voice over it is still cut out.
