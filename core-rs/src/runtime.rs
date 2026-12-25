@@ -1233,15 +1233,18 @@ impl Runtime {
                 self.notify_status("check_language");
             } else if !outcome.issues.is_empty() {
                 self.notify_status(&format!("check_meaning:{}", outcome.issues));
-            } else if !text_util::numbers_consistent(
-                if outcome.input.is_empty() {
+            } else {
+                let said = if outcome.input.is_empty() {
                     &task.text
                 } else {
                     &outcome.input
-                },
-                &tr,
-            ) {
-                self.notify_status("check_numbers");
+                };
+                // 5 mg must not become 500 g, nor 5 g
+                if !text_util::numbers_consistent(said, &tr)
+                    || !crate::check::units::units_consistent(said, &tr)
+                {
+                    self.notify_status("check_numbers");
+                }
             }
         }
     }
