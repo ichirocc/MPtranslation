@@ -4,6 +4,7 @@
 //! Modal dialogs are never shown while `App` is borrowed: a handler returns
 //! what to ask, the dialog runs with no borrow held (its message loop may
 //! re-enter the window procedure), then the answer is applied.
+mod capture;
 pub mod chat;
 mod ocr;
 pub mod picture;
@@ -56,6 +57,7 @@ const ID_INPUT: i32 = 111;
 const ID_MIC_JA: i32 = 112;
 const ID_MIC_TARGET: i32 = 114;
 const ID_PASTE_TR: i32 = 115;
+const ID_CAPTURE: i32 = 116;
 // the input box's menu
 const MENU_CUT: usize = 1;
 const MENU_COPY: usize = 2;
@@ -73,6 +75,7 @@ struct Controls {
     chat: HWND,
     paste: HWND,
     paste_tr: HWND,
+    capture: HWND,
     send: HWND,
     input: HWND,
     mic_ja: HWND,
@@ -325,6 +328,25 @@ fn get_clipboard(owner: HWND) -> Option<String> {
     }
 }
 
+const NOT_OPENED: &str = "画像のファイルを開けませんでした";
+
+/// The files dropped on the window.
+fn dropped_files(wp: WPARAM) -> Vec<String> {
+    use windows::Win32::UI::Shell::{DragFinish, DragQueryFileW, HDROP};
+    let d = HDROP(wp.0 as *mut _);
+    unsafe {
+        let n = DragQueryFileW(d, u32::MAX, None);
+        let one = |i| {
+            let mut buf = vec![0u16; DragQueryFileW(d, i, None) as usize + 1];
+            let n = DragQueryFileW(d, i, Some(&mut buf)) as usize;
+            String::from_utf16_lossy(&buf[..n])
+        };
+        let all = (0..n).map(one).collect();
+        DragFinish(d);
+        all
+    }
+}
+
 /// Text first; then a picture file copied in Explorer; then a picture (Win+Shift+S).
 fn get_clip(owner: HWND) -> Clip {
     use windows::Win32::System::DataExchange::*;
@@ -356,12 +378,12 @@ fn get_clip(owner: HWND) -> Clip {
         }
         let _ = CloseClipboard();
         if let Some(f) = file {
+            if !paste::is_picture(&f) {
+                return Clip::Unusable("貼り付けられるのは文字と画像だけです");
+            }
             return match std::fs::read(&f) {
-                _ if !paste::is_picture(&f) => {
-                    Clip::Unusable("貼り付けられるのは文字と画像だけです")
-                }
                 Ok(b) => Clip::Picture(b),
-                Err(_) => Clip::Unusable("画像のファイルを開けませんでした"),
+                Err(_) => Clip::Unusable(NOT_OPENED),
             };
         }
         if dib.is_empty() {
@@ -440,6 +462,7 @@ impl App {
             self.c.send,
             self.c.paste,
             self.c.paste_tr,
+            self.c.capture,
             self.c.clear,
         ] {
             enable(h, can);
@@ -455,6 +478,7 @@ impl App {
         prefs::State {
             lang: self.target_lang.clone(),
             font: s.font_scale,
+            look: s.look.clone(),
             refine: s.ja_refine_enabled,
             model_dir: s.model_dir.clone(),
             lora: self
@@ -643,7 +667,7 @@ impl App {
         for h in [c.input, c.send] {
             show_if(h, !picture || line);
         }
-        for h in [c.paste, c.paste_tr] {
+        for h in [c.paste, c.paste_tr, c.capture] {
             show_if(h, !picture);
         }
         show_if(c.chat, !picture);
@@ -699,12 +723,17 @@ impl App {
         );
         let ay = cy + card_h - 54.0;
         let mut x = PAD + 12.0;
-        for h in [self.c.paste, self.c.paste_tr] {
-            let quiet = wants(h, Kind::Quiet);
-            mv(h, x, ay + 3.0, quiet, 34.0);
-            x += quiet;
-        }
         let main = wants(self.c.send, Kind::Main);
+        let quiet = [self.c.paste, self.c.paste_tr, self.c.capture];
+        let quiet = quiet.map(|h| (h, wants(h, Kind::Quiet)));
+        let all: f32 = quiet.iter().map(|q| q.1).sum();
+        // a narrow window leaves out what Ctrl+V and the menu of the box do as well
+        let all_fit = x + all <= w - PAD - 14.0 - main;
+        show_if(self.c.paste, all_fit);
+        for (h, own) in quiet.into_iter().skip(!all_fit as usize) {
+            mv(h, x, ay + 3.0, own, 34.0);
+            x += own;
+        }
         mv(self.c.send, w - PAD - 14.0 - main, ay, main, 40.0);
         mv(
             self.c.status,
@@ -1487,6 +1516,46 @@ impl App {
         }
     }
 
+    /// A picture that was cut out of the screen, or dropped.
+    fn take_picture(&mut self, bytes: Vec<u8>) {
+        if self.can_take_picture() {
+            self.leave_picture();
+            self.read_picture(bytes, false);
+        }
+    }
+
+    /// Says why, when it cannot.
+    fn can_take_picture(&self) -> bool {
+        if !self.engine_ready || self.initializing || self.lora_busy {
+            self.status("準備中です。終わってからもう一度お試しください");
+        } else if self.busy_pasting() {
+            self.status("前の画像や文章を訳しています。終わってからもう一度お試しください");
+        } else {
+            return true;
+        }
+        false
+    }
+
+    /// Files dropped on the window: one picture at a time.
+    fn take_files(&mut self, files: &[String]) {
+        if !self.can_take_picture() {
+            return;
+        }
+        let mut pictures = files.iter().filter(|f| paste::is_picture(f));
+        let (Some(f), more) = (pictures.next(), pictures.next()) else {
+            self.status("ここに落として訳せるのは、画像のファイルだけです");
+            return;
+        };
+        if more.is_some() {
+            self.status("画像は1枚ずつ落としてください");
+            return;
+        }
+        match std::fs::read(f) {
+            Ok(b) => self.take_picture(b),
+            Err(_) => self.status(NOT_OPENED),
+        }
+    }
+
     fn translate_text(&mut self, t: &str) {
         let t = t.trim();
         let n = t.chars().count();
@@ -2131,6 +2200,42 @@ impl App {
         self.show_prefs();
     }
 
+    fn set_look(&mut self, look: &str) {
+        self.settings.look = look.into();
+        self.settings.save();
+        self.look_again();
+        self.show_prefs();
+    }
+
+    /// The look that is chosen, or that Windows has now.
+    fn look_again(&self) {
+        if theme::choose(&self.settings.look) {
+            self.dress();
+        }
+    }
+
+    fn dress(&self) {
+        let c = theme::colors();
+        let ink = CHARFORMATW {
+            cbSize: std::mem::size_of::<CHARFORMATW>() as u32,
+            dwMask: CFM_COLOR,
+            crTextColor: theme::gdi(c.ink),
+            ..Default::default()
+        };
+        let back = LPARAM(theme::gdi(c.card).0 as isize);
+        unsafe {
+            SendMessageW(self.c.input, EM_SETBKGNDCOLOR, Some(WPARAM(0)), Some(back));
+            for who in [SCF_DEFAULT, SCF_ALL] {
+                let ink = Some(LPARAM(&ink as *const _ as isize));
+                let who = Some(WPARAM(who as usize));
+                SendMessageW(self.c.input, EM_SETCHARFORMAT, who, ink);
+            }
+        }
+        for h in [Some(self.hwnd), prefs::window()].into_iter().flatten() {
+            theme::dress(h);
+        }
+    }
+
     fn set_log(&mut self, r: logfile::Rules) {
         let s = &mut self.settings;
         (s.log_on, s.log_texts, s.log_days) = (r.on, r.texts, r.days);
@@ -2501,7 +2606,8 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
                 let c = theme::colors();
                 SetTextColor(hdc, theme::gdi(c.sub));
                 SetBkColor(hdc, theme::gdi(c.bg));
-                LRESULT(bar_brush().0 as isize)
+                SetDCBrushColor(hdc, theme::gdi(c.bg));
+                LRESULT(GetStockObject(DC_BRUSH).0 as isize)
             }
         }
         WM_ERASEBKGND => LRESULT(1),
@@ -2513,6 +2619,19 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
                 let _ = EndPaint(hwnd, &ps);
             }
             LRESULT(0)
+        }
+        WM_DROPFILES => {
+            let files = dropped_files(wp);
+            with_app(|a| a.take_files(&files));
+            unsafe {
+                let _ = SetForegroundWindow(hwnd);
+            }
+            LRESULT(0)
+        }
+        // Windows turned light or dark
+        WM_SETTINGCHANGE => {
+            with_app(|a| a.look_again());
+            unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
         WM_APP_INPUT => {
             with_app(|a| a.input_changed());
@@ -2571,23 +2690,6 @@ fn put_back(hwnd: HWND, [left, top, right, bottom]: [i32; 4]) {
 fn show_if(h: HWND, on: bool) {
     unsafe {
         let _ = ShowWindow(h, if on { SW_SHOWNA } else { SW_HIDE });
-    }
-}
-
-fn bar_brush() -> HBRUSH {
-    thread_local! {
-        static B: HBRUSH = unsafe { CreateSolidBrush(theme::gdi(theme::colors().bg)) };
-    }
-    B.with(|b| *b)
-}
-
-/// The window's caption in the colour of the top bar (Windows 11; before it nothing happens).
-fn plain_caption(hwnd: HWND) {
-    use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CAPTION_COLOR};
-    let c = theme::gdi(theme::colors().card);
-    unsafe {
-        let size = std::mem::size_of::<COLORREF>() as u32;
-        let _ = DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &c as *const _ as _, size);
     }
 }
 
@@ -2697,6 +2799,13 @@ fn mic(name: &str) -> Option<Ask> {
     .flatten()
 }
 
+/// 切り取って訳す
+fn capture_screen(hwnd: HWND) {
+    if with_app(|a| a.can_take_picture()).unwrap_or(false) {
+        capture::start(hwnd);
+    }
+}
+
 fn on_command(hwnd: HWND, id: i32, code: u32) {
     if id == ID_INPUT {
         if code == EN_CHANGE {
@@ -2726,6 +2835,10 @@ fn on_command(hwnd: HWND, id: i32, code: u32) {
         ID_SEND => with_app(|a| a.send_text()).and(None),
         ID_PASTE => with_app(|a| a.paste()).and(None),
         ID_PASTE_TR => with_app(|a| a.paste_translate()).and(None),
+        ID_CAPTURE => {
+            capture_screen(hwnd);
+            None
+        }
         // Esc
         id if id == IDCANCEL.0 => {
             if picture::escape() {
@@ -3081,9 +3194,16 @@ fn message_loop() -> i32 {
 
 fn dispatch(msg: &MSG) {
     unsafe {
-        if msg.message == WM_KEYDOWN && msg.wParam.0 == VK_V.0 as usize {
+        if msg.message == WM_KEYDOWN && capture::window().is_none() {
             let down = |k: VIRTUAL_KEY| GetKeyState(k.0 as i32) < 0;
-            if down(VK_CONTROL) && down(VK_SHIFT) && !down(VK_MENU) {
+            let both = down(VK_CONTROL) && down(VK_SHIFT) && !down(VK_MENU);
+            if both && msg.wParam.0 == VK_X.0 as usize {
+                if let Some(h) = with_app(|a| a.hwnd) {
+                    capture_screen(h);
+                }
+                return;
+            }
+            if both && msg.wParam.0 == VK_V.0 as usize {
                 // held down or pressed twice, it does not stop what it started
                 with_app(|a| {
                     if !a.busy_pasting() {
@@ -3170,7 +3290,6 @@ fn create(smoke: bool) -> Option<HWND> {
             (760.0 * k) as i32,
             SWP_NOMOVE | SWP_NOZORDER,
         );
-        plain_caption(hwnd);
         let full = !smoke && settings.window_full;
         if let Some(r) = settings.window.filter(|_| !smoke) {
             put_back(hwnd, r);
@@ -3220,6 +3339,13 @@ fn create(smoke: bool) -> Option<HWND> {
                 "貼ってすぐ訳す",
                 Quiet,
                 Some(icon::AT_ONCE),
+                true,
+            ),
+            capture: btn(
+                ID_CAPTURE,
+                "切り取って訳す",
+                Quiet,
+                Some(icon::CUT_OUT),
                 true,
             ),
             send: btn(ID_SEND, "訳す", Main, None, true),
@@ -3345,7 +3471,16 @@ fn create(smoke: bool) -> Option<HWND> {
             app.c.paste_tr,
             "コピーした文章を1文ずつ、日本語の画像は文字を読み取って訳します（Ctrl+Shift+V）",
         );
+        app.set_tip(
+            app.c.capture,
+            "画面の訳したい所をマウスで囲みます。窓に画像のファイルを落としても訳せます（Ctrl+Shift+X）",
+        );
         app.set_controls_enabled(false);
+        theme::choose(&app.settings.look);
+        app.dress();
+        // a box that takes files itself would put them into the text
+        let _ = windows::Win32::System::Ole::RevokeDragDrop(app.c.input);
+        windows::Win32::UI::Shell::DragAcceptFiles(hwnd, true);
         APP.with(|a| *a.borrow_mut() = Some(app));
 
         let hw = hwnd.0 as isize;
@@ -3455,7 +3590,7 @@ mod tests {
         let all = with_app(|a| {
             let c = &a.c;
             let top = [c.pair, c.clear, c.prefs, c.paste, c.paste_tr, c.send];
-            let rest = [c.input, c.status, c.chat, c.mic_ja, c.mic_target];
+            let rest = [c.capture, c.input, c.status, c.chat, c.mic_ja, c.mic_target];
             [&top[..], &rest[..]].concat()
         })
         .unwrap();
@@ -3467,7 +3602,8 @@ mod tests {
                 let _ = GetWindowRect(*h, &mut r);
                 r
             };
-            all.iter().map(of).collect()
+            let shown = all.iter().filter(|h| IsWindowVisible(**h).as_bool());
+            shown.map(of).collect()
         };
         for (i, a) in places.iter().enumerate() {
             assert!(a.left >= own.left && a.right <= own.right, "{i} {a:?}");
@@ -3571,6 +3707,67 @@ mod tests {
         apart(hwnd);
     }
 
+    /// Part of the screen, dragged over with the mouse; then given up.
+    fn screen_part(hwnd: HWND) {
+        let shown = |h: HWND| unsafe { IsWindowVisible(h).as_bool() };
+        assert!(shown(hwnd));
+        capture_screen(hwnd);
+        let over = capture::window().expect("the screen stands still");
+        assert!(!shown(hwnd) && shown(over));
+        let send = |msg: u32, x: isize, y: isize| unsafe {
+            SendMessageW(over, msg, Some(WPARAM(0)), Some(LPARAM(y << 16 | x)));
+        };
+        // a mere press chooses nothing
+        send(WM_LBUTTONDOWN, 90, 90);
+        send(WM_LBUTTONUP, 92, 91);
+        assert!(capture::window().is_some());
+        // from the lower right to the upper left
+        send(WM_LBUTTONDOWN, 460, 380);
+        send(WM_MOUSEMOVE, 120, 160);
+        let part = capture::chosen().unwrap();
+        let of = |i: usize| i32::from_le_bytes(part[i..i + 4].try_into().unwrap());
+        assert_eq!((of(4), of(8)), (340, 220));
+        assert!(paste::bmp_file(&part).is_some());
+        shoot(over, "14_screen_part");
+        // Esc
+        let esc = WPARAM(IDCANCEL.0 as usize);
+        unsafe { SendMessageW(over, WM_COMMAND, Some(esc), None) };
+        assert!(capture::window().is_none() && shown(hwnd));
+        // Enter takes the whole screen; what is read of it does not matter here
+        capture_screen(hwnd);
+        let over = capture::window().unwrap();
+        let enter = WPARAM(IDOK.0 as usize);
+        unsafe { SendMessageW(over, WM_COMMAND, Some(enter), None) };
+        assert!(capture::window().is_none() && shown(hwnd));
+        with_app(|a| {
+            assert!(a.reading.is_some());
+            a.stop_batch();
+        });
+    }
+
+    /// WM_DROPFILES as Explorer sends it.
+    fn files_dropped(hwnd: HWND) {
+        use windows::Win32::System::Memory::*;
+        let drop = |names: &[&str]| unsafe {
+            let list: String = names.iter().map(|n| format!("{n}\0")).collect();
+            let mut d = vec![0u8; 20];
+            d[0] = 20; // where the names begin
+            d[16] = 1; // in UTF-16
+            d.extend(wide(&list).iter().flat_map(|u| u.to_le_bytes()));
+            let h = GlobalAlloc(GMEM_MOVEABLE, d.len()).unwrap();
+            std::ptr::copy_nonoverlapping(d.as_ptr(), GlobalLock(h) as *mut u8, d.len());
+            let _ = GlobalUnlock(h);
+            SendMessageW(hwnd, WM_DROPFILES, Some(WPARAM(h.0 as usize)), None);
+            with_app(|a| get_text(a.c.status)).unwrap()
+        };
+        let say = drop(&["C:\\a.docx"]);
+        assert!(say.contains("画像のファイルだけ"), "{say}");
+        let say = drop(&["C:\\a.png", "C:\\b.jpg"]);
+        assert!(say.contains("1枚ずつ"), "{say}");
+        let say = drop(&["C:\\記録\\ありません.png"]);
+        assert_eq!(say, NOT_OPENED);
+    }
+
     /// The real window with a made-up conversation, to be looked at.
     #[test]
     #[ignore = "opens windows; needs MAGI_SCREENS"]
@@ -3648,5 +3845,27 @@ mod tests {
         let state = with_app(|a| a.prefs_state()).unwrap();
         prefs::show(hwnd, state);
         shoot(prefs::window().unwrap(), "6_settings");
+        // dark: the settings, the conversation, a picture
+        with_app(|a| {
+            a.settings.look = "dark".into();
+            a.look_again();
+            a.show_prefs();
+        });
+        shoot(prefs::window().unwrap(), "11_dark_settings");
+        unsafe {
+            DestroyWindow(prefs::window().unwrap()).unwrap();
+        }
+        with_app(|a| a.set_mic_highlight("none"));
+        shoot(hwnd, "12_dark_talk");
+        with_app(|a| {
+            let key = a.pictures.last().unwrap().key;
+            a.show_picture(key);
+        });
+        size(hwnd, 1010.0, 700.0);
+        picture::press(214);
+        shoot(hwnd, "13_dark_beside");
+        with_app(|a| a.leave_picture());
+        screen_part(hwnd);
+        files_dropped(hwnd);
     }
 }
