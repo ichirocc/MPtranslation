@@ -265,6 +265,9 @@ pub fn has_whisper_unsupported() -> bool {
 pub fn has_lora_error() -> bool {
     core::magi_has_lora_error() == 1
 }
+pub fn set_tone(on: bool) {
+    core::magi_set_ja_tone(on as i32);
+}
 pub fn set_refine(on: bool) {
     core::magi_set_ja_refine_enabled(on as i32);
 }

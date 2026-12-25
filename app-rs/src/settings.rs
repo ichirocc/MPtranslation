@@ -15,6 +15,8 @@ pub struct Settings {
     pub lora_path: Option<String>,
     pub lora_disabled: bool,
     pub ja_refine_enabled: bool,
+    /// the tone of the other side is carried into the Japanese
+    pub ja_tone: bool,
     /// the word table is used (words::TABLE)
     pub word_table: bool,
     /// three trials of the hearing, off until they have been tried on a real PC (engine::Hearing)
@@ -50,6 +52,7 @@ impl Default for Settings {
             lora_path: None,
             lora_disabled: false,
             ja_refine_enabled: false,
+            ja_tone: true,
             word_table: true,
             end_at_sentence: false,
             speaker_split: false,

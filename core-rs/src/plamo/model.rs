@@ -16,6 +16,13 @@ thread_local! {
     static SCORES: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) };
 }
 
+/// Rows of the vocabulary projection kept for one output language.
+pub struct HeadSubset {
+    ids: Vec<u32>,
+    w: Vec<u8>,
+    mat: Mat,
+}
+
 pub struct Mat {
     pub dtype: DType,
     /// row length (input size)
@@ -67,6 +74,8 @@ pub struct Model {
     n_swa: usize,
     team: Team,
     lora: Option<Lora>,
+    /// The vocabulary projection limited to these rows (`set_head`); None: all.
+    head: Option<Arc<HeadSubset>>,
 }
 
 struct Rope {
@@ -294,6 +303,7 @@ impl Model {
             n_swa,
             team,
             lora: None,
+            head: None,
             g,
         })
     }
@@ -323,6 +333,20 @@ impl Model {
     /// out (t x m.n) = m * x (t x m.k), plus the LoRA delta when one is loaded.
     /// `qs` holds the quantized activations (reused buffers).
     fn matmul(&self, m: &Mat, x: &[f32], t: usize, qs: &mut Vec<Q8Row>, out: &mut Vec<f32>) {
+        let w = &self.g_bytes()[m.off..m.off + m.nbytes];
+        self.matmul_w(m, w, x, t, qs, out)
+    }
+
+    /// `matmul` with the weights of `m` read from `w`.
+    fn matmul_w(
+        &self,
+        m: &Mat,
+        w: &[u8],
+        x: &[f32],
+        t: usize,
+        qs: &mut Vec<Q8Row>,
+        out: &mut Vec<f32>,
+    ) {
         if qs.len() < t {
             qs.resize_with(t, Q8Row::default);
         }
@@ -359,7 +383,6 @@ impl Model {
         let ax = &ax;
         out.clear();
         out.resize(t * m.n, 0.0);
-        let w = &self.g_bytes()[m.off..m.off + m.nbytes];
         // Rows split into chunks; each chunk writes its own rows of every token's output.
         // A few chunks per thread: enough to balance, few enough to keep handing out cheap.
         let chunk = m.n.div_ceil(self.team.threads() * 4).max(16);
@@ -652,8 +675,59 @@ impl Model {
         for r in last.chunks_mut(e) {
             self.rms(r, &self.output_norm);
         }
-        self.matmul(&self.output, last, rows, qs, logits);
+        match &self.head {
+            Some(hs) => {
+                // the rows of the kept tokens, the others -inf (never chosen)
+                self.matmul_w(&hs.mat, &hs.w, last, rows, qs, o);
+                let (nv, nk) = (self.n_vocab, hs.ids.len());
+                logits.clear();
+                logits.resize(rows * nv, f32::NEG_INFINITY);
+                for r in 0..rows {
+                    for (j, &id) in hs.ids.iter().enumerate() {
+                        logits[r * nv + id as usize] = o[r * nk + j];
+                    }
+                }
+            }
+            None => self.matmul(&self.output, last, rows, qs, logits),
+        }
         true
+    }
+
+    /// The vocabulary projection's rows of `ids` (ascending token ids), copied
+    /// out so that a pass reads only those.
+    pub fn head_subset(&self, ids: Vec<u32>) -> HeadSubset {
+        let m = &self.output;
+        let row = m.nbytes / m.n;
+        let src = &self.g_bytes()[m.off..m.off + m.nbytes];
+        let mut w = Vec::with_capacity(ids.len() * row);
+        for &i in &ids {
+            w.extend_from_slice(&src[i as usize * row..(i as usize + 1) * row]);
+        }
+        let mat = Mat {
+            dtype: m.dtype,
+            k: m.k,
+            n: ids.len(),
+            off: 0,
+            nbytes: w.len(),
+            // no LoRA applies to it (they are keyed by the weight names)
+            name: format!("{}#subset", m.name),
+        };
+        HeadSubset { ids, w, mat }
+    }
+
+    /// Rows of the limited vocabulary projection (None: the whole one).
+    pub fn head_rows(&self) -> Option<usize> {
+        self.head.as_ref().map(|h| h.ids.len())
+    }
+
+    /// Limits the vocabulary projection to a subset (None: the whole vocabulary).
+    /// A LoRA on the projection itself keeps the whole vocabulary.
+    pub fn set_head(&mut self, head: Option<Arc<HeadSubset>>) {
+        let lora_on_output = self
+            .lora
+            .as_ref()
+            .is_some_and(|l| l.pairs.contains_key(&self.output.name));
+        self.head = head.filter(|_| !lora_on_output);
     }
 
     /// Loads a GGUF LoRA adapter made for this model.

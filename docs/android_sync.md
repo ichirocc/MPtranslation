@@ -1,8 +1,10 @@
 # Android 版（MagiTranslator）との同期
 
-最後の同期：2026-12-25、Android 版 `ed27fb47`（magi.486、依頼 18）。その前は `48f902df`（magi.485、依頼 17）、`2d41d5e2`（magi.482）、`d6733d8b`（magi.480）、`9d60a8f3`（magi.477）、`746c41ad`（magi.473）、`8b5240d9`（magi.460）、`24bf82f3`（magi.456 と PR 162）、`ad64669d`（magi.454）、`ea963a57`（magi.441）、`4f3df1ee`（magi.440）、`39546333`（magi.393）。
+最後の同期：2026-12-25、Android 版 `fad756d8`（magi.495、依頼 20・21）。その前は `ed27fb47`（magi.486、依頼 18）、`48f902df`（magi.485、依頼 17）、`2d41d5e2`（magi.482）、`d6733d8b`（magi.480）、`9d60a8f3`（magi.477）、`746c41ad`（magi.473）、`8b5240d9`（magi.460）、`24bf82f3`（magi.456 と PR 162）、`ad64669d`（magi.454）、`ea963a57`（magi.441）、`4f3df1ee`（magi.440）、`39546333`（magi.393）。
 
 日本語の聞き取りの用語の直し（PR 159・164）と日本語の音声モデル（`Parakeet_ja_v4.zip`）は、Android 版 magi.482（PR 180：片仮名の言葉の途中を用語にしない）と同じです。`core-rs/src/terms/` は `rtranslator-native/src/` の `sound_repair.rs`・`sentence_repair.rs`・`my_words.rs`・`char_model.rs`・`sound_reader.rs`、`core/data/` の `asr_sentence_terms.bin`・`asr_sound_*`・`kanji_yomi.tsv` は `rtranslator-native/data/` の写しです。
+
+口調を引き継ぐ直し（`JaTone.java`、magi.495、依頼 21）は `core-rs/src/post/ja_tone.rs`、信州の言葉と関西の語尾（`ShinshuDialect.java`）は `source_words.tsv` の `ja-dialect` です。定型文の日本語から作った 8,377 行を `Parity.java` と `prep_tsv`（`tone`・`dialect`・`day`）に通し、差はありませんでした。口調は、出す訳だけに付けます。会話の履歴と、短い答えの読み取りには「です・ます」の訳を使います。代案（`Alternatives.java`）は、依頼が出てからにします。
 
 用語集（`my_words.tsv`、magi.492、依頼 20）は `UserGlossary.java` の写しで、`core-rs/src/word_table.rs` にあります。違いは 2 つ：括弧の中の注は「訳に無い」の判定で数えない（モデルにも渡していないため）、1 文字の言葉は聞き取りの優先語に入れない。公開モデルでの測定（作り物の 12 語、192 文、`tools/eval/word_table.py`）：決めた訳がそのまま出た文は、表なし 9〜14／48、表ありは 4 つの向きとも 48／48。
 
@@ -48,7 +50,7 @@
 - 部屋の音の大きさの測り方（`core-rs/src/room.rs`）。Android 版の `HighPass` と `NoiseGate` がもとですが、そのまま写すと休みなく長く話したときに声が切れたため（公開の朗読で誤り 5% → 13%）、声の高さのある所を部屋の音に数えず、倍率も変えています。同期で上書きしないでください。
 - 長く話し続けて上限（12 秒）に届いたときの切り方（`core-rs/src/vad.rs` の `quietest_cut`）は、Android 版の `PhraseSplit.quietestCut` と同じ決まりです。探すのは最後の 3 秒ですが、上限が短い設定のときは後ろ半分までにしています。
 - 「〜しないでください」の否定が訳から消えたときの訳し直し（`Rules::keep_requests`）。
-- 公開モデルのためのヒント（`core-rs/src/rules/fixed_terms_own.tsv`）。同期で上書きされません。いまは越→日の「便」「血便が出る」、日→ネの「インスリン・注射を打つ」と mmHg、日→ネ・越の「ろれつが回らない」です：Android 版の血便の言い換え（đi ngoài ra máu → phân có lẫn máu）を、公開モデルは「真空」「おなら」「お葬式」と訳したため（24 文、2026-12-24）。「ろれつが回らない」は、写したヒント（nói líu lưỡi、बोली लरबरिने）だと公開モデルが日本語の「ない」を重ねて「ろれつは回っている」と逆に訳すことがあったため、打ち消しを含む形（không nói rõ、बोली स्पष्ट छैन）にしました（2026-12-25）。
+- 公開モデルのためのヒント（`core-rs/src/rules/fixed_terms_own.tsv`）。同期で上書きされません。いまは越→日の「便」「血便が出る」、日→ネの mmHg、日→ネ・越の「ろれつが回らない」です：Android 版の血便の言い換え（đi ngoài ra máu → phân có lẫn máu）を、公開モデルは「真空」「おなら」「お葬式」と訳したため（24 文、2026-12-24）。「ろれつが回らない」は、写したヒント（nói líu lưỡi、बोली लरबरिने）だと公開モデルが日本語の「ない」を重ねて「ろれつは回っている」と逆に訳すことがあったため、打ち消しを含む形（không nói rõ、बोली स्पष्ट छैन）にしました（2026-12-25）。
 
 ## 足したヒントの測定（magi.485・486 の分、2026-12-25）
 

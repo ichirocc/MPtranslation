@@ -324,6 +324,8 @@ pub struct Runtime {
     words_by_sound: AtomicBool,
     /// a Japanese recording ends at a pause when the sentence is over
     end_at_sentence: AtomicBool,
+    /// the tone of the source is carried into the Japanese
+    ja_tone: AtomicBool,
     replacements: Mutex<Replacements>,
 }
 
@@ -367,6 +369,7 @@ impl Runtime {
             word_table: AtomicBool::new(true),
             words_by_sound: AtomicBool::new(false),
             end_at_sentence: AtomicBool::new(false),
+            ja_tone: AtomicBool::new(true),
             replacements: Mutex::default(),
         }
     }
@@ -640,6 +643,10 @@ impl Runtime {
         self.validate
             .store(v.map(|f| f as usize).unwrap_or(0), Ordering::SeqCst);
     }
+    pub fn set_ja_tone(&self, on: bool) {
+        self.ja_tone.store(on, Ordering::SeqCst);
+    }
+
     pub fn set_ja_refine_enabled(&self, on: bool) {
         self.ja_refine_enabled.store(on, Ordering::SeqCst);
         if on {
@@ -1369,6 +1376,7 @@ impl Runtime {
                             unsafe { f(id, src.as_ptr(), d.as_ptr(), pair.as_ptr(), ud.ptr()) };
                         }) as crate::translator::DraftSink
                     }));
+                    tr.set_tone(self.ja_tone.load(Ordering::SeqCst));
                     let out =
                         tr.translate(&task.text, &task.src, &task.dst, &valid, Some(&validator));
                     tr.set_draft(None);

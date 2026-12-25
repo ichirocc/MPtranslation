@@ -310,6 +310,12 @@ fn android_sync_rules() {
     assert_eq!(n("साढे २ बजे"), "2 30");
     assert_eq!(n("तीनवटा, दसजना, चारै जना"), "3 10 4");
     assert_eq!(n("एकै जना"), "");
+    // the digit of a name is not a count
+    assert_eq!(n("SpO2は95%です。"), "95");
+    assert_eq!(n("ＳｐＯ₂ ९५% छ।"), "95");
+    assert_eq!(n("HbA1cは7.2、CO2は40"), "7.2 40");
+    assert_eq!(n("O2を2リットル"), "2");
+    assert_eq!(n("B12を20錠"), "12 20");
     assert_eq!(
         super::traps::ja_repeats("洗いづらい、洗いづらい、洗いづらい。"),
         3
