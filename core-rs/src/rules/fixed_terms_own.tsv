@@ -12,5 +12,5 @@ ja	ne	ろれつが回(?:らない|りません|って(?:い)?(?:ない|ません
 ja	ne	腰が曲がってい?(?:る|ます)	कम्मर कुप्रिएको	
 # mmHg came out as मिलीहाइटर in a conversation
 ja	ne	mmHg	mmHg	
-# "水を200ml飲ませてください" came out as "let me drink" (मलाई पिउन दिनुहोस्): in care it is asked of the carer; 2026-12-25
-ja	ne	(?<=(?:水|お湯|白湯|茶|水分|牛乳|ジュース|スープ|経口補水液)を[^。、！!？?]{0,12})飲ませて(?=ください|下さい)	पियाउनुहोस्	私に|わたしに|僕に|自分で
+# "水を200ml飲ませてください" came out as "let me drink" (मलाई पिउन दिनुहोस्). Only with an amount or a name: "水を飲ませてください" alone may be the resident's own wish, and there the hint made the model leave out the water; 2026-12-25
+ja	ne	(?:(?<=(?:水|お湯|白湯|茶|水分|牛乳|ジュース|スープ|経口補水液)を[0-9０-９.]{1,6}(?:ml|mL|ｍｌ|cc|ミリリットル|ミリ))|(?<=(?:さん|さま|様|くん|君|ちゃん)に(?:水|お湯|白湯|茶|水分|牛乳|ジュース|スープ|経口補水液)を))飲ませて(?=ください|下さい)	पियाउनुहोस्	私に|わたしに|僕に|自分で

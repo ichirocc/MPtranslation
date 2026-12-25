@@ -245,6 +245,8 @@ fn insulin_is_injected() {
     // the speaker is the one who drinks
     assert_eq!(own("ja", "ne", "私に水を飲ませてください。"), "");
     assert_eq!(own("ja", "ne", "水を飲んでください。"), "");
+    assert_eq!(own("ja", "ne", "水を飲ませてください。"), "");
+    assert_eq!(own("ja", "ne", "吸い飲みで水を飲ませてください。"), "");
 }
 
 #[test]
