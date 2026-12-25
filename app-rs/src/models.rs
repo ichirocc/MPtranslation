@@ -13,16 +13,12 @@ pub const GROUP_TRANSLATION: &str = "translation";
 pub const GROUP_ASR_JA: &str = "asr-ja";
 pub const GROUP_ASR_NE: &str = "asr-ne";
 pub const GROUP_ASR_VI: &str = "asr-vi";
+/// Never loaded when the Nepali and the Vietnamese model are there: not part of `ALL_GROUPS`.
+/// Files from before still help out while one of those is missing.
 pub const GROUP_WHISPER: &str = "whisper";
 /// Reads handwriting in pictures; only for those who ask for it, not part of `ALL_GROUPS`.
 pub const GROUP_HAND: &str = "ocr-hand";
-pub const ALL_GROUPS: [&str; 5] = [
-    GROUP_TRANSLATION,
-    GROUP_ASR_JA,
-    GROUP_ASR_NE,
-    GROUP_ASR_VI,
-    GROUP_WHISPER,
-];
+pub const ALL_GROUPS: [&str; 4] = [GROUP_TRANSLATION, GROUP_ASR_JA, GROUP_ASR_NE, GROUP_ASR_VI];
 
 pub const PLAMO: &str = "plamo-3-translate-0.8b-Q4_K_M.gguf";
 /// The Japanese model of the Android app: every part in one archive.
@@ -696,10 +692,12 @@ mod tests {
         for n in [crate::ppocr::FIND, crate::ppocr::READ, crate::ppocr::SIGNS] {
             assert!(asked.clone().any(|f| f.target == n), "{n}");
         }
-        assert_eq!(
-            missing_files(&d, &ALL_GROUPS).len(),
-            MANIFEST.files.len() - 3
-        );
+        // handwriting and Whisper only when asked for by name
+        let whisper = missing_files(&d, &[GROUP_WHISPER]);
+        assert_eq!(whisper.len(), 4);
+        let first = missing_files(&d, &ALL_GROUPS);
+        assert_eq!(first.len(), MANIFEST.files.len() - 3 - 4);
+        assert!(total_bytes(&first) < 1_400_000_000);
         fs::write(d.join("whisper_vocab.json"), "{\"a\":1,\"A\":0}").unwrap();
         fs::write(d.join("whisper_added_tokens.json"), "{\"<|en|>\":2}").unwrap();
         write_whisper_tokens_if_possible(&d).unwrap();
