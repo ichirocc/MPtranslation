@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator 9d60a8f3; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator d6733d8b; do not edit by hand.
 # from	to	pattern	translation ($1: the digits of group 1)	not when this is in the text
 ja	ne	(?<!し)あさって(?!の方)|明後日(?!の方)	पर्सि	
 ja	vi	(?<!し)あさって(?!の方)|明後日(?!の方)	ngày kia	
@@ -647,6 +647,11 @@ ja	ne	(?<=(?:毛布|布団|タオルケット)を)(?:かけ|掛け)ましょう�
 ja	ne	検温(?![器計表])	तापक्रम जाँच	
 ja	ne	血圧測定(?!器)	रक्तचाप जाँच	
 ja	ne	声掛け(?=を)	बोलेर जानकारी दिने	
+ja	ne	後遺症	दीर्घकालीन असर	
+ja	ne	クローゼットの中(?=に|の|を|へ|で|は)	अलमारीभित्र	
+ja	ne	来て(?:くだ|下)さる(?=[。！!]|$)	आउनुहुन्छ	
+ja	ne	(?<!店に|店の|店は)お客(?:様|さま|さん)(?=(?:が|は|も|と|の)?[^。！!？?店]{0,12}(?:来(?!店|場)|いらっしゃ|お見え|見えま|お帰り|帰られ|面会|お茶|居室|部屋|泊ま))	पाहुना	
+ja	ne	(?<!お)着替え(?=[はも](?:ご?家族|職員|看護師|娘|息子|奥)[^。]{0,8}(?:渡|届|預))	फेर्ने लुगा	
 ja	ne	(?<!\p{IsHan})湿布	दुखाइ कम गर्ने प्याच	
 ja	ne	(?<=(?:湿布|絆創膏|テープ)を)(?:貼|は)りましょうか	टाँसिदिऊँ	
 ja	vi	(?<=(?:コード|プラグ|コンセント|充電器)を)(?:抜|ぬ)(?=[いかき])	rút ra	

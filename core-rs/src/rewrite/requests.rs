@@ -36,6 +36,12 @@ struct Ja {
     without: Regex,
     lock: Regex,
     decline: Regex,
+    calls: Regex,
+    called_by: Regex,
+    told_by: Regex,
+    named_to: Regex,
+    said: Regex,
+    have_done: Regex,
 }
 
 static JA: LazyLock<Ja> = LazyLock::new(|| {
@@ -69,6 +75,12 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
         without: p("WITHOUT"),
         lock: p("LOCK"),
         decline: p("DECLINE"),
+        calls: p("CALLS"),
+        called_by: p("CALLED_BY"),
+        told_by: p("TOLD_BY"),
+        named_to: j::p("(?:様|さま|さん|方|人|者|族)に[^、]{0,8}$"),
+        said: p("SAID"),
+        have_done: p("HAVE_DONE"),
     }
 });
 
@@ -160,6 +172,26 @@ pub fn ja_for_ne(ja: &str) -> String {
     if t.contains("たまま") {
         t = j::replace(&r.leave, &t, "ておいて", 0);
     }
+    if t.contains("」と言われ") {
+        // 主治医に電話し、「…」と言われる: "I told the doctor"
+        t = j::replace_all_with(&r.told_by, &t, |c| {
+            let (who, what) = (j::group(c, 1), j::group(c, 2));
+            let end = if j::group(c, 3) == "る" {
+                "言っています"
+            } else {
+                "言っていました"
+            };
+            format!("{who}{what}と{who}が{end}")
+        });
+    }
+    if t.contains("と言われる") {
+        // a record: what the resident says came out as "is said", "will say"
+        t = j::replace_java(&r.said, &t, "$1とご本人が言っています", 0);
+    }
+    if t.contains("てもらう") {
+        // プリンを冷蔵庫に入れてもらう: "put it in", "I put it in for you"
+        t = j::replace_java(&r.have_done, &t, "$1るように頼みます", 0);
+    }
     if t.contains("ないようにして") {
         t = j::replace(&r.so_that_not, &t, "ないで", 0);
     }
@@ -188,8 +220,50 @@ fn wait_first(ja: &str) -> String {
     })
 }
 
+/// 呼ばれ and its end, as what somebody does.
+fn called(end: &str) -> String {
+    match end {
+        "" => "呼び".into(),
+        e if e.starts_with('ま') => format!("呼び{e}"),
+        "た" => "呼びました".into(),
+        _ => "呼びます".into(),
+    }
+}
+
+/// JaRequests.calls: 職員を手招きで呼ばれる (a record: the resident does it, said politely)
+/// was read as "is called". ご本人が, unless the sentence has named somebody before.
+fn calls(t: &str) -> String {
+    if !t.contains("呼ばれ") {
+        return t.to_string();
+    }
+    // 隣の利用者様に職員を呼ばれる: the neighbour called them
+    let t = j::replace_all_with(&JA.called_by, t, |c| {
+        let end = called(j::group(c, 3));
+        format!("{}が{}{end}", j::group(c, 1), j::group(c, 2))
+    });
+    j::replace_all_with(&JA.calls, &t, |c| {
+        let Some(m) = c.get(0) else {
+            return String::new();
+        };
+        let before = t[..m.start()].rsplit('。').next().unwrap_or("");
+        // 息子様に大声で職員を呼ばれる: somebody else called them
+        if j::is_match(&JA.named_to, before) {
+            return m.as_str().to_string();
+        }
+        let who = if before.contains(['は', 'が', 'も']) {
+            ""
+        } else {
+            "ご本人が"
+        };
+        let end = called(j::group(c, 2));
+        format!("{who}{}{end}", j::group(c, 1))
+    })
+}
+
 /// JaRequests.rewrite
 pub fn ja(ja: &str) -> String {
+    let called = calls(ja);
+    let ja = called.as_str();
     let waits = ja.contains("ないで") && ja.contains('待');
     let two = waits.then(|| wait_first(ja));
     let ja = two.as_deref().unwrap_or(ja);
