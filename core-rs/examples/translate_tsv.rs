@@ -4,7 +4,8 @@
 //! the translation TAB the hard issue kinds TAB milliseconds TAB how it was
 //! made. `plain`: Japanese output without the polite form; `noex`: no phrase-book
 //! examples in the prompt; `nophrase`: no sentence answered from a phrase book;
-//! `rules=none` or `rules=ja,ne,vi,written,nenum,fixed,words,skip,names,subject,calls,quotes`:
+//! `lora=<adapter>`: with a LoRA adapter, as the app; `draft`: drafts on, ms of the
+//! first one in an extra column; `rules=none` or `rules=ja,ne,vi,written,nenum,fixed,words,skip,names,subject,calls,quotes`:
 //! only these rules of crate::rewrite.
 use magi_core::translator::{Rules, Translator, Verdict};
 use std::io::Write;
@@ -22,6 +23,9 @@ fn main() {
     let mut tr = Translator::load(&a[1], threads).expect("load");
     let opt = |o: &str| a.iter().skip(5).any(|x| x == o);
     tr.set_polite(!opt("plain"));
+    if let Some(l) = a.iter().skip(5).find_map(|x| x.strip_prefix("lora=")) {
+        assert!(tr.load_lora(l), "lora");
+    }
     tr.set_examples(!opt("noex"));
     tr.set_phrase_answers(!opt("nophrase"));
     if let Some(list) = a.iter().skip(5).find_map(|x| x.strip_prefix("rules=")) {
@@ -60,14 +64,27 @@ fn main() {
         }
         tr.clear_history();
         let t = Instant::now();
+        // `draft`: the translation in progress as the app gets it; the time of its
+        // first draft goes into the last column
+        let first = std::sync::Arc::new(std::sync::Mutex::new(None::<u128>));
+        if opt("draft") {
+            let f = first.clone();
+            tr.set_draft(Some(Box::new(move |_: &str| {
+                f.lock().unwrap().get_or_insert(t.elapsed().as_millis());
+            })));
+        }
         let r = tr.translate(c[2], c[0], c[1], &|| true, Some(&check));
         let ms = t.elapsed().as_millis();
         writeln!(
             out,
-            "{line}\t{}\t{}\t{ms}\t{}",
+            "{line}\t{}\t{}\t{ms}\t{}{}",
             r.text.replace(['\t', '\n'], " "),
             r.issues,
-            r.steps
+            r.steps,
+            first
+                .lock()
+                .unwrap()
+                .map_or(String::new(), |d| format!("\t{d}"))
         )
         .expect("write");
         out.flush().expect("flush");
