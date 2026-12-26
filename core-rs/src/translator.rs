@@ -670,7 +670,7 @@ impl Translator {
                 let t = crate::prep::ja_model_input(answered.as_deref().unwrap_or(&text), None);
                 let t = match (self.rules.ja_input, dst_code) {
                     (false, _) => t,
-                    (true, "vi") => crate::rewrite::ja_input_vi(&t),
+                    (true, "vi") => crate::rewrite::ja_model_input_vi(&t),
                     // 8時10分前 -> 7時50分, 〜てもらっていい？ -> 〜てもらえますか？
                     (true, _) => crate::rewrite::ja_input_ne(&t),
                 };
@@ -1310,7 +1310,7 @@ impl Translator {
                 let t = crate::prep::ja_model_input(&t, None);
                 let t = match (self.rules.ja_input, dst) {
                     (false, _) => t,
-                    (true, "vi") => r::ja_input_vi(&t),
+                    (true, "vi") => r::ja_model_input_vi(&t),
                     (true, _) => r::ja_input_ne(&t),
                 };
                 let t = match dst {
