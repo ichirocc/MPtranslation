@@ -21,6 +21,9 @@ struct Tables {
     a_day: Regex,
     every_other: Regex,
     birth_year: Regex,
+    surely_year: Regex,
+    five: Regex,
+    more_digits: Regex,
     one_by_one: Regex,
     going: Regex,
     reading: Regex,
@@ -101,6 +104,9 @@ static T: LazyLock<Tables> = LazyLock::new(|| Tables {
     a_day: j::full(table("A_DAY")),
     every_other: j::p(table("EVERY_OTHER")),
     birth_year: j::p(table("BIRTH_YEAR")),
+    surely_year: j::p(table("SURELY_YEAR")),
+    five: j::p(table("FIVE")),
+    more_digits: j::p(table("MORE_DIGITS")),
     one_by_one: j::p(table("ONE_BY_ONE")),
     going: j::p(table("GOING")),
     reading: j::p(table("READING")),
@@ -1177,12 +1183,15 @@ pub fn spelled_out(t: &str) -> String {
 }
 
 /// sinh năm một chín ba lăm -> sinh năm 1935: said without "hundred" the year came out as 1955.
-/// Not inside a telephone number read aloud.
+/// Not in a telephone number, where năm is the digit five (magi.527).
 fn birth_year(t: &str) -> String {
     let digit = |w: &str| T.digit.get(w.to_lowercase().as_str()).copied().unwrap_or(0);
     j::replace_all_with(&T.birth_year, t, |c| {
         let last = c.get(3).map(|m| digit(m.as_str()));
-        if c.get(2).is_none() && last.is_none() {
+        let (from, to) = c.get(0).map_or((0, 0), |m| (m.start(), m.end()));
+        let year = j::is_match(&T.surely_year, &t[..from])
+            || !j::is_match(&T.five, &t[..from]) && !j::is_match(&T.more_digits, &t[to..]);
+        if c.get(2).is_none() && last.is_none() || !year {
             return j::group(c, 0).to_string();
         }
         format!("19{}{}", digit(j::group(c, 1)), last.unwrap_or(0))

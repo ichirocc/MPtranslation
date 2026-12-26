@@ -423,16 +423,23 @@ fn own_hints_take_the_place_of_the_table() {
     assert_eq!(own("ne", "ろれつが少し回りにくいです。"), 1);
 }
 
-/// magi.526, with two mistakes put right: a telephone number is no year, a second time no Monday.
+/// magi.526 and 527: a telephone number is no year, a second time no Monday.
 #[test]
 fn vietnamese_years_and_weekdays() {
     let own = |t: &str| hints::own("vi", "ja", &vi_input(t), vec![]);
     assert!(vi_input("Bà sinh năm một chín ba lăm.").contains("năm 1935"));
-    let phone = "Số điện thoại là không chín năm một chín ba hai bốn sáu.";
-    assert!(!vi_input(phone).contains("19"), "{}", vi_input(phone));
+    assert!(vi_input("Bà sinh tháng ba năm một chín ba hai.").contains("năm 1932"));
+    for phone in [
+        "Số điện thoại là không chín năm một chín ba hai bốn sáu.",
+        "Số điện thoại của con tôi là năm một chín ba hai.",
+        "Gọi năm một chín ba hai giúp tôi.",
+    ] {
+        assert!(!vi_input(phone).contains("19"), "{}", vi_input(phone));
+    }
     let monday = own("Thứ hai tuần trước bà ngã.");
     assert_eq!(monday[0].target, "先週の月曜日");
     assert!(own("Bà ngã lần thứ hai tuần trước.").is_empty());
+    assert!(own("Mũi thứ hai tuần sau tiêm.").is_empty());
 }
 
 /// Outputs of the Android app's Java on the same lines (tools/android/Parity.java).
