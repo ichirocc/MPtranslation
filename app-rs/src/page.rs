@@ -1446,6 +1446,18 @@ impl Page {
                 f.text = t;
                 continue;
             }
+            match letter_time(&f.text) {
+                Some(Some(t)) => {
+                    add(format!("{t}か{}", f.text.trim()));
+                    f.text = t;
+                    continue;
+                }
+                Some(None) => {
+                    add(f.text.trim().to_string());
+                    continue;
+                }
+                None => {}
+            }
             for d in out_of_range(&f.text, &before) {
                 add(d);
             }
@@ -1470,6 +1482,20 @@ pub fn split_time(t: &str) -> Option<String> {
             && s.parse::<u32>().is_ok_and(|v| v <= most)
     };
     (two(h, 24) && two(m, 59)).then(|| format!("{h}:{m}"))
+}
+
+/// A time whose colon was read as a letter in a photo of a screen ("16F00"), with the clock icon before it read as
+/// a figure ("217F45" = 17:45). Some(None): such a time whose minutes are misread too ("14F90"), only to be looked at.
+pub fn letter_time(t: &str) -> Option<Option<String>> {
+    let t: String = t.chars().filter(|c| !c.is_whitespace()).collect();
+    let (h, m) = t.split_once(['F', 'f', 'Ｆ', 'ｆ'])?;
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    if !digits(h) || h.len() > 3 || m.len() != 2 || !digits(m) {
+        return None;
+    }
+    let h = if h.len() == 3 { &h[1..] } else { h };
+    let hour = h.parse::<u32>().ok().filter(|v| *v <= 23)?;
+    Some((m.parse::<u32>().ok()? <= 59).then(|| format!("{hour:02}:{m}")))
 }
 
 fn is_half_kana(c: char) -> bool {
@@ -1731,6 +1757,13 @@ mod tests {
     fn marks_for_the_user() {
         assert_eq!(split_time("06 45").as_deref(), Some("06:45"));
         assert_eq!(split_time("13 | 15").as_deref(), Some("13:15"));
+        assert_eq!(letter_time("217F45"), Some(Some("17:45".into())));
+        assert_eq!(letter_time("16F00"), Some(Some("16:00".into())));
+        assert_eq!(letter_time("9 F 30"), Some(Some("09:30".into())));
+        assert_eq!(letter_time("14F90"), Some(None));
+        for t in ["F45", "2F10棚", "36F00", "1F", "ABF12"] {
+            assert_eq!(letter_time(t), None, "{t}");
+        }
         for t in ["06 75", "6 45", "06 45 12", "体温 36", "128 76"] {
             assert_eq!(split_time(t), None, "{t}");
         }
