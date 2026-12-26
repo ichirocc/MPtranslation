@@ -22,7 +22,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// Result of one final transcription.
 #[derive(Default, Clone, Debug)]
@@ -288,6 +288,11 @@ struct Models {
     japanese: Option<Japanese>,
     nepali: Option<Nepali>,
     vietnamese: Option<Vietnamese>,
+    /// the Nepali archive and the Vietnamese folder, to load again what `release_unused` let go
+    nepali_path: String,
+    vietnamese_dir: String,
+    /// when the Nepali and the Vietnamese model were last used (or loaded)
+    used: [Option<Instant>; 2],
     whisper_enc: Option<whisper::Encoder>,
     whisper_dec: Option<whisper::Decoder>,
     whisper_vocab: Vec<String>,
@@ -521,6 +526,8 @@ impl AsrEngine {
             Err(_) => return false,
         }
         m.japanese_paths = [p_enc, p_dec, p_vocab].map(str::to_string);
+        m.nepali_path = ne_zip.to_string();
+        m.vietnamese_dir = vi_dir.to_string();
         m.whisper_vocab = load_vocab(w_vocab);
         let mut ids = HashMap::new();
         let mut gpt2 = false;
@@ -596,6 +603,7 @@ impl AsrEngine {
         m.vietnamese = vi.ok();
         self.has_vietnamese
             .store(m.vietnamese.is_some(), Ordering::SeqCst);
+        m.used = [Some(Instant::now()); 2];
         if let Some((e, d)) = wh {
             self.accept_whisper(&mut m, e, d, w_enc, w_dec);
         }
@@ -609,6 +617,50 @@ impl AsrEngine {
         };
         m.japanese = Japanese::load(&m.japanese_paths, team, qgemm::kernel()).ok();
         m.japanese.is_some()
+    }
+
+    /// Has the model of `lang` in memory, loading it again when it was let go.
+    pub fn prepare(&self, lang: &str) -> bool {
+        self.load_again(&mut lock(&self.models), lang)
+    }
+
+    fn load_again(&self, m: &mut Models, lang: &str) -> bool {
+        let Some(team) = m.team.as_ref() else {
+            return false;
+        };
+        let kernel = qgemm::kernel();
+        match lang {
+            "ne" if self.has_nepali() => {
+                if m.nepali.is_none() {
+                    m.nepali = Nepali::load(&m.nepali_path, team, kernel).ok();
+                }
+                m.used[0] = Some(Instant::now());
+                m.nepali.is_some()
+            }
+            "vi" if self.has_vietnamese() => {
+                if m.vietnamese.is_none() {
+                    m.vietnamese = Vietnamese::load_dir(&m.vietnamese_dir, team, kernel).ok();
+                }
+                m.used[1] = Some(Instant::now());
+                m.vietnamese.is_some()
+            }
+            _ => true,
+        }
+    }
+
+    /// Lets go of the Nepali and the Vietnamese model when not used for `idle`, except the one
+    /// for `keep`; `prepare` or the next speech loads it again. Returns the languages let go.
+    pub fn release_unused(&self, idle: Duration, keep: &str) -> Vec<&'static str> {
+        let mut m = lock(&self.models);
+        let old = |t: Option<Instant>| t.is_none_or(|t| t.elapsed() >= idle);
+        let mut gone = Vec::new();
+        if keep != "ne" && old(m.used[0]) && m.nepali.take().is_some() {
+            gone.push("ne");
+        }
+        if keep != "vi" && old(m.used[1]) && m.vietnamese.take().is_some() {
+            gone.push("vi");
+        }
+        gone
     }
 
     fn accept_whisper(
@@ -820,6 +872,7 @@ impl AsrEngine {
         let flag = Arc::new(AtomicBool::new(false));
         *lock(&self.active) = Some(flag.clone());
         if !self.abort.load(Ordering::SeqCst) {
+            self.load_again(&mut m, lang);
             let res = if lang == "ja" {
                 if m.japanese.is_none() && !Self::load_parakeet(&mut m) {
                     Err(Abort)

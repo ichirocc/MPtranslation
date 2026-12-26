@@ -88,6 +88,8 @@ pub struct Bubble {
     /// the translation being written: shown pale and marked, never copied or kept, as the
     /// finished one may have other numbers or a negation
     draft: String,
+    /// it takes longer than it should
+    slow: bool,
     pub is_final: bool,
     pub is_ja: bool,
     /// The greedy recognition when context refine replaced it.
@@ -139,6 +141,7 @@ impl Bubble {
             original,
             translated,
             draft: String::new(),
+            slow: false,
             is_final,
             is_ja,
             refined_from: String::new(),
@@ -173,6 +176,12 @@ impl Bubble {
     /// The translation as far as it is written; "" when it is finished or given up.
     pub fn set_draft(&mut self, so_far: &str) {
         self.draft = so_far.trim().to_string();
+        self.slow &= !self.draft.is_empty();
+        self.invalidate();
+    }
+    /// Marks the draft, if there is one; gone with it.
+    pub fn set_slow(&mut self) {
+        self.slow = !self.draft.is_empty();
         self.invalidate();
     }
     pub fn invalidate(&mut self) {
@@ -478,7 +487,8 @@ impl Chat {
                     }
                     if !b.draft.is_empty() {
                         let pale = kit.format(20.0 * fs, false, false)?;
-                        let t = format!("{}…（翻訳中）", b.draft);
+                        let late = if b.slow { "・遅れています" } else { "" };
+                        let t = format!("{}…（翻訳中{late}）", b.draft);
                         let (l, lw, lh) = kit.lay(&t, &pale, maxw)?;
                         b.draft_layout = Some(l);
                         (y, wide) = (y + lh, wide.max(lw));

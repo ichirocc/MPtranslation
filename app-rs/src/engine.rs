@@ -293,6 +293,15 @@ pub fn hears(lang: &str) -> bool {
 pub fn has_whisper_unsupported() -> bool {
     core::magi_has_whisper_unsupported() == 1
 }
+/// For the log: what waits after this one, and what was given up so far (recognition+translation).
+pub fn waiting() -> String {
+    let w = core::waiting();
+    let given_up = match (w.asr_dropped, w.trans_dropped) {
+        (0, 0) => String::new(),
+        (a, t) => format!(", dropped {a}+{t}"),
+    };
+    format!("waiting {}+{}{given_up}", w.asr, w.trans)
+}
 pub fn has_lora_error() -> bool {
     core::magi_has_lora_error() == 1
 }

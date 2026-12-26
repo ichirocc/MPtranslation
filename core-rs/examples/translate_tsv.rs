@@ -5,7 +5,7 @@
 //! made. `plain`: Japanese output without the polite form; `noex`: no phrase-book
 //! examples in the prompt; `nophrase`: no sentence answered from a phrase book;
 //! `notone`: the tone is not carried over; `table=<my_words.tsv>`: with the user's word table; `lora=<adapter>`: with a LoRA adapter, as the app; `draft`: drafts on, ms of the
-//! first one in an extra column; `rules=none` or `rules=ja,ne,vi,written,nenum,fixed,words,skip,names,subject,calls,quotes`:
+//! first one in an extra column; `limit=<ms>`: says when a translation takes longer; `rules=none` or `rules=ja,ne,vi,written,nenum,fixed,words,skip,names,subject,calls,quotes`:
 //! only these rules of crate::rewrite.
 use magi_core::translator::{Rules, Translator, Verdict};
 use magi_core::word_table::WordTable;
@@ -30,6 +30,10 @@ fn main() {
     if let Some(t) = a.iter().skip(5).find_map(|x| x.strip_prefix("table=")) {
         let text = std::fs::read_to_string(t).expect("read table");
         tr.set_word_table(WordTable::parse([text.as_str()]));
+    }
+    if let Some(ms) = a.iter().skip(5).find_map(|x| x.strip_prefix("limit=")) {
+        tr.set_slow(Some(Box::new(|| eprintln!("slow"))));
+        tr.set_time_limit(std::time::Duration::from_millis(ms.parse().expect("limit")));
     }
     tr.set_tone(!opt("notone"));
     tr.set_examples(!opt("noex"));
