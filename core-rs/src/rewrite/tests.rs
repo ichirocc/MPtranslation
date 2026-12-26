@@ -282,6 +282,40 @@ fn own_hints_take_the_place_of_the_table() {
         assert!(h.len() == 1 && h[0].target == "कम्मर कुप्रिएको", "{t}: {h:?}");
     }
     assert_eq!(all("vi", "腰が曲がっています。")[0].target, "lưng còng");
+    // a joint that does not bend: not "a little", not a corner to turn at
+    for (t, vi, ne) in [
+        (
+            "腰が曲がりません。",
+            "không thể cúi người",
+            "कम्मर झुकाउन सकिँदैन",
+        ),
+        (
+            "右の膝が曲がらなくて、立てません。",
+            "không thể gập đầu gối",
+            "घुँडा खुम्च्याउन सकिँदैन",
+        ),
+        (
+            "膝があまり曲がりません。",
+            "không gập đầu gối được nhiều",
+            "घुँडा धेरै खुम्चिँदैन",
+        ),
+    ] {
+        for (to, want) in [("vi", vi), ("ne", ne)] {
+            assert_eq!(all(to, t)[0].target, want, "{t}");
+        }
+    }
+    let own = |to: &str, t: &str| hints::own("ja", to, t, vec![]).len();
+    for t in [
+        "膝が曲がりました。",
+        "膝が曲がりませんでした。",
+        "車が曲がりません。",
+    ] {
+        assert_eq!((own("ne", t), own("vi", t)), (0, 0), "{t}");
+    }
+    assert_eq!(own("vi", "傘を電車に忘れてきました。"), 1);
+    assert_eq!(own("vi", "財布を忘れてこないでください。"), 0);
+    assert_eq!(own("vi", "薬を飲むのを忘れました。"), 0);
+    assert_eq!(own("ne", "ろれつが少し回りにくいです。"), 1);
 }
 
 /// Outputs of the Android app's Java on the same lines (tools/android/Parity.java).
