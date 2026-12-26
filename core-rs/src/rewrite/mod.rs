@@ -28,6 +28,7 @@ pub mod tables;
 mod verb_hint;
 mod vi_numbers;
 mod vi_requests;
+mod vi_told;
 
 pub use calls::{split as ne_call, without_last as ne_without_last};
 pub use ne_numbers::normalize as ne_numbers;
@@ -109,6 +110,12 @@ pub fn ne_written(ne: &str) -> String {
 /// (PlamoTranslator.neToJa after the number words).
 pub fn ne_input(ne: &str) -> String {
     ne_words(&ne_requests(ne))
+}
+
+/// Vietnamese for the model: numbers told digit by digit first (this app only), then the
+/// Android app's rules.
+pub fn vi_model_input(vi: &str) -> String {
+    vi_input(&vi_told::numbers(vi))
 }
 
 /// ViNormalizer.normalize: Vietnamese for vi -> ja. Misread words, requests with hãy,
