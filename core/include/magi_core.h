@@ -76,6 +76,9 @@ MAGI_API void    MAGI_CALL magi_set_alternative_callback(magi_alternative_callba
    nothing else is translated or recognised. Returns the id its results come with, 0 when they cannot be looked for.
    A new search gives up the one before it. */
 MAGI_API int64_t MAGI_CALL magi_find_alternatives(const char* text_utf8, const char* source_lang, const char* target_lang, const char* shown_utf8);
+/* Translates a short text once more with chosen_utf8 for its word word_utf8. The result comes as those of
+   magi_find_alternatives (state 0, or 3 when it may say something else; then 1 or 2); 0 when it cannot be done. */
+MAGI_API int64_t MAGI_CALL magi_write_with_word(const char* text_utf8, const char* source_lang, const char* target_lang, const char* word_utf8, const char* chosen_utf8);
 MAGI_API void    MAGI_CALL magi_stop_alternatives(void);
 MAGI_API void    MAGI_CALL magi_set_ja_refine_enabled(int32_t enabled);
 /* With a validator, a translation that has a hard issue is made once more without the conversation history and

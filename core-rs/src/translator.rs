@@ -1183,6 +1183,65 @@ impl Translator {
         r
     }
 
+    /// `text` translated again with `chosen` for its word `word` (jane.Alternatives.withWord),
+    /// and whether it seems to say the same; None when the word or a number is not in it.
+    /// The conversation is neither read nor changed.
+    pub fn with_word(
+        &mut self,
+        text: &str,
+        src: &str,
+        dst: &str,
+        (word, chosen): (&str, &str),
+        valid: &dyn Fn() -> bool,
+    ) -> Result<Option<(crate::alternatives::Choice, bool)>, crate::alternatives::Cut> {
+        use crate::alternatives as a;
+        let text = text_util::sanitize_prompt_input(text);
+        let (word, chosen) = (
+            text_util::sanitize_prompt_input(word),
+            text_util::sanitize_prompt_input(chosen),
+        );
+        let (word, chosen) = (word.trim(), chosen.trim());
+        let (from, to) = (lang_code(src), lang_code(dst));
+        if !a::offered(from, to, &text) || a::word_problem(&text, to, word, chosen).is_some() {
+            return Ok(None);
+        }
+        let (call, text) = match (from, to) {
+            ("ne", "ja") if self.rules.calls => crate::rewrite::ne_call(&text),
+            _ => (String::new(), text),
+        };
+        let read = self.read_alone(from, to, &text);
+        let mut terms = vec![Term {
+            source: word.to_string(),
+            target: chosen.to_string(),
+        }];
+        let other = |t: &Term| !t.source.contains(word) && !word.contains(&t.source);
+        terms.extend(self.hints(from, to, &read).into_iter().filter(other));
+        let mut m = Wordings {
+            terms,
+            lost: usize::MAX,
+            t: self,
+            text: &text,
+            read: &read,
+            call: &call,
+            src: from,
+            dst: to,
+            dst_name: dst,
+            valid,
+        };
+        let t = m.write(None)?;
+        if t.is_empty() || !a::has_word(&read, &t, from, to, chosen) {
+            return Ok(None);
+        }
+        let back = if to == "ja" {
+            String::new()
+        } else {
+            a::Model::back(&mut m, &t)?
+        };
+        let c = a::Choice { text: t, back };
+        let kept = a::sense_kept(from, &text, &read, &c);
+        Ok(Some((c, kept)))
+    }
+
     /// What the model reads for a sentence by itself: the rewriting of `translate` that needs
     /// no conversation.
     fn read_alone(&self, src: &str, dst: &str, text: &str) -> String {
@@ -1595,10 +1654,10 @@ struct Wordings<'a> {
     valid: &'a dyn Fn() -> bool,
 }
 
-impl crate::alternatives::Model for Wordings<'_> {
-    fn draw(&mut self, seed: u64) -> Result<String, crate::alternatives::Cut> {
+impl Wordings<'_> {
+    /// A finished translation, drawn as `how` says, or the most likely one.
+    fn write(&self, how: Option<(f32, u64)>) -> Result<String, crate::alternatives::Cut> {
         let langs = (self.src, self.dst, self.dst_name);
-        let how = Some((crate::alternatives::TEMPERATURE, seed));
         let t = self
             .t
             .write_alone(self.read, langs, &self.terms, how, self.valid)?;
@@ -1611,6 +1670,12 @@ impl crate::alternatives::Model for Wordings<'_> {
         } else {
             t
         })
+    }
+}
+
+impl crate::alternatives::Model for Wordings<'_> {
+    fn draw(&mut self, seed: u64) -> Result<String, crate::alternatives::Cut> {
+        self.write(Some((crate::alternatives::TEMPERATURE, seed)))
     }
 
     fn back(&mut self, text: &str) -> Result<String, crate::alternatives::Cut> {

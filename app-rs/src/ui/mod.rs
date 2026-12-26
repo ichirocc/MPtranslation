@@ -8,6 +8,7 @@ mod capture;
 pub mod chat;
 mod ocr;
 mod over;
+mod pick;
 pub mod picture;
 mod picture_in;
 pub mod prefs;
@@ -934,7 +935,15 @@ impl App {
             } => self.on_trans(id, src, tr, pair, ms),
             Event::TransDraft { id, so_far } => self.on_draft(id, &so_far),
             Event::Status(st) => self.on_status(&st),
-            Event::Alternative { id, found, over } => self.on_alternative(id, found, over),
+            Event::Alternative {
+                id,
+                found,
+                kept,
+                over,
+            } => {
+                pick::on_result(id, found.clone(), kept, over);
+                self.on_alternative(id, found, over)
+            }
             Event::PictureRead { key, page } => return self.on_picture(key, page),
             Event::HandReader(r) => self.on_hand_reader(r),
             Event::VoiceModel(r) => self.on_voice_model(r),
@@ -1007,8 +1016,33 @@ impl App {
         self.chat.show_end_of(key);
     }
 
+    /// 「言葉を選び直す」 under the other wordings: a window for one word of the sentence.
+    fn show_word(&mut self, key: u64) -> Option<pick::Asked> {
+        self.close_others();
+        let s = self.chat.get(key)?.said.as_ref()?;
+        Some(pick::Asked {
+            key,
+            text: s.text.trim().to_string(),
+            src: s.src.clone(),
+            dst: s.dst.clone(),
+        })
+    }
+
+    /// Another translation takes the place of a bubble's; the conversation the model is given
+    /// stays as it was. False: the bubble is gone.
+    fn take_wording(&mut self, key: u64, new: &str) -> bool {
+        let Some(b) = self.chat.get(key) else {
+            return false;
+        };
+        b.translated = new.to_string();
+        b.invalidate();
+        self.chat.redraw();
+        true
+    }
+
     fn close_others(&mut self) {
         engine::stop_alternatives();
+        pick::cut();
         self.others = None;
         for b in &mut self.chat.bubbles {
             if b.others.take().is_some() {
@@ -1049,12 +1083,8 @@ impl App {
         });
         let Some(new) = new else { return };
         self.close_others();
-        if let Some(b) = self.chat.get(key) {
-            b.translated = new;
-            b.invalidate();
-        }
+        self.take_wording(key, &new);
         self.status("選んだ言い方に入れ替えました");
-        self.chat.redraw();
     }
 
     fn on_trans(&mut self, id: i64, src: String, tr: String, pair: String, ms: f64) {
@@ -2552,6 +2582,7 @@ impl App {
             theme::dress(h);
         }
         words::dress();
+        pick::dress();
     }
 
     fn set_log(&mut self, r: logfile::Rules) {
@@ -2738,6 +2769,8 @@ impl App {
                 self.choose_other(key, i);
                 return;
             }
+            // has its own window (the caller)
+            Some(Hit::Word(_)) => return,
             Some(Hit::Fix(t)) => {
                 let t = t.clone();
                 self.fix_original(&t);
@@ -3095,7 +3128,10 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
             if wp.0 == 0 && with_app(|a| a.settings.over_apps && !a.quitting).unwrap_or(false) =>
         {
             with_app(|a| a.wait_beside_clock());
-            for h in [prefs::window(), words::window()].into_iter().flatten() {
+            for h in [prefs::window(), words::window(), pick::window()]
+                .into_iter()
+                .flatten()
+            {
                 unsafe {
                     SendMessageW(h, WM_CLOSE, None, None);
                 }
@@ -3557,7 +3593,17 @@ extern "system" fn chat_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
         WM_LBUTTONUP => {
             let x = (lp.0 & 0xFFFF) as i16 as i32;
             let y = ((lp.0 >> 16) & 0xFFFF) as i16 as i32;
-            with_app(|a| a.on_chat_click(x, y));
+            // its window opens once the app is free again
+            let word = with_app(|a| match a.chat.hit(x, y) {
+                Some(&Hit::Word(key)) => Some(a.show_word(key)),
+                _ => {
+                    a.on_chat_click(x, y);
+                    None
+                }
+            });
+            if let Some(Some(Some(of))) = word {
+                pick::show(unsafe { GetAncestor(hwnd, GA_ROOT) }, of);
+            }
             LRESULT(0)
         }
         WM_SIZE => {
@@ -4604,6 +4650,7 @@ mod tests {
                 a.on_event(Event::Alternative {
                     id,
                     found: (!t.is_empty()).then(|| (t.into(), ja.into())),
+                    kept: true,
                     over: true,
                 })
             };
@@ -4622,6 +4669,15 @@ mod tests {
         .unwrap();
         shoot(hwnd, "21_others");
         apart(hwnd);
+        let of = pick::Asked {
+            key,
+            text: "夕食の後に薬を2錠飲ませてください。".into(),
+            src: "ja".into(),
+            dst: "ne".into(),
+        };
+        pick::sample(hwnd, of);
+        shoot(pick::window().unwrap(), "22_word");
+        unsafe { DestroyWindow(pick::window().unwrap()).unwrap() };
         with_app(|a| {
             a.choose_other(key, 0);
             let b = a.chat.get(key).unwrap();

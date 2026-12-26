@@ -204,6 +204,34 @@ pub unsafe extern "C" fn magi_find_alternatives(
     })
 }
 
+/// Translates a short text once more with `chosen_utf8` for its word `word_utf8`. The result
+/// comes as those of `magi_find_alternatives`, with state 3 when it may say something else;
+/// 0 when it cannot be done.
+///
+/// # Safety
+/// NUL-terminated UTF-8 strings.
+#[no_mangle]
+pub unsafe extern "C" fn magi_write_with_word(
+    text_utf8: *const c_char,
+    source_lang: *const c_char,
+    target_lang: *const c_char,
+    word_utf8: *const c_char,
+    chosen_utf8: *const c_char,
+) -> i64 {
+    guarded(0, || {
+        if text_utf8.is_null() || word_utf8.is_null() || chosen_utf8.is_null() {
+            return 0;
+        }
+        rt().write_with_word(
+            &text(text_utf8),
+            &text_or(source_lang, "ja"),
+            &text_or(target_lang, "ne"),
+            &text(word_utf8),
+            &text(chosen_utf8),
+        )
+    })
+}
+
 /// Gives up the search for other wordings.
 #[no_mangle]
 pub extern "C" fn magi_stop_alternatives() {
