@@ -198,11 +198,16 @@ impl Bubble {
         if !self.refined_from.is_empty() {
             a.push(Act::Refined);
         }
-        let asked = |s: &Said| magi_core::alternatives::offered(&s.src, &s.dst, &s.text);
-        if self.can_copy() && self.partial.is_none() && self.said.as_ref().is_some_and(asked) {
+        if self.has_others() {
             a.push(Act::Other);
         }
         a
+    }
+
+    /// Other wordings of its translation can be looked for.
+    pub fn has_others(&self) -> bool {
+        let asked = |s: &Said| magi_core::alternatives::offered(&s.src, &s.dst, &s.text);
+        self.can_copy() && self.partial.is_none() && self.said.as_ref().is_some_and(asked)
     }
 
     fn hit(&self, a: Act) -> Hit {

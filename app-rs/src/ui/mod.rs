@@ -2231,6 +2231,14 @@ impl App {
         self.batch_done = self.batch.take();
         if let Some(b) = self.batch_done.take() {
             self.status(&b.job.summary());
+            if let Some(bubble) = self.chat.get(b.key).filter(|x| !x.picture) {
+                bubble.said = Some(chat::Said {
+                    text: bubble.original.clone(),
+                    src: b.src.clone(),
+                    dst: b.dst.clone(),
+                });
+                bubble.invalidate();
+            }
             if self.picture_ready(&b) && self.shows_picture(&b) {
                 self.show_picture(b.key);
             }
@@ -2542,6 +2550,7 @@ impl App {
             text: b.translated.clone(),
             note,
             done: done && !waits,
+            other: b.has_others(),
         })
     }
 
@@ -4486,6 +4495,16 @@ mod tests {
             b.translated =
                 "हिजो राति २ पटक शौचालय जान उठ्नुभयो। खानापछिको औषधि चियाले होइन, पानीले खुवाउनुहोस्।"
                     .into();
+            b.said = Some(chat::Said {
+                text: ja.into(),
+                src: "ja".into(),
+                dst: "ne".into(),
+            });
+            b.is_final = true;
+            // stopped without a model
+            assert!(!b.has_others());
+            b.partial = None;
+            assert!(b.has_others());
             b.key
         });
         over::show(key, Default::default(), 20.0);
@@ -4497,6 +4516,7 @@ mod tests {
             text: "खानापछिको औषधि चियाले होइन, पानीले खुवाउनुहोस्। ".repeat(30),
             note: "⚠ 否定を確かめてください".into(),
             done: true,
+            other: true,
         };
         over::update(s);
         shoot(small, "19_over_long");
@@ -4509,8 +4529,8 @@ mod tests {
             )
         };
         shoot(small, "20_over_end");
-        // 大きい窓で開く
-        unsafe { SendMessageW(small, WM_COMMAND, Some(WPARAM(402)), None) };
+        // ほかの言い方, in the large window; without a model it says so
+        unsafe { SendMessageW(small, WM_COMMAND, Some(WPARAM(403)), None) };
         assert!(over::window().is_none() && shown(hwnd));
         // nothing chosen: a word about it, and the clipboard as it was
         unsafe {
