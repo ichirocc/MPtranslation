@@ -258,6 +258,7 @@ fn put_back(owner: HWND, kept: &[(u32, Vec<u8>)]) {
 const CLASS: PCWSTR = w!("MagiTranslatorOver");
 const ID_COPY: i32 = 401;
 const ID_OPEN: i32 = 402;
+const ID_OTHER: i32 = 403;
 const WIDE: f32 = 470.0;
 const PAD: f32 = 20.0;
 const FOOT: f32 = 48.0;
@@ -269,12 +270,14 @@ pub struct Shown {
     pub note: String,
     /// all of it is there
     pub done: bool,
+    /// other wordings can be looked for
+    pub other: bool,
 }
 
 struct View {
     hwnd: HWND,
-    /// copy, open, close
-    buttons: [HWND; 3],
+    /// copy, other wordings, open, close
+    buttons: [HWND; 4],
     /// the bubble it follows; none for a mere word to the user
     key: Option<u64>,
     shown: Shown,
@@ -406,10 +409,13 @@ impl View {
             let y = y.clamp(a.top, (a.bottom - h).max(a.top));
             let how = SWP_NOACTIVATE | SWP_SHOWWINDOW;
             let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), x, y, w, h, how);
-            let [copy, open, hide] = self.buttons;
+            let [copy, other, open, hide] = self.buttons;
             let followed = self.key.is_some();
             let there = followed && self.shown.done && !self.shown.text.is_empty();
             super::show_if(copy, there);
+            // a long text has no room for it beside the word about the wheel
+            let others = there && self.shown.other && self.high <= self.room + 1.0;
+            super::show_if(other, others);
             super::show_if(open, followed);
             let px = |v: f32| (v * k).round() as i32;
             let mv = |b: HWND, x: f32| {
@@ -421,6 +427,9 @@ impl View {
             let mut x = PAD - 8.0;
             if there {
                 x += mv(copy, x);
+            }
+            if others {
+                x += mv(other, x);
             }
             if followed {
                 mv(open, x);
@@ -514,6 +523,7 @@ fn create() -> Result<()> {
             hwnd,
             buttons: [
                 btn(ID_COPY, "訳をコピー", icon::COPY),
+                btn(ID_OTHER, "ほかの言い方", icon::OTHER),
                 btn(ID_OPEN, "大きい窓で開く", icon::LARGE),
                 btn(IDCANCEL.0, "閉じる", icon::CLOSE),
             ],
@@ -579,6 +589,18 @@ extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
                 ID_OPEN => {
                     close();
                     super::come_back();
+                }
+                // they are shown under the bubble, in the large window
+                ID_OTHER => {
+                    let of = key();
+                    close();
+                    super::come_back();
+                    super::with_app(|a| {
+                        let shut = |b: &super::chat::Bubble| b.others.is_none();
+                        if let Some(key) = of.filter(|&k| a.chat.get(k).is_some_and(|b| shut(b))) {
+                            a.show_others(key);
+                        }
+                    });
                 }
                 id if id == IDCANCEL.0 => close(),
                 _ => {}
