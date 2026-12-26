@@ -1,5 +1,5 @@
 //! How many of a thing, said after it (यो औषधि दुईवटा दिनुहोस्: "give two of this medicine"),
-//! came out as days or times (この薬を2日分ください): seen here (jane/NePieces.java, magi.506).
+//! came out as days or times (この薬を2日分ください): seen here (jane/NePieces.java, magi.514).
 //! `rewrite/pieces.rs` writes the count as digits for the model beforehand.
 use super::jregex::{self as j, group, p};
 use fancy_regex::Regex;
@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 const BEFORE: &str = "(?<![\\u0900-\\u0963\\u0966-\\u097F])";
 
 static SAID: LazyLock<Regex> = LazyLock::new(|| {
-    p(&format!("{BEFORE}(?:(एउटा|दुईटा|दुइटा|दुईवटा|दुइवटा|तीनटा|तीनवटा|चारवटा|पाँचवटा)|([1-9१-९]) ?(?:वटा|ओटा|थान|चक्की))(?![\\u0900-\\u0963\\u0966-\\u097F])"))
+    p(&format!("{BEFORE}(?:(एउटा|दुईटा|दुइटा|दुईवटा|दुइवटा|तीनटा|तीनवटा|चारवटा|पाँचवटा|(?:एक|दुई|दुइ|तीन|चार|पाँच) वटा)|([1-9१-९]) ?(?:वटा|ओटा|थान|चक्की))(?![\\u0900-\\u0963\\u0966-\\u097F])"))
 });
 /// एउटा is "a" as well: one piece only of a medicine
 static DOSE: LazyLock<Regex> = LazyLock::new(|| {
