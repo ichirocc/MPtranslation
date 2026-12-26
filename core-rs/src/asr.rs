@@ -214,7 +214,7 @@ struct Japanese {
 }
 
 impl Japanese {
-    /// Loads the archive of the Android app (Parakeet_ja_v4.zip) without
+    /// Loads the archive of the Android app (Parakeet_ja_v5.zip) without
     /// unpacking it, or the three files of NVIDIA's model.
     fn load(paths: &[String; 3], team: &Team, kernel: qgemm::Kernel) -> Result<Japanese, String> {
         let [enc, dec, vocab] = paths.each_ref().map(String::as_str);

@@ -25,13 +25,14 @@ plamo-3-translate-0.8b-Q4_K_M.gguf
 ========================================================================
 2. 音声認識モデル / Speech recognition models
 ========================================================================
-Parakeet_ja_v4.zip (Japanese)
+Parakeet_ja_v5.zip (Japanese)
   Source: https://huggingface.co/dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue
           (DeNA Co., Ltd., trained further from https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja by NVIDIA)
   License: Creative Commons Attribution 4.0 International (CC BY 4.0)
            https://creativecommons.org/licenses/by/4.0/
-  Changes: converted to ONNX and packed in one ZIP by ichirocc/MagiTranslator (models-v1).
-           The model weights are not retrained.
+  Changes: trained further on words of care work, converted to 8-bit ONNX and packed in one ZIP in
+           https://github.com/ichirocc/ColabMagi (release parakeet-ja-v5). The training data are
+           listed in the ZIP (Parakeet_ja/LICENSE.txt).
 
 Parakeet_ne_v2.zip (Nepali)
   Source: AI4Bharat IndicConformer (ai4bharat/indicconformer_stt_ne_hybrid_rnnt_large),
