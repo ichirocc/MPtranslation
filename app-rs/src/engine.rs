@@ -58,6 +58,8 @@ pub enum Event {
     DownloadProgress(String),
     /// the reader for handwriting is there; the error is the line for the user
     HandReader(Result<(), String>),
+    /// the voice model was downloaded, or why not
+    VoiceModel(Result<(), String>),
     DownloadDone(Result<std::path::PathBuf, String>),
     /// the downloaded models are deleted; the names of those that are still there
     ModelsDeleted(Vec<String>),
