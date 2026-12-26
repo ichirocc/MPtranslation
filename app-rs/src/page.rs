@@ -1430,6 +1430,8 @@ impl Page {
     /// 06:45; a measured value outside what a body can have (体温 3.65, SpO2 9, 血圧 128/7) and
     /// half-width kana (ｶﾞｰｾﾞ: ビ and ピ are told apart by a dot or two) are to be looked at.
     pub fn marks(&mut self) {
+        let rooms = self.frames.iter().any(|f| of_rooms(&f.text));
+        let timed = self.frames.iter().any(|f| has_time(&f.text));
         for i in 0..self.frames.len() {
             let before = i
                 .checked_sub(1)
@@ -1447,6 +1449,12 @@ impl Page {
                 continue;
             }
             match letter_time(&f.text) {
+                Some(_) if rooms => {
+                    if timed {
+                        add(f.text.trim().to_string());
+                    }
+                    continue;
+                }
                 Some(Some(t)) => {
                     add(format!("{t}か{}", f.text.trim()));
                     f.text = t;
@@ -1503,6 +1511,39 @@ pub fn letter_time(t: &str) -> Option<Option<String>> {
         return None;
     }
     Some((m.parse::<u32>().ok()? <= 59).then(|| format!("{h}:{m}")))
+}
+
+/// Words of a page of rooms, or a room of a lower floor ("2F10"): "12F10" beside them is the tenth room of the
+/// twelfth floor rather than a time.
+fn of_rooms(t: &str) -> bool {
+    if ["部屋", "居室", "病室", "号室"]
+        .iter()
+        .any(|w| t.contains(w))
+    {
+        return true;
+    }
+    let c: Vec<char> = t.chars().collect();
+    let floor = |w: &[char]| w[0].is_numeric() && w[1] == '階';
+    let room = |i: usize| {
+        let digit = |k: usize| c.get(k).is_some_and(char::is_ascii_digit);
+        digit(i)
+            && c[i] != '0'
+            && !(i > 0 && c[i - 1].is_ascii_alphanumeric())
+            && c.get(i + 1).is_some_and(|f| "FfＦｆ".contains(*f))
+            && digit(i + 2)
+            && digit(i + 3)
+            && !digit(i + 4)
+    };
+    c.windows(2).any(floor) || (0..c.len()).any(room)
+}
+
+/// A time with its colon ("15:00") somewhere in the text.
+fn has_time(t: &str) -> bool {
+    let c: Vec<char> = t.chars().collect();
+    let digit = |k: usize| c.get(k).is_some_and(char::is_ascii_digit);
+    (1..c.len()).any(|i| {
+        ":：".contains(c[i]) && digit(i - 1) && digit(i + 1) && digit(i + 2) && !digit(i + 3)
+    })
 }
 
 /// Prices whose comma of thousands was read as a point (164.836円; yen have no thousandths): as read and put right.
@@ -1845,6 +1886,27 @@ mod tests {
         page.marks();
         assert_eq!(page.frames[0].text, "06:45");
         assert_eq!(page.doubts(), ["06:45か06 45", "3.65", "ｶﾞｰｾﾞ"]);
+
+        let read = |cells: &[&str]| {
+            let mut page = Page {
+                frames: cells.iter().map(|t| frame(t)).collect(),
+                tilt: 0.0,
+            };
+            page.marks();
+            let texts: Vec<String> = page.frames.iter().map(|f| f.text.clone()).collect();
+            (texts.join(" "), page.doubts().join(" "))
+        };
+        let same = |t: &str, d: &str| (t.to_string(), d.to_string());
+        assert_eq!(read(&["16F00", "会議"]), same("16:00 会議", "16:00か16F00"));
+        // rooms above the ninth floor are no times
+        assert_eq!(read(&["部屋", "12F10"]), same("部屋 12F10", ""));
+        assert_eq!(read(&["2F10", "12F10"]), same("2F10 12F10", ""));
+        assert_eq!(read(&["12階", "12F10"]), same("12階 12F10", ""));
+        // rooms and times on one page: only to be looked at
+        assert_eq!(
+            read(&["部屋", "15:00", "16F00"]),
+            same("部屋 15:00 16F00", "16F00")
+        );
     }
 
     #[test]
