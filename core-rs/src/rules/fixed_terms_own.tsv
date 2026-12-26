@@ -80,3 +80,6 @@ vi	ja	(?<!\p{L})nằm nghiêng (?:về |sang )?(?:bên |phía )trái(?!\p{L})	�
 vi	ja	(?<!\p{L})không (?:bị )?(?:đập|va|đụng|cụng) đầu(?!\p{L})	頭を打っていない	
 vi	ja	(?<!\p{L})không chịu tắm(?!\p{L})	入浴したがらない	
 ne	ja	(?<![\u0900-\u0963\u0966-\u097F])सुताउनु(?:होस्|होला)(?![\u0900-\u0963\u0966-\u097F])	寝かせてください	
+# तीन पटक came out as 三度 now and then: right, but the number check missed the figure and marked it; 2026-12-26
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])(?:दुई|दुइ) (?:पटक|चोटि)(?![\u0900-\u0963\u0966-\u097F])	2回	
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])तीन (?:पटक|चोटि)(?![\u0900-\u0963\u0966-\u097F])	3回	

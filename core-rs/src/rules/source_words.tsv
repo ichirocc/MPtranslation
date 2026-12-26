@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator 65346696; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator f6eb9566; do not edit by hand.
 # language	pattern	replacement
 ja	(?<=^|[。、！？!?\s「・]|に|は|も|で|の|と|けど)(?<!牛の|豚の)たん(?=(?:が|を|は|も)(?:出|で|から|絡|吸|切|き|つま|詰|多|少|た|溜|ひ|あ|な|取|と|よく))|(?<=黄色い|白い|粘い|ねばい|固い|硬い|かたい|赤い|茶色い|緑色の|黄色の)たん(?=[がをはもので])|(?<=^|[。、！？!?\s「・]|に|は|も|で|の|と|けど)(?<!牛の|豚の)たん(?=の(?:色|量|吸引|切れ|からみ|絡み|回数)|吸引)	痰
 ja	トロミ	とろみ
