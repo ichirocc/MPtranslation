@@ -9,7 +9,7 @@ fn main() {
             String::new()
         }
     };
-    let ja = f("Parakeet_ja_v4.zip");
+    let ja = f("Parakeet_ja_v5.zip");
     let p = magi_core::bench::BenchPaths {
         plamo: f("plamo-3-translate-0.8b-Q4_K_M.gguf"),
         p_enc: ja.clone(),

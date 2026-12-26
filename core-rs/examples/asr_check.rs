@@ -25,8 +25,11 @@ fn main() {
     let a: Vec<String> = std::env::args().collect();
     let d = &a[1];
     let e = AsrEngine::default();
-    let zip = format!("{d}/Parakeet_ja_v4.zip");
-    let ja = if std::path::Path::new(&zip).is_file() {
+    let zip = ["Parakeet_ja_v5.zip", "Parakeet_ja_v4.zip"]
+        .map(|n| format!("{d}/{n}"))
+        .into_iter()
+        .find(|z| std::path::Path::new(z).is_file());
+    let ja = if let Some(zip) = zip {
         [zip.clone(), zip.clone(), zip]
     } else {
         ["encoder.int8.onnx", "decoder_joint.int8.onnx", "tokens.txt"].map(|n| format!("{d}/{n}"))

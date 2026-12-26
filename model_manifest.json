@@ -13,11 +13,11 @@
     {
       "group": "asr-ja",
       "required": true,
-      "target": "Parakeet_ja_v4.zip",
-      "url": "https://github.com/ichirocc/MagiTranslator/releases/download/models-v1/Parakeet_ja_v4.zip",
-      "size": 564980433,
-      "sha256": "c6253c2e219e400a98fad0adf21e1162457085bcfd46de5f11d8a107a8eb773b",
-      "license": "CC-BY-4.0 (dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue, trained further from nvidia/parakeet-tdt_ctc-0.6b-ja)"
+      "target": "Parakeet_ja_v5.zip",
+      "url": "https://github.com/ichirocc/ColabMagi/releases/download/parakeet-ja-v5/Parakeet_ja_v5.zip",
+      "size": 474350759,
+      "sha256": "f3c6bfba176a0f7332cc6aded34311de2366be210a350c316b539e9ea283f434",
+      "license": "CC-BY-4.0 (dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue, trained further from nvidia/parakeet-tdt_ctc-0.6b-ja and here on words of care work)"
     },
     {
       "group": "asr-ne",

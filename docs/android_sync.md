@@ -2,7 +2,7 @@
 
 最後の同期：2026-12-25、Android 版 `fad756d8`（magi.495、依頼 20・21）。その前は `ed27fb47`（magi.486、依頼 18）、`48f902df`（magi.485、依頼 17）、`2d41d5e2`（magi.482）、`d6733d8b`（magi.480）、`9d60a8f3`（magi.477）、`746c41ad`（magi.473）、`8b5240d9`（magi.460）、`24bf82f3`（magi.456 と PR 162）、`ad64669d`（magi.454）、`ea963a57`（magi.441）、`4f3df1ee`（magi.440）、`39546333`（magi.393）。
 
-日本語の聞き取りの用語の直し（PR 159・164）と日本語の音声モデル（`Parakeet_ja_v4.zip`）は、Android 版 magi.482（PR 180：片仮名の言葉の途中を用語にしない）と同じです。`core-rs/src/terms/` は `rtranslator-native/src/` の `sound_repair.rs`・`sentence_repair.rs`・`my_words.rs`・`char_model.rs`・`sound_reader.rs`、`core/data/` の `asr_sentence_terms.bin`・`asr_sound_*`・`kanji_yomi.tsv` は `rtranslator-native/data/` の写しです。
+日本語の聞き取りの用語の直し（PR 159・164）は、Android 版 magi.482（PR 180：片仮名の言葉の途中を用語にしない）と同じです。日本語の音声モデル（`Parakeet_ja_v5.zip`、2026-12-26）と、「臥位」のつく言葉・フットレストの直し（`asr_care_fix.tsv`）は、Android 版の PR と同時に入れます。`core-rs/src/terms/` は `rtranslator-native/src/` の `sound_repair.rs`・`sentence_repair.rs`・`my_words.rs`・`char_model.rs`・`sound_reader.rs`、`core/data/` の `asr_sentence_terms.bin`・`asr_sound_*`・`kanji_yomi.tsv` は `rtranslator-native/data/` の写しです。
 
 口調を引き継ぐ直し（`JaTone.java`、magi.495、依頼 21）は `core-rs/src/post/ja_tone.rs`、信州の言葉と関西の語尾（`ShinshuDialect.java`）は `source_words.tsv` の `ja-dialect` です。定型文の日本語から作った 8,377 行を `Parity.java` と `prep_tsv`（`tone`・`dialect`・`day`）に通し、差はありませんでした。口調は、出す訳だけに付けます。会話の履歴と、短い答えの読み取りには「です・ます」の訳を使います。代案（`Alternatives.java`）は、依頼が出てからにします。
 

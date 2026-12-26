@@ -62,7 +62,7 @@
 | ファイル (`models/`) | 取得元 | サイズ | ライセンス |
 |---|---|---|---|
 | `plamo-3-translate-0.8b-Q4_K_M.gguf`（翻訳・必須） | [pfnet/plamo-3-translate-0.8b-GGUF](https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF) | 573 MB | PLaMo Community License |
-| `Parakeet_ja_v4.zip`（日本語音声認識・必須） | [ichirocc/MagiTranslator の models-v1](https://github.com/ichirocc/MagiTranslator/releases/tag/models-v1)（DeNA の [parakeet-tdt_ctc-0.6b-ja-dialogue](https://huggingface.co/dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue)。[nvidia/parakeet-tdt_ctc-0.6b-ja](https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja) を会話の音声で学習し直したもの。MagiTranslator〈Android 版〉と同じファイル） | 565 MB | CC-BY-4.0 |
+| `Parakeet_ja_v5.zip`（日本語音声認識・必須） | [ichirocc/ColabMagi の parakeet-ja-v5](https://github.com/ichirocc/ColabMagi/releases/tag/parakeet-ja-v5)（DeNA の [parakeet-tdt_ctc-0.6b-ja-dialogue](https://huggingface.co/dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue)。[nvidia/parakeet-tdt_ctc-0.6b-ja](https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja) を会話の音声で学習し直したもの。それを介護の言葉でさらに学習しました。MagiTranslator〈Android 版〉と同じファイル） | 474 MB | CC-BY-4.0 |
 | `Parakeet_ne_v2.zip`（ネパール語音声認識・任意） | [ichirocc/ColabMagi の parakeet-ne-v2](https://github.com/ichirocc/ColabMagi/releases/tag/parakeet-ne-v2)（AI4Bharat の [IndicConformer](https://github.com/AI4Bharat/IndicConformerASR) を介護の言葉、数、ふだんの会話で学習し直したもの。MagiTranslator〈Android 版〉と同じファイル） | 153 MB | MIT |
 | `VietASR_encoder.int8.onnx`, `VietASR_decoder.int8.onnx`, `VietASR_joiner.int8.onnx`, `VietASR_tokens.txt`（ベトナム語音声認識・任意） | [zzasdf/viet_iter3_pseudo_label](https://huggingface.co/zzasdf/viet_iter3_pseudo_label)（VietASR 68M、Zipformer のトランスデューサ、int8。MagiTranslator〈Android 版〉と同じモデル。取得時に名前だけ変えます） | 73 MB | Apache-2.0 |
 | `Whisper_encoder.onnx`, `Whisper_decoder.onnx`, `whisper_tokens.txt`（VietASR かネパール語のモデルが無いときの聞き取り。自動では取得しない） | [onnx-community/whisper-large-v3-turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo)（int8） | 1.1 GB | MIT |
@@ -73,6 +73,7 @@
 - **アプリの初回起動時:** モデルが無ければ自動ダウンロードを提案します。相手の言葉のモデル（ネパール語は `Parakeet_ne_v2.zip`、ベトナム語は VietASR の 4 ファイル）が無い状態で「ネパール語で話す」（「ベトナム語で話す」）を押した場合も同様です。ダウンロードを断っても、Whisper があればそれで聞き取ります。ネパール語と VietASR の両方があるときは Whisper を読み込みません。そのため Whisper（約 1.1 GB）は、2026-12-25 から自動では取得せず、インストーラーにも入れません（最初のダウンロードは約 2.5 GB から約 1.4 GB に）。前に取得したものは残り、片方のモデルが無い間は今までどおり使います。入れたいときは `MagiTranslator.exe --download-models <フォルダ> whisper` で取得できます。モデルフォルダに書き込めない場合は `%LOCALAPPDATA%\MagiTranslator\models` に保存します。
 - **外部ライブラリ:** VC++ ランタイムは、ビルド時に自動で取得します。Rust のライブラリ（`cpal` など）は `core-rs/Cargo.lock` で版を固定しています。ONNX Runtime と llama.cpp は使いません（下記）。
 - 3.1 以前が取得した `Whisper_decoder_with_past.onnx`（427 MB）と、ネパール語の前の版 `Parakeet_ne_v1.zip`（153 MB）は使わなくなりました。インストーラとアプリが、以前に取得したものだけを消します。
+- 日本語モデルの前の版 `Parakeet_ja_v4.zip`（565 MB）だけがある場合も、そのまま使えます。「日本語で話す」を初めて押したときに、新しいモデルのダウンロードを提案します。新しいモデルがそろうと、次の起動で前の版を消します。
 - 前の版の日本語モデル（`encoder.int8.onnx`・`decoder_joint.int8.onnx`・`tokens.txt`、664 MB）だけがある場合も、そのまま使えます（用語の直しは働きません）。「日本語で話す」を初めて押したときに、新しいモデルのダウンロードを提案します。新しいモデルがそろうと、次の起動で前の 3 ファイルを消します。
 
 
@@ -80,7 +81,7 @@
 
 設定の「聞き取った日本語を前後の話から直す」をオンにすると、日本語の認識候補を直近3分の会話と介護用語で選び直します。否定・数値・カタカナの固有名が変わる候補は選びません。選び直した発言には「校正」マークが付き、マウスを重ねると元の認識結果が見られます。仕様は [docs/spec_ja_context_refine.md](docs/spec_ja_context_refine.md) を参照してください。
 
-施設ごとの語（利用者名・薬品名など）は、モデルフォルダ（`Parakeet_ja_v4.zip` と同じ場所）に `care_lexicon_ja.txt` を置くと追加できます。UTF-8 で1行1語、`#` で始まる行はコメントです（最大2,000語）。設定の「言葉」からも足せます（下）。
+施設ごとの語（利用者名・薬品名など）は、モデルフォルダ（`Parakeet_ja_v5.zip` と同じ場所）に `care_lexicon_ja.txt` を置くと追加できます。UTF-8 で1行1語、`#` で始まる行はコメントです（最大2,000語）。設定の「言葉」からも足せます（下）。
 
 ## 聞き取りの試し（はじめはオフ）
 
@@ -88,7 +89,7 @@ Android 版 magi.496 から写した 3 つです。実際のマイクではま�
 
 - **文が終わったらすぐ訳す**（`EndAtSentence`、日本語だけ）：声が 0.3 秒とだえたら先に聞き取り、「〜です」「〜ください」のような文の終わりの形なら、1 秒待たずにそこで区切って訳します。聞き取りの間に声が続けば区切りません。文の途中かもしれない形、名前、数、「はい」では、これまでどおり待ちます。公開の会話の録音 395 文で 56% を 0.5 秒早く区切り（聞き取りに 0.2 秒かかる場合）、文の途中で切れたものはありませんでした。終わりの形は `core/data/sentence_end.tsv` にあります。
 - **話す人ごとに分ける**（`SpeakerSplit`。はじめて入れるときに `Speaker_campplus_zh_en.onnx`、約 28 MB を取得します）：1 つの録音の中で別の人が話し始めた所で切り、1 人ずつの文にします。1.5 秒より短い返事と、同時に話した所は分けられません。1 人の声だけの録音 120 本では、誤って切れたものは 0、2 人が続けて話す短い録音（1 人 2〜5 秒）では 100 本中 51 本を分けました。声の特徴は 1 つの録音を調べる間だけメモリに置き、保存も送信もせず、だれの声かも決めません。
-- **用語集の読みで直す**（`WordsBySound`）：用語集（`my_words.tsv`）の読みの列がある言葉を、同じか近い音で別の字に聞き取ったとき、用語集の字に直します。同じ読みで字の違う人が 2 人いるときは、2 人とも用語集に入れてください。`Parakeet_ja_v4.zip` のモデルでだけ働きます。
+- **用語集の読みで直す**（`WordsBySound`）：用語集（`my_words.tsv`）の読みの列がある言葉を、同じか近い音で別の字に聞き取ったとき、用語集の字に直します。同じ読みで字の違う人が 2 人いるときは、2 人とも用語集に入れてください。`Parakeet_ja_v5.zip`（と前の版の v4）のモデルでだけ働きます。
 
 ## 言葉を画面で足す
 
@@ -110,7 +111,7 @@ Android 版 magi.496 から写した 3 つです。実際のマイクではま�
 
 ## 介護の用語の直し（日本語の聞き取り）
 
-「日本語で話す」で聞き取った文に、似た音の別の語になった介護の用語があると、聞こえた音と文の両方から正しい用語に直します（Android 版の PR 159・164 と同じ）。直した発言にも「校正」マークが付きます。健側と患側、座位と臥位と立位のように反対の意味になる語は、はっきり違うときだけ直します。`Parakeet_ja_v4.zip` のモデルでだけ働きます。
+「日本語で話す」で聞き取った文に、似た音の別の語になった介護の用語があると、聞こえた音と文の両方から正しい用語に直します（Android 版の PR 159・164 と同じ）。直した発言にも「校正」マークが付きます。健側と患側、座位と臥位と立位のように反対の意味になる語は、はっきり違うときだけ直します。`Parakeet_ja_v5.zip`（と前の版の v4）のモデルでだけ働きます。
 
 - 直しの元は `core/data/` の `asr_sentence_terms.bin`・`asr_sound_*`・`kanji_yomi.tsv` で、ビルド時にコアへ埋め込みます。数え方と作り方は [ichirocc/ColabMagi](https://github.com/ichirocc/ColabMagi) の `asr/` にあります。録音は入っていません。
 - `asr_sentence_terms.bin` の文の統計は、[CC-100](https://data.statmt.org/cc-100/)、[RealPersonaChat](https://github.com/nu-dialogue/real-persona-chat)（山下紗苗、井上昂治、郭傲、望月翔太、河原達也、東中竜一郎、CC BY-SA 4.0）と、自分たちで書いた文から数えたもので、CC BY-SA 4.0 で配布します。
@@ -129,7 +130,7 @@ Android 版 magi.496 から写した 3 つです。実際のマイクではま�
 日本語→ネパール語・日本語→ベトナム語・ネパール語→日本語の翻訳では、文中に出てきた介護・医療用語を PLaMo 3 Translate に用語集（PFML3 の glossary）として渡します。一覧は `core/data/glossary_ja_ne.tsv`・`glossary_ne_ja.tsv`・`glossary_ja_vi.tsv` で、MagiTranslator（Android 版）の main と同じものです（薬の剤形〈粉薬・塗り薬など〉はこちらから Android 版に移し、介護・バイタル用語〈SpO2・とろみ剤・おむつ交換など〉は Android 版から移しました）。ネパール語→日本語には、蒸留データの誤訳から作った補助の一覧 `glossary_ne_ja_extra.tsv` も使い、主の一覧で当たらなかった部分だけに適用します。「2錠」のような数字の直後の「錠」は剤形として渡し、「施錠」には当てません。ネパール語・ベトナム語を母語とする介護職員の確認はまだ受けていません。
 
 - 一覧はビルド時にコアへ埋め込まれます（`core-rs/src/glossary.rs` の `include_str!`）。編集したら再ビルドするだけで反映されます。
-- 施設ごとの語は、モデルフォルダ（`Parakeet_ja_v4.zip` と同じ場所）に `glossary_ja_ne.tsv`（日本語<TAB>ネパール語）・`glossary_ne_ja.tsv`（ネパール語<TAB>日本語）・`glossary_ja_vi.tsv`（日本語<TAB>ベトナム語）を置くと追加・上書きできます。UTF-8 で1行1語、`#` で始まる行はコメントです。ネパール語の動詞は語幹の末尾に `~` を付けると活用形すべてに当たります（例：`सर्कि~	むせる`）。
+- 施設ごとの語は、モデルフォルダ（`Parakeet_ja_v5.zip` と同じ場所）に `glossary_ja_ne.tsv`（日本語<TAB>ネパール語）・`glossary_ne_ja.tsv`（ネパール語<TAB>日本語）・`glossary_ja_vi.tsv`（日本語<TAB>ベトナム語）を置くと追加・上書きできます。UTF-8 で1行1語、`#` で始まる行はコメントです。ネパール語の動詞は語幹の末尾に `~` を付けると活用形すべてに当たります（例：`सर्कि~	むせる`）。
 - 用語集を入れた翻訳が途中で切れたり空になったりした場合は、用語集なしでもう一度翻訳します。
 - ベトナム語→日本語には用語集はありません（下の「言葉のヒント」だけを渡します）。
 
