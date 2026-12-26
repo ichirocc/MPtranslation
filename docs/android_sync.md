@@ -34,7 +34,7 @@
 | `Glossary.longestHints`（日→越の用語はいちばん長いものだけ） | 前から同じ動き（`terms_ja`）。違いは並びだけで、この版は文に出る順、Android 版は表の順 |
 | 大きな数を数字だけでモデルに渡す（`KanjiNumber`、2億5千万円 → 250000000円） | 数え方は写したが、モデルに渡す文では「2億5000万円」に戻す（`numbers::large`）。公開モデルは桁をまちがえた：ネ 8/24・越 10/24 → どちらも 24/24（2026-12-25） |
 | 日↔越の訳の検査（`NanoViCheck`） | Gemini Nano の答えを確かめるためのもので、この版に同じ検査がない |
-| JaBelowZero・CountingNumbers.followNe と、NumberRepair の 5 桁より小さい数 | Android 版でも既定でオフ。NumberRepair の 5 桁以上は `core-rs/src/check/zeros.rs`（magi.503、依頼 24） |
+| JaBelowZero・CountingNumbers.followNe と、NumberRepair の 5 桁より小さい数 | Android 版でも既定でオフ。NumberRepair の 5 桁以上は `core-rs/src/check/zeros.rs`（magi.503・511、依頼 24） |
 | 長い発話を先に 1 文ずつ訳す（longTurn） | スマホの待ち時間のための変更。この版では未測定 |
 | 内蔵の辞書を行ごとに直す画面（DictOverlay）と、その名前の表への反映 | 自分の言葉は設定の「言葉」で足せる（依頼 15）。内蔵の行は、同じ言葉を足して上書きする |
 | ネパール語の複数の文を 1 文ずつ訳す（TextParts） | この版の貼り付けの処理（`app-rs/src/paste.rs` の `pieces`）がもと。同じ動き |
@@ -45,7 +45,7 @@
 
 「ほかの言い方」（`Alternatives.java`、magi.500、依頼 23）は `core-rs/src/alternatives.rs` に写しました。試験の文も同じです。違いは 3 つ：言葉を選び直して文を書き直す `withWord` は画面が無いので写していません。口調を引き継ぐ設定が「入」なら、ほかの言い方にも同じ口調を付けます。自分の用語集の言葉が消えた言い方は出しません。
 
-正しい訳に付く「要確認」を減らす直し（`SameMeaning.java`、magi.508）は `core-rs/src/check/same_meaning.rs`、薬の個数が日数や回数になった訳の検査（`NePieces.lost`、magi.506）は `core-rs/src/check/pieces.rs` に写しました。会話集とその組み替え、両方の試験の文の 20,713 行を Java と `check_tsv` に通し、差はありませんでした。違いは 1 つ：個数を数字で書き直すのは、この版では訳す前にいつも行います（Android 版は誤った訳のときだけ）。公開モデルで測った結果に合わせたためです。大きな数（३ लाख ५० हजार）の読み方は、もとからこの版にありました。
+正しい訳に付く「要確認」を減らす直し（`SameMeaning.java`、magi.508・512）は `core-rs/src/check/same_meaning.rs`、薬の個数が日数や回数になった訳の検査（`NePieces.lost`、magi.506）は `core-rs/src/check/pieces.rs` に写しました。会話集とその組み替え、両方の試験の文の 20,713 行に、大きな位の言葉（मिलियन、अर्ब など、magi.511）と「変わりなく」の組み合わせ 10,870 行を足して Java と `check_tsv` に通し、差はありませんでした。違いは 1 つ：個数を数字で書き直すのは、この版では訳す前にいつも行います（Android 版は誤った訳のときだけ）。公開モデルで測った結果に合わせたためです。大きな数（३ लाख ५० हजार）の読み方は、もとからこの版にありました。
 
 ## この版だけにあるもの
 

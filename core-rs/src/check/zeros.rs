@@ -1,4 +1,4 @@
-//! A slip in the count of zeros put right (NumberRepair.java of magi.503): 50万人 written
+//! A slip in the count of zeros put right (NumberRepair.java of magi.511): 50万人 written
 //! ५० लाख, ten times too much, becomes ५ लाख. Only when one number of the Japanese is gone and
 //! one that differs in its last zeros alone stands in its place, and nothing is wrong after it.
 //! A number before a unit of measure is left: 1000ミリリットル written १ लिटर is right.
@@ -10,12 +10,18 @@ use std::sync::LazyLock;
 
 /// a run of digits as `numbers::of` reads it (a comma before 3 digits groups)
 static RUN: LazyLock<Regex> = LazyLock::new(|| p("[0-9०-९]+(?:,(?=[0-9०-९]{3})[0-9०-९]+)*"));
-static SCALE: LazyLock<Regex> =
-    LazyLock::new(|| p("^\\s*(?:सय|हजार|लाख|करोड)(?![\\u0900-\\u0963\\u0966-\\u097F])"));
+static SCALE: LazyLock<Regex> = LazyLock::new(|| {
+    p("^\\s*(?:सय|हजार|लाख|करोड|अर्ब|खर्ब|मिलियन|बिलियन)(?![\\u0900-\\u0963\\u0966-\\u097F])")
+});
 static UNIT: LazyLock<Regex> = LazyLock::new(|| {
     p("(?i)^[\\s-]*(?:किलो|केजी|के\\.?जी|ग्राम|मिलि|मि\\.|लिटर|लीटर|मिटर|मीटर|सेन्टि|सेमी|से\\.|टन|माइक्रो|दशक|शताब्दी|(?:kg|g|mg|µg|mcg|km|m|cm|mm|l|ml|dl|cc|t)(?![a-z]))")
 });
-const SCALES: [(&str, u64); 3] = [("करोड", 10_000_000), ("लाख", 100_000), ("हजार", 1_000)];
+const SCALES: [(&str, u64); 4] = [
+    ("अर्ब", 1_000_000_000),
+    ("करोड", 10_000_000),
+    ("लाख", 100_000),
+    ("हजार", 1_000),
+];
 
 /// `out` with the number as it was said, or None when that is not what is wrong, or when more
 /// is. `small`: numbers under five digits too (a setting of the Android app, off there).
@@ -174,6 +180,21 @@ mod tests {
             ("人口は50万人です。", "जनसंख्या ५ लाख छ।", None),
             ("人口は50万人です。", "जनसंख्या ५ लाख ५० हजार छ।", None),
             ("人口は50万人です。", "जनसंख्या ६ लाख छ।", None),
+            // the English scale words, and अर्ब
+            (
+                "人口は215万人です。",
+                "जनसंख्या २१.५ मिलियन छ।",
+                Some("जनसंख्या २१.५ लाख छ।"),
+            ),
+            ("人口は2150万人です。", "जनसंख्या २१.५ मिलियन छ।", None),
+            ("人口は200万人です。", "जनसंख्या २ मिलियन छ।", None),
+            ("人口は215万人です。", "जनसंख्या २२.५ मिलियन छ।", None),
+            ("売り上げは12億円です。", "बिक्री १ अर्ब २० करोड येन हो।", None),
+            (
+                "売り上げは12億円です。",
+                "बिक्री १२ अर्ब येन हो।",
+                Some("बिक्री १.२ अर्ब येन हो।"),
+            ),
             // the unit may have been changed, which is right
             ("水を1000ミリリットル飲みました。", "१ लिटर पानी पिएँ।", None),
             ("水を1000ミリリットル飲みました。", "1 L पानी पिएँ।", None),
@@ -189,6 +210,11 @@ mod tests {
         assert_eq!(with_scale("123456"), "१२३४५६");
         assert_eq!(significant("8500"), "85");
         assert_eq!(value("८५,०००"), "85000");
+        let v = numbers::of("३ खर्ब, २ बिलियन, अरब, १ अर्ब २० करोड ५ लाख");
+        assert_eq!(v, ["300000000000", "2000000000", "1200500000"]);
+        let right =
+            super::super::validate_ja_to_ne("人口は2150万人です。", "जनसंख्या २१.५ मिलियन छ।", &[]);
+        assert_eq!(super::super::hard_count(&right), 0);
     }
 
     /// Doses and what has another mistake stay as they are, for the check to mark.
