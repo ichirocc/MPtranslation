@@ -282,6 +282,32 @@ fn own_hints_take_the_place_of_the_table() {
         assert!(h.len() == 1 && h[0].target == "कम्मर कुप्रिएको", "{t}: {h:?}");
     }
     assert_eq!(all("vi", "腰が曲がっています。")[0].target, "lưng còng");
+    // care homes, therapists and exercises (the Android app's magi.520); 禁食 never as "stop the food"
+    for (to, t, want) in [
+        ("ne", "この施設は特養です。", "विशेष वृद्ध हेरचाह केन्द्र"),
+        (
+            "vi",
+            "言語聴覚士に相談しましたか？",
+            "chuyên viên ngôn ngữ trị liệu",
+        ),
+        ("ne", "坐骨神経痛があります。", "साइटिका"),
+        ("ne", "指が冷たくて測れません。", "औँला"),
+        ("vi", "手拍子をしながら歌いましょう。", "vỗ tay"),
+        ("ne", "口の中に残渣があります。", "बाँकी रहेको खाना"),
+        ("ne", "夕食後は禁食にしてください。", "केही नखाने"),
+        ("ne", "明日の朝から絶食です。", "केही नखाने"),
+    ] {
+        let h = all(to, t);
+        assert!(h.len() == 1 && h[0].target == want, "{t}: {h:?}");
+    }
+    for (to, t) in [
+        ("vi", "坐骨神経痛があります。"),
+        ("ne", "便の残渣が残っています。"),
+        ("vi", "腸に残渣があります。"),
+        ("ne", "禁食にしないでください。"),
+    ] {
+        assert!(all(to, t).is_empty(), "{t}");
+    }
     // a joint that does not bend: not "a little", not a corner to turn at
     for (t, vi, ne) in [
         (
