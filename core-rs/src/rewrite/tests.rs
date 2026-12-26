@@ -296,6 +296,25 @@ fn own_hints_take_the_place_of_the_table() {
         ("ne", "口の中に残渣があります。", "बाँकी रहेको खाना"),
         ("ne", "夕食後は禁食にしてください。", "केही नखाने"),
         ("ne", "明日の朝から絶食です。", "केही नखाने"),
+        ("ne", "今日は禁食にしないでください。", "खाना बन्द नगर्नुहोस्"),
+        // symptoms (magi.526)
+        ("ne", "傷が化膿しています。", "पिप भरिएको"),
+        ("vi", "みぞおちが痛いです。", "vùng thượng vị"),
+        ("vi", "点滴が漏れています。", "dịch truyền"),
+        ("vi", "膝を立ててください。", "co đầu gối lên"),
+        ("ne", "ご飯を喉に詰まらせました。", "घाँटीमा खाना अड्किने"),
+        // came out as "careful, not saying it got stuck"
+        (
+            "ne",
+            "ご飯を喉に詰まらせないように気をつけてください。",
+            "घाँटीमा खाना नअड्किने",
+        ),
+        // "do not pour urine into the bag"
+        (
+            "vi",
+            "尿バッグを空にしないでください。",
+            "đừng xả túi nước tiểu",
+        ),
     ] {
         let h = all(to, t);
         assert!(h.len() == 1 && h[0].target == want, "{t}: {h:?}");
@@ -304,7 +323,8 @@ fn own_hints_take_the_place_of_the_table() {
         ("vi", "坐骨神経痛があります。"),
         ("ne", "便の残渣が残っています。"),
         ("vi", "腸に残渣があります。"),
-        ("ne", "禁食にしないでください。"),
+        ("ne", "膝を立てないでください。"),
+        ("vi", "点滴をしています。"),
     ] {
         assert!(all(to, t).is_empty(), "{t}");
     }
@@ -401,6 +421,18 @@ fn own_hints_take_the_place_of_the_table() {
     assert_eq!(own("vi", "財布を忘れてこないでください。"), 0);
     assert_eq!(own("vi", "薬を飲むのを忘れました。"), 0);
     assert_eq!(own("ne", "ろれつが少し回りにくいです。"), 1);
+}
+
+/// magi.526, with two mistakes put right: a telephone number is no year, a second time no Monday.
+#[test]
+fn vietnamese_years_and_weekdays() {
+    let own = |t: &str| hints::own("vi", "ja", &vi_input(t), vec![]);
+    assert!(vi_input("Bà sinh năm một chín ba lăm.").contains("năm 1935"));
+    let phone = "Số điện thoại là không chín năm một chín ba hai bốn sáu.";
+    assert!(!vi_input(phone).contains("19"), "{}", vi_input(phone));
+    let monday = own("Thứ hai tuần trước bà ngã.");
+    assert_eq!(monday[0].target, "先週の月曜日");
+    assert!(own("Bà ngã lần thứ hai tuần trước.").is_empty());
 }
 
 /// Outputs of the Android app's Java on the same lines (tools/android/Parity.java).

@@ -105,3 +105,53 @@ ja	ne	指(?=が冷た)	औँला	足の指
 ja	vi	グーパー	nắm rồi mở bàn tay	
 ja	ne	グーパー	मुठी पार्ने र खोल्ने	
 ja	ne	(?:坐骨|座骨)神経痛	साइटिका	
+# Every other day: "cách một ngày một lần" came out as once a day; what day of the month: as the day of the week; khuya hôm qua: as a name; fix_1, 170 sentences, 2026-12-26
+vi	ja	(?<!\p{L})[Cc]ách (?:một |1 )?ngày(?= [^.,!?]{0,20}(?:một|1) lần(?!\p{L}))	1日おきに	
+vi	ja	(?<=(?:uống|tắm|thay|tiêm|chích|tập|bôi) )cách (?:một |1 )?ngày(?!\p{L})	1日おきに	
+vi	ja	(?<!\p{L})[Cc]ách (?:hai|2) ngày(?= [^.,!?]{0,20}(?:một|1) lần(?!\p{L}))	2日おきに	
+vi	ja	(?<=(?:nay|mai|mốt|là|qua) )ngày (?:mấy|bao nhiêu)(?!\p{L}| (?:lần|viên|bữa|tiếng|giờ|cữ))	何日	
+vi	ja	(?<!\p{L}|(?:nay|mai|mốt|là|qua) )[Nn]gày (?:mấy|bao nhiêu)(?!\p{L}| (?:lần|viên|bữa|tiếng|giờ|cữ))	何日に	
+vi	ja	(?<!\p{L})[Kk]huya hôm qua(?!\p{L})	昨日の夜遅く	
+vi	ja	(?<!\p{L})(?:la|hét|kêu) (?:to|lớn)(?!\p{L})	大声を出す	
+vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:hai|Hai) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の月曜日	
+vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:hai|Hai) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の月曜日	
+vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:ba|Ba) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の火曜日	
+vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:ba|Ba) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の火曜日	
+vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:tư|Tư) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の水曜日	
+vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:tư|Tư) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の水曜日	
+vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:năm|Năm) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の木曜日	
+vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:năm|Năm) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の木曜日	
+vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:sáu|Sáu) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の金曜日	
+vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:sáu|Sáu) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の金曜日	
+vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:bảy|Bảy) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の土曜日	
+vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:bảy|Bảy) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の土曜日	
+# Symptoms and care words with another meaning in fix_1: みぞおち as the lower back, 尿バッグを空に as "pull it out", 尿漏れ as "clean", 膝を立てて as "straight", 点滴が漏れ as a breathing tube, 化膿 as burst; 154 sentences, 2026-12-26
+ja	ne	化膿	पिप भरिएको	
+ja	ne	打ち身	नीलडाम	
+ja	ne	瞳孔	आँखाको नानी	
+ja	ne	(?:膝|ひざ)を立て(?=て|る|ま)	घुँडा खुम्च्याएर उभ्याउने	膝を立てない|ひざを立てない|膝を立てません|ひざを立てません
+ja	ne	(?:食べ物|ご飯|お餅|餅|パン)を(?:喉に|のどに)?詰まらせ(?!ない)	घाँटीमा खाना अड्किने	
+ja	ne	(?:食べ物|ご飯|お餅|餅|パン)を(?:喉に|のどに)?詰まらせない(?=よう)	घाँटीमा खाना नअड्किने	
+ja	ne	シーツに(?:しわ|シワ|皺)	तन्ना मुजा परेको	
+ja	vi	みぞおち	vùng thượng vị	
+ja	vi	尿漏れ|尿もれ	són tiểu	
+ja	vi	残便感	cảm giác đi ngoài chưa hết	
+ja	vi	肩こり|肩凝り	mỏi vai	
+ja	vi	(?:足首|手首|足|足関節)を(?:くじ|挫|捻挫)	bong gân	
+ja	vi	点滴(?=が(?:漏れ|もれ))	dịch truyền	
+ja	vi	(?:尿バッグ|ウロバッグ|蓄尿バッグ)(?:の中身)?を(?:空に(?!しないで)|捨て(?!ないで))	đổ nước tiểu trong túi	
+ja	vi	酸素マスク	mặt nạ oxy	
+ja	vi	シーツに(?:しわ|シワ|皺)	ga giường bị nhăn	
+ja	vi	包帯を巻	quấn băng	
+ja	vi	(?:脇|わき)を(?:閉じ|締め|しめ)	khép nách	
+ja	vi	(?:あご|顎)を引	thu cằm vào	
+ja	vi	よだれ	nước dãi	
+ja	vi	徘徊	đi lang thang	
+ja	vi	(?:食べ物|ご飯|お餅|餅|パン)を(?:喉に|のどに)?詰まらせ	bị nghẹn thức ăn	
+ja	vi	独り言|ひとり言	nói một mình	
+ja	vi	痰が(?:からん|絡ん|からみ|絡み)	vướng đờm	
+ja	vi	(?<=(?:尿バッグ|ウロバッグ|蓄尿バッグ)[はを](?:まだ)?)空にしないで	đừng xả túi nước tiểu	
+ja	vi	(?:膝|ひざ)を立て	co đầu gối lên	
+ja	ne	(?:あご|顎)を引かないで	चिउँडो तल नझुकाउनुहोस्	
+ja	ne	(?:禁食|絶食)を守	केही नखाने नियम पालना	
+ja	ne	(?:禁食|絶食)にしないで	खाना बन्द नगर्नुहोस्	
