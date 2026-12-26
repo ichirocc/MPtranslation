@@ -16,10 +16,10 @@ static NE_ORDINAL: LazyLock<Regex> = LazyLock::new(|| {
     p("(?<![\\u0900-\\u0963\\u0966-\\u097F])(दोस्रो|तेस्रो|चौथो)(?![\\u0900-\\u0963\\u0966-\\u097F])")
 });
 static NE_MULTIPLIED: LazyLock<Regex> = LazyLock::new(|| {
-    p("(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(सय|हजार|लाख|करोड)(?![\\u0900-\\u0963\\u0966-\\u097F])")
+    p("(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(सय|हजार|लाख|करोड|अर्ब|खर्ब|मिलियन|बिलियन)(?![\\u0900-\\u0963\\u0966-\\u097F])")
 });
 static NE_SCALES: LazyLock<Regex> = LazyLock::new(|| {
-    p("(?<![\\d.])\\d{1,9}\\s+(?:हजार|लाख|करोड)(?:\\s+\\d{1,3}\\s+(?:सय|हजार|लाख))+(?![\\u0900-\\u0963\\u0966-\\u097F])")
+    p("(?<![\\d.])\\d{1,9}\\s+(?:हजार|लाख|करोड|अर्ब)(?:\\s+\\d{1,3}\\s+(?:सय|हजार|लाख|करोड))+(?![\\u0900-\\u0963\\u0966-\\u097F])")
 });
 /// A minus said in words before a number is its sign (माइनस ५ डिग्री = -5度); ऋण also
 /// means "loan", so only before degrees.
@@ -114,19 +114,27 @@ pub fn of(s: &str) -> Vec<String> {
         if d.split('.').next().unwrap_or("").len() > 12 {
             return c.get(0).unwrap().as_str().to_string();
         }
-        let zeros = match group(c, 2) {
-            "सय" => 2,
-            "हजार" => 3,
-            "लाख" => 5,
-            _ => 7,
-        };
-        shift_point(d, zeros)
+        shift_point(d, zeros_of(group(c, 2)))
     });
     NUMBER
         .find_iter(&a)
         .flatten()
         .map(|m| LEADING_ZEROS.replace(m.as_str(), "$1").into_owned())
         .collect()
+}
+
+/// The zeros of a scale word: २१.५ मिलियन = 21500000 (magi.511).
+fn zeros_of(scale: &str) -> usize {
+    match scale {
+        "सय" => 2,
+        "हजार" => 3,
+        "लाख" => 5,
+        "मिलियन" => 6,
+        "करोड" => 7,
+        "अर्ब" | "बिलियन" => 9,
+        "खर्ब" => 11,
+        _ => 0,
+    }
 }
 
 /// ३ लाख ५० हजार = 350000: 35万 written so was marked as lost, and translated again (3 of 12
@@ -137,12 +145,7 @@ fn scales(t: &str) -> String {
     let (mut sum, mut above) = (0u64, u64::MAX);
     for pair in words.chunks(2) {
         let [n, scale] = pair else { return same() };
-        let scale: u64 = match *scale {
-            "सय" => 100,
-            "हजार" => 1_000,
-            "लाख" => 100_000,
-            _ => 10_000_000,
-        };
+        let scale = 10u64.pow(zeros_of(scale) as u32);
         let part = n.parse::<u64>().ok().and_then(|n| n.checked_mul(scale));
         match part.filter(|p| *p < above) {
             Some(part) => sum = sum.saturating_add(part),
