@@ -1,61 +1,98 @@
-vi	ja	Bà không có đau.
-vi	ja	Em không có quên.
-vi	ja	Tôi không có biết.
-vi	ja	Ông không có sốt.
-vi	ja	Tôi không có nói như vậy.
-vi	ja	Chị ấy không có tiêm insulin.
-vi	ja	Tôi không có dị ứng thuốc này.
-vi	ja	Không có đau.
-vi	ja	Bác ấy đâu có uống thuốc.
-vi	ja	Bác ấy không có uống thuốc.
-vi	ja	Cụ đâu có ngủ.
-vi	ja	Cụ không có ngủ.
-vi	ja	Cụ không ngủ đâu.
-vi	ja	Sáng nay ông đâu có uống thuốc.
-vi	ja	Sáng nay ông không có uống thuốc.
-vi	ja	Bà đâu có khóc.
-vi	ja	Bà không có khóc.
-vi	ja	Em đâu có làm vỡ.
-vi	ja	Em không có làm vỡ.
-vi	ja	Ông đâu có ăn cơm.
-vi	ja	Ông không có ăn cơm.
-vi	ja	Ông không ăn cơm đâu.
-vi	ja	Bà đâu có bị ngã.
-vi	ja	Bà không có bị ngã.
-vi	ja	Bà không bị ngã đâu.
-vi	ja	Hôm qua bà đâu có tắm.
-vi	ja	Hôm qua bà không có tắm.
-vi	ja	Ông đâu có mệt.
-vi	ja	Ông không có mệt.
-vi	ja	Ông không mệt đâu.
-vi	ja	Bà ấy đâu có đi vệ sinh.
-vi	ja	Bà ấy không có đi vệ sinh.
-vi	ja	Con đâu có lấy.
-vi	ja	Con không có lấy.
-vi	ja	Ông có bị sốt đâu.
-vi	ja	Ông không bị sốt đâu.
-vi	ja	Chân tôi có bị sưng đâu.
-vi	ja	Chân tôi không bị sưng đâu.
-vi	ja	Bà ấy có bị bệnh tim đâu.
-vi	ja	Bà ấy không bị bệnh tim đâu.
-vi	ja	Có ai gọi đâu.
-vi	ja	Không có ai gọi đâu.
-vi	ja	Có ai giúp tôi đâu.
-vi	ja	Không có ai giúp tôi đâu.
-vi	ja	Mẹ tôi không khỏe nên không đi làm.
-vi	ja	Bà không đau nên không uống thuốc.
-vi	ja	Bà có đau đâu mà uống thuốc.
-vi	ja	Tôi có mệt đâu mà nghỉ.
-vi	ja	Tôi không mệt đâu mà nghỉ.
-vi	ja	Tôi không mệt nên không nghỉ.
-vi	ja	Ông không buồn ngủ đâu mà ngủ.
-vi	ja	Ông không buồn ngủ nên không ngủ.
-vi	ja	Bà không sốt đâu mà uống thuốc hạ sốt.
-vi	ja	Bà không sốt nên không uống thuốc hạ sốt.
-vi	ja	Tôi không khát đâu mà uống nước.
-vi	ja	Tôi không khát nên không uống nước.
-vi	ja	Tôi không bệnh đâu mà đi viện.
-vi	ja	Tôi không bệnh nên không đi viện.
-vi	ja	Tôi không có thuốc đâu mà uống.
-vi	ja	Không có thuốc đâu mà uống.
-vi	ja	Không có thuốc nên không uống.
+ja	ne	熱はなく、咳だけです。
+ja	ne	熱はありません。咳だけです。
+ja	ne	痛みはなく、よく眠れました。
+ja	ne	痛みはありません。よく眠れました。
+ja	ne	吐き気はなく、食事も食べられました。
+ja	ne	吐き気はありません。食事も食べられました。
+ja	ne	お通じはなく、お腹が張っています。
+ja	ne	お通じがありません。お腹が張っています。
+ja	ne	意識はなく、呼吸はあります。
+ja	ne	意識がありません。呼吸はあります。
+ja	ne	アレルギーはなく、薬は普通に飲めます。
+ja	ne	アレルギーはありません。薬は普通に飲めます。
+ja	ne	食欲がなく、水分だけ取りました。
+ja	ne	食欲がありません。水分だけ取りました。
+ja	ne	朝ご飯を食べずに薬を飲みました。
+ja	ne	朝ご飯を食べないで薬を飲みました。
+ja	ne	朝ご飯を食べていません。でも、薬を飲みました。
+ja	ne	薬を飲まずに寝ました。
+ja	ne	薬を飲まないで寝ました。
+ja	ne	薬を飲んでいません。そのまま寝ました。
+ja	ne	靴を履かずに歩いていました。
+ja	ne	靴を履かないで歩いていました。
+ja	ne	杖を使わずに歩きました。
+ja	ne	杖を使わないで歩きました。
+ja	ne	手を洗わずに食べました。
+ja	ne	手を洗わないで食べました。
+ja	ne	お風呂には入らず、体を拭きました。
+ja	ne	お風呂には入りませんでした。体を拭きました。
+ja	ne	夜は眠れず、何度も起きました。
+ja	ne	夜は眠れませんでした。何度も起きました。
+ja	ne	薬は飲まず、様子を見ます。
+ja	ne	薬は飲みません。様子を見ます。
+ja	ne	無理をせず、休んでください。
+ja	ne	無理をしないで、休んでください。
+ja	ne	噛まずに飲み込んでください。
+ja	ne	噛まないで飲み込んでください。
+ja	ne	一人で立たず、呼んでください。
+ja	ne	一人で立たないでください。呼んでください。
+ja	ne	熱はなくなりました。
+ja	ne	痛みがなくなりました。
+ja	ne	血圧に問題はなく、元気です。
+ja	ne	血圧に問題はありません。元気です。
+ja	ne	転んだわけではなく、座り込んだだけです。
+ja	ne	転んだのではありません。座り込んだだけです。
+ja	ne	薬ではなく、お茶です。
+ja	ne	薬ではありません。お茶です。
+ja	ne	右ではなく、左です。
+ja	ne	今日ではなく、明日です。
+ja	ne	今日ではありません。明日です。
+ja	vi	熱はなく、咳だけです。
+ja	vi	熱はありません。咳だけです。
+ja	vi	痛みはなく、よく眠れました。
+ja	vi	痛みはありません。よく眠れました。
+ja	vi	吐き気はなく、食事も食べられました。
+ja	vi	吐き気はありません。食事も食べられました。
+ja	vi	お通じはなく、お腹が張っています。
+ja	vi	お通じがありません。お腹が張っています。
+ja	vi	意識はなく、呼吸はあります。
+ja	vi	意識がありません。呼吸はあります。
+ja	vi	アレルギーはなく、薬は普通に飲めます。
+ja	vi	アレルギーはありません。薬は普通に飲めます。
+ja	vi	食欲がなく、水分だけ取りました。
+ja	vi	食欲がありません。水分だけ取りました。
+ja	vi	朝ご飯を食べずに薬を飲みました。
+ja	vi	朝ご飯を食べないで薬を飲みました。
+ja	vi	朝ご飯を食べていません。でも、薬を飲みました。
+ja	vi	薬を飲まずに寝ました。
+ja	vi	薬を飲まないで寝ました。
+ja	vi	薬を飲んでいません。そのまま寝ました。
+ja	vi	靴を履かずに歩いていました。
+ja	vi	靴を履かないで歩いていました。
+ja	vi	杖を使わずに歩きました。
+ja	vi	杖を使わないで歩きました。
+ja	vi	手を洗わずに食べました。
+ja	vi	手を洗わないで食べました。
+ja	vi	お風呂には入らず、体を拭きました。
+ja	vi	お風呂には入りませんでした。体を拭きました。
+ja	vi	夜は眠れず、何度も起きました。
+ja	vi	夜は眠れませんでした。何度も起きました。
+ja	vi	薬は飲まず、様子を見ます。
+ja	vi	薬は飲みません。様子を見ます。
+ja	vi	無理をせず、休んでください。
+ja	vi	無理をしないで、休んでください。
+ja	vi	噛まずに飲み込んでください。
+ja	vi	噛まないで飲み込んでください。
+ja	vi	一人で立たず、呼んでください。
+ja	vi	一人で立たないでください。呼んでください。
+ja	vi	熱はなくなりました。
+ja	vi	痛みがなくなりました。
+ja	vi	血圧に問題はなく、元気です。
+ja	vi	血圧に問題はありません。元気です。
+ja	vi	転んだわけではなく、座り込んだだけです。
+ja	vi	転んだのではありません。座り込んだだけです。
+ja	vi	薬ではなく、お茶です。
+ja	vi	薬ではありません。お茶です。
+ja	vi	右ではなく、左です。
+ja	vi	今日ではなく、明日です。
+ja	vi	今日ではありません。明日です。
