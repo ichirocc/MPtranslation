@@ -10,9 +10,9 @@ static SHAPES: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
     // the sound a verb has before ない
     let v = "[かがさただばまらわしせてけげべめれえじね]";
     [
-        (format!("(?<={v})な(?=で(?:くだ|くた|下さ))"), "ない"),
+        (format!("(?:(?<={v})|(?<={k}))な(?=で(?:くだ|くた|下さ))"), "ない"),
         (
-            format!("(?:(?<={k}[がたばまらわれ])|(?<=[てで]い)|(?<=[なか]ら))な(?=こと|よう[に注])"),
+            format!("(?:(?<={k}[がたばまらわれ])|(?<=[てで]い)|(?<=[なか]ら))な(?=こと|よう[に注気お])"),
             "ない",
         ),
         (
@@ -28,6 +28,18 @@ static SHAPES: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
         (
             format!("(?:(?<={k}[かがたばまらわ])|(?<=[てで]い))なし、(?=。?$|\\n|こと|で|よう)"),
             "ない",
+        ),
+        (format!("(?<=[てで]い)な(?={k})"), "ない"),
+        // ません with its last letter read as Latin, or lost where no greeting ends in ませ
+        ("(?<=ませ)(?:ho|h|N|n)(?![A-Za-z])".into(), "ん"),
+        (
+            "(?<=でき|いけ|あり|なり|要り|開き)ませ(?=[。.]?(?:$|\\n(?![ぁ-ん])))".into(),
+            "ません",
+        ),
+        (format!("(?<={k}が)なば"), "なければ"),
+        (
+            "(?<=異常が|用が|必要が|問題が|痛みが|熱が|変化が|指示が|許可が)なれば".into(),
+            "なければ",
         ),
         (format!("(?<={k}[かがさたばまらわ])い(?=で(?:くだ|くた|下さ))"), "ない"),
     ]
@@ -68,10 +80,10 @@ pub fn restore(t: &str, goes_on: bool) -> (String, Vec<(String, String)>) {
             // the word for the mark: from its kanji on, five characters at most
             let head: Vec<char> = t[..m.start()].chars().rev().take(5).collect();
             let kanji = |c: &char| ('一'..='龥').contains(c);
-            let n = head
-                .iter()
-                .position(kanji)
-                .map_or(2.min(head.len()), |i| i + 1);
+            let n = match head.iter().position(kanji) {
+                Some(i) => i + head[i..].iter().take_while(|c| kanji(c)).count(),
+                None => 2.min(head.len()),
+            };
             let head: String = head[..n].iter().rev().collect();
             let read = m.as_str().trim_end_matches('、');
             found.push((format!("{head}{to}"), format!("{head}{read}")));
@@ -110,6 +122,20 @@ mod tests {
             ("コードを踏まなよう注意", "コードを踏まないよう注意"),
             ("一人で立たなこと。", "一人で立たないこと。"),
             ("水にぬれていなこと", "水にぬれていないこと"),
+            ("外に出なでください。", "外に出ないでください。"),
+            (
+                "熱い湯を使わなよう気をつけて",
+                "熱い湯を使わないよう気をつけて",
+            ),
+            ("名前の書いていな荷物", "名前の書いていない荷物"),
+            ("混ぜてはいけませho", "混ぜてはいけません"),
+            ("鍵がないと開きませN。", "鍵がないと開きません。"),
+            ("持ち込みはできませ", "持ち込みはできません"),
+            ("用がなば入らない", "用がなければ入らない"),
+            (
+                "異常がなれば連絡は要りません",
+                "異常がなければ連絡は要りません",
+            ),
             ("再び使わな\n9.手すり", "再び使わない\n9.手すり"),
         ] {
             assert_eq!(restore(read, false).0, right);
@@ -140,6 +166,12 @@ mod tests {
             "話しなし、",
             "頭をなでてください",
             "味わい。",
+            "いらっしゃいませ",
+            "音がなれば",
+            "大人になれば",
+            "お大事になさいませ。",
+            "犬をなでください",
+            "丁寧な言葉",
             "再び使わな\nいこと",
         ] {
             assert_eq!(restore(t, false), (t.into(), vec![]));
