@@ -491,7 +491,7 @@ fn usable(list: usize, cells: &[String]) -> Result<(), String> {
         // the engine's own reading of a line
         return match magi_core::word_table::Row::parse(&cells.join("\t")) {
             Some(_) => Ok(()),
-            None => Err("読みはかなで、訳はそれぞれの言葉の文字で入れてください".into()),
+            None => Err(table_fault(cells).into()),
         };
     }
     // one letter is also inside other words (錠 in 施錠)
@@ -513,6 +513,24 @@ fn usable(list: usize, cells: &[String]) -> Result<(), String> {
         );
     }
     Ok(())
+}
+
+/// Which box of the table keeps the engine from reading the line.
+fn table_fault(cells: &[String]) -> &'static str {
+    let nepali = |c: char| ('\u{0900}'..='\u{097F}').contains(&c);
+    let kana = |c: char| ('\u{3040}'..='\u{30FF}').contains(&c);
+    let of = |i: usize| cells.get(i).map_or("", String::as_str);
+    if of(0).contains(nepali) {
+        "「日本語」にネパール語の文字が入っています"
+    } else if !of(1).chars().all(|c| c == ' ' || kana(c)) {
+        "「読み」は、ひらがなかカタカナで入れてください"
+    } else if !of(2).is_empty() && !of(2).contains(nepali) {
+        "「ネパール語」は、ネパール語の文字で入れてください"
+    } else if of(3).contains(nepali) || of(3).contains(kana) {
+        "「ベトナム語」に、ほかの言葉の文字が入っています"
+    } else {
+        "使えない文字が入っています"
+    }
 }
 
 /// One line without tabs.
@@ -660,6 +678,15 @@ mod tests {
     #[test]
     fn the_word_table_is_the_phones() {
         let d = folder("table");
+        for (cells, box_name) in [
+            (["औषधि", "", "औषधि", ""], "日本語"),
+            (["清拭", "清拭", "", ""], "読み"),
+            (["清拭", "", "seisiki", ""], "ネパール語"),
+            (["清拭", "", "", "せいしき"], "ベトナム語"),
+        ] {
+            let e = usable(TABLE, &cells.map(String::from)).unwrap_err();
+            assert!(e.starts_with(&format!("「{box_name}」")), "{e}");
+        }
         let mut b = Book::open(&d, TABLE).unwrap();
         assert!(b.rows().is_empty());
         b.put(None, &["朝の会", "あさのかい", "बिहानको भेला", "họp sáng"])

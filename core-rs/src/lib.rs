@@ -6,6 +6,7 @@
 //! destructor runs at process exit while worker threads may still exist;
 //! `magi_shutdown` is the way to stop.
 
+pub mod alternatives;
 pub mod asr;
 pub mod bench;
 pub mod capture;
@@ -41,7 +42,8 @@ pub mod voice;
 pub mod word_table;
 
 use runtime::{
-    AsrCb, Config, DraftCb, PartialCb, RefinedCb, Runtime, StatusCb, TransCb, ValidateCb,
+    AlternativeCb, AsrCb, Config, DraftCb, PartialCb, RefinedCb, Runtime, StatusCb, TransCb,
+    ValidateCb,
 };
 use std::ffi::{c_char, c_void, CStr};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -167,6 +169,45 @@ pub extern "C" fn magi_set_callbacks(
 #[no_mangle]
 pub extern "C" fn magi_set_partial_callback(on_partial: PartialCb) {
     guarded((), || rt().set_partial_callback(on_partial))
+}
+
+/// Other wordings of a translation (AlternativeCb in runtime.rs), looked for by
+/// `magi_find_alternatives`.
+#[no_mangle]
+pub extern "C" fn magi_set_alternative_callback(on_found: AlternativeCb) {
+    guarded((), || rt().set_alternative_callback(on_found))
+}
+
+/// Looks for other wordings of the translation `shown` of a short text between Japanese and
+/// Nepali or Vietnamese, while nothing else is translated or recognised. The id the results
+/// come with, or 0 when they cannot be looked for. A search before it is given up.
+///
+/// # Safety
+/// NUL-terminated UTF-8 strings.
+#[no_mangle]
+pub unsafe extern "C" fn magi_find_alternatives(
+    text_utf8: *const c_char,
+    source_lang: *const c_char,
+    target_lang: *const c_char,
+    shown_utf8: *const c_char,
+) -> i64 {
+    guarded(0, || {
+        if text_utf8.is_null() || shown_utf8.is_null() {
+            return 0;
+        }
+        rt().find_alternatives(
+            &text(text_utf8),
+            &text_or(source_lang, "ja"),
+            &text_or(target_lang, "ne"),
+            &text(shown_utf8),
+        )
+    })
+}
+
+/// Gives up the search for other wordings.
+#[no_mangle]
+pub extern "C" fn magi_stop_alternatives() {
+    guarded((), || rt().stop_alternatives())
 }
 
 /// Translations in progress (DraftCb in runtime.rs): the first translation's text

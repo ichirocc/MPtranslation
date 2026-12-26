@@ -82,6 +82,58 @@ pub struct DraftStats {
     pub on: bool,
 }
 
+/// A generation that draws its tokens: the temperature and a random number generator
+/// (xorshift64*), as the Android app's engine.
+struct Draw {
+    temperature: f32,
+    state: u64,
+}
+
+impl Draw {
+    fn new(temperature: f32, seed: u64) -> Draw {
+        let state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+        Draw { temperature, state }
+    }
+
+    fn unit(&mut self) -> f64 {
+        self.state ^= self.state >> 12;
+        self.state ^= self.state << 25;
+        self.state ^= self.state >> 27;
+        (self.state.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11) as f64 / (1u64 << 53) as f64
+    }
+
+    /// A token drawn from the softmax at the temperature, among the most likely ones that
+    /// hold 95% of it, so that a rare token cannot break a word.
+    fn pick(&mut self, l: &[f32]) -> usize {
+        const TOP_P: f64 = 0.95;
+        let max = l.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        // tokens more than e^-14 less likely than the best one can never be drawn
+        let mut c: Vec<(usize, f64)> = l
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &v)| {
+                let d = (v - max) / self.temperature;
+                (d > -14.0).then(|| (i, f64::from(d).exp()))
+            })
+            .collect();
+        c.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        let whole: f64 = c.iter().map(|x| x.1).sum();
+        let (mut held, mut n) = (0.0, 0);
+        while n < c.len() && held < TOP_P * whole {
+            held += c[n].1;
+            n += 1;
+        }
+        let mut at = self.unit() * held;
+        for x in &c[..n] {
+            at -= x.1;
+            if at < 0.0 {
+                return x.0;
+            }
+        }
+        c.first().map_or(0, |x| x.0)
+    }
+}
+
 pub struct Plamo {
     pub model: model::Model,
     pub tok: tokenizer::Tokenizer,
@@ -101,6 +153,8 @@ pub struct Plamo {
     heads: std::collections::HashMap<String, Arc<model::HeadSubset>>,
     /// MAGI_PLAMO_VOCAB=0 keeps the whole vocabulary (A/B)
     vocab_on: bool,
+    /// the tokens are drawn, not the most likely ones (other wordings)
+    draw: Option<Draw>,
 }
 
 impl Plamo {
@@ -130,6 +184,7 @@ impl Plamo {
             draft_stats: DraftStats::default(),
             heads: Default::default(),
             vocab_on: std::env::var("MAGI_PLAMO_VOCAB").as_deref() != Ok("0"),
+            draw: None,
         })
     }
 
@@ -229,6 +284,59 @@ impl Plamo {
         self.recent.clear();
     }
 
+    /// The next generations draw their tokens (temperature, seed: the same seed gives the
+    /// same text) instead of taking the most likely ones; None: as usual again.
+    pub fn set_draw(&mut self, how: Option<(f32, u64)>) {
+        self.draw = how.map(|(t, seed)| Draw::new(t, seed));
+    }
+
+    /// `prefill` that gives way: Ok(false) when `stop` ended it.
+    pub fn prefill_until(
+        &mut self,
+        tokens: &[i32],
+        rows: usize,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<bool, String> {
+        let s = &mut self.slots[self.cur];
+        let same = s
+            .toks
+            .iter()
+            .zip(tokens)
+            .take_while(|(a, b)| a == b)
+            .count()
+            .min(tokens.len().saturating_sub(rows));
+        s.toks.truncate(same);
+        s.cache.len = same;
+        self.run(&tokens[same..], rows, stop)
+    }
+
+    /// How well `text` follows `prompt`: the mean log probability of its tokens. None when
+    /// `stop` ended it. The whole vocabulary is needed (`set_vocab(None)`).
+    pub fn score(
+        &mut self,
+        prompt: &[i32],
+        text: &[i32],
+        stop: &dyn Fn() -> bool,
+    ) -> Result<Option<f32>, String> {
+        let n = text.len();
+        if n == 0 || prompt.is_empty() || prompt.len() + n > self.n_ctx {
+            return Ok(Some(f32::NAN));
+        }
+        let all: Vec<i32> = prompt.iter().chain(&text[..n - 1]).copied().collect();
+        if !self.prefill_until(&all, n, stop)? {
+            return Ok(None);
+        }
+        let mut sum = 0f64;
+        for (i, &t) in text.iter().enumerate() {
+            let l = self.logits_row(i);
+            let max = f64::from(l.iter().copied().fold(f32::NEG_INFINITY, f32::max));
+            let whole: f64 = l.iter().map(|&v| (f64::from(v) - max).exp()).sum();
+            let own = l.get(t as usize).copied().unwrap_or(f32::NAN);
+            sum += f64::from(own) - max - whole.ln();
+        }
+        Ok(Some((sum / n as f64) as f32))
+    }
+
     /// The logits the sampler reads next.
     pub fn last_logits(&self) -> &[f32] {
         let v = self.model.n_vocab;
@@ -302,7 +410,8 @@ impl Plamo {
         valid: &dyn Fn() -> bool,
         on_token: &mut dyn FnMut(&tokenizer::Tokenizer, i32) -> bool,
     ) -> Result<GenEnd, String> {
-        let on = self.drafts_on();
+        // a drawn text is not drafted, and its speed not counted
+        let on = self.draw.is_none() && self.drafts_on();
         self.draft_stats = DraftStats {
             on,
             ..Default::default()
@@ -349,7 +458,7 @@ impl Plamo {
         };
         // the cache keeps the tokens one-at-a-time generation would have run
         self.unwind(ahead.len());
-        if end != GenEnd::Cancelled && n >= 8 {
+        if end != GenEnd::Cancelled && n >= 8 && self.draw.is_none() {
             let ms = t0.elapsed().as_secs_f64() * 1e3 / n as f64;
             let e = &mut self.slots[self.cur].speed[usize::from(on)];
             *e = if e.is_finite() {
@@ -399,6 +508,9 @@ impl Plamo {
             Some(l) => l,
             None => &mut [],
         };
+        if let Some(d) = self.draw.as_mut() {
+            return d.pick(lg) as i32;
+        }
         // The penalty touches only the recent tokens (each once), not the whole
         // vocabulary; their logits are put back after the choice.
         let mut saved: Vec<(usize, f32)> = Vec::with_capacity(self.recent.len());
@@ -537,7 +649,24 @@ pub fn lookup(ctx: &[i32], t: i32, k: usize) -> Vec<i32> {
 
 #[cfg(test)]
 mod tests {
-    use super::{lookup, piece_in_script};
+    use super::{lookup, piece_in_script, Draw};
+
+    #[test]
+    fn drawn_as_often_as_likely() {
+        let draws = |temperature: f32, seed: u64, n: usize| -> Vec<usize> {
+            let l = [-5.0f32, 2.0, 1.0, 0.0];
+            let mut d = Draw::new(temperature, seed);
+            (0..n).map(|_| d.pick(&l)).collect()
+        };
+        let got = draws(1.0, 7, 20000);
+        let share = |i: usize| got.iter().filter(|&&x| x == i).count() as f64 / 20000.0;
+        assert!((share(1) - 0.665).abs() < 0.02, "{}", share(1));
+        assert!((share(2) - 0.245).abs() < 0.02, "{}", share(2));
+        assert_eq!(share(0), 0.0); // outside the 95%
+        assert_eq!(draws(0.8, 3, 200), draws(0.8, 3, 200));
+        assert_ne!(draws(0.8, 3, 200), draws(0.8, 4, 200));
+        assert!(draws(0.01, 3, 200).iter().all(|&x| x == 1));
+    }
 
     #[test]
     fn nepali_keeps_its_script_units_and_abbreviations() {

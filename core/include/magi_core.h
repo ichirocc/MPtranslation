@@ -26,6 +26,9 @@ typedef void (MAGI_CALL *magi_trans_callback_t)(int64_t utt_id, const char* sour
 /* A translation in progress: the model's text so far for the first translation (at most every
    120 ms); the trans callback with the finished translation follows and replaces it. */
 typedef void (MAGI_CALL *magi_trans_draft_callback_t)(int64_t utt_id, const char* source_utf8, const char* draft_utf8, const char* pair_utf8, void* user_data);
+/* Another wording of a translation: state 0 = one was found (with its Japanese, "" when it is Japanese itself);
+   then, once, 1 = the search is over or 2 = it was cut off, without texts. */
+typedef void (MAGI_CALL *magi_alternative_callback_t)(int64_t search_id, const char* text_utf8, const char* japanese_utf8, int32_t state, void* user_data);
 typedef void (MAGI_CALL *magi_status_callback_t)(const char* status_utf8, void* user_data);
 /* Checks a ja <-> ne translation (ported from MagiTranslator's TranslationValidator). Returns 0 when it found
    no hard issue, a positive score when it did (larger = worse), or -1 when it does not check the pair.
@@ -68,6 +71,12 @@ MAGI_API int32_t MAGI_CALL magi_has_whisper_unsupported(void);
 MAGI_API void    MAGI_CALL magi_set_callbacks(magi_asr_callback_t on_asr, magi_trans_callback_t on_trans, magi_status_callback_t on_status, void* user_data);
 MAGI_API void    MAGI_CALL magi_set_partial_callback(magi_asr_partial_callback_t on_partial);
 MAGI_API void    MAGI_CALL magi_set_draft_callback(magi_trans_draft_callback_t on_draft);
+MAGI_API void    MAGI_CALL magi_set_alternative_callback(magi_alternative_callback_t on_found);
+/* Looks for up to 3 other wordings of the translation shown_utf8 of a short text (120 characters, ja <-> ne / vi), while
+   nothing else is translated or recognised. Returns the id its results come with, 0 when they cannot be looked for.
+   A new search gives up the one before it. */
+MAGI_API int64_t MAGI_CALL magi_find_alternatives(const char* text_utf8, const char* source_lang, const char* target_lang, const char* shown_utf8);
+MAGI_API void    MAGI_CALL magi_stop_alternatives(void);
 MAGI_API void    MAGI_CALL magi_set_ja_refine_enabled(int32_t enabled);
 /* With a validator, a translation that has a hard issue is made once more without the conversation history and
    the better of the two is kept; one that still has a hard issue is reported as status "check_meaning:KINDS".

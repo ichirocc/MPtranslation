@@ -663,32 +663,7 @@ impl Translator {
         } else {
             text
         };
-        // Glossary hints (ja <-> ne, ja -> vi), right before the current input.
-        let terms: Vec<Term> = match (src_code, dst_code) {
-            ("ja", "ne") => self.glossary.terms_ja_ne(&text),
-            ("ne", "ja") => self.glossary.terms_ne_ja(&text),
-            ("ja", "vi") => self.glossary.terms_ja_vi(&text),
-            _ => Vec::new(),
-        };
-        // Fixed expressions and everyday words the model does not know (crate::rewrite::hints)
-        let terms = {
-            use crate::rewrite::hints;
-            let mut t = terms;
-            if self.rules.hint_skip {
-                t = hints::skip(src_code, dst_code, &text, t);
-            }
-            if self.rules.fixed_terms {
-                t = hints::fixed(src_code, dst_code, &text, t);
-                t = hints::own(src_code, dst_code, &text, t);
-            }
-            if self.rules.names {
-                t = crate::rewrite::names::add(src_code, dst_code, &text, t);
-            }
-            if self.rules.hint_words {
-                t = hints::everyday(src_code, dst_code, &text, t);
-            }
-            self.words.first(src_code, dst_code, &text, t)
-        };
+        let terms = self.hints(src_code, dst_code, &text);
 
         // The steps of the Android app's PlamoTranslator (crate::retry) after the first
         // translation are for ja <-> ne: a sentence dropped, the wrong person, a past lost.
@@ -1134,6 +1109,153 @@ impl Translator {
         all.into_iter().map(|(_, ja, ne)| (ja, ne)).collect()
     }
 
+    /// The words given to the model with `text`: the glossary, fixed expressions, names,
+    /// everyday words and the user's own table.
+    fn hints(&self, src: &str, dst: &str, text: &str) -> Vec<Term> {
+        // Glossary hints (ja <-> ne, ja -> vi), right before the current input.
+        let terms: Vec<Term> = match (src, dst) {
+            ("ja", "ne") => self.glossary.terms_ja_ne(text),
+            ("ne", "ja") => self.glossary.terms_ne_ja(text),
+            ("ja", "vi") => self.glossary.terms_ja_vi(text),
+            _ => Vec::new(),
+        };
+        // Fixed expressions and everyday words the model does not know (crate::rewrite::hints)
+        use crate::rewrite::hints;
+        let mut t = terms;
+        if self.rules.hint_skip {
+            t = hints::skip(src, dst, text, t);
+        }
+        if self.rules.fixed_terms {
+            t = hints::fixed(src, dst, text, t);
+            t = hints::own(src, dst, text, t);
+        }
+        if self.rules.names {
+            t = crate::rewrite::names::add(src, dst, text, t);
+        }
+        if self.rules.hint_words {
+            t = hints::everyday(src, dst, text, t);
+        }
+        self.words.first(src, dst, text, t)
+    }
+
+    /// Whether other wordings can be looked for (`alternatives`).
+    pub fn has_alternatives(src: &str, dst: &str, text: &str) -> bool {
+        crate::alternatives::offered(lang_code(src), lang_code(dst), text)
+    }
+
+    /// Other wordings of the translation `shown` of `text`, each given to `found` as soon as
+    /// it is there (crate::alternatives). The conversation is neither read nor changed.
+    /// Ok(how many); Err: `valid` turned false, or the model failed.
+    pub fn alternatives(
+        &mut self,
+        text: &str,
+        src: &str,
+        dst: &str,
+        shown: &str,
+        valid: &dyn Fn() -> bool,
+        found: &mut dyn FnMut(crate::alternatives::Choice),
+    ) -> Result<usize, crate::alternatives::Cut> {
+        let text = text_util::sanitize_prompt_input(text);
+        let (from, to) = (lang_code(src), lang_code(dst));
+        if !crate::alternatives::offered(from, to, &text) {
+            return Ok(0);
+        }
+        // the person a Nepali sentence is said to is taken off, as in the translation
+        let (call, text) = match (from, to) {
+            ("ne", "ja") if self.rules.calls => crate::rewrite::ne_call(&text),
+            _ => (String::new(), text),
+        };
+        let read = self.read_alone(from, to, &text);
+        let mut m = Wordings {
+            terms: self.hints(from, to, &read),
+            lost: self.words.missing(from, to, &text, shown),
+            t: self,
+            text: &text,
+            read: &read,
+            call: &call,
+            src: from,
+            dst: to,
+            dst_name: dst,
+            valid,
+        };
+        let r = crate::alternatives::find(&mut m, from, to, &read, shown, found);
+        self.plamo.borrow_mut().set_draw(None);
+        r
+    }
+
+    /// What the model reads for a sentence by itself: the rewriting of `translate` that needs
+    /// no conversation.
+    fn read_alone(&self, src: &str, dst: &str, text: &str) -> String {
+        use crate::rewrite as r;
+        match src {
+            "ja" => {
+                let t = crate::prep::normalize(&crate::prep::standard(text));
+                let t = crate::prep::ja_model_input(&t, None);
+                let t = match (self.rules.ja_input, dst) {
+                    (false, _) => t,
+                    (true, "vi") => r::ja_input_vi(&t),
+                    (true, _) => r::ja_input_ne(&t),
+                };
+                let t = match dst {
+                    "ne" => crate::glossary::name_tablets(&t).unwrap_or(t),
+                    _ => t,
+                };
+                crate::check::numbers::large(text, &t)
+            }
+            "vi" if self.rules.vi_input => r::vi_input(text),
+            "ne" => {
+                let mut t = crate::prep::ne_model_input(text);
+                for (on, rule) in [
+                    (self.rules.ne_written, r::ne_written as fn(&str) -> String),
+                    (self.rules.ne_numbers, r::ne_numbers),
+                    (self.rules.ne_numbers, r::ne_pieces),
+                    (true, |s: &str| crate::prep::deliberative(s)),
+                    (self.rules.ne_input, r::ne_input),
+                    (self.rules.quotes, r::ne_quotes),
+                ] {
+                    if on {
+                        t = rule(&t);
+                    }
+                }
+                t
+            }
+            _ => text.to_string(),
+        }
+    }
+
+    /// One text of the model for a prompt without the conversation; "" when it did not end.
+    fn write_alone(
+        &self,
+        read: &str,
+        (src, dst, dst_name): (&str, &str, &str),
+        terms: &[Term],
+        draw: Option<(f32, u64)>,
+        valid: &dyn Fn() -> bool,
+    ) -> Result<String, crate::alternatives::Cut> {
+        let (mut c, mut err) = (Cand::default(), TransErr::None);
+        self.plamo.borrow_mut().set_draw(draw);
+        let ok = self.generate_raw(
+            read,
+            &[],
+            &[],
+            src,
+            dst,
+            terms,
+            false,
+            &mut c,
+            &mut err,
+            valid,
+        );
+        self.plamo.borrow_mut().set_draw(None);
+        if !ok || !valid() {
+            return Err(crate::alternatives::Cut);
+        }
+        if !c.usable() || c.out.contains('\n') {
+            return Ok(String::new());
+        }
+        Ok(self.finish(read, &c.out, src, dst, dst_name))
+    }
+
     /// PLaMo 3 Translate prompt (PFML3), as in the model card:
     ///   <|plamo:tag|>dataset<|plamo:msg|>translation
     ///   <|plamo:tag|>input<|plamo:key|>lang<|plamo:val|>ja<|plamo:msg|>SOURCE
@@ -1446,6 +1568,68 @@ impl Translator {
             out
         };
         text_util::sanitize_care_output(&out, dst)
+    }
+}
+
+/// The model for `Translator::alternatives`: one sentence and what it was translated as.
+struct Wordings<'a> {
+    t: &'a Translator,
+    /// as it was said, and as the model reads it
+    text: &'a str,
+    read: &'a str,
+    /// the person it is said to, in Japanese, in front of the translation
+    call: &'a str,
+    src: &'a str,
+    dst: &'a str,
+    dst_name: &'a str,
+    terms: Vec<Term>,
+    /// chosen words of the user that the shown translation lacks
+    lost: usize,
+    valid: &'a dyn Fn() -> bool,
+}
+
+impl crate::alternatives::Model for Wordings<'_> {
+    fn draw(&mut self, seed: u64) -> Result<String, crate::alternatives::Cut> {
+        let langs = (self.src, self.dst, self.dst_name);
+        let how = Some((crate::alternatives::TEMPERATURE, seed));
+        let t = self
+            .t
+            .write_alone(self.read, langs, &self.terms, how, self.valid)?;
+        if t.is_empty() || self.t.words.missing(self.src, self.dst, self.text, &t) > self.lost {
+            return Ok(String::new());
+        }
+        let t = format!("{}{t}", self.call);
+        Ok(if self.t.tone && self.dst == "ja" {
+            crate::post::ja_tone::fit(self.text, self.src, &t)
+        } else {
+            t
+        })
+    }
+
+    fn back(&mut self, text: &str) -> Result<String, crate::alternatives::Cut> {
+        let read = self.t.read_alone(self.dst, "ja", text);
+        let terms = crate::rewrite::hints::fixed(self.dst, "ja", &read, Vec::new());
+        let langs = (self.dst, "ja", "ja");
+        self.t.write_alone(&read, langs, &terms, None, self.valid)
+    }
+
+    fn held(&mut self, text: &str) -> Result<f32, crate::alternatives::Cut> {
+        let cut = crate::alternatives::Cut;
+        let t = text.strip_prefix(self.call).unwrap_or(text);
+        let t = self.t.read_alone(self.dst, self.src, t);
+        let prompt = self
+            .t
+            .build_tokens(&t, &[], 0, &[], self.dst, self.src, &[]);
+        let mut said = Vec::new();
+        self.t.tokenize(&mut said, self.read, false, false);
+        let mut l = self.t.plamo.borrow_mut();
+        l.select(&slot_key(self.dst, self.src, false));
+        l.set_vocab(None);
+        let stop = || !(self.valid)();
+        match l.score(&prompt.ok_or(cut)?, &said, &stop) {
+            Ok(Some(s)) => Ok(s),
+            _ => Err(crate::alternatives::Cut),
+        }
     }
 }
 
