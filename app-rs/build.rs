@@ -1,5 +1,5 @@
 //! Embeds the Windows application manifest: common controls v6 (visual
-//! styles), per-monitor DPI awareness v2, UTF-8 code page, Windows 10/11.
+//! styles), per-monitor DPI awareness v2, UTF-8 code page, Windows 10/11; and the icon (app.rc).
 fn main() {
     if std::env::var_os("CARGO_CFG_WINDOWS").is_some() {
         use embed_manifest::manifest::{ActiveCodePage, DpiAwareness, Setting, SupportedOS};
@@ -12,6 +12,13 @@ fn main() {
                 .long_path_aware(Setting::Enabled),
         )
         .expect("unable to embed manifest");
+        // The icon of the exe, the windows and the shortcuts: the same picture as the
+        // Android app (two speech bubbles on green).
+        embed_resource::compile("app.rc", embed_resource::NONE)
+            .manifest_optional()
+            .expect("unable to embed the icon");
     }
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=app.rc");
+    println!("cargo:rerun-if-changed=magi.ico");
 }
