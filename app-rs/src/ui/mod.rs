@@ -136,6 +136,8 @@ pub struct App {
     lora_busy: bool,
     /// the LoRA in use
     lora: Option<String>,
+    /// Its size and the start of its SHA-256, once read.
+    lora_mark: String,
     /// the search for other wordings: its id and its bubble
     others: Option<(i64, u64)>,
     /// the bubble translated last: a doubt comes right after its translation
@@ -518,6 +520,7 @@ impl App {
                 .or_else(|| s.lora_last.clone())
                 .unwrap_or_default(),
             lora_on: self.lora.is_some(),
+            lora_mark: self.lora_mark.clone(),
             hand: if self.hand_loading {
                 prefs::Hand::Coming
             } else if self.can_get_hand_reader() {
@@ -580,6 +583,16 @@ impl App {
         if self.lora.is_some() && self.settings.lora_last != self.lora {
             self.settings.lora_last = self.lora.clone();
             self.settings.save();
+        }
+        self.lora_mark.clear();
+        if let Some(path) = self.lora.clone() {
+            // only to be shown: any file is used, known or not
+            std::thread::spawn(move || {
+                if let Ok(mark) = models::file_mark(Path::new(&path)) {
+                    log(&format!("LoRA in use: {mark}"));
+                    engine::post(Event::LoraMark { path, mark });
+                }
+            });
         }
         self.show_prefs();
     }
@@ -950,6 +963,12 @@ impl App {
             Event::InitDone { rc } => return self.on_init_done(rc),
             Event::DownloadProgress(s) => self.status(&s),
             Event::DownloadDone(r) => return self.on_download_done(r),
+            Event::LoraMark { path, mark } => {
+                if self.lora.as_deref() == Some(&path) {
+                    self.lora_mark = mark;
+                    self.show_prefs();
+                }
+            }
             Event::LoraDone { rc, path } => self.on_lora_done(rc, path),
             Event::ModelsDeleted(left) => return Some(Ask::ModelsDeleted(left)),
         }
@@ -4125,6 +4144,7 @@ fn create(smoke: bool) -> Option<HWND> {
             initializing: false,
             lora_busy: false,
             lora: None,
+            lora_mark: String::new(),
             others: None,
             last_done: None,
             closing: false,
@@ -4728,10 +4748,13 @@ mod tests {
         // the trials of the hearing: one that is on, and the one that needs its model first
         let state = with_app(|a| {
             a.set_end_at_sentence(true);
-            let on = a.prefs_state();
+            let mut on = a.prefs_state();
             assert!(on.end_at_sentence && a.hearing().end_at_sentence);
             assert!(a.hearing().voices.is_none());
             a.set_end_at_sentence(false);
+            on.lora = "models/personal_lora.gguf".into();
+            on.lora_on = true;
+            on.lora_mark = "29.6 MB・54f86031".into();
             on
         })
         .unwrap();
