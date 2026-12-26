@@ -112,6 +112,22 @@ pub fn ne_input(ne: &str) -> String {
     ne_words(&ne_requests(ne))
 }
 
+/// Japanese for the model into Vietnamese: the Android app's rules, then まだ of a request not to
+/// do something as 今は (this app only). まだ外さないでください lost its "yet" in 3 of 7 sentences
+/// with the public model, 今は外さないでください in none (2026-12-26).
+pub fn ja_model_input_vi(ja: &str) -> String {
+    // 車椅子から降りないで is a place, 痛いから a reason
+    static NOT_YET: LazyLock<Regex> = LazyLock::new(|| {
+        j::p(concat!(
+            "(^|[。！!？?、]\\s*)((?:(?!ので|(?<![一-龯々ァ-ヶー])から|のに|けど|ため|ても|でも|なら|今|いま)[^。、！!？?まだ]){0,14})まだ",
+            "(?=(?:(?!ので|(?<![一-龯々ァ-ヶー])から|のに|けど|ため|ても|でも|なら)[^。、！!？?]){1,14}ないで(?:ください|下さい|ね|よ|[。！!]|$))"
+        ))
+    });
+    j::replace_all_with(&NOT_YET, &ja_input_vi(ja), |c| {
+        format!("{}今は{}", j::group(c, 1), j::group(c, 2))
+    })
+}
+
 /// Vietnamese for the model: numbers told digit by digit first (this app only), then the
 /// Android app's rules.
 pub fn vi_model_input(vi: &str) -> String {

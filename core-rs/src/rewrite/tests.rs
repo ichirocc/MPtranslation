@@ -428,6 +428,37 @@ fn own_hints_take_the_place_of_the_table() {
     assert_eq!(own("ne", "ろれつが少し回りにくいです。"), 1);
 }
 
+/// "not yet" in a request, for Vietnamese.
+#[test]
+fn not_yet_for_vietnamese() {
+    for (said, read) in [
+        (
+            "包帯はまだ外さないでください。",
+            "今は包帯は外さないでください。",
+        ),
+        (
+            "まだ車椅子から降りないでください。",
+            "今は車椅子から降りないでください。",
+        ),
+        (
+            "危ないです。まだ立たないでください。",
+            "危ないです。今は立たないでください。",
+        ),
+    ] {
+        assert_eq!(ja_model_input_vi(said), read);
+    }
+    for t in [
+        "まだ食べていません。",
+        "痛いからまだ立たないでください。",
+        "まだ痛いから立たないでください。",
+        "今はまだ立たないでください。",
+        "まだ熱があるので、入浴しないでください。",
+        "まだですか。",
+    ] {
+        assert_eq!(ja_model_input_vi(t), ja_input_vi(t), "{t}");
+    }
+}
+
 /// Numbers told digit by digit, where the sentence says it is a number.
 #[test]
 fn vietnamese_numbers_told() {
