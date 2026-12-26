@@ -113,18 +113,18 @@ vi	ja	(?<=(?:nay|mai|mốt|là|qua) )ngày (?:mấy|bao nhiêu)(?!\p{L}| (?:lầ
 vi	ja	(?<!\p{L}|(?:nay|mai|mốt|là|qua) )[Nn]gày (?:mấy|bao nhiêu)(?!\p{L}| (?:lần|viên|bữa|tiếng|giờ|cữ))	何日に	
 vi	ja	(?<!\p{L})[Kk]huya hôm qua(?!\p{L})	昨日の夜遅く	
 vi	ja	(?<!\p{L})(?:la|hét|kêu) (?:to|lớn)(?!\p{L})	大声を出す	
-vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:hai|Hai) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の月曜日	
-vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:hai|Hai) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の月曜日	
-vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:ba|Ba) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の火曜日	
-vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:ba|Ba) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の火曜日	
-vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:tư|Tư) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の水曜日	
-vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:tư|Tư) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の水曜日	
-vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:năm|Năm) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の木曜日	
-vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:năm|Năm) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の木曜日	
-vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:sáu|Sáu) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の金曜日	
-vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:sáu|Sáu) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の金曜日	
-vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:bảy|Bảy) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の土曜日	
-vi	ja	(?<!\p{L}|(?:lần|người|cái|viên) )[Tt]hứ (?:bảy|Bảy) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の土曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:hai|Hai) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の月曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:hai|Hai) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の月曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:ba|Ba) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の火曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:ba|Ba) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の火曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:tư|Tư) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の水曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:tư|Tư) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の水曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:năm|Năm) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の木曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:năm|Năm) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の木曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:sáu|Sáu) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の金曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:sáu|Sáu) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の金曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:bảy|Bảy) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の土曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:bảy|Bảy) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の土曜日	
 # Symptoms and care words with another meaning in fix_1: みぞおち as the lower back, 尿バッグを空に as "pull it out", 尿漏れ as "clean", 膝を立てて as "straight", 点滴が漏れ as a breathing tube, 化膿 as burst; 154 sentences, 2026-12-26
 ja	ne	化膿	पिप भरिएको	
 ja	ne	打ち身	नीलडाम	
