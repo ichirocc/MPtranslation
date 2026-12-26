@@ -331,11 +331,25 @@ fn own_hints_take_the_place_of_the_table() {
         ("ne", "औषधि निल्न गाह्रो छ।", "飲み込みにくい"),
         ("ne", "बिहानदेखि बोली स्पष्ट छैन।", "話し方がはっきりしない"),
         ("vi", "Tôi khó nuốt.", "飲み込みにくい"),
+        ("ne", "तन्ना फेरिदिएँ।", "取り替えた"),
+        ("ne", "बोलाउँदा जवाफ दिनुभएन।", "呼んでも"),
+        ("ne", "उहाँ दायाँ कोल्टे परेर सुत्नुभयो।", "右を下にして"),
+        ("ne", "देब्रे कोल्टे पारेर सुताउनुहोस्।", "左を下にして"),
+        (
+            "vi",
+            "Bà đang nằm nghiêng bên trái.",
+            "左を下にして横になる",
+        ),
+        ("vi", "Ông không bị đập đầu.", "頭を打っていない"),
         ("vi", "Từ sáng bà nói không rõ.", "はっきり話せない"),
     ] {
         assert_eq!(hints::own(from, "ja", t, vec![])[0].target, want, "{t}");
     }
-    for t in ["Bác sĩ nói không rõ nguyên nhân.", "Bà nói rõ rồi."] {
+    for t in [
+        "Bác sĩ nói không rõ nguyên nhân.",
+        "Bà nói rõ rồi.",
+        "Gọi điện thoại mà ông không trả lời.",
+    ] {
         assert!(hints::own("vi", "ja", t, vec![]).is_empty(), "{t}");
     }
     // no neck and no mouth, or one that works
