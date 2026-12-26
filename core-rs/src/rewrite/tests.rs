@@ -309,6 +309,11 @@ fn own_hints_take_the_place_of_the_table() {
             "ご飯を喉に詰まらせないように気をつけてください。",
             "घाँटीमा खाना नअड्किने",
         ),
+        (
+            "ne",
+            "喉に詰まらせないように、ゆっくり食べてください。",
+            "घाँटीमा नअड्किने",
+        ),
         // "do not pour urine into the bag"
         (
             "vi",
@@ -423,6 +428,37 @@ fn own_hints_take_the_place_of_the_table() {
     assert_eq!(own("ne", "ろれつが少し回りにくいです。"), 1);
 }
 
+/// Numbers told digit by digit, where the sentence says it is a number.
+#[test]
+fn vietnamese_numbers_told() {
+    for (said, read) in [
+        (
+            "Số điện thoại của con tôi là năm một chín ba hai.",
+            "Số điện thoại của con tôi là 51932.",
+        ),
+        (
+            "Số điện thoại là không chín năm, một chín ba, hai bốn sáu tám.",
+            "Số điện thoại là 0951932468.",
+        ),
+        ("Số phòng là hai một năm.", "Số phòng là 215."),
+        ("Số phòng là ba không hai không?", "Số phòng là 302 không?"),
+        ("Mã số là bốn bảy tám chín.", "Mã số là 4789."),
+    ] {
+        assert_eq!(vi_model_input(said), read);
+    }
+    // counts, dates and years stay with the other rules
+    for t in [
+        "Số phòng là hai mươi lăm.",
+        "Số phòng là ba trăm lẻ hai.",
+        "Số người là hai ba bốn.",
+        "Bà ở đây ba bốn năm rồi.",
+        "Bà sinh năm một chín ba lăm.",
+        "Số phòng là một hai ba trăm.",
+    ] {
+        assert_eq!(vi_model_input(t), vi_input(t), "{t}");
+    }
+}
+
 /// magi.526 and 527: a telephone number is no year, a second time no Monday.
 #[test]
 fn vietnamese_years_and_weekdays() {
@@ -439,7 +475,11 @@ fn vietnamese_years_and_weekdays() {
     let monday = own("Thứ hai tuần trước bà ngã.");
     assert_eq!(monday[0].target, "先週の月曜日");
     assert!(own("Bà ngã lần thứ hai tuần trước.").is_empty());
-    assert!(own("Mũi thứ hai tuần sau tiêm.").is_empty());
+    let second = own("Mũi thứ hai tuần sau tiêm.");
+    assert!(second.len() == 1 && second[0].target == "注射の2回目");
+    assert!(own("Mũi bà bị chảy máu.").is_empty());
+    assert_eq!(own("Số phòng của bà là 302.")[0].target, "部屋番号");
+    assert!(own("Số phòng trống là năm.").is_empty());
 }
 
 /// Outputs of the Android app's Java on the same lines (tools/android/Parity.java).

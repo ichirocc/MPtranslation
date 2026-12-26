@@ -684,7 +684,7 @@ impl Translator {
                     t
                 }
             }
-            "vi" if self.rules.vi_input => crate::rewrite::vi_input(&text),
+            "vi" if self.rules.vi_input => crate::rewrite::vi_model_input(&text),
             "ne" => {
                 let q = match spoken_to {
                     Some((c, rest)) => {
@@ -1319,7 +1319,7 @@ impl Translator {
                 };
                 crate::check::numbers::large(text, &t)
             }
-            "vi" if self.rules.vi_input => r::vi_input(text),
+            "vi" if self.rules.vi_input => r::vi_model_input(text),
             "ne" => {
                 let mut t = crate::prep::ne_model_input(text);
                 for (on, rule) in [
