@@ -83,3 +83,25 @@ ne	ja	(?<![\u0900-\u0963\u0966-\u097F])सुताउनु(?:होस्|ह�
 # तीन पटक came out as 三度 now and then: right, but the number check missed the figure and marked it; 2026-12-26
 ne	ja	(?<![\u0900-\u0963\u0966-\u097F])(?:दुई|दुइ) (?:पटक|चोटि)(?![\u0900-\u0963\u0966-\u097F])	2回	
 ne	ja	(?<![\u0900-\u0963\u0966-\u097F])तीन (?:पटक|चोटि)(?![\u0900-\u0963\u0966-\u097F])	3回	
+# Words of care homes and exercises the model read as something else: 特養 -> "special child care centre", 言語聴覚士 -> a made-up word, 手拍子 -> "cover", 坐骨 -> a made-up word, 禁食 -> "those who do not forget to eat"; production and fix_1, 300 sentences, 2026-12-26
+ja	ne	特別養護老人ホーム|特養	विशेष वृद्ध हेरचाह केन्द्र	
+ja	vi	特養	viện dưỡng lão đặc biệt	特別養護老人ホーム
+ja	ne	介護老人保健施設|老人保健施設|老健	वृद्ध पुनर्स्थापना केन्द्र	
+ja	vi	介護老人保健施設|老人保健施設|老健	cơ sở phục hồi chức năng cho người cao tuổi	
+ja	ne	言語聴覚士	बोली र निल्ने थेरापिस्ट	
+ja	vi	言語聴覚士	chuyên viên ngôn ngữ trị liệu	
+ja	ne	理学療法士	फिजियोथेरापिस्ट	
+ja	ne	手拍子	ताली	
+ja	vi	手拍子	vỗ tay	
+ja	ne	坐骨|座骨	बस्ने हड्डी	神経痛
+ja	vi	坐骨|座骨	xương ngồi	神経痛
+# 禁食 as खाना बन्द turned 禁食にしてください into खाना नबन्द गर्नुहोस् "do not stop the food" with the public model; 絶食 came out as "subsist"; 2026-12-26
+ja	ne	(?:禁食|絶食)(?!にしない)	केही नखाने	
+ja	ne	流動食	झोलिलो खाना	
+ja	vi	流動食	thức ăn lỏng	
+ja	ne	残渣	बाँकी रहेको खाना	便|腸|尿|薬
+ja	vi	残渣	thức ăn còn sót lại	便|腸|尿|薬
+ja	ne	指(?=が冷た)	औँला	足の指
+ja	vi	グーパー	nắm rồi mở bàn tay	
+ja	ne	グーパー	मुठी पार्ने र खोल्ने	
+ja	ne	(?:坐骨|座骨)神経痛	साइटिका	
