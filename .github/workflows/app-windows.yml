@@ -37,6 +37,7 @@ jobs:
           mkdir "$RUNNER_TEMP/n" "$RUNNER_TEMP/hand"
           export PYTHONUTF8=1
           python tests/notices.py "$RUNNER_TEMP/n" C:/Windows/Fonts/msgothic.ttc "$ui"
+          python tests/notices.py --fresh "$RUNNER_TEMP/n" C:/Windows/Fonts/msgothic.ttc "$ui"
           python tests/hand_reader.py "$RUNNER_TEMP/hand"
           export MAGI_LAYOUTS="$RUNNER_TEMP/n"
           cargo test --release --locked layouts -- --ignored --nocapture | grep "^PAGE" | sed 's/^/OWN /'

@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 magi_core = { path = "../core-rs" }
+fancy-regex = "0.21"
 rten = "0.28"
 rten-tensor = "0.28"
 serde = { version = "1", features = ["derive"] }

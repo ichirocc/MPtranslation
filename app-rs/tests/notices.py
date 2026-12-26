@@ -11,6 +11,19 @@ SAY = ["入浴後は一人で歩かないでください。", "熱があると�
  "車いすのブレーキをかけ忘れないこと。", "傷口は水でぬらさないでください。", "廊下に物を置かないでください。", "検査の前は何も食べないでください。",
  "異常がなければ連絡は要りません。", "窓を開けたままにしないでください。", "薬の量は変えてはいけません。", "コードを踏まないよう注意してください。", "使った手袋は再び使わない。"]
 
+# not looked at while the rules of negation.rs were written
+FRESH = ["廊下を走らないでください。", "食べ残しは捨てないこと。", "体を起こすときは引っぱらないでください。", "許可なく外に出ないでください。",
+ "血圧が低い日は運動をしない。", "ナースコールを手の届かない所に置かないこと。", "とろみのない飲み物は出さないでください。", "左腕で血圧を測らないでください。",
+ "本人の同意なしに写真を撮らないこと。", "眠っているときは起こさなくてよい。", "熱い湯を使わないよう気をつけてください。", "消灯後は電話をかけないでください。",
+ "むせるときは無理に食べさせない。", "洗剤を混ぜてはいけません。", "鍵がないと開きません。", "床がぬれているときは通らない。",
+ "点滴の管を引っかけないように。", "名前の書いていない荷物は預かりません。", "アレルギーのある人には卵を出さないこと。", "用がなければ入らないでください。"]
+if "--fresh" in sys.argv:
+    sys.argv.remove("--fresh")
+    SAY, SEED = FRESH, 100
+else:
+    SEED = 0
+
+
 def wrap(t, n):
     return [t[i:i+n] for i in range(0, len(t), n)]
 
@@ -54,7 +67,7 @@ def photo(im, rng, size, kind):
 if __name__ == "__main__":
     out, fonts = sys.argv[1], sys.argv[2:]
     for i in range(48):
-        rng = random.Random(i); size = [18, 24, 36, 48][i%4]; kind = ["flat","slant","curl","shade","glare","blur","all","all"][i//4%8]
+        rng = random.Random(SEED + i); size = [18, 24, 36, 48][i%4]; kind = ["flat","slant","curl","shade","glare","blur","all","all"][i//4%8]
         im, rows = sheet(rng, fonts[i%len(fonts)], size, rng.choice([11,13,15,17,20]))
-        cv2.imwrite(f"{out}/n{i:02}_{kind}_{size}.png", photo(im, rng, size, kind))
-        open(f"{out}/n{i:02}_{kind}_{size}.txt","w",encoding="utf-8").write("0\n"+"\n".join(rows))
+        cv2.imwrite(f"{out}/{chr(110 if SEED else 109)}{i:02}_{kind}_{size}.png", photo(im, rng, size, kind))
+        open(f"{out}/{chr(110 if SEED else 109)}{i:02}_{kind}_{size}.txt","w",encoding="utf-8").write("0\n"+"\n".join(rows))
