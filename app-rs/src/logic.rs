@@ -159,6 +159,7 @@ pub fn status_label(st: &str, last_latency: &str) -> String {
         "input_too_long" => "入力が長すぎます".into(),
         "decode_error" => "推論エラーが発生しました".into(),
         "ja_refine_auto_off" => "文脈校正を一時停止（処理が遅いため）".into(),
+        "asr_model_gone" => "聞き取りのモデルを読み直せません（ファイルを確かめてください）".into(),
         "mic_disconnected" => "マイクが切断されました".into(),
         "output_truncated" => "⚠ 訳文が長すぎて途中で切れました".into(),
         "translation_empty" => "翻訳結果が空でした（言い換えてください）".into(),

@@ -229,6 +229,33 @@ pub struct Translator {
     draft: RefCell<Option<DraftSink>>,
     /// True while that first translation is being written.
     drafting: std::cell::Cell<bool>,
+    /// Instead of `time_limit`, for measurements.
+    fixed_limit: Option<std::time::Duration>,
+    /// When the translation being made counts as slow (None: not looked at, as for `warm`, or told).
+    slow_at: std::cell::Cell<Option<Instant>>,
+    /// Told once when a translation is slow (`set_slow`).
+    slow: Option<SlowSink>,
+}
+
+/// Told when a translation takes longer than it should.
+pub type SlowSink = Box<dyn Fn() + Send>;
+
+/// How long one translation takes at most when all is well, with everything that is tried again;
+/// it follows the most tokens the text can need. After that the reader is told, and nothing is cut
+/// off: Nepali and Japanese say "not" with the last word, so half a sentence can mean the opposite.
+fn time_limit(text: &str) -> std::time::Duration {
+    let tokens = MAX_GEN.min(retry::max_tokens(text)) as u64;
+    std::time::Duration::from_millis(2_500 + 50 * tokens)
+}
+
+/// A translation that was cut off must not look like a finished sentence.
+fn left_open(t: &str) -> String {
+    let t = t.trim_end_matches(['।', '.', '。', '…', ' ']);
+    if t.is_empty() {
+        String::new()
+    } else {
+        format!("{t}…")
+    }
 }
 
 /// Receives a translation in progress: the model's text so far, before the
@@ -260,6 +287,9 @@ impl Translator {
             tone: true,
             draft: RefCell::new(None),
             drafting: std::cell::Cell::new(false),
+            fixed_limit: None,
+            slow_at: std::cell::Cell::new(None),
+            slow: None,
         };
         t.glossary.load_builtin();
         Some(t)
@@ -282,6 +312,24 @@ impl Translator {
     /// The tone of the source carried into the Japanese (post::ja_tone; on by default).
     pub fn set_tone(&mut self, on: bool) {
         self.tone = on;
+    }
+
+    pub fn set_time_limit(&mut self, limit: std::time::Duration) {
+        self.fixed_limit = Some(limit);
+    }
+
+    /// `sink` is called once when a translation from now on takes longer than it should.
+    pub fn set_slow(&mut self, sink: Option<SlowSink>) {
+        self.slow = sink;
+    }
+
+    fn tell_when_slow(&self) {
+        if self.slow_at.get().is_some_and(|t| Instant::now() >= t) {
+            self.slow_at.set(None);
+            if let Some(f) = &self.slow {
+                f();
+            }
+        }
     }
 
     pub fn set_word_table(&mut self, words: WordTable) {
@@ -423,7 +471,10 @@ impl Translator {
                 ..Default::default()
             };
         }
+        let limit = self.fixed_limit.unwrap_or_else(|| time_limit(&text));
+        self.slow_at.set(Some(Instant::now() + limit));
         let mut res = self.translate_text(&text, src, dst, valid, validate);
+        self.slow_at.set(None);
         // ね, よ and plain Japanese as the speaker's; the history and the short answers keep
         // the です / ます the model wrote
         if self.tone && to == "ja" {
@@ -1055,6 +1106,7 @@ impl Translator {
         }
         if !best.ended {
             // Cut at the length limit: shown with a warning, kept out of history.
+            res.text = left_open(&res.text);
             res.err = TransErr::OutputTruncated;
             return res;
         }
@@ -1576,6 +1628,7 @@ impl Translator {
                     return false;
                 }
                 out.extend_from_slice(&tk.piece(tok, false));
+                self.tell_when_slow();
                 let so_far = text_util::strip_invalid_utf8(&out);
                 if let Some(at) = retry::loop_cut(&so_far, repeats) {
                     looped = Some(so_far[..at].to_string());
@@ -1778,4 +1831,22 @@ fn phrasebook() -> HashMap<&'static str, HashMap<&'static str, &'static str>> {
         ]),
     );
     m
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_time_limit_follows_the_length() {
+        let s = |n: usize| super::time_limit(&"あ".repeat(n)).as_secs();
+        assert_eq!((s(1), s(10), s(40), s(500)), (5, 6, 10, 21));
+    }
+
+    #[test]
+    fn a_cut_translation_is_left_open() {
+        use super::left_open;
+        assert_eq!(left_open("कम्मर झुक।"), "कम्मर झुक…");
+        assert_eq!(left_open("Tôi không thể gập đầu"), "Tôi không thể gập đầu…");
+        assert_eq!(left_open("薬を。"), "薬を…");
+        assert_eq!(left_open("।"), "");
+    }
 }
