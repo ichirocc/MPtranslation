@@ -96,12 +96,14 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           path: dist/setup/*
+          retention-days: ${{ github.event_name == 'workflow_dispatch' && 90 || 7 }}  # github-cleanup.yml keeps only the newest ones
       - uses: actions/upload-artifact@v4
         with:
           name: MagiTranslator-Portable-Win11-x64
           if-no-files-found: error
           compression-level: 0
           path: dist/MagiTranslator-Win-x64-AllInOne-Portable.zip
+          retention-days: ${{ github.event_name == 'workflow_dispatch' && 90 || 7 }}  # github-cleanup.yml keeps only the newest ones
       - name: Publish GitHub Release
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' }}
         shell: pwsh

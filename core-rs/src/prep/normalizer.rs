@@ -36,6 +36,15 @@ pub fn normalize(text: &str) -> String {
     }
 }
 
+static DIALECT: LazyLock<crate::rewrite::Rules> =
+    LazyLock::new(|| crate::rewrite::rules("ja-dialect"));
+
+/// ShinshuDialect.toStandard: Shinshu words and the commonest Kansai endings in standard
+/// Japanese (飲むで was read as "drink it", 立たへん as "I cannot stand").
+pub fn standard(ja: &str) -> String {
+    apply(&DIALECT, ja)
+}
+
 /// Older and literary forms, Shinshu dialect, slang, onomatopoeia, hiragana care words and
 /// spoken contractions, each with its one modern reading.
 static MODERN: LazyLock<crate::rewrite::Rules> =
@@ -45,8 +54,12 @@ static MODERN: LazyLock<crate::rewrite::Rules> =
 /// Japanese, for the text the model reads (お出でだ was read as "came", ガン見 as
 /// cancer). Only forms with one modern reading.
 pub fn modernize(ja: &str) -> String {
+    apply(&MODERN, ja)
+}
+
+fn apply(rules: &crate::rewrite::Rules, ja: &str) -> String {
     let mut t = ja.to_string();
-    for (r, to) in MODERN.iter() {
+    for (r, to) in rules.iter() {
         // most rules find nothing: the text is copied only when one does
         if j::is_match(r, &t) {
             t = j::replace_java(r, &t, to, 0);

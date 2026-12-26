@@ -198,6 +198,58 @@ fn stool_is_named_for_the_public_model() {
 /// which said there was no slurring: this version's own hints, with the negative in them, take
 /// their place.
 #[test]
+fn insulin_is_injected() {
+    let own = |src: &str, to: &str, t: &str| -> String {
+        let all = hints::own(src, to, t, hints::fixed(src, to, t, vec![]));
+        all.iter()
+            .map(|h| format!("{}={};", h.source, h.target))
+            .collect()
+    };
+    // FixedExpressionsTest.insulin
+    for (t, want) in [
+        ("インスリンを4単位打ってください。", "打って=सुई लगाउनुहोस्;"),
+        (
+            "食事の前にインスリンを6単位打ってください。",
+            "打って=सुई लगाउनुहोस्;",
+        ),
+        (
+            "インスリンは打たないでください。",
+            "打たないで=सुई नलगाउनुहोस्;",
+        ),
+        (
+            "インスリンを打たないで、看護師を呼んでください。",
+            "打たないで=सुई नलगाईकन;",
+        ),
+        ("インスリンを打ち忘れました。", "打ち忘れ=सुई लगाउन बिर्सेँ;"),
+        (
+            "インスリンを打ち忘れないでください。",
+            "打ち忘れ=सुई लगाउन बिर्सनु;",
+        ),
+        ("インスリンはもう打ちましたか？", "打=सुई लगाउनु;"),
+        ("インスリンを4単位打ちました。", "打=सुई लगाएँ;"),
+        ("インシュリンを打ってから食べます。", "打=सुई लगाएर;"),
+        ("インスリンの後、転んで頭を打ちました。", "打ち=ठोक्कियो;"),
+        ("インスリンの打ち合わせをします。", ""),
+        ("インスリンは終わりました。釘を打ってください。", ""),
+        ("注射を打ってください。", ""),
+    ] {
+        assert_eq!(own("ja", "ne", t), want, "{t}");
+    }
+    assert_eq!(own("ja", "ne", "血圧は130/80mmHgです。"), "mmHg=mmHg;");
+    for text in [
+        "水を200ml飲ませてください。",
+        "田中さんにお茶を飲ませてください。",
+    ] {
+        assert_eq!(own("ja", "ne", text), "飲ませて=पियाउनुहोस्;", "{text}");
+    }
+    // the speaker is the one who drinks
+    assert_eq!(own("ja", "ne", "私に水を飲ませてください。"), "");
+    assert_eq!(own("ja", "ne", "水を飲んでください。"), "");
+    assert_eq!(own("ja", "ne", "水を飲ませてください。"), "");
+    assert_eq!(own("ja", "ne", "吸い飲みで水を飲ませてください。"), "");
+}
+
+#[test]
 fn own_hints_take_the_place_of_the_table() {
     let all = |to: &str, t: &str| hints::everyday("ja", to, t, hints::own("ja", to, t, vec![]));
     for (t, vi, ne) in [
@@ -230,6 +282,267 @@ fn own_hints_take_the_place_of_the_table() {
         assert!(h.len() == 1 && h[0].target == "कम्मर कुप्रिएको", "{t}: {h:?}");
     }
     assert_eq!(all("vi", "腰が曲がっています。")[0].target, "lưng còng");
+    // care homes, therapists and exercises (the Android app's magi.520); 禁食 never as "stop the food"
+    for (to, t, want) in [
+        ("ne", "この施設は特養です。", "विशेष वृद्ध हेरचाह केन्द्र"),
+        (
+            "vi",
+            "言語聴覚士に相談しましたか？",
+            "chuyên viên ngôn ngữ trị liệu",
+        ),
+        ("ne", "坐骨神経痛があります。", "साइटिका"),
+        ("ne", "指が冷たくて測れません。", "औँला"),
+        ("vi", "手拍子をしながら歌いましょう。", "vỗ tay"),
+        ("ne", "口の中に残渣があります。", "बाँकी रहेको खाना"),
+        ("ne", "夕食後は禁食にしてください。", "केही नखाने"),
+        ("ne", "明日の朝から絶食です。", "केही नखाने"),
+        ("ne", "今日は禁食にしないでください。", "खाना बन्द नगर्नुहोस्"),
+        // symptoms (magi.526)
+        ("ne", "傷が化膿しています。", "पिप भरिएको"),
+        ("vi", "みぞおちが痛いです。", "vùng thượng vị"),
+        ("vi", "点滴が漏れています。", "dịch truyền"),
+        ("vi", "膝を立ててください。", "co đầu gối lên"),
+        ("ne", "ご飯を喉に詰まらせました。", "घाँटीमा खाना अड्किने"),
+        // came out as "careful, not saying it got stuck"
+        (
+            "ne",
+            "ご飯を喉に詰まらせないように気をつけてください。",
+            "घाँटीमा खाना नअड्किने",
+        ),
+        (
+            "ne",
+            "喉に詰まらせないように、ゆっくり食べてください。",
+            "घाँटीमा नअड्किने",
+        ),
+        // "do not pour urine into the bag"
+        (
+            "vi",
+            "尿バッグを空にしないでください。",
+            "đừng xả túi nước tiểu",
+        ),
+    ] {
+        let h = all(to, t);
+        assert!(h.len() == 1 && h[0].target == want, "{t}: {h:?}");
+    }
+    for (to, t) in [
+        ("vi", "坐骨神経痛があります。"),
+        ("ne", "便の残渣が残っています。"),
+        ("vi", "腸に残渣があります。"),
+        ("ne", "膝を立てないでください。"),
+        ("vi", "点滴をしています。"),
+    ] {
+        assert!(all(to, t).is_empty(), "{t}");
+    }
+    // a joint that does not bend: not "a little", not a corner to turn at
+    for (t, vi, ne) in [
+        (
+            "腰が曲がりません。",
+            "không thể cúi người",
+            "कम्मर झुकाउन नसकिने",
+        ),
+        (
+            "右の膝が曲がらなくて、立てません。",
+            "không thể gập đầu gối",
+            "घुँडा खुम्च्याउन नसकिने",
+        ),
+        (
+            "膝があまり曲がりません。",
+            "không gập đầu gối được nhiều",
+            "घुँडा धेरै खुम्चिँदैन",
+        ),
+    ] {
+        for (to, want) in [("vi", vi), ("ne", ne)] {
+            assert_eq!(all(to, t)[0].target, want, "{t}");
+        }
+    }
+    let own = |to: &str, t: &str| hints::own("ja", to, t, vec![]).len();
+    for (to, t, want) in [
+        ("ne", "膝が曲がりませんでした。", "घुँडा खुम्च्याउन सकिएन"),
+        ("ne", "首が回りません。", "घाँटी घुमाउन सकिँदैन"),
+        ("ne", "おむつを替えましょう。", "डायपर फेरौँ"),
+        ("vi", "浅く腰かけてください。", "ngồi ở mép"),
+        ("vi", "ご飯を食べ残しました。", "ăn không hết"),
+        ("ne", "薬を床に落としました。", "भुइँमा खसालेको"),
+        ("vi", "左を下にして寝ています。", "nằm nghiêng bên trái"),
+        ("vi", "右側を下にしないでください。", "nằm nghiêng bên phải"),
+        ("ne", "右側を下にして寝かせてください。", "दाहिने कोल्टे पारेर"),
+        ("ne", "左を下にして寝ています。", "देब्रे कोल्टे परेर"),
+        ("ne", "洗濯物を脱水にかけてください。", "निचोर्नु"),
+        ("vi", "タオルを固く絞ってください。", "vắt nước"),
+        ("ne", "膝が曲がらないようです。", "घुँडा खुम्च्याउन सकिँदैन"),
+        ("ne", "首が右に回らないです。", "घाँटी दायाँ घुमाउन सकिँदैन"),
+        ("ne", "口が開きません。", "मुख खोल्न सकिँदैन"),
+        ("ne", "薬が飲み込みにくいです。", "निल्न गाह्रो"),
+        ("vi", "手に力が入りません。", "tay không có sức"),
+        ("vi", "手に力が入りますか。", "tay có sức"),
+    ] {
+        assert_eq!(all(to, t)[0].target, want, "{t}");
+    }
+    for (from, t, want) in [
+        ("ne", "औषधि निल्न गाह्रो छ।", "飲み込みにくい"),
+        ("ne", "बिहानदेखि बोली स्पष्ट छैन।", "話し方がはっきりしない"),
+        ("vi", "Tôi khó nuốt.", "飲み込みにくい"),
+        ("ne", "तन्ना फेरिदिएँ।", "取り替えた"),
+        ("ne", "उहाँ राति तीन पटक उठ्नुभयो।", "3回"),
+        ("ne", "बोलाउँदा जवाफ दिनुभएन।", "呼んでも"),
+        ("ne", "उहाँ दायाँ कोल्टे परेर सुत्नुभयो।", "右を下にして"),
+        ("ne", "देब्रे कोल्टे पारेर सुताउनुहोस्।", "左を下にして"),
+        (
+            "vi",
+            "Bà đang nằm nghiêng bên trái.",
+            "左を下にして横になる",
+        ),
+        ("vi", "Ông không bị đập đầu.", "頭を打っていない"),
+        ("vi", "Từ sáng bà nói không rõ.", "はっきり話せない"),
+    ] {
+        assert_eq!(hints::own(from, "ja", t, vec![])[0].target, want, "{t}");
+    }
+    for t in [
+        "Bác sĩ nói không rõ nguyên nhân.",
+        "Bà nói rõ rồi.",
+        "Gọi điện thoại mà ông không trả lời.",
+    ] {
+        assert!(hints::own("vi", "ja", t, vec![]).is_empty(), "{t}");
+    }
+    // no neck and no mouth, or one that works
+    for t in [
+        "借金で首が回りません。",
+        "口が開きました。",
+        "首が回ります。",
+        "店が開きません。",
+        "脱水に気をつけてください。",
+        "人数を絞ってください。",
+        // so that it does not: a request, not a state
+        "膝が曲がらないように支えてください。",
+        "首が回らないように支えてください。",
+        "手に力が入らないようにしてください。",
+    ] {
+        assert_eq!((own("ne", t), own("vi", t)), (0, 0), "{t}");
+    }
+    for t in ["膝が曲がりました。", "車が曲がりません。"] {
+        assert_eq!((own("ne", t), own("vi", t)), (0, 0), "{t}");
+    }
+    assert_eq!(own("vi", "傘を電車に忘れてきました。"), 1);
+    assert_eq!(own("vi", "財布を忘れてこないでください。"), 0);
+    assert_eq!(own("vi", "薬を飲むのを忘れました。"), 0);
+    assert_eq!(own("ne", "ろれつが少し回りにくいです。"), 1);
+}
+
+/// "not yet" in a request, for Vietnamese.
+#[test]
+fn not_yet_for_vietnamese() {
+    for (said, read) in [
+        (
+            "包帯はまだ外さないでください。",
+            "今は包帯は外さないでください。",
+        ),
+        (
+            "まだ車椅子から降りないでください。",
+            "今は車椅子から降りないでください。",
+        ),
+        (
+            "危ないです。まだ立たないでください。",
+            "危ないです。今は立たないでください。",
+        ),
+    ] {
+        assert_eq!(ja_model_input_vi(said), read);
+    }
+    for t in [
+        "まだ食べていません。",
+        "痛いからまだ立たないでください。",
+        "まだ痛いから立たないでください。",
+        "今はまだ立たないでください。",
+        "まだ熱があるので、入浴しないでください。",
+        "まだですか。",
+    ] {
+        assert_eq!(ja_model_input_vi(t), ja_input_vi(t), "{t}");
+    }
+}
+
+/// Whom a round found asleep.
+#[test]
+fn on_a_round() {
+    for (said, read) in [
+        (
+            "巡視のときは眠っていました。",
+            "巡視のときは、利用者さんは眠っていました。",
+        ),
+        (
+            "2時の巡視では起きていました。",
+            "2時の巡視では、利用者さんは起きていました。",
+        ),
+        (
+            "見回りに行ったら、目を覚ましていました。",
+            "見回りに行ったら、利用者さんは目を覚ましていました。",
+        ),
+    ] {
+        assert_eq!(subject::on_a_round(said), read);
+    }
+    for t in [
+        "巡視のとき、田中さんは眠っていました。",
+        "巡視のとき、私は起きていました。",
+        "巡視のあと、仮眠室で寝ました。",
+        "巡視中に寝てしまいました。",
+        "巡視のときは眠かったです。",
+        "巡視に行ってきます。",
+        "夜は眠っていました。",
+    ] {
+        assert_eq!(subject::on_a_round(t), t);
+    }
+}
+
+/// Numbers told digit by digit, where the sentence says it is a number.
+#[test]
+fn vietnamese_numbers_told() {
+    for (said, read) in [
+        (
+            "Số điện thoại của con tôi là năm một chín ba hai.",
+            "Số điện thoại của con tôi là 51932.",
+        ),
+        (
+            "Số điện thoại là không chín năm, một chín ba, hai bốn sáu tám.",
+            "Số điện thoại là 0951932468.",
+        ),
+        ("Số phòng là hai một năm.", "Số phòng là 215."),
+        ("Số phòng là ba không hai không?", "Số phòng là 302 không?"),
+        ("Mã số là bốn bảy tám chín.", "Mã số là 4789."),
+    ] {
+        assert_eq!(vi_model_input(said), read);
+    }
+    // counts, dates and years stay with the other rules
+    for t in [
+        "Số phòng là hai mươi lăm.",
+        "Số phòng là ba trăm lẻ hai.",
+        "Số người là hai ba bốn.",
+        "Bà ở đây ba bốn năm rồi.",
+        "Bà sinh năm một chín ba lăm.",
+        "Số phòng là một hai ba trăm.",
+    ] {
+        assert_eq!(vi_model_input(t), vi_input(t), "{t}");
+    }
+}
+
+/// magi.526 and 527: a telephone number is no year, a second time no Monday.
+#[test]
+fn vietnamese_years_and_weekdays() {
+    let own = |t: &str| hints::own("vi", "ja", &vi_input(t), vec![]);
+    assert!(vi_input("Bà sinh năm một chín ba lăm.").contains("năm 1935"));
+    assert!(vi_input("Bà sinh tháng ba năm một chín ba hai.").contains("năm 1932"));
+    for phone in [
+        "Số điện thoại là không chín năm một chín ba hai bốn sáu.",
+        "Số điện thoại của con tôi là năm một chín ba hai.",
+        "Gọi năm một chín ba hai giúp tôi.",
+    ] {
+        assert!(!vi_input(phone).contains("19"), "{}", vi_input(phone));
+    }
+    let monday = own("Thứ hai tuần trước bà ngã.");
+    assert_eq!(monday[0].target, "先週の月曜日");
+    assert!(own("Bà ngã lần thứ hai tuần trước.").is_empty());
+    let second = own("Mũi thứ hai tuần sau tiêm.");
+    assert!(second.len() == 1 && second[0].target == "注射の2回目");
+    assert!(own("Mũi bà bị chảy máu.").is_empty());
+    assert_eq!(own("Số phòng của bà là 302.")[0].target, "部屋番号");
+    assert!(own("Số phòng trống là năm.").is_empty());
 }
 
 /// Outputs of the Android app's Java on the same lines (tools/android/Parity.java).

@@ -40,6 +40,9 @@ public final class Parity {
                 return b.toString();
             }
             case "jarep": return String.valueOf(nie.translator.rtranslator.jane.ir.Traps.jaRepeats(c[1]));
+            case "tone": return JaTone.fit(c[2], c[1], c[3]);
+            case "dialect": return ShinshuDialect.toStandard(c[1]);
+            case "day": return AddedDay.without(c[1], c[2]);
             case "keyja": return PhraseBook.keyJa(c[1]);
             case "ja-ne": return issues(TranslationValidator.validateJaToNe(c[1], c[2], new ArrayList<>()));
             case "ne-ja": return issues(TranslationValidator.validateNeToJa(c[1], c[2]));

@@ -8,6 +8,7 @@ mod capture;
 pub mod chat;
 mod ocr;
 mod over;
+mod pick;
 pub mod picture;
 mod picture_in;
 pub mod prefs;
@@ -121,6 +122,7 @@ pub struct App {
     /// the reader for handwriting: asked about, on its way
     hand_asked: bool,
     hand_loading: bool,
+    voices_loading: bool,
     /// sentences on their way when their pasted text was stopped
     dropped: HashSet<i64>,
     input_history: Vec<String>,
@@ -134,6 +136,10 @@ pub struct App {
     lora_busy: bool,
     /// the LoRA in use
     lora: Option<String>,
+    /// Its size and the start of its SHA-256, once read.
+    lora_mark: String,
+    /// the search for other wordings: its id and its bubble
+    others: Option<(i64, u64)>,
     /// the bubble translated last: a doubt comes right after its translation
     last_done: Option<u64>,
     closing: bool,
@@ -141,6 +147,8 @@ pub struct App {
     quitting: bool,
     min_valid_id: i64,
     last_latency: String,
+    /// the settings last written into the log (log_times)
+    logged_set_up: String,
     download_cancel: Option<Arc<AtomicBool>>,
     /// The user chose Whisper for Nepali rather than downloading the Nepali
     /// model: not asked again until the next start.
@@ -496,6 +504,17 @@ impl App {
             over: s.over_apps,
             over_key: s.over_key,
             refine: s.ja_refine_enabled,
+            tone: s.ja_tone,
+            end_at_sentence: s.end_at_sentence,
+            speaker_split: s.speaker_split,
+            voices: if self.voices_loading {
+                prefs::Hand::Coming
+            } else if self.has_voices() {
+                prefs::Hand::There
+            } else {
+                prefs::Hand::Missing
+            },
+            words_by_sound: s.words_by_sound,
             model_dir: s.model_dir.clone(),
             lora: self
                 .lora
@@ -503,6 +522,7 @@ impl App {
                 .or_else(|| s.lora_last.clone())
                 .unwrap_or_default(),
             lora_on: self.lora.is_some(),
+            lora_mark: self.lora_mark.clone(),
             hand: if self.hand_loading {
                 prefs::Hand::Coming
             } else if self.can_get_hand_reader() {
@@ -565,6 +585,16 @@ impl App {
         if self.lora.is_some() && self.settings.lora_last != self.lora {
             self.settings.lora_last = self.lora.clone();
             self.settings.save();
+        }
+        self.lora_mark.clear();
+        if let Some(path) = self.lora.clone() {
+            // only to be shown: any file is used, known or not
+            std::thread::spawn(move || {
+                if let Ok(mark) = models::file_mark(Path::new(&path)) {
+                    log(&format!("LoRA in use: {mark}"));
+                    engine::post(Event::LoraMark { path, mark });
+                }
+            });
         }
         self.show_prefs();
     }
@@ -886,7 +916,8 @@ impl App {
                 }
             }
             Event::Asr { id, text, lang, ms } => {
-                logfile::sentence(&format!("asr {lang} #{id} {ms:.0}ms"), &[&text]);
+                let waiting = engine::waiting();
+                logfile::sentence(&format!("asr {lang} #{id} {ms:.0}ms, {waiting}"), &[&text]);
                 if id <= self.min_valid_id {
                     return None;
                 }
@@ -917,14 +948,33 @@ impl App {
                 tr,
                 pair,
                 ms,
-            } => self.on_trans(id, src, tr, pair, ms),
+            } => {
+                self.on_trans(id, src, tr, pair, ms);
+                self.log_times(id);
+            }
             Event::TransDraft { id, so_far } => self.on_draft(id, &so_far),
             Event::Status(st) => self.on_status(&st),
+            Event::Alternative {
+                id,
+                found,
+                kept,
+                over,
+            } => {
+                pick::on_result(id, found.clone(), kept, over);
+                self.on_alternative(id, found, over)
+            }
             Event::PictureRead { key, page } => return self.on_picture(key, page),
             Event::HandReader(r) => self.on_hand_reader(r),
+            Event::VoiceModel(r) => self.on_voice_model(r),
             Event::InitDone { rc } => return self.on_init_done(rc),
             Event::DownloadProgress(s) => self.status(&s),
             Event::DownloadDone(r) => return self.on_download_done(r),
+            Event::LoraMark { path, mark } => {
+                if self.lora.as_deref() == Some(&path) {
+                    self.lora_mark = mark;
+                    self.show_prefs();
+                }
+            }
             Event::LoraDone { rc, path } => self.on_lora_done(rc, path),
             Event::ModelsDeleted(left) => return Some(Ask::ModelsDeleted(left)),
         }
@@ -951,6 +1001,18 @@ impl App {
         if id <= self.min_valid_id || self.dropped.contains(&id) || so_far.trim().is_empty() {
             return;
         }
+        self.in_progress(id, |b| b.set_draft(so_far));
+    }
+
+    /// A translation takes longer than it should: the reader is told, and it goes on.
+    fn on_slow(&mut self, id: i64) {
+        if id > self.min_valid_id && !self.dropped.contains(&id) {
+            self.in_progress(id, |b| b.set_slow());
+        }
+    }
+
+    /// Changes the bubble whose translation is being written.
+    fn in_progress(&mut self, id: i64, change: impl FnOnce(&mut chat::Bubble)) {
         let key = match &self.batch {
             Some(b) if b.id == id && b.frame.is_some() => return,
             Some(b) if b.id == id => Some(b.key),
@@ -960,12 +1022,146 @@ impl App {
         let Some(b) = key.and_then(|k| self.chat.get(k)) else {
             return;
         };
-        b.set_draft(so_far);
+        change(b);
         if follow {
             self.chat.scroll_to_bottom();
         } else {
             self.chat.redraw();
         }
+    }
+
+    /// 「ほかの言い方」 under a bubble: looks for them, or puts them away.
+    fn show_others(&mut self, key: u64) {
+        let open = self.chat.get(key).is_some_and(|b| b.others.is_some());
+        self.close_others();
+        if open {
+            return;
+        }
+        let Some(b) = self.chat.get(key) else { return };
+        let Some(s) = &b.said else { return };
+        let id = engine::find_alternatives(&s.text, &s.src, &s.dst, &b.translated);
+        if id <= 0 {
+            self.status("いまは、ほかの言い方を探せません（モデルの準備が要ります）");
+            return;
+        }
+        b.others = Some(chat::Others {
+            say: "ほかの言い方を探しています。数秒かかります…".into(),
+            ..Default::default()
+        });
+        b.invalidate();
+        self.others = Some((id, key));
+        self.chat.show_end_of(key);
+    }
+
+    /// 「言葉を選び直す」 under the other wordings: a window for one word of the sentence.
+    fn show_word(&mut self, key: u64) -> Option<pick::Asked> {
+        self.close_others();
+        let s = self.chat.get(key)?.said.as_ref()?;
+        Some(pick::Asked {
+            key,
+            text: s.text.trim().to_string(),
+            src: s.src.clone(),
+            dst: s.dst.clone(),
+        })
+    }
+
+    /// Another translation takes the place of a bubble's; the conversation the model is given
+    /// stays as it was. False: the bubble is gone.
+    fn take_wording(&mut self, key: u64, new: &str) -> bool {
+        let Some(b) = self.chat.get(key) else {
+            return false;
+        };
+        b.translated = new.to_string();
+        b.invalidate();
+        self.chat.redraw();
+        true
+    }
+
+    fn close_others(&mut self) {
+        engine::stop_alternatives();
+        pick::cut();
+        self.others = None;
+        for b in &mut self.chat.bubbles {
+            if b.others.take().is_some() {
+                b.invalidate();
+            }
+        }
+        self.chat.redraw();
+    }
+
+    fn on_alternative(&mut self, id: i64, found: Option<(String, String)>, over: bool) {
+        let Some((_, key)) = self.others.filter(|o| o.0 == id) else {
+            return;
+        };
+        let Some(b) = self.chat.get(key) else { return };
+        let Some(o) = &mut b.others else { return };
+        if let Some(f) = found {
+            o.rows.push(f);
+        } else {
+            o.say = match (o.rows.is_empty(), over) {
+                (false, _) => "押すと、訳の表示とコピーが入れ替わります。",
+                (true, true) => "ほかの言い方は見つかりませんでした。",
+                (true, false) => {
+                    "話し声か、ほかの訳が入ったので、探すのをやめました。もう一度押すと探せます。"
+                }
+            }
+            .into();
+        }
+        b.invalidate();
+        self.chat.show_end_of(key);
+    }
+
+    /// The chosen wording takes the place of the translation; the conversation the model is
+    /// given stays as it was.
+    fn choose_other(&mut self, key: u64, i: usize) {
+        let new = self.chat.get(key).and_then(|b| {
+            let o = b.others.as_ref()?;
+            o.rows.get(i).map(|r| r.0.clone())
+        });
+        let Some(new) = new else { return };
+        self.close_others();
+        self.take_wording(key, &new);
+        self.status("選んだ言い方に入れ替えました");
+    }
+
+    /// How long each step took, on a line of its own without anybody's words. Before the first
+    /// one, and when a setting that matters was changed: with which settings.
+    fn log_times(&mut self, id: i64) {
+        let Some(t) = engine::take_times(id) else {
+            return;
+        };
+        let now = self.set_up();
+        if self.logged_set_up != now {
+            log(&format!("settings {now}"));
+            self.logged_set_up = now;
+        }
+        log(&format!("times {t}"));
+    }
+
+    /// What the speed and the wording depend on besides the PC.
+    fn set_up(&self) -> String {
+        let size = |p: &Path| std::fs::metadata(p).map_or(0, |m| m.len());
+        let s = &self.settings;
+        let lora = self.lora.as_ref().map_or(0, |l| size(Path::new(l)));
+        logic::set_up(&[
+            ("commit", env!("MAGI_COMMIT").into()),
+            (
+                "model",
+                size(&self.init_dir.join(models::PLAMO)).to_string(),
+            ),
+            ("lora", lora.to_string()),
+            (
+                "old_speech_model",
+                (!self.init_dir.join(models::JAPANESE).is_file()).to_string(),
+            ),
+            ("lang", self.target_lang.clone()),
+            ("refine", s.ja_refine_enabled.to_string()),
+            ("tone", s.ja_tone.to_string()),
+            ("words", s.word_table.to_string()),
+            ("end_at_sentence", s.end_at_sentence.to_string()),
+            ("speaker_split", s.speaker_split.to_string()),
+            ("words_by_sound", s.words_by_sound.to_string()),
+        ])
     }
 
     fn on_trans(&mut self, id: i64, src: String, tr: String, pair: String, ms: f64) {
@@ -984,7 +1180,11 @@ impl App {
             self.close();
             return;
         }
-        logfile::sentence(&format!("trans {pair} #{id} {ms:.0}ms"), &[&src, &tr]);
+        let waiting = engine::waiting();
+        logfile::sentence(
+            &format!("trans {pair} #{id} {ms:.0}ms, {waiting}"),
+            &[&src, &tr],
+        );
         let raw = self.raw_texts.remove(&id);
         if self.dropped.remove(&id) || id <= self.min_valid_id {
             return;
@@ -1015,6 +1215,11 @@ impl App {
             return;
         }
         let err = "翻訳エラー（長文または推論失敗）";
+        let said = pair.split_once("->").map(|(s, d)| chat::Said {
+            text: src.clone(),
+            src: s.into(),
+            dst: d.into(),
+        });
         if let Some(k) = self.pending.remove(&id) {
             if tr.trim().is_empty() && raw.as_deref().is_some_and(|r| !r.is_empty()) {
                 // Typed text that failed: remove its bubble and give the text back.
@@ -1029,6 +1234,7 @@ impl App {
                     self.status("翻訳スキップ");
                 } else {
                     b.translated = tr;
+                    b.said = said;
                     b.invalidate();
                     self.last_done = Some(k);
                     self.last_latency = format!("{ms:.0}ms");
@@ -1037,7 +1243,12 @@ impl App {
             }
         } else if !tr.trim().is_empty() {
             self.last_latency = format!("{ms:.0}ms");
-            self.last_done = Some(self.new_bubble(&src, &tr, true, is_ja));
+            let k = self.new_bubble(&src, &tr, true, is_ja);
+            if let Some(b) = self.chat.get(k) {
+                b.said = said;
+                b.invalidate();
+            }
+            self.last_done = Some(k);
             self.status(&format!("完了 ({})", self.last_latency));
         } else {
             let restore = raw.filter(|r| !r.is_empty()).unwrap_or(src);
@@ -1050,6 +1261,15 @@ impl App {
     fn on_status(&mut self, st: &str) {
         if st == "ja_refined" {
             log("Japanese ASR candidate refined using 3-min context + acoustic score");
+            return;
+        }
+        if let Some(lang) = st.strip_prefix("model_released:") {
+            log(&format!("little memory: recognition model {lang} let go"));
+            return;
+        }
+        if let Some(id) = st.strip_prefix("trans_slow:").and_then(|s| s.parse().ok()) {
+            log(&format!("translation #{id} is slow, {}", engine::waiting()));
+            self.on_slow(id);
             return;
         }
         if st == "decode_error" {
@@ -1155,8 +1375,16 @@ impl App {
         self.init_check = Some(check);
         self.status("モデル読込中...");
         let refine = self.settings.ja_refine_enabled;
+        let hearing = self.hearing();
+        log(&format!(
+            "trials of the hearing: end at sentence {}, words by sound {}, voices {}",
+            hearing.end_at_sentence,
+            hearing.words_by_sound,
+            hearing.voices.is_some()
+        ));
         std::thread::spawn(move || {
             engine::shutdown();
+            engine::set_hearing(&hearing);
             let rc = engine::init(&paths, refine);
             engine::post(Event::InitDone { rc });
         });
@@ -1700,6 +1928,83 @@ impl App {
         !self.hand_loading && !models::missing_files(&dir, &[models::GROUP_HAND]).is_empty()
     }
 
+    fn has_voices(&self) -> bool {
+        let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
+        models::voices(&dir).is_some()
+    }
+
+    fn hearing(&self) -> engine::Hearing {
+        let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
+        engine::Hearing {
+            end_at_sentence: self.settings.end_at_sentence,
+            words_by_sound: self.settings.words_by_sound,
+            voices: models::voices(&dir).filter(|_| self.settings.speaker_split),
+        }
+    }
+
+    /// After one of the trials of the hearing was switched; counts from the next recording.
+    fn hearing_changed(&mut self) {
+        self.settings.save();
+        engine::set_hearing(&self.hearing());
+        self.show_prefs();
+    }
+
+    fn set_end_at_sentence(&mut self, on: bool) {
+        self.settings.end_at_sentence = on;
+        self.hearing_changed();
+    }
+
+    fn set_words_by_sound(&mut self, on: bool) {
+        let new = self.settings.words_by_sound != on;
+        self.settings.words_by_sound = on;
+        self.hearing_changed();
+        if new {
+            // it waits for a sentence being translated
+            std::thread::spawn(engine::load_words);
+        }
+    }
+
+    /// On without the voice model: it is downloaded first (the user was asked).
+    fn set_speaker_split(&mut self, on: bool) {
+        if on && !self.has_voices() {
+            return self.get_voices();
+        }
+        self.settings.speaker_split = on;
+        self.hearing_changed();
+    }
+
+    fn get_voices(&mut self) {
+        if self.voices_loading || self.closing {
+            return;
+        }
+        self.voices_loading = true;
+        self.show_prefs();
+        let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
+        self.status("声を聞き分けるモデルをダウンロード中...");
+        std::thread::spawn(move || {
+            engine::post(Event::VoiceModel(fetch(
+                &dir,
+                models::GROUP_VOICES,
+                "声を聞き分けるモデル",
+            )));
+        });
+    }
+
+    fn on_voice_model(&mut self, r: Result<(), String>) {
+        self.voices_loading = false;
+        match r {
+            Ok(()) if self.has_voices() => {
+                self.set_speaker_split(true);
+                self.status("次の録音から、話す人ごとに分けます");
+            }
+            Ok(()) => self.show_prefs(),
+            Err(e) => {
+                self.status(&e);
+                self.show_prefs();
+            }
+        }
+    }
+
     /// Gets the reader for handwriting while the app goes on working.
     fn get_hand_reader(&mut self) {
         if !self.can_get_hand_reader() {
@@ -1710,20 +2015,11 @@ impl App {
         let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
         self.status("手書き用の読み取りをダウンロード中...");
         std::thread::spawn(move || {
-            let files = models::missing_files(&dir, &[models::GROUP_HAND]);
-            let r = if !models::has_free_space(&dir, models::total_bytes(&files)) {
-                Err("ディスクの空き容量が不足しています".into())
-            } else {
-                match models::download(&dir, &files, &AtomicBool::new(false), &|_| ()) {
-                    Ok(()) => Ok(()),
-                    Err(models::DlError::Cancelled) => Err("中止しました".into()),
-                    Err(models::DlError::Failed(m)) => {
-                        log(&format!("reader for handwriting: {m}"));
-                        Err("手書き用の読み取りをダウンロードできませんでした".to_string())
-                    }
-                }
-            };
-            engine::post(Event::HandReader(r));
+            engine::post(Event::HandReader(fetch(
+                &dir,
+                models::GROUP_HAND,
+                "手書き用の読み取り",
+            )));
         });
     }
 
@@ -1771,6 +2067,8 @@ impl App {
                     mark,
                     row: f.cell.map(|c| c.0),
                     cut: cut.contains(&i),
+                    // the sides of a line change when it is written from top to bottom
+                    letters: f.parts.iter().map(|p| p.h.min(p.w)).fold(0.0, f32::max),
                 };
                 let frames = p.seen.page.frames.iter().enumerate();
                 let shown = picture::Shown {
@@ -2023,6 +2321,14 @@ impl App {
         self.batch_done = self.batch.take();
         if let Some(b) = self.batch_done.take() {
             self.status(&b.job.summary());
+            if let Some(bubble) = self.chat.get(b.key).filter(|x| !x.picture) {
+                bubble.said = Some(chat::Said {
+                    text: bubble.original.clone(),
+                    src: b.src.clone(),
+                    dst: b.dst.clone(),
+                });
+                bubble.invalidate();
+            }
             if self.picture_ready(&b) && self.shows_picture(&b) {
                 self.show_picture(b.key);
             }
@@ -2246,6 +2552,7 @@ impl App {
     fn clear_history(&mut self) {
         self.stop_batch();
         self.batch_done = None;
+        self.close_others();
         self.chat.clear();
         self.pictures.clear();
         picture::close();
@@ -2333,6 +2640,7 @@ impl App {
             text: b.translated.clone(),
             note,
             done: done && !waits,
+            other: b.has_others(),
         })
     }
 
@@ -2373,6 +2681,7 @@ impl App {
             theme::dress(h);
         }
         words::dress();
+        pick::dress();
     }
 
     fn set_log(&mut self, r: logfile::Rules) {
@@ -2424,6 +2733,11 @@ impl App {
         self.set_direction(0);
         self.set_partner(&new.target_lang);
         self.set_refine(new.ja_refine_enabled);
+        self.set_word_table(new.word_table);
+        self.set_tone(new.ja_tone);
+        self.set_end_at_sentence(new.end_at_sentence);
+        self.set_speaker_split(new.speaker_split);
+        self.set_words_by_sound(new.words_by_sound);
         self.set_font(new.font_scale);
         self.set_log(new.log_rules());
         self.set_look(&new.look);
@@ -2433,7 +2747,8 @@ impl App {
 
     /// Lets go of the downloaded models and deletes them; then the app closes.
     fn delete_models(&mut self) {
-        if self.initializing || self.lora_busy || self.hand_loading || self.closing {
+        let loading = self.hand_loading || self.voices_loading;
+        if self.initializing || self.lora_busy || loading || self.closing {
             return;
         }
         self.stop_batch();
@@ -2445,6 +2760,7 @@ impl App {
         self.status("モデルを消しています...");
         let dir = PathBuf::from(&self.settings.model_dir);
         std::thread::spawn(move || {
+            engine::set_hearing(&engine::Hearing::default());
             engine::unload();
             let mut left = Vec::new();
             for p in models::downloaded(&dir) {
@@ -2456,6 +2772,22 @@ impl App {
             }
             engine::post(Event::ModelsDeleted(left));
         });
+    }
+
+    fn set_tone(&mut self, on: bool) {
+        self.settings.ja_tone = on;
+        self.settings.save();
+        engine::set_tone(on);
+        self.show_prefs();
+    }
+
+    fn set_word_table(&mut self, on: bool) {
+        self.settings.word_table = on;
+        self.settings.save();
+        // it waits for a sentence being translated
+        if crate::words::TABLE_ON.swap(on, std::sync::atomic::Ordering::SeqCst) != on {
+            std::thread::spawn(engine::load_words);
+        }
     }
 
     fn set_refine(&mut self, on: bool) {
@@ -2528,6 +2860,16 @@ impl App {
                 self.show_picture(key);
                 return;
             }
+            Some(&Hit::Others(key)) => {
+                self.show_others(key);
+                return;
+            }
+            Some(&Hit::Choose(key, i)) => {
+                self.choose_other(key, i);
+                return;
+            }
+            // has its own window (the caller)
+            Some(Hit::Word(_)) => return,
             Some(Hit::Fix(t)) => {
                 let t = t.clone();
                 self.fix_original(&t);
@@ -2562,6 +2904,32 @@ fn hand_reader(dir: &Path) -> Option<Arc<ppocr::Reader>> {
         }
     }
     l.clone()
+}
+
+/// Downloads what is missing of a group; the error is a line for the user.
+fn fetch(dir: &Path, group: &str, what: &str) -> Result<(), String> {
+    let files = models::missing_files(dir, &[group]);
+    if !models::has_free_space(dir, models::total_bytes(&files)) {
+        return Err("ディスクの空き容量が不足しています".into());
+    }
+    match models::download(dir, &files, &AtomicBool::new(false), &|_| ()) {
+        Ok(()) => Ok(()),
+        Err(models::DlError::Cancelled) => Err("中止しました".into()),
+        Err(models::DlError::Failed(m)) => {
+            log(&format!("{group}: {m}"));
+            Err(format!("{what}をダウンロードできませんでした"))
+        }
+    }
+}
+
+/// Nothing of App is borrowed while the question is open.
+fn ask_voices(hwnd: HWND) {
+    let q = "声の違いを聞き分けるモデル（CAM++、約 28 MB）をダウンロードしますか？\n\n\
+             ・このパソコンの中だけで動きます\n\
+             ・声の特徴は保存も送信もせず、だれの声かも決めません";
+    if message_box(hwnd, q, MB_YESNO | MB_ICONQUESTION) == IDYES {
+        with_app(|a| a.set_speaker_split(true));
+    }
 }
 
 /// Nothing of App is borrowed while the question is open.
@@ -2859,7 +3227,10 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
             if wp.0 == 0 && with_app(|a| a.settings.over_apps && !a.quitting).unwrap_or(false) =>
         {
             with_app(|a| a.wait_beside_clock());
-            for h in [prefs::window(), words::window()].into_iter().flatten() {
+            for h in [prefs::window(), words::window(), pick::window()]
+                .into_iter()
+                .flatten()
+            {
                 unsafe {
                     SendMessageW(h, WM_CLOSE, None, None);
                 }
@@ -3321,7 +3692,17 @@ extern "system" fn chat_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
         WM_LBUTTONUP => {
             let x = (lp.0 & 0xFFFF) as i16 as i32;
             let y = ((lp.0 >> 16) & 0xFFFF) as i16 as i32;
-            with_app(|a| a.on_chat_click(x, y));
+            // its window opens once the app is free again
+            let word = with_app(|a| match a.chat.hit(x, y) {
+                Some(&Hit::Word(key)) => Some(a.show_word(key)),
+                _ => {
+                    a.on_chat_click(x, y);
+                    None
+                }
+            });
+            if let Some(Some(Some(of))) = word {
+                pick::show(unsafe { GetAncestor(hwnd, GA_ROOT) }, of);
+            }
             LRESULT(0)
         }
         WM_SIZE => {
@@ -3624,6 +4005,8 @@ fn create(smoke: bool) -> Option<HWND> {
         let _ = LoadLibraryW(w!("Msftedit.dll"));
         let settings = Settings::load();
         logfile::start(crate::settings::log_dir(), settings.log_rules());
+        engine::set_tone(settings.ja_tone);
+        crate::words::TABLE_ON.store(settings.word_table, std::sync::atomic::Ordering::SeqCst);
         let hinst: HINSTANCE = GetModuleHandleW(None).unwrap_or_default().into();
 
         let wc = WNDCLASSEXW {
@@ -3818,6 +4201,7 @@ fn create(smoke: bool) -> Option<HWND> {
             pictures: Vec::new(),
             hand_asked: false,
             hand_loading: false,
+            voices_loading: false,
             reading: None,
             reading_to_box: false,
             dropped: HashSet::new(),
@@ -3831,11 +4215,14 @@ fn create(smoke: bool) -> Option<HWND> {
             initializing: false,
             lora_busy: false,
             lora: None,
+            lora_mark: String::new(),
+            others: None,
             last_done: None,
             closing: false,
             quitting: false,
             min_valid_id: 0,
             last_latency: String::new(),
+            logged_set_up: String::new(),
             keep_whisper_for_ne: false,
             keep_whisper_for_vi: false,
             offer_japanese: false,
@@ -4072,8 +4459,10 @@ mod tests {
         picture::press(214);
         shoot(hwnd, "8_put_right");
         size(hwnd, 100.0, 100.0);
+        assert!(picture::zoom() > 1.0, "too small to read");
         shoot(hwnd, "9_beside_small");
         size(hwnd, 700.0, 760.0);
+        assert_eq!(picture::zoom(), 1.0);
         picture::press(212);
         shoot(hwnd, "10_larger");
         // found right: nothing is left to look at, and the conversation says so
@@ -4198,6 +4587,16 @@ mod tests {
             b.translated =
                 "हिजो राति २ पटक शौचालय जान उठ्नुभयो। खानापछिको औषधि चियाले होइन, पानीले खुवाउनुहोस्।"
                     .into();
+            b.said = Some(chat::Said {
+                text: ja.into(),
+                src: "ja".into(),
+                dst: "ne".into(),
+            });
+            b.is_final = true;
+            // stopped without a model
+            assert!(!b.has_others());
+            b.partial = None;
+            assert!(b.has_others());
             b.key
         });
         over::show(key, Default::default(), 20.0);
@@ -4209,6 +4608,7 @@ mod tests {
             text: "खानापछिको औषधि चियाले होइन, पानीले खुवाउनुहोस्। ".repeat(30),
             note: "⚠ 否定を確かめてください".into(),
             done: true,
+            other: true,
         };
         over::update(s);
         shoot(small, "19_over_long");
@@ -4221,8 +4621,8 @@ mod tests {
             )
         };
         shoot(small, "20_over_end");
-        // 大きい窓で開く
-        unsafe { SendMessageW(small, WM_COMMAND, Some(WPARAM(402)), None) };
+        // ほかの言い方, in the large window; without a model it says so
+        unsafe { SendMessageW(small, WM_COMMAND, Some(WPARAM(403)), None) };
         assert!(over::window().is_none() && shown(hwnd));
         // nothing chosen: a word about it, and the clipboard as it was
         unsafe {
@@ -4332,6 +4732,7 @@ mod tests {
                 so_far: "बेलुकाको खाना पछि २".into(),
             });
             assert!(!a.chat.get(k).unwrap().can_copy());
+            a.on_event(Event::Status("trans_slow:7".into()));
         });
         shoot(hwnd, "2_talk_draft");
         with_app(|a| {
@@ -4350,6 +4751,51 @@ mod tests {
             let b = a.chat.bubbles.last().unwrap();
             assert!(b.can_copy() && b.translated.ends_with("खुवाउनुहोस्।"));
             a.on_status("idle");
+        });
+        // other wordings under the last bubble, as the engine sends them; then one is chosen
+        let key = with_app(|a| {
+            let b = a.chat.bubbles.last_mut().unwrap();
+            assert!(b.said.is_some());
+            b.others = Some(chat::Others::default());
+            let key = b.key;
+            a.others = Some((3, key));
+            let mut tell = |id: i64, t: &str, ja: &str| {
+                a.on_event(Event::Alternative {
+                    id,
+                    found: (!t.is_empty()).then(|| (t.into(), ja.into())),
+                    kept: true,
+                    over: true,
+                })
+            };
+            // of a search that was given up
+            tell(2, "x", "y");
+            let after = "夕食の後に2錠飲ませてください。";
+            tell(3, "बेलुकाको खानापछि २ चक्की औषधि खुवाउनुहोस्।", after);
+            tell(3, "कृपया बेलुकाको खाना खाएपछि २ चक्की खुवाइदिनुहोस्।", after);
+            tell(3, "", "");
+            assert_eq!(
+                a.chat.get(key).unwrap().others.as_ref().unwrap().rows.len(),
+                2
+            );
+            key
+        })
+        .unwrap();
+        shoot(hwnd, "21_others");
+        apart(hwnd);
+        let of = pick::Asked {
+            key,
+            text: "夕食の後に薬を2錠飲ませてください。".into(),
+            src: "ja".into(),
+            dst: "ne".into(),
+        };
+        pick::sample(hwnd, of);
+        shoot(pick::window().unwrap(), "22_word");
+        unsafe { DestroyWindow(pick::window().unwrap()).unwrap() };
+        with_app(|a| {
+            a.choose_other(key, 0);
+            let b = a.chat.get(key).unwrap();
+            assert!(b.others.is_none() && b.translated.starts_with("बेलुकाको खानापछि"));
+            assert!(a.others.is_none());
         });
         with_app(|a| {
             set_text(
@@ -4372,7 +4818,19 @@ mod tests {
         apart(hwnd);
         picture_views(hwnd);
         size(hwnd, 700.0, 760.0);
-        let state = with_app(|a| a.prefs_state()).unwrap();
+        // the trials of the hearing: one that is on, and the one that needs its model first
+        let state = with_app(|a| {
+            a.set_end_at_sentence(true);
+            let mut on = a.prefs_state();
+            assert!(on.end_at_sentence && a.hearing().end_at_sentence);
+            assert!(a.hearing().voices.is_none());
+            a.set_end_at_sentence(false);
+            on.lora = "models/personal_lora.gguf".into();
+            on.lora_on = true;
+            on.lora_mark = "29.6 MB・54f86031".into();
+            on
+        })
+        .unwrap();
         prefs::show(hwnd, state);
         shoot(prefs::window().unwrap(), "6_settings");
         prefs::to_end();
@@ -4380,6 +4838,9 @@ mod tests {
         words::show(hwnd);
         words::sample();
         shoot(words::window().unwrap(), "16_words");
+        words::sample_table();
+        shoot(words::window().unwrap(), "18_word_table");
+        words::sample();
         // dark: the settings, the conversation, a picture
         with_app(|a| {
             a.settings.look = "dark".into();

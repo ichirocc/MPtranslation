@@ -23,6 +23,10 @@ const ID_LOOK: i32 = 316;
 const ID_REFINE: i32 = 321;
 const ID_OVER: i32 = 322;
 const ID_OVER_KEY: i32 = 323;
+const ID_TONE: i32 = 324;
+const ID_AT_SENTENCE: i32 = 325;
+const ID_SPEAKERS: i32 = 326;
+const ID_BY_SOUND: i32 = 327;
 const ID_MODEL: i32 = 331;
 const ID_LORA_PICK: i32 = 341;
 const ID_LORA_ON: i32 = 342;
@@ -41,7 +45,7 @@ pub const SIZES: [(&str, f64); 4] = [("小", 1.0), ("中", 1.25), ("大", 1.5), 
 const LOOKS: [(&str, &str); 3] = [("自動", "auto"), ("明るい", "light"), ("暗い", "dark")];
 const DAYS: [u32; 4] = [3, 7, 14, 30];
 
-/// The reader for handwriting.
+/// The reader for handwriting, and the model that tells voices apart.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Hand {
     Missing,
@@ -57,10 +61,18 @@ pub struct State {
     pub over: bool,
     pub over_key: usize,
     pub refine: bool,
+    pub tone: bool,
+    /// the trials of the hearing (engine::Hearing)
+    pub end_at_sentence: bool,
+    pub speaker_split: bool,
+    pub voices: Hand,
+    pub words_by_sound: bool,
     pub model_dir: String,
     /// the LoRA in use, or the one used last; "" for none
     pub lora: String,
     pub lora_on: bool,
+    /// Size and start of the SHA-256 of the LoRA in use; empty until read.
+    pub lora_mark: String,
     pub hand: Hand,
     pub log: Rules,
     /// how many words of the user's own there are
@@ -116,6 +128,29 @@ impl View {
         match id {
             ID_NE => (Kind::Choice(s.lang == "ne"), "ネパール語".into(), s.idle),
             ID_VI => (Kind::Choice(s.lang == "vi"), "ベトナム語".into(), s.idle),
+            ID_TONE => (
+                Kind::Switch(s.tone),
+                on_off(s.tone, "日本語の訳に口調を引き継ぐ"),
+                true,
+            ),
+            ID_AT_SENTENCE => (
+                Kind::Switch(s.end_at_sentence),
+                on_off(s.end_at_sentence, "文が終わったらすぐ訳す（日本語）"),
+                true,
+            ),
+            ID_SPEAKERS => {
+                let on = s.speaker_split && s.voices == Hand::There;
+                (
+                    Kind::Switch(on),
+                    on_off(on, "話す人ごとに分ける"),
+                    s.voices != Hand::Coming,
+                )
+            }
+            ID_BY_SOUND => (
+                Kind::Switch(s.words_by_sound),
+                on_off(s.words_by_sound, "用語集の読みで聞き取りを直す"),
+                true,
+            ),
             ID_REFINE => (
                 Kind::Switch(s.refine),
                 on_off(s.refine, "聞き取った日本語を前後の話から直す"),
@@ -158,7 +193,7 @@ impl View {
             ID_DEL_MODELS => (
                 Kind::Soft,
                 "消す".into(),
-                s.idle && s.models > 0 && s.hand != Hand::Coming,
+                s.idle && s.models > 0 && s.hand != Hand::Coming && s.voices != Hand::Coming,
             ),
             _ => {
                 let (t, size) = SIZES[(id - ID_SIZE) as usize % SIZES.len()];
@@ -175,13 +210,19 @@ impl View {
             ids: ids.into(),
         };
         let lora = match std::path::Path::new(&s.lora).file_name() {
-            Some(n) => n.to_string_lossy().into_owned(),
+            Some(n) if s.lora_mark.is_empty() => n.to_string_lossy().into_owned(),
+            Some(n) => format!("{}（{}）", n.to_string_lossy(), s.lora_mark),
             None => "選んでいません".into(),
         };
         let hand = match s.hand {
             Hand::Missing => "まだ入っていません（約21 MB）",
             Hand::Coming => "ダウンロード中...",
             Hand::There => "入っています",
+        };
+        let speakers = match s.voices {
+            Hand::Missing => "はじめに約28 MB を取得。声の特徴は保存も送信もしません",
+            Hand::Coming => "ダウンロード中...",
+            Hand::There => "声の特徴は保存も送信もしません",
         };
         let hand_ids: &[i32] = if s.hand == Hand::Missing {
             &[ID_HAND]
@@ -217,9 +258,30 @@ impl View {
                         &[ID_REFINE],
                     ),
                     item(
+                        "日本語の訳に口調を引き継ぐ",
+                        "「ね」「よ」や、親しい人への話し方を残します",
+                        &[ID_TONE],
+                    ),
+                    item(
                         "ほかのソフトの上で訳す",
                         "文を選んでキーを押す。閉じても待ちます",
                         &[ID_OVER_KEY, ID_OVER],
+                    ),
+                ],
+            ),
+            (
+                "聞き取り（お試し）",
+                vec![
+                    item(
+                        "文が終わったらすぐ訳す（日本語）",
+                        "早く訳が出ます。文が途中で分かれることがあります",
+                        &[ID_AT_SENTENCE],
+                    ),
+                    item("話す人ごとに分ける", speakers, &[ID_SPEAKERS]),
+                    item(
+                        "用語集の読みで聞き取りを直す",
+                        "同じ読みの人が2人いるときは、2人とも用語集に入れます",
+                        &[ID_BY_SOUND],
                     ),
                 ],
             ),
@@ -424,6 +486,10 @@ pub fn say(t: &str) {
 #[cfg(test)]
 pub fn to_end() {
     with_view(|v| {
+        for (id, ..) in v.places(WIDTH) {
+            let made = v.buttons.iter().any(|b| b.0 == id);
+            assert!(made, "button {id} was never made");
+        }
         v.scroll = 1e6;
         v.place();
     });
@@ -488,7 +554,8 @@ fn create(owner: HWND, state: State) -> Result<HWND> {
             .into_iter()
             .chain((0..SIZES.len() as i32).map(|i| ID_SIZE + i))
             .chain((0..LOOKS.len() as i32).map(|i| ID_LOOK + i))
-            .chain([ID_REFINE, ID_OVER_KEY, ID_OVER])
+            .chain([ID_REFINE, ID_TONE, ID_OVER_KEY, ID_OVER])
+            .chain([ID_AT_SENTENCE, ID_SPEAKERS, ID_BY_SOUND])
             .chain([ID_WORDS, ID_MODEL, ID_LORA_PICK, ID_LORA_ON])
             .chain([ID_HAND, ID_LOG, ID_TEXTS, ID_DAYS, ID_FOLDER])
             .chain([ID_DEL_LOG, ID_DEL_WORDS, ID_RESET, ID_DEL_MODELS]);
@@ -614,6 +681,15 @@ fn command(hwnd: HWND, id: i32) {
     match id {
         ID_NE => drop(super::with_app(|a| a.set_partner("ne"))),
         ID_VI => drop(super::with_app(|a| a.set_partner("vi"))),
+        ID_TONE => drop(super::with_app(|a| a.set_tone(!s.tone))),
+        ID_AT_SENTENCE => {
+            super::with_app(|a| a.set_end_at_sentence(!s.end_at_sentence));
+        }
+        ID_SPEAKERS if s.voices == Hand::Missing => super::ask_voices(hwnd),
+        ID_SPEAKERS => drop(super::with_app(|a| a.set_speaker_split(!s.speaker_split))),
+        ID_BY_SOUND => {
+            super::with_app(|a| a.set_words_by_sound(!s.words_by_sound));
+        }
         ID_REFINE => drop(super::with_app(|a| a.set_refine(!s.refine))),
         ID_LOOK..=318 => {
             super::with_app(|a| a.set_look(LOOKS[(id - ID_LOOK) as usize].1));

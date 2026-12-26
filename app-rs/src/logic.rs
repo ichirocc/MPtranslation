@@ -123,7 +123,7 @@ pub fn check_label(status: &str) -> String {
         let w = match k {
             "NEGATION_LOST" => "否定",
             "ANSWER_FLIPPED" => "はい・いいえ",
-            "NUMBER_LOST" => "数字",
+            "NUMBER_LOST" | "COUNTER_MISMATCH" => "数字",
             "QUESTION_WORD_LOST" | "WH_LOST" => "疑問詞",
             "CURRENCY_MISMATCH" => "通貨",
             "PLACE_MISSING" | "PLACE_ADDED" => "地名",
@@ -159,10 +159,11 @@ pub fn status_label(st: &str, last_latency: &str) -> String {
         "input_too_long" => "入力が長すぎます".into(),
         "decode_error" => "推論エラーが発生しました".into(),
         "ja_refine_auto_off" => "文脈校正を一時停止（処理が遅いため）".into(),
+        "asr_model_gone" => "聞き取りのモデルを読み直せません（ファイルを確かめてください）".into(),
         "mic_disconnected" => "マイクが切断されました".into(),
         "output_truncated" => "⚠ 訳文が長すぎて途中で切れました".into(),
         "translation_empty" => "翻訳結果が空でした（言い換えてください）".into(),
-        "check_numbers" => "⚠ 訳文の数字を確認してください".into(),
+        "check_numbers" => "⚠ 訳文の数字と単位を確認してください".into(),
         "check_language" => "⚠ 訳文が目的の言語ではありません".into(),
         "idle" if last_latency.is_empty() => "待機中".into(),
         "idle" => format!("待機中 ({last_latency})"),
@@ -179,9 +180,26 @@ pub fn is_placeholder(t: &str) -> bool {
     t == "認識中..." || t == "翻訳中..." || t == "(スキップ)" || t == "(中止)" || t == READING
 }
 
+/// The settings on one line, after a short number that is the same only for the same settings.
+pub fn set_up(all: &[(&str, String)]) -> String {
+    use sha2::{Digest, Sha256};
+    let line: Vec<String> = all.iter().map(|(k, v)| format!("{k}={v}")).collect();
+    let line = line.join(" ");
+    let h = Sha256::digest(line.as_bytes());
+    format!("{:02x}{:02x}{:02x}{:02x} {line}", h[0], h[1], h[2], h[3])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn other_settings_have_another_number() {
+        let of = |on: bool| set_up(&[("commit", "abc".into()), ("tone", on.to_string())]);
+        assert!(of(true).ends_with(" commit=abc tone=true"));
+        assert_eq!(of(true), of(true));
+        assert_ne!(of(true)[..8], of(false)[..8]);
+    }
 
     #[test]
     fn pairs() {

@@ -2,6 +2,7 @@
 //! and Whisper), with the int8 weights of their ONNX exports and the team's
 //! threads.
 
+pub mod campplus;
 pub mod onnx;
 pub mod ops;
 pub mod parakeet;

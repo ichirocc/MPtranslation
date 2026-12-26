@@ -18,11 +18,16 @@ pub const GROUP_ASR_VI: &str = "asr-vi";
 pub const GROUP_WHISPER: &str = "whisper";
 /// Reads handwriting in pictures; only for those who ask for it, not part of `ALL_GROUPS`.
 pub const GROUP_HAND: &str = "ocr-hand";
+/// Tells voices apart, for recordings in which two people speak; only for those who ask for it,
+/// not part of `ALL_GROUPS`.
+pub const GROUP_VOICES: &str = "voices";
 pub const ALL_GROUPS: [&str; 4] = [GROUP_TRANSLATION, GROUP_ASR_JA, GROUP_ASR_NE, GROUP_ASR_VI];
 
 pub const PLAMO: &str = "plamo-3-translate-0.8b-Q4_K_M.gguf";
 /// The Japanese model of the Android app: every part in one archive.
-pub const JAPANESE: &str = "Parakeet_ja_v4.zip";
+pub const JAPANESE: &str = "Parakeet_ja_v5.zip";
+/// The archive before that one: used until the new one is there.
+pub const JAPANESE_V4: &str = "Parakeet_ja_v4.zip";
 /// The three files of the Japanese model of 3.1 and earlier. They still work
 /// (without the repair of care terms) until the archive is there.
 pub const P_ENC: &str = "encoder.int8.onnx";
@@ -32,6 +37,7 @@ pub const NEPALI: &str = "Parakeet_ne_v2.zip";
 /// VietASR (the Vietnamese model of the Android app): four files, named as
 /// magi_core reads them.
 pub use magi_core::vietnamese::FILE_NAMES as VIETNAMESE;
+pub const VOICES: &str = "Speaker_campplus_zh_en.onnx";
 pub const W_ENC: &str = "Whisper_encoder.onnx";
 pub const W_DEC: &str = "Whisper_decoder.onnx";
 pub const W_VOCAB: &str = "whisper_tokens.txt";
@@ -81,6 +87,12 @@ pub fn missing_files(dir: &Path, groups: &[&str]) -> Vec<ModelFile> {
         .collect()
 }
 
+/// The voice model's path when it is in `dir`.
+pub fn voices(dir: &Path) -> Option<String> {
+    let there = missing_files(dir, &[GROUP_VOICES]).is_empty();
+    there.then(|| dir.join(VOICES).to_string_lossy().into_owned())
+}
+
 pub fn total_bytes(files: &[ModelFile]) -> u64 {
     files.iter().map(|f| f.size).sum()
 }
@@ -88,7 +100,7 @@ pub fn total_bytes(files: &[ModelFile]) -> u64 {
 /// What ModelManager.Validate returned.
 pub struct ModelCheck {
     pub is_ready: bool,
-    /// Only the earlier Japanese model is there.
+    /// Only an earlier Japanese model is there.
     pub old_japanese: bool,
     pub has_nepali: bool,
     pub has_vietnamese: bool,
@@ -140,18 +152,19 @@ pub fn validate(dir: &Path, override_lora: Option<&str>, lora_disabled: bool) ->
         missing.push(PLAMO);
     }
     let new_japanese = at_least(&dir.join(JAPANESE), 100 * MB);
-    let old_japanese = !new_japanese
-        && at_least(&dir.join(P_ENC), 10 * MB)
+    let v4 = at_least(&dir.join(JAPANESE_V4), 100 * MB);
+    let three_files = at_least(&dir.join(P_ENC), 10 * MB)
         && at_least(&dir.join(P_DEC), MB)
         && at_least(&dir.join(P_VOCAB), 1024);
+    let old_japanese = !new_japanese && (v4 || three_files);
     if !new_japanese && !old_japanese {
         missing.push(JAPANESE);
     }
-    // The core takes the archive as all three paths.
-    let [p_enc, p_dec, p_vocab] = if old_japanese {
-        [P_ENC, P_DEC, P_VOCAB]
-    } else {
-        [JAPANESE; 3]
+    // The core takes an archive as all three paths.
+    let [p_enc, p_dec, p_vocab] = match old_japanese {
+        true if v4 => [JAPANESE_V4; 3],
+        true => [P_ENC, P_DEC, P_VOCAB],
+        false => [JAPANESE; 3],
     }
     .map(s);
     let has_nepali = at_least(&dir.join(NEPALI), 10 * MB);
@@ -230,6 +243,14 @@ pub fn sha256_of(path: &Path) -> std::io::Result<String> {
         h.update(&buf[..n]);
     }
     Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// How a weights file is told from another of the same name: its size and the start of its
+/// SHA-256, "29.6 MB・54f86031".
+pub fn file_mark(path: &Path) -> std::io::Result<String> {
+    let mb = fs::metadata(path)?.len() as f64 / 1e6;
+    let hash = sha256_of(path)?;
+    Ok(format!("{mb:.1} MB・{}", &hash[..8]))
 }
 
 /// whisper_tokens.txt ("token id" per line) from the tokenizer's vocab.json
@@ -408,10 +429,14 @@ pub const OBSOLETE: [(&str, u64); 2] = [
     ("Parakeet_ne_v1.zip", 153_119_219),
 ];
 
-/// The earlier Japanese model, with the sizes it was downloaded with. Obsolete
-/// only once the archive that takes its place is complete.
-const OLD_JAPANESE: [(&str, u64); 3] =
-    [(P_ENC, 652_467_248), (P_DEC, 11_627_915), (P_VOCAB, 28_557)];
+/// The earlier Japanese models, with the sizes they were downloaded with. Obsolete
+/// only once the archive that takes their place is complete.
+const OLD_JAPANESE: [(&str, u64); 4] = [
+    (JAPANESE_V4, 564_980_433),
+    (P_ENC, 652_467_248),
+    (P_DEC, 11_627_915),
+    (P_VOCAB, 28_557),
+];
 
 /// Removes the obsolete files from `dir`: a file only when it has the size
 /// we downloaded (so a file another program put there is kept), and any
@@ -582,6 +607,15 @@ mod tests {
     }
 
     #[test]
+    fn a_weights_file_is_told_by_size_and_hash() {
+        let p = std::env::temp_dir().join(format!("magi_mark_{}", std::process::id()));
+        fs::write(&p, b"abc").unwrap();
+        assert_eq!(file_mark(&p).unwrap(), "0.0 MB・ba7816bf");
+        fs::remove_file(&p).unwrap();
+        assert!(file_mark(&p).is_err());
+    }
+
+    #[test]
     fn obsolete_files_are_removed_only_when_they_are_ours() {
         let d = std::env::temp_dir().join(format!("magi_obsolete_{}", std::process::id()));
         fs::create_dir_all(&d).unwrap();
@@ -614,13 +648,18 @@ mod tests {
             put(name, size);
         }
         let c = validate(&d, None, false);
+        assert!(c.is_ready && c.old_japanese);
+        assert!(c.paths.p_enc.ends_with(JAPANESE_V4) && c.paths.p_enc == c.paths.p_vocab);
+        fs::remove_file(d.join(JAPANESE_V4)).unwrap();
+        let c = validate(&d, None, false);
         assert!(c.is_ready && c.old_japanese && c.paths.p_vocab.ends_with(P_VOCAB));
+        put(JAPANESE_V4, OLD_JAPANESE[0].1);
         // Half an archive takes nothing away.
         put(&format!("{JAPANESE}.part"), 200 << 20);
         assert!(remove_obsolete(&d).is_empty());
         let size = missing_files(&d, &[GROUP_ASR_JA])[0].size;
         put(JAPANESE, size);
-        assert_eq!(remove_obsolete(&d), [P_ENC, P_DEC, P_VOCAB]);
+        assert_eq!(remove_obsolete(&d), [JAPANESE_V4, P_ENC, P_DEC, P_VOCAB]);
         let c = validate(&d, None, false);
         assert!(c.is_ready && !c.old_japanese);
         assert!(c.paths.p_enc.ends_with(JAPANESE) && c.paths.p_enc == c.paths.p_vocab);
@@ -692,11 +731,14 @@ mod tests {
         for n in [crate::ppocr::FIND, crate::ppocr::READ, crate::ppocr::SIGNS] {
             assert!(asked.clone().any(|f| f.target == n), "{n}");
         }
-        // handwriting and Whisper only when asked for by name
+        assert!(voices(&d).is_none());
+        let of_voices = missing_files(&d, &[GROUP_VOICES]);
+        assert!(of_voices.len() == 1 && of_voices[0].target == VOICES);
+        // handwriting, voices and Whisper only when asked for by name
         let whisper = missing_files(&d, &[GROUP_WHISPER]);
         assert_eq!(whisper.len(), 4);
         let first = missing_files(&d, &ALL_GROUPS);
-        assert_eq!(first.len(), MANIFEST.files.len() - 3 - 4);
+        assert_eq!(first.len(), MANIFEST.files.len() - 3 - 1 - 4);
         assert!(total_bytes(&first) < 1_400_000_000);
         fs::write(d.join("whisper_vocab.json"), "{\"a\":1,\"A\":0}").unwrap();
         fs::write(d.join("whisper_added_tokens.json"), "{\"<|en|>\":2}").unwrap();

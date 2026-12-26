@@ -3,8 +3,9 @@
 //! Threads (all started by `init`, joined by `shutdown`):
 //!
 //! - capture thread (capture.rs): microphone -> VAD -> `enqueue_asr` / partial snapshots
-//! - ASR worker: final transcriptions first, partial previews only when the
-//!   translation side is idle (Core i3 protection)
+//! - ASR worker: final transcriptions first, then the speech up to a pause
+//!   (`end_at_sentence`), partial previews only when the translation side is
+//!   idle (Core i3 protection)
 //! - translation worker: PLaMo through the LLM lock; when idle, it computes
 //!   each direction's conversation history into PLaMo's caches ahead of the
 //!   next translation (Translator::warm), giving way to any other work
@@ -28,15 +29,20 @@ use crate::asr::{AsrEngine, AsrResult};
 use crate::capture::{self, Capture};
 use crate::refine::{self, ContextItem};
 use crate::replace::Replacements;
+use crate::sentence_end;
 use crate::terms::heard;
 use crate::text_util;
 use crate::translator::{Translator, Verdict};
+use crate::vad::Vad;
+use crate::word_table::{self, WordTable};
 use std::collections::{HashSet, VecDeque};
 use std::ffi::{c_char, c_void, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Condvar, Mutex, MutexGuard};
+use std::sync::atomic::{
+    AtomicBool, AtomicI32, AtomicI64, AtomicPtr, AtomicU64, AtomicUsize, Ordering,
+};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -53,6 +59,12 @@ pub type TransCb = Option<
 /// checks, a second try), so it replaces the draft.
 pub type DraftCb =
     Option<unsafe extern "C" fn(i64, *const c_char, *const c_char, *const c_char, *mut c_void)>;
+/// Another wording of a translation (`find_alternatives`): (search id, the wording, its Japanese,
+/// state, user data). State 0: one was found, 3: one that may say something else (only for
+/// `write_with_word`); then, once, 1: the search is over, or 2: it was cut
+/// off (somebody spoke, another translation came, the model failed), both without texts.
+pub type AlternativeCb =
+    Option<unsafe extern "C" fn(i64, *const c_char, *const c_char, i32, *mut c_void)>;
 pub type StatusCb = Option<unsafe extern "C" fn(*const c_char, *mut c_void)>;
 pub type ValidateCb = Option<
     unsafe extern "C" fn(
@@ -81,6 +93,11 @@ const TRANS_QUEUE_MAX: usize = 16;
 /// How often the translation worker looks again when warming is due but held
 /// back by a final recognition or a caller waiting for the LLM lock.
 const WARM_RECHECK: Duration = Duration::from_millis(50);
+/// With less memory free than this, a partner language's recognition model that was not used
+/// for `UNUSED_AFTER` is let go; looked at every `MEMORY_CHECK` while nothing is recognised.
+const MEMORY_SHORT: u64 = 1 << 30;
+const UNUSED_AFTER: Duration = Duration::from_secs(10 * 60);
+const MEMORY_CHECK: Duration = Duration::from_secs(30);
 
 pub struct Config {
     pub plamo_model_path: String,
@@ -106,6 +123,8 @@ struct AsrTask {
     pcm: Vec<f32>,
     src: String,
     dst: String,
+    /// already cut where another person begins to speak
+    one_speaker: bool,
 }
 struct PartialTask {
     id: i64,
@@ -113,6 +132,24 @@ struct PartialTask {
     hist_gen: u64,
     pcm: Vec<f32>,
     src: String,
+}
+/// The speech up to a pause, recognised while the microphone waits for its end.
+struct PauseTask {
+    id: i64,
+    gen: u64,
+    hist_gen: u64,
+    pcm: Vec<f32>,
+    /// the pause's number, and where to write it when the sentence is over
+    pause: u64,
+    over: Arc<AtomicU64>,
+}
+/// What was recognised in the last pause; it is the utterance's text when nothing was said after it.
+struct HeardAhead {
+    id: i64,
+    samples: usize,
+    refine: bool,
+    res: AsrResult,
+    ms: f64,
 }
 struct TransTask {
     id: i64,
@@ -122,6 +159,23 @@ struct TransTask {
     dst: String,
     /// A Japanese translation of this task may become refine context (spec 4.4).
     ctx_ok: bool,
+}
+/// a search for other wordings
+struct OtherTask {
+    id: i64,
+    text: String,
+    src: String,
+    dst: String,
+    shown: String,
+    /// a word of the text and its translation (`write_with_word`), instead of a search
+    word: Option<(String, String)>,
+}
+/// what the translation worker does next
+enum Work {
+    Trans(TransTask),
+    Other(OtherTask),
+    Warm,
+    Stop,
 }
 struct ContextEntry {
     text: String,
@@ -133,7 +187,11 @@ struct ContextEntry {
 struct State {
     asr_queue: VecDeque<AsrTask>,
     pending_partial: Option<PartialTask>,
+    pending_pause: Option<PauseTask>,
+    heard_ahead: Option<HeardAhead>,
     trans_queue: VecDeque<TransTask>,
+    /// looked for when nothing is to be translated
+    other: Option<OtherTask>,
     ja_context: VecDeque<ContextEntry>,
     /// the last Japanese texts heard, for the care words told by what was said before
     ja_heard: VecDeque<String>,
@@ -144,6 +202,18 @@ struct State {
     ctx_pair: String,
     refine_ms: VecDeque<f64>,
     refine_auto_off: bool,
+    /// utterances and translations given up because too many waited
+    dropped: (u64, u64),
+    times: crate::timing::Book,
+}
+
+/// What waits and what was given up since the start, for the log.
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Waiting {
+    pub asr: usize,
+    pub trans: usize,
+    pub asr_dropped: u64,
+    pub trans_dropped: u64,
 }
 
 impl State {
@@ -188,6 +258,7 @@ struct Callbacks {
     partial: PartialCb,
     refined: RefinedCb,
     draft: DraftCb,
+    alternative: AlternativeCb,
     user_data: *mut c_void,
 }
 // The callbacks are plain C function pointers and an opaque user pointer that
@@ -213,6 +284,7 @@ impl Default for Callbacks {
             partial: None,
             refined: None,
             draft: None,
+            alternative: None,
             user_data: std::ptr::null_mut(),
         }
     }
@@ -267,6 +339,8 @@ pub struct Runtime {
     llm: Mutex<Option<Translator>>,
     asr: AsrEngine,
     capture: Mutex<Capture>,
+    /// heard next instead of the microphone (`replay`)
+    sound: Mutex<Option<Vec<f32>>>,
     cb: Mutex<Callbacks>,
     validate: AtomicUsize,
     /// user_data for the validator, readable without the callback lock (the
@@ -282,16 +356,29 @@ pub struct Runtime {
     trans_busy: AtomicBool,
     /// callers other than the translation worker waiting for the LLM lock
     llm_wanted: AtomicUsize,
+    /// the search for other wordings that is wanted (0: none), and the last id given
+    other_wanted: AtomicI64,
+    other_ids: AtomicI64,
     lora_error: AtomicBool,
     ja_refine_enabled: AtomicBool,
     listen_gen: AtomicU64,
     asr_cur_gen: AtomicU64,
     asr_cur_hist: AtomicU64,
     asr_running: AtomicBool,
+    /// listening began: the ASR worker makes sure the model is in memory
+    asr_wanted: AtomicBool,
     max_utt_ms: AtomicI32,
     vad_sil_ms: AtomicI32,
     /// where the user's words are: next to the models, and the folder of `load_words`
     words_at: Mutex<[PathBuf; 2]>,
+    /// the user's word table is used
+    word_table: AtomicBool,
+    /// its rows with a reading put right what was heard
+    words_by_sound: AtomicBool,
+    /// a Japanese recording ends at a pause when the sentence is over
+    end_at_sentence: AtomicBool,
+    /// the tone of the source is carried into the Japanese
+    ja_tone: AtomicBool,
     replacements: Mutex<Replacements>,
 }
 
@@ -308,6 +395,7 @@ impl Runtime {
             llm: Mutex::new(None),
             asr: AsrEngine::default(),
             capture: Mutex::new(Capture::default()),
+            sound: Mutex::new(None),
             cb: Mutex::new(Callbacks::default()),
             validate: AtomicUsize::new(0),
             validate_ud: AtomicPtr::new(std::ptr::null_mut()),
@@ -323,15 +411,22 @@ impl Runtime {
             asr_busy: AtomicBool::new(false),
             trans_busy: AtomicBool::new(false),
             llm_wanted: AtomicUsize::new(0),
+            other_wanted: AtomicI64::new(0),
+            other_ids: AtomicI64::new(0),
             lora_error: AtomicBool::new(false),
             ja_refine_enabled: AtomicBool::new(false),
             listen_gen: AtomicU64::new(0),
             asr_cur_gen: AtomicU64::new(0),
             asr_cur_hist: AtomicU64::new(0),
             asr_running: AtomicBool::new(false),
+            asr_wanted: AtomicBool::new(false),
             max_utt_ms: AtomicI32::new(12000),
             vad_sil_ms: AtomicI32::new(1000),
             words_at: Mutex::default(),
+            word_table: AtomicBool::new(true),
+            words_by_sound: AtomicBool::new(false),
+            end_at_sentence: AtomicBool::new(false),
+            ja_tone: AtomicBool::new(true),
             replacements: Mutex::default(),
         }
     }
@@ -439,15 +534,55 @@ impl Runtime {
             .cloned()
             .collect();
         let files = |name: &str| -> Vec<PathBuf> { dirs.iter().map(|d| d.join(name)).collect() };
-        self.asr.load_care_lexicons(&files("care_lexicon_ja.txt"));
-        let texts = files("asr_replace.tsv").into_iter().rev();
-        let texts = texts.filter_map(|p| std::fs::read(p).ok());
+        let read = |name: &str| {
+            let paths = files(name).into_iter().rev();
+            paths.filter_map(|p| std::fs::read(p).ok())
+        };
+        let table = if self.word_table.load(Ordering::SeqCst) {
+            let texts: Vec<String> = read(word_table::FILE)
+                .map(|b| String::from_utf8_lossy(&b).into_owned())
+                .collect();
+            WordTable::parse(texts.iter().map(String::as_str))
+        } else {
+            WordTable::default()
+        };
+        self.asr
+            .load_care_lexicons(&files("care_lexicon_ja.txt"), table.japanese());
+        let by_sound = self.words_by_sound.load(Ordering::SeqCst);
+        self.asr.set_my_words(if by_sound {
+            table.readings()
+        } else {
+            String::new()
+        });
+        tr.set_word_table(table);
+        let texts = read("asr_replace.tsv");
         let text = texts.fold(String::new(), |a, b| {
             let t = String::from_utf8_lossy(&b);
             a + t.trim_start_matches('\u{FEFF}') + "\n"
         });
         *lock(&self.replacements) = Replacements::parse(&text);
         tr.load_user_words(&dirs);
+    }
+
+    /// Whether the word table is used; from the next `load_words` or `init`.
+    pub fn use_word_table(&self, on: bool) {
+        self.word_table.store(on, Ordering::SeqCst);
+    }
+
+    /// The file of the voice model that cuts a recording where another person begins to speak; empty: it stays whole.
+    pub fn use_voice_model(&self, path: &str) {
+        self.asr.set_voice_model(path);
+    }
+
+    /// Whether a Japanese recording ends at a short pause when the sentence is over (sentence_end); from the next
+    /// `start_listening`.
+    pub fn end_at_sentence(&self, on: bool) {
+        self.end_at_sentence.store(on, Ordering::SeqCst);
+    }
+
+    /// Whether the word table's readings put right what was heard; from the next `load_words` or `init`.
+    pub fn use_words_by_sound(&self, on: bool) {
+        self.words_by_sound.store(on, Ordering::SeqCst);
     }
 
     pub fn load_words(&self, dir: &str) -> bool {
@@ -514,6 +649,8 @@ impl Runtime {
             let mut st = lock(&self.state);
             st.asr_queue.clear();
             st.pending_partial = None;
+            st.pending_pause = None;
+            st.heard_ahead = None;
             st.trans_queue.clear();
             st.ja_context.clear();
         }
@@ -556,6 +693,9 @@ impl Runtime {
     pub fn set_draft_callback(&self, d: DraftCb) {
         lock(&self.cb).draft = d;
     }
+    pub fn set_alternative_callback(&self, a: AlternativeCb) {
+        lock(&self.cb).alternative = a;
+    }
     pub fn set_refined_callback(&self, r: RefinedCb) {
         lock(&self.cb).refined = r;
     }
@@ -563,6 +703,10 @@ impl Runtime {
         self.validate
             .store(v.map(|f| f as usize).unwrap_or(0), Ordering::SeqCst);
     }
+    pub fn set_ja_tone(&self, on: bool) {
+        self.ja_tone.store(on, Ordering::SeqCst);
+    }
+
     pub fn set_ja_refine_enabled(&self, on: bool) {
         self.ja_refine_enabled.store(on, Ordering::SeqCst);
         if on {
@@ -617,6 +761,16 @@ impl Runtime {
         *lock(&self.active) = (s.to_string(), d.to_string());
     }
 
+    /// Hears a recording (16 kHz mono) as if it were spoken into the microphone.
+    pub fn replay(&'static self, pcm: Vec<f32>, s: &str, d: &str) -> bool {
+        self.stop_listening();
+        *lock(&self.sound) = Some(pcm);
+        let ok = self.start_listening(s, d);
+        // not taken when it was refused
+        lock(&self.sound).take();
+        ok
+    }
+
     pub fn start_listening(&'static self, s: &str, d: &str) -> bool {
         // On the capture thread it would have to stop (join) itself first.
         if !self.initialized.load(Ordering::SeqCst) || worker() == Worker::Capture {
@@ -652,6 +806,15 @@ impl Runtime {
         self.set_active_pair(s, d);
         self.is_listening.store(true, Ordering::SeqCst);
 
+        let mut vad = Vad::new(
+            self.max_utt_ms.load(Ordering::SeqCst),
+            self.vad_sil_ms.load(Ordering::SeqCst),
+            s == "ja",
+        );
+        let over_at = Arc::new(AtomicU64::new(0));
+        if s == "ja" && self.end_at_sentence.load(Ordering::SeqCst) {
+            vad = vad.ending_early(over_at.clone());
+        }
         let (s1, d1, s2) = (s.to_string(), d.to_string(), s.to_string());
         let cbs = capture::Callbacks {
             alloc_id: Box::new(move || {
@@ -660,6 +823,9 @@ impl Runtime {
                 st.next_utt_id += 1;
                 id
             }),
+            on_end: Box::new(move |id, ago_ms| {
+                lock(&self.state).times.cut(id, Instant::now(), ago_ms);
+            }),
             on_chunk: Box::new(move |mut id, pcm| {
                 let (hg, cleared) = {
                     let mut st = lock(&self.state);
@@ -667,6 +833,7 @@ impl Runtime {
                         id = st.next_utt_id;
                         st.next_utt_id += 1;
                     }
+                    st.times.audio(id, pcm.len());
                     // Started before "clear history": the UI already dropped it.
                     (st.history_gen, id <= st.cleared_max_id)
                 };
@@ -682,6 +849,7 @@ impl Runtime {
                     pcm,
                     src: s1.clone(),
                     dst: d1.clone(),
+                    one_speaker: false,
                 });
             }),
             on_partial: Box::new(move |id, pcm| {
@@ -705,24 +873,44 @@ impl Runtime {
                 }
                 self.asr_cv.notify_one();
             }),
+            on_pause: Box::new(move |id, pause, pcm| {
+                {
+                    let mut st = lock(&self.state);
+                    if id <= st.cleared_max_id {
+                        return;
+                    }
+                    let hist_gen = st.history_gen;
+                    st.pending_pause = Some(PauseTask {
+                        id,
+                        gen,
+                        hist_gen,
+                        pcm,
+                        pause,
+                        over: over_at.clone(),
+                    });
+                }
+                self.asr_cv.notify_one();
+            }),
             on_error: Box::new(move |err| {
                 self.is_listening.store(false, Ordering::SeqCst);
                 self.set_active_pair("", "");
                 self.notify_status(err);
             }),
         };
-        let ok = cap.start(
-            self.max_utt_ms.load(Ordering::SeqCst),
-            self.vad_sil_ms.load(Ordering::SeqCst),
-            s == "ja",
-            cbs,
-        );
+        let sound = lock(&self.sound).take();
+        let ok = match sound {
+            Some(sound) => cap.play(sound, vad, cbs),
+            None => cap.start(vad, cbs),
+        };
         // The host is told only after the capture lock is released: a status
         // callback may call magi_stop_listening, which takes that lock.
         drop(cap);
         if !ok {
             self.is_listening.store(false, Ordering::SeqCst);
             self.set_active_pair("", "");
+        } else {
+            self.asr_wanted.store(true, Ordering::SeqCst);
+            self.asr_cv.notify_one();
         }
         self.update_status();
         ok
@@ -775,12 +963,15 @@ impl Runtime {
             let mut st = lock(&self.state);
             let id = st.next_utt_id;
             st.next_utt_id += 1;
+            st.times
+                .put(id, crate::timing::Times::typed(Instant::now()));
             let hg = st.history_gen;
             let dropped = if st.trans_queue.len() >= TRANS_QUEUE_MAX {
                 st.trans_queue.pop_front()
             } else {
                 None
             };
+            st.dropped.1 += dropped.is_some() as u64;
             st.note_ctx_pair(if s == "ja" { d } else { s });
             // Typed Japanese is reliable context; typed text of the other side did
             // not go through ASR, so its translation may be context too.
@@ -805,6 +996,68 @@ impl Runtime {
         id
     }
 
+    /// Looks for other wordings of the translation `shown` once nothing is to be translated; a
+    /// search before it is given up. The id its results come with (`AlternativeCb`), or 0 when
+    /// they cannot be looked for (languages, a long text, no engine).
+    pub fn find_alternatives(&self, text: &str, src: &str, dst: &str, shown: &str) -> i64 {
+        if !self.workers_running.load(Ordering::SeqCst)
+            || shown.trim().is_empty()
+            || !Translator::has_alternatives(src, dst, text)
+        {
+            return 0;
+        }
+        self.ask_other(text, src, dst, shown, None)
+    }
+
+    /// Translates `text` once more with `chosen` for its word `word`. The result comes as those
+    /// of `find_alternatives`, which it ends; 0 when it cannot be done.
+    pub fn write_with_word(
+        &self,
+        text: &str,
+        src: &str,
+        dst: &str,
+        word: &str,
+        chosen: &str,
+    ) -> i64 {
+        if !self.workers_running.load(Ordering::SeqCst)
+            || !Translator::has_alternatives(src, dst, text)
+        {
+            return 0;
+        }
+        self.ask_other(text, src, dst, "", Some((word.into(), chosen.into())))
+    }
+
+    fn ask_other(
+        &self,
+        text: &str,
+        src: &str,
+        dst: &str,
+        shown: &str,
+        word: Option<(String, String)>,
+    ) -> i64 {
+        let mut st = lock(&self.state);
+        let id = self.other_ids.fetch_add(1, Ordering::SeqCst) + 1;
+        self.other_wanted.store(id, Ordering::SeqCst);
+        st.other = Some(OtherTask {
+            id,
+            text: text.to_string(),
+            src: src.to_string(),
+            dst: dst.to_string(),
+            shown: shown.to_string(),
+            word,
+        });
+        drop(st);
+        self.trans_cv.notify_all();
+        id
+    }
+
+    /// Gives the search up; nothing more comes from it (one result may be on its way).
+    pub fn stop_alternatives(&self) {
+        let mut st = lock(&self.state);
+        st.other = None;
+        self.other_wanted.store(0, Ordering::SeqCst);
+    }
+
     pub fn clear_history(&self) -> i64 {
         let max_cleared = {
             // No.9 & No.10: generation bump, queue clears and id watermark under one lock.
@@ -814,6 +1067,8 @@ impl Runtime {
             st.cleared_max_id = m;
             st.asr_queue.clear();
             st.pending_partial = None;
+            st.pending_pause = None;
+            st.heard_ahead = None;
             st.trans_queue.clear();
             st.ja_context.clear();
             st.ja_heard.clear();
@@ -837,6 +1092,22 @@ impl Runtime {
 
     // ---- queues ----------------------------------------------------------
 
+    /// The steps of the translation `id`, shown now, as one JSON object; asked once.
+    pub fn take_times(&self, id: i64) -> Option<String> {
+        let t = lock(&self.state).times.take(id)?;
+        Some(t.json(id, Instant::now()))
+    }
+
+    pub fn waiting(&self) -> Waiting {
+        let st = lock(&self.state);
+        Waiting {
+            asr: st.asr_queue.len(),
+            trans: st.trans_queue.len(),
+            asr_dropped: st.dropped.0,
+            trans_dropped: st.dropped.1,
+        }
+    }
+
     fn enqueue_asr(&self, task: AsrTask) {
         let dropped = {
             let mut st = lock(&self.state);
@@ -845,11 +1116,15 @@ impl Runtime {
             } else {
                 None
             };
+            st.dropped.0 += dropped.is_some() as u64;
             let id = task.id;
             st.asr_queue.push_back(task);
             // Discard any stale partial for the same or earlier utterance.
             if st.pending_partial.as_ref().is_some_and(|p| p.id <= id) {
                 st.pending_partial = None;
+            }
+            if st.pending_pause.as_ref().is_some_and(|p| p.id <= id) {
+                st.pending_pause = None;
             }
             dropped
         };
@@ -866,11 +1141,13 @@ impl Runtime {
             if task.hist_gen != st.history_gen {
                 return;
             }
+            st.times.with(task.id, |t| t.text_at = Some(Instant::now()));
             let dropped = if st.trans_queue.len() >= TRANS_QUEUE_MAX {
                 st.trans_queue.pop_front()
             } else {
                 None
             };
+            st.dropped.1 += dropped.is_some() as u64;
             st.trans_queue.push_back(task);
             dropped
         };
@@ -949,33 +1226,53 @@ impl Runtime {
     fn asr_loop(&self) {
         mark_worker(Worker::Engine);
         while self.workers_running.load(Ordering::SeqCst) {
-            let (final_task, partial_task) = {
+            let (final_task, pause_task, partial_task) = {
                 let mut st = lock(&self.state);
                 while self.workers_running.load(Ordering::SeqCst)
                     && st.asr_queue.is_empty()
                     && st.pending_partial.is_none()
+                    && st.pending_pause.is_none()
                 {
-                    st = self.asr_cv.wait(st).unwrap_or_else(|e| e.into_inner());
+                    if self.asr_wanted.swap(false, Ordering::SeqCst) {
+                        drop(st);
+                        self.look_after_memory(true);
+                        st = lock(&self.state);
+                        continue;
+                    }
+                    let (g, waited) = self
+                        .asr_cv
+                        .wait_timeout(st, MEMORY_CHECK)
+                        .unwrap_or_else(|e| e.into_inner());
+                    st = g;
+                    if waited.timed_out() {
+                        drop(st);
+                        self.look_after_memory(false);
+                        st = lock(&self.state);
+                    }
                 }
                 if !self.workers_running.load(Ordering::SeqCst) {
                     break;
                 }
                 if let Some(t) = st.asr_queue.pop_front() {
                     self.asr_busy.store(true, Ordering::SeqCst); // with the pop: status never reads "idle" in between
-                    (Some(t), None)
+                    (Some(t), None, None)
+                } else if let Some(p) = st.pending_pause.take() {
+                    (None, Some(p), None)
                 } else {
                     let p = st.pending_partial.take();
                     // Core i3 protection: partial preview only when the translation worker is idle.
                     // Its idle work (warming PLaMo's caches) does not hold the preview back: the
                     // Japanese preview is short, and the speaker sees their words as they talk.
                     let idle = !self.trans_busy.load(Ordering::SeqCst) && st.trans_queue.is_empty();
-                    (None, if idle { p } else { None })
+                    (None, None, if idle { p } else { None })
                 }
             };
             let final_of = final_task.as_ref().map(|t| (t.id, t.src.clone()));
             let r = catch_unwind(AssertUnwindSafe(|| {
                 if let Some(t) = final_task {
                     self.run_final(t);
+                } else if let Some(p) = pause_task {
+                    self.run_pause(p);
                 } else if let Some(p) = partial_task {
                     self.run_partial(p);
                 }
@@ -992,6 +1289,104 @@ impl Runtime {
         }
     }
 
+    /// Idle work of the ASR worker: the model of the language listened to is there before the
+    /// first words (`begins`), and one not used for a while goes when the memory is short.
+    fn look_after_memory(&self, begins: bool) {
+        let lang = if self.is_listening.load(Ordering::SeqCst) {
+            lock(&self.active).0.clone()
+        } else {
+            String::new()
+        };
+        let r = catch_unwind(AssertUnwindSafe(|| {
+            if begins && !self.asr.prepare(&lang) {
+                self.notify_status("asr_model_gone");
+            }
+            let free = crate::platform::memory().available;
+            if free > 0 && free < MEMORY_SHORT {
+                self.asr.release_unused(UNUSED_AFTER, &lang)
+            } else {
+                Vec::new()
+            }
+        }));
+        for l in r.unwrap_or_default() {
+            self.notify_status(&format!("model_released:{l}"));
+        }
+    }
+
+    /// Recognises speech of the listening session `gen`; also how long it took.
+    fn hear(&self, pcm: &[f32], src: &str, refine: bool, gen: u64, hist: u64) -> (AsrResult, f64) {
+        self.asr_cur_gen.store(gen, Ordering::SeqCst);
+        self.asr_cur_hist.store(hist, Ordering::SeqCst);
+        self.asr_running.store(true, Ordering::SeqCst);
+        let ctx = if refine {
+            self.recent_ja_context()
+        } else {
+            Vec::new()
+        };
+        let t0 = Instant::now();
+        let res = self.asr.transcribe_ex(pcm, src, refine, &ctx);
+        self.asr_running.store(false, Ordering::SeqCst);
+        (res, t0.elapsed().as_secs_f64() * 1000.0)
+    }
+
+    /// The speech up to a pause: the utterance ends here when its sentence is over.
+    fn run_pause(&self, p: PauseTask) {
+        if p.gen != self.listen_gen.load(Ordering::SeqCst) || p.hist_gen != self.hist_gen() {
+            return;
+        }
+        let refine = self.refine_active();
+        let (res, ms) = self.hear(&p.pcm, "ja", refine, p.gen, p.hist_gen);
+        if res.text.is_empty() {
+            return; // also a cancelled run: the finished utterance is recognised anew
+        }
+        let over = sentence_end::complete(&res.text, "ja");
+        lock(&self.state).heard_ahead = Some(HeardAhead {
+            id: p.id,
+            samples: p.pcm.len(),
+            refine,
+            res,
+            ms,
+        });
+        if over {
+            p.over.store(p.pause, Ordering::SeqCst);
+        }
+    }
+
+    /// Cuts the recording where another person begins to speak: the first part is returned, the others wait in front
+    /// of the queue as utterances of their own.
+    fn first_speaker(&self, mut task: AsrTask) -> AsrTask {
+        let cuts = if task.one_speaker {
+            Vec::new()
+        } else {
+            self.asr.speaker_cuts(&task.pcm)
+        };
+        task.one_speaker = true;
+        let mut parts: Vec<Vec<f32>> = Vec::new();
+        for &at in cuts.iter().rev() {
+            parts.push(task.pcm.split_off(at)); // the last part first
+        }
+        let mut st = lock(&self.state);
+        if st.history_gen != task.hist_gen {
+            return task;
+        }
+        let first = st.next_utt_id;
+        st.next_utt_id += parts.len() as i64;
+        for (id, pcm) in (first..first + parts.len() as i64).rev().zip(parts) {
+            st.times.split(task.id, id);
+            st.times.audio(id, pcm.len());
+            st.asr_queue.push_front(AsrTask {
+                id,
+                gen: task.gen,
+                hist_gen: task.hist_gen,
+                pcm,
+                src: task.src.clone(),
+                dst: task.dst.clone(),
+                one_speaker: true,
+            });
+        }
+        task
+    }
+
     fn run_final(&self, task: AsrTask) {
         if !self.listen_gen_valid(task.gen) || task.hist_gen != self.hist_gen() {
             self.asr_busy.store(false, Ordering::SeqCst);
@@ -1002,20 +1397,19 @@ impl Runtime {
         self.update_status();
         self.asr_cur_gen.store(task.gen, Ordering::SeqCst);
         self.asr_cur_hist.store(task.hist_gen, Ordering::SeqCst);
-        self.asr_running.store(true, Ordering::SeqCst);
+        let task = self.first_speaker(task);
         let refine = task.src == "ja" && self.refine_active();
-        let ctx = if refine {
-            self.recent_ja_context()
-        } else {
-            Vec::new()
+        let ahead = lock(&self.state)
+            .heard_ahead
+            .take()
+            .filter(|h| (h.id, h.samples, h.refine) == (task.id, task.pcm.len(), refine));
+        let (mut res, ms) = match ahead {
+            Some(h) => (h.res, h.ms),
+            None => self.hear(&task.pcm, &task.src, refine, task.gen, task.hist_gen),
         };
-        let t0 = Instant::now();
-        let mut res: AsrResult = self.asr.transcribe_ex(&task.pcm, &task.src, refine, &ctx);
         if task.src == "ja" && !res.text.is_empty() {
             self.put_care_words_right(&mut res, task.hist_gen);
         }
-        let ms = t0.elapsed().as_secs_f64() * 1000.0;
-        self.asr_running.store(false, Ordering::SeqCst);
         self.asr_busy.store(false, Ordering::SeqCst);
         let text = res.text.clone();
         if text.is_empty() || !self.listen_gen_valid(task.gen) || task.hist_gen != self.hist_gen() {
@@ -1061,13 +1455,8 @@ impl Runtime {
         if p.gen != self.listen_gen.load(Ordering::SeqCst) || p.hist_gen != self.hist_gen() {
             return;
         }
-        let t0 = Instant::now();
-        self.asr_cur_gen.store(p.gen, Ordering::SeqCst);
-        self.asr_cur_hist.store(p.hist_gen, Ordering::SeqCst);
-        self.asr_running.store(true, Ordering::SeqCst);
-        let text = self.asr.transcribe(&p.pcm, &p.src);
-        self.asr_running.store(false, Ordering::SeqCst);
-        let ms = t0.elapsed().as_secs_f64() * 1000.0;
+        let (res, ms) = self.hear(&p.pcm, &p.src, false, p.gen, p.hist_gen);
+        let text = res.text;
         if !text.is_empty()
             && p.gen == self.listen_gen.load(Ordering::SeqCst)
             && p.hist_gen == self.hist_gen()
@@ -1081,20 +1470,34 @@ impl Runtime {
         // When PLaMo's caches should be warmed next (None: not before a translation).
         let mut warm_at: Option<Instant> = None;
         while self.workers_running.load(Ordering::SeqCst) {
-            let task = {
+            let work = {
                 let mut st = lock(&self.state);
                 loop {
                     if !self.workers_running.load(Ordering::SeqCst) {
-                        break None;
+                        break Work::Stop;
                     }
                     if let Some(t) = st.trans_queue.pop_front() {
                         // Set with the pop: the ASR worker checks it (under this lock) before a partial preview.
                         self.trans_busy.store(true, Ordering::SeqCst);
-                        break Some(t);
+                        break Work::Trans(t);
+                    }
+                    if st.other.is_some() {
+                        if self.warm_may_run() {
+                            if let Some(o) = st.other.take() {
+                                break Work::Other(o);
+                            }
+                        }
+                        // somebody speaks: after that
+                        st = self
+                            .trans_cv
+                            .wait_timeout(st, WARM_RECHECK)
+                            .unwrap_or_else(|e| e.into_inner())
+                            .0;
+                        continue;
                     }
                     let now = Instant::now();
                     st = match warm_at {
-                        Some(at) if at <= now && self.warm_may_run() => break None,
+                        Some(at) if at <= now && self.warm_may_run() => break Work::Warm,
                         // due but held back: look again soon
                         Some(at) => {
                             let wait = if at <= now { WARM_RECHECK } else { at - now };
@@ -1107,11 +1510,17 @@ impl Runtime {
                     };
                 }
             };
-            let Some(task) = task else {
-                if self.workers_running.load(Ordering::SeqCst) {
-                    warm_at = self.warm_caches();
+            let task = match work {
+                Work::Trans(t) => t,
+                Work::Other(o) => {
+                    self.run_alternatives(o);
+                    continue;
                 }
-                continue;
+                Work::Warm => {
+                    warm_at = self.warm_caches();
+                    continue;
+                }
+                Work::Stop => continue,
             };
             let (id, text, pair) = (
                 task.id,
@@ -1163,6 +1572,44 @@ impl Runtime {
         }
     }
 
+    /// A search for other wordings: gives way as `warm_caches`, and ends when it is not
+    /// wanted any more.
+    fn run_alternatives(&self, o: OtherTask) {
+        let wanted = || self.other_wanted.load(Ordering::SeqCst) == o.id;
+        let valid = || {
+            self.workers_running.load(Ordering::SeqCst)
+                && wanted()
+                && self.warm_may_run()
+                && lock(&self.state).trans_queue.is_empty()
+        };
+        let tell = |text: &str, back: &str, state: i32| {
+            let c = self.callbacks();
+            if let (Some(f), true) = (c.alternative, wanted()) {
+                let (t, b) = (cs(text), cs(back));
+                // SAFETY: a C callback the host registered for our threads.
+                unsafe { f(o.id, t.as_ptr(), b.as_ptr(), state, c.user_data) };
+            }
+        };
+        let r = catch_unwind(AssertUnwindSafe(|| {
+            let mut llm = lock(&self.llm);
+            let tr = llm.as_mut()?;
+            tr.set_tone(self.ja_tone.load(Ordering::SeqCst));
+            if let Some((word, chosen)) = &o.word {
+                let r = tr.with_word(&o.text, &o.src, &o.dst, (word, chosen), &valid);
+                return r.ok().map(|c| {
+                    c.map_or(0, |(c, kept)| {
+                        tell(&c.text, &c.back, if kept { 0 } else { 3 });
+                        1
+                    })
+                });
+            }
+            let mut found = |c: crate::alternatives::Choice| tell(&c.text, &c.back, 0);
+            tr.alternatives(&o.text, &o.src, &o.dst, &o.shown, &valid, &mut found)
+                .ok()
+        }));
+        tell("", "", if matches!(r, Ok(Some(_))) { 1 } else { 2 });
+    }
+
     fn run_translation(&self, task: TransTask) {
         if task.hist_gen != self.hist_gen() {
             self.trans_busy.store(false, Ordering::SeqCst);
@@ -1193,15 +1640,31 @@ impl Runtime {
                             unsafe { f(id, src.as_ptr(), d.as_ptr(), pair.as_ptr(), ud.ptr()) };
                         }) as crate::translator::DraftSink
                     }));
+                    let ud = UserData(c.user_data);
+                    let id = task.id;
+                    tr.set_slow(c.status.map(|f| {
+                        Box::new(move || {
+                            let s = cs(&format!("trans_slow:{id}"));
+                            // SAFETY: a C callback the host registered for our threads.
+                            unsafe { f(s.as_ptr(), ud.ptr()) };
+                        }) as crate::translator::SlowSink
+                    }));
+                    tr.set_tone(self.ja_tone.load(Ordering::SeqCst));
                     let out =
                         tr.translate(&task.text, &task.src, &task.dst, &valid, Some(&validator));
                     tr.set_draft(None);
+                    tr.set_slow(None);
                     out
                 }
                 _ => Default::default(),
             }
         };
         let tms = t1.elapsed().as_secs_f64() * 1000.0;
+        lock(&self.state).times.with(task.id, |t| {
+            t.begun = Some(t1);
+            t.made = Some(Instant::now());
+            t.done(&task.src, &task.dst, &task.text, &outcome);
+        });
         self.trans_busy.store(false, Ordering::SeqCst);
         let tr = outcome.text;
         let mut shown = false;
@@ -1229,18 +1692,24 @@ impl Runtime {
         }
         // Warnings for the reader; the translation is still shown.
         if shown && !tr.is_empty() {
+            let said = if outcome.input.is_empty() {
+                &task.text
+            } else {
+                &outcome.input
+            };
+            // 5 mg must not become 500 g, nor 5 g
+            let doubt_numbers = !text_util::numbers_consistent(said, &tr)
+                || !crate::check::units::units_consistent(said, &tr);
             if !text_util::script_matches(&tr, &task.dst) {
                 self.notify_status("check_language");
             } else if !outcome.issues.is_empty() {
-                self.notify_status(&format!("check_meaning:{}", outcome.issues));
-            } else if !text_util::numbers_consistent(
-                if outcome.input.is_empty() {
-                    &task.text
+                let also = if doubt_numbers && !outcome.issues.contains("NUMBER_LOST") {
+                    ",NUMBER_LOST"
                 } else {
-                    &outcome.input
-                },
-                &tr,
-            ) {
+                    ""
+                };
+                self.notify_status(&format!("check_meaning:{}{also}", outcome.issues));
+            } else if doubt_numbers {
                 self.notify_status("check_numbers");
             }
         }

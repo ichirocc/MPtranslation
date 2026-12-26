@@ -16,7 +16,10 @@ static NE_ORDINAL: LazyLock<Regex> = LazyLock::new(|| {
     p("(?<![\\u0900-\\u0963\\u0966-\\u097F])(दोस्रो|तेस्रो|चौथो)(?![\\u0900-\\u0963\\u0966-\\u097F])")
 });
 static NE_MULTIPLIED: LazyLock<Regex> = LazyLock::new(|| {
-    p("(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(सय|हजार|लाख|करोड)(?![\\u0900-\\u0963\\u0966-\\u097F])")
+    p("(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(सय|हजार|लाख|करोड|अर्ब|खर्ब|मिलियन|बिलियन)(?![\\u0900-\\u0963\\u0966-\\u097F])")
+});
+static NE_SCALES: LazyLock<Regex> = LazyLock::new(|| {
+    p("(?<![\\d.])\\d{1,9}\\s+(?:हजार|लाख|करोड|अर्ब)(?:\\s+\\d{1,3}\\s+(?:सय|हजार|लाख|करोड))+(?![\\u0900-\\u0963\\u0966-\\u097F])")
 });
 /// A minus said in words before a number is its sign (माइनस ५ डिग्री = -5度); ऋण also
 /// means "loan", so only before degrees.
@@ -24,6 +27,9 @@ static NE_MINUS: LazyLock<Regex> = LazyLock::new(|| {
     p("(?<![\\u0900-\\u0963\\u0966-\\u097F])(?:माइनस|शून्यभन्दा\\s*तल(?:को)?|ऋण(?=\\s*\\d+(?:\\.\\d+)?\\s*डिग्री))\\s*(?=\\d)")
 });
 static THOUSANDS: LazyLock<Regex> = LazyLock::new(|| p("(?<=\\d),(?=\\d{3})"));
+/// digits of a name, not a count: SpO2 (written अक्सिजनको मात्रा in Nepali), CO2, HbA1c. This version only.
+static NAME_DIGITS: LazyLock<Regex> =
+    LazyLock::new(|| p("(?i)(?<![A-Za-z])(?:(?:SpO|SaO|PaO|PaCO|CO|O)2|HbA1c|A1c)(?![A-Za-z0-9])"));
 static LEADING_ZEROS: LazyLock<Regex> = LazyLock::new(|| p("^(-?)0+(?=\\d)"));
 
 const NE_WORDS: [(&str, &str); 28] = [
@@ -76,6 +82,7 @@ pub fn of(s: &str) -> Vec<String> {
             }
         })
         .collect();
+    let ascii = j::replace(&NAME_DIGITS, &ascii, " ", 0);
     let a = j::replace(&THOUSANDS, &ascii, "", 0);
     // दुईवटा दुईवटा, एक-एक (= 2個ずつ, 一つずつ): one number
     let a = j::replace_all_with(&NE_REPEATED, &a, |c| group(c, 1).to_string());
@@ -100,25 +107,53 @@ pub fn of(s: &str) -> Vec<String> {
     let a = j::replace(&NE_MINUS, &a, " -", 0);
     // साढे दुई बजे = 2時半 (2:30)
     let a = j::replace_all_with(&NE_HALF_PAST, &a, |c| format!("{} 30 ", group(c, 1)));
+    let a = j::replace_all_with(&NE_SCALES, &a, |c| scales(group(c, 0)));
     let a = j::replace_all_with(&NE_MULTIPLIED, &a, |c| {
         let d = group(c, 1);
         // up to 12 digits before the point are multiplied; a longer run stays as written
         if d.split('.').next().unwrap_or("").len() > 12 {
             return c.get(0).unwrap().as_str().to_string();
         }
-        let zeros = match group(c, 2) {
-            "सय" => 2,
-            "हजार" => 3,
-            "लाख" => 5,
-            _ => 7,
-        };
-        shift_point(d, zeros)
+        shift_point(d, zeros_of(group(c, 2)))
     });
     NUMBER
         .find_iter(&a)
         .flatten()
         .map(|m| LEADING_ZEROS.replace(m.as_str(), "$1").into_owned())
         .collect()
+}
+
+/// The zeros of a scale word: २१.५ मिलियन = 21500000 (magi.511).
+fn zeros_of(scale: &str) -> usize {
+    match scale {
+        "सय" => 2,
+        "हजार" => 3,
+        "लाख" => 5,
+        "मिलियन" => 6,
+        "करोड" => 7,
+        "अर्ब" | "बिलियन" => 9,
+        "खर्ब" => 11,
+        _ => 0,
+    }
+}
+
+/// ३ लाख ५० हजार = 350000: 35万 written so was marked as lost, and translated again (3 of 12
+/// sentences, 2026-12-25). As it stands when the scales do not go down.
+fn scales(t: &str) -> String {
+    let same = || t.to_string();
+    let words: Vec<&str> = t.split_whitespace().collect();
+    let (mut sum, mut above) = (0u64, u64::MAX);
+    for pair in words.chunks(2) {
+        let [n, scale] = pair else { return same() };
+        let scale = 10u64.pow(zeros_of(scale) as u32);
+        let part = n.parse::<u64>().ok().and_then(|n| n.checked_mul(scale));
+        match part.filter(|p| *p < above) {
+            Some(part) => sum = sum.saturating_add(part),
+            None => return same(),
+        }
+        above = scale;
+    }
+    sum.to_string()
 }
 
 /// `digits` (ASCII, at most one point) times 10^`zeros`, exactly, written as

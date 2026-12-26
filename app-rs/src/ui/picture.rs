@@ -51,6 +51,8 @@ pub struct Item {
     pub row: Option<usize>,
     /// the translation has no room in the picture
     pub cut: bool,
+    /// how high its letters are, in pixels of the picture
+    pub letters: f32,
 }
 
 /// What the window shows of a bubble's picture.
@@ -261,6 +263,8 @@ struct View {
     panel: Panel,
     /// 1: all of the picture; what then stands in the middle, in its pixels
     zoom: f32,
+    /// nobody chose the zoom yet: small letters are shown larger from the start
+    own_zoom: bool,
     middle: (f32, f32),
     /// the button is down since here; true once it moved
     drag: Option<(i32, i32, bool)>,
@@ -291,6 +295,8 @@ const HINT: f32 = 48.0;
 /// how much 拡大 enlarges, and the most the wheel does
 const LARGER: f32 = 2.5;
 const LARGEST: f32 = 8.0;
+/// letters lower than this (in DIPs) cannot be read; they are then shown this high
+const READABLE: (f32, f32) = (11.0, 15.0);
 
 thread_local! {
     static VIEW: RefCell<Option<View>> = const { RefCell::new(None) };
@@ -440,6 +446,22 @@ impl View {
         all.filter(|i| over(&i.1.place))
             .min_by(|a, b| least(&a.1.place, &b.1.place))
             .map(|i| i.0)
+    }
+
+    /// The zoom at which the usual letters of the picture can be read; 1 when all of it can.
+    fn readable(&self) -> f32 {
+        let mut high: Vec<f32> = self.show.items.iter().map(|i| i.letters).collect();
+        high.retain(|h| *h > 0.0);
+        high.sort_by(f32::total_cmp);
+        let Some(h) = high.get(high.len() / 2) else {
+            return 1.0;
+        };
+        let all = self.stands(&self.sides()[0].0).2 / self.zoom * h;
+        if all >= READABLE.0 {
+            1.0
+        } else {
+            (READABLE.1 / all).clamp(1.0, LARGEST)
+        }
     }
 
     /// Larger or smaller, with what is at `at` (of the picture) in the middle.
@@ -834,7 +856,7 @@ pub fn show(owner: HWND, font: HFONT, shown: Shown) {
             if same {
                 v.refresh();
             } else {
-                (v.chosen, v.zoom) = (None, 1.0);
+                (v.chosen, v.zoom, v.own_zoom) = (None, 1.0, true);
                 v.drafts.clear();
                 v.switch(false);
                 let all = v.middle_of(None);
@@ -857,6 +879,11 @@ pub fn arrange(x: i32, y: i32, w: i32, h: i32) -> bool {
         let _ = MoveWindow(hwnd, x, y, w, h, true);
     }
     with_view(|v| {
+        if v.own_zoom {
+            // from the start of the text, or at the chosen frame
+            let at = v.chosen.map_or((0.0, 0.0), |i| v.middle_of(Some(i)));
+            v.enlarge(v.readable(), at);
+        }
         v.settle_middle();
         *v.ready.borrow_mut() = [None, None];
         v.place();
@@ -919,6 +946,12 @@ pub fn keep_focus() {
             let _ = SetFocus(Some(h));
         }
     }
+}
+
+/// How much larger than whole the picture is shown.
+#[cfg(test)]
+pub fn zoom() -> f32 {
+    with_view(|v| v.zoom).unwrap_or(1.0)
 }
 
 /// The marks of a picture's frames changed (a check came after its translation).
@@ -1042,6 +1075,7 @@ fn create(owner: HWND, font: HFONT, show: Shown) -> Result<()> {
             drafts: HashMap::new(),
             panel,
             zoom: 1.0,
+            own_zoom: true,
             middle: (0.0, 0.0),
             drag: None,
             ready: RefCell::new([None, None]),
@@ -1165,7 +1199,12 @@ fn command(hwnd: HWND, id: i32) {
         }
         ID_LARGER => {
             with_view(|v| {
-                let zoom = if v.zoom > 1.0 { 1.0 } else { LARGER };
+                let zoom = if v.zoom > 1.0 {
+                    1.0
+                } else {
+                    LARGER.max(v.readable())
+                };
+                v.own_zoom = false;
                 let at = v.middle_of(v.chosen);
                 v.enlarge(zoom, at);
             });
@@ -1343,13 +1382,20 @@ extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
             unsafe {
                 let _ = ScreenToClient(hwnd, &mut p);
             }
+            const SHIFT: usize = 4;
             const CTRL: usize = 8;
             with_view(|v| {
                 if wp.0 & CTRL != 0 {
                     let to = v.on_picture(p.x, p.y).map_or(v.middle, |p| (p.0, p.1));
+                    v.own_zoom = false;
                     v.enlarge(v.zoom * 1.25f32.powf(by), to);
                 } else if v.zoom > 1.0 {
-                    v.middle.1 -= by * 60.0 / v.stands(&v.sides()[0].0).2;
+                    let step = by * 60.0 / v.stands(&v.sides()[0].0).2;
+                    if wp.0 & SHIFT != 0 {
+                        v.middle.0 -= step;
+                    } else {
+                        v.middle.1 -= step;
+                    }
                     v.settle_middle();
                     v.redraw();
                 }

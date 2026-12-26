@@ -15,17 +15,19 @@ const LAG_MIN: usize = SR / 400;
 const LAG_MAX: usize = SR / 60;
 const PEAK_MIN: f32 = 0.6;
 const DIP_MIN: f32 = 0.3;
+const SPEECH_GAP: usize = SR * 3 / 10;
 
-/// Voiced time in ms and the voiced share of the whole clip.
-pub fn voiced(pcm: &[f32]) -> (f32, f32) {
+/// Which frames (of 32 ms, one every 20 ms) are voiced.
+fn voiced_frames(pcm: &[f32]) -> Vec<bool> {
     if pcm.len() < FRAME {
-        return (0.0, 0.0);
+        return Vec::new();
     }
-    let starts: Vec<usize> = (0..=pcm.len() - FRAME).step_by(HOP).collect();
-    let energy: Vec<f32> = starts
-        .iter()
-        .map(|&i| variance(&pcm[i..i + FRAME]))
-        .collect();
+    let frames = || {
+        (0..=pcm.len() - FRAME)
+            .step_by(HOP)
+            .map(|i| &pcm[i..i + FRAME])
+    };
+    let energy: Vec<f32> = frames().map(variance).collect();
     // Frames far below the loud part of the clip (pauses) are not judged.
     let mut sorted = energy.clone();
     sorted.sort_by(f32::total_cmp);
@@ -33,23 +35,41 @@ pub fn voiced(pcm: &[f32]) -> (f32, f32) {
     let floor = (0.05 * p90).max(1e-10);
     let mut buf = vec![0f32; FRAME];
     let mut r = vec![0f32; LAG_MAX + 2];
-    let mut n_voiced = 0usize;
-    for (&i, &e) in starts.iter().zip(&energy) {
+    let voiced = |(f, &e): (&[f32], &f32)| {
         if e < floor {
-            continue;
+            return false;
         }
-        let f = &pcm[i..i + FRAME];
         let mean = f.iter().sum::<f32>() / FRAME as f32;
         for (d, &s) in buf.iter_mut().zip(f) {
             *d = s - mean;
         }
-        if frame_voiced(&buf, &mut r) {
-            n_voiced += 1;
-        }
-    }
+        frame_voiced(&buf, &mut r)
+    };
+    frames().zip(&energy).map(voiced).collect()
+}
+
+/// Voiced time in ms and the voiced share of the whole clip.
+pub fn voiced(pcm: &[f32]) -> (f32, f32) {
+    let n_voiced = voiced_frames(pcm).into_iter().filter(|&v| v).count();
     let ms = (n_voiced * HOP) as f32 * 1000.0 / SR as f32;
     let total_ms = pcm.len() as f32 * 1000.0 / SR as f32;
     (ms, ms / total_ms.max(1.0))
+}
+
+/// For every whole stretch of `frame` samples, whether somebody speaks in it: voiced sound, and what
+/// lies between two voiced sounds less than SPEECH_GAP apart (consonants, short stops).
+pub fn speech(pcm: &[f32], frame: usize) -> Vec<bool> {
+    let mut out = vec![false; pcm.len() / frame];
+    let mut last: Option<usize> = None;
+    for (i, _) in voiced_frames(pcm).iter().enumerate().filter(|(_, &v)| v) {
+        let at = i * HOP + FRAME / 2;
+        let from = last.filter(|&l| at - l <= SPEECH_GAP).unwrap_or(at);
+        for o in out.iter_mut().take(at / frame + 1).skip(from / frame) {
+            *o = true;
+        }
+        last = Some(at);
+    }
+    out
 }
 
 /// Enough voice for recognition: 400 ms in all, or a short reply ("Vâng")
@@ -138,6 +158,10 @@ mod tests {
         short.extend(vowel(350, 180.0));
         short.extend(vec![0.001f32; SR * 3 / 10]);
         assert!(has_voice(&short));
+        let said = speech(&short, 512);
+        assert_eq!(said.len(), short.len() / 512);
+        let ms = said.iter().filter(|&&s| s).count() * 32;
+        assert!((250..=450).contains(&ms), "{ms}");
     }
 
     #[test]
@@ -162,6 +186,7 @@ mod tests {
             }
         }
         assert!(!has_voice(&knock));
+        assert!(speech(&white, 512).iter().filter(|&&s| s).count() < 5);
         assert!(!has_voice(&[]));
         assert!(!has_voice(&vec![0f32; SR]));
     }

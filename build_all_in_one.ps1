@@ -86,7 +86,7 @@ if (!$SkipModelDownload) {
 
 $reqSpecs = @{
     "plamo-3-translate-0.8b-Q4_K_M.gguf" = 100MB
-    "Parakeet_ja_v4.zip"                 = 100MB
+    "Parakeet_ja_v5.zip"                 = 100MB
 }
 $missing = @()
 foreach ($k in $reqSpecs.Keys) {

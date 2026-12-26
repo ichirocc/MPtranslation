@@ -1,8 +1,19 @@
 # Android 版（MagiTranslator）との同期
 
-最後の同期：2026-12-25、Android 版 `ed27fb47`（magi.486、依頼 18）。その前は `48f902df`（magi.485、依頼 17）、`2d41d5e2`（magi.482）、`d6733d8b`（magi.480）、`9d60a8f3`（magi.477）、`746c41ad`（magi.473）、`8b5240d9`（magi.460）、`24bf82f3`（magi.456 と PR 162）、`ad64669d`（magi.454）、`ea963a57`（magi.441）、`4f3df1ee`（magi.440）、`39546333`（magi.393）。
+最後の同期：2026-12-25、Android 版 `fad756d8`（magi.495、依頼 20・21）。その前は `ed27fb47`（magi.486、依頼 18）、`48f902df`（magi.485、依頼 17）、`2d41d5e2`（magi.482）、`d6733d8b`（magi.480）、`9d60a8f3`（magi.477）、`746c41ad`（magi.473）、`8b5240d9`（magi.460）、`24bf82f3`（magi.456 と PR 162）、`ad64669d`（magi.454）、`ea963a57`（magi.441）、`4f3df1ee`（magi.440）、`39546333`（magi.393）。
 
-日本語の聞き取りの用語の直し（PR 159・164）と日本語の音声モデル（`Parakeet_ja_v4.zip`）は、Android 版 magi.482（PR 180：片仮名の言葉の途中を用語にしない）と同じです。`core-rs/src/terms/` は `rtranslator-native/src/` の `sound_repair.rs`・`sentence_repair.rs`・`char_model.rs`・`sound_reader.rs`、`core/data/` の `asr_sentence_terms.bin`・`asr_sound_*`・`kanji_yomi.tsv` は `rtranslator-native/data/` の写しです。
+日本語の聞き取りの用語の直し（PR 159・164）は、Android 版 magi.482（PR 180：片仮名の言葉の途中を用語にしない）と同じです。日本語の音声モデル（`Parakeet_ja_v5.zip`、2026-12-26）と、「臥位」のつく言葉・フットレストの直し（`asr_care_fix.tsv`）は、Android 版の PR と同時に入れます。`core-rs/src/terms/` は `rtranslator-native/src/` の `sound_repair.rs`・`sentence_repair.rs`・`my_words.rs`・`char_model.rs`・`sound_reader.rs`、`core/data/` の `asr_sentence_terms.bin`・`asr_sound_*`・`kanji_yomi.tsv` は `rtranslator-native/data/` の写しです。
+
+口調を引き継ぐ直し（`JaTone.java`、magi.495、依頼 21）は `core-rs/src/post/ja_tone.rs`、信州の言葉と関西の語尾（`ShinshuDialect.java`）は `source_words.tsv` の `ja-dialect` です。定型文の日本語から作った 8,377 行を `Parity.java` と `prep_tsv`（`tone`・`dialect`・`day`）に通し、差はありませんでした。口調は、出す訳だけに付けます。会話の履歴と、短い答えの読み取りには「です・ます」の訳を使います。代案（`Alternatives.java`）は、依頼が出てからにします。
+
+用語集（`my_words.tsv`、magi.492、依頼 20）は `UserGlossary.java` の写しで、`core-rs/src/word_table.rs` にあります。違いは 2 つ：括弧の中の注は「訳に無い」の判定で数えない（モデルにも渡していないため）、1 文字の言葉は聞き取りの優先語に入れない。公開モデルでの測定（作り物の 12 語、192 文、`tools/eval/word_table.py`）：決めた訳がそのまま出た文は、表なし 9〜14／48、表ありは 4 つの向きとも 48／48。
+
+文の終わりの見分けと聞き取りの試し 3 つ（magi.496、PR 213・214、依頼 22）も写しました。どれも既定はオフです。写すのは音声の担当です。
+
+- 文の終わりの見分け：`core-rs/src/sentence_end.rs` は `SentenceEnd.java`、`core/data/sentence_end.tsv` は `app/src/main/resources/jane/` の写し（中身は変えない）。
+- 文が終わったらすぐ訳す（`EndAtSentence`）：この版には 1 フレーム 32 ms の声の検出器が無く、100 ms ごとの大きさで見ているので、声がとだえて 0.3 秒で先に聞き取ります（`vad.rs` の `PAUSE_MS`。Android 版は検出器の 0.3 秒＋0.1 秒）。区切るときと同じ音を渡すので、後で同じ所で終わったら、その結果をそのまま使います。
+- 話す人ごとに分ける（`SpeakerSplit`）：`speaker.rs` の決まりと数は同じ。CAM++ の計算は `nn/campplus.rs` に書き直しました（ONNX Runtime との差は 1 要素で 0.00001 以下。同じ印を渡すと、試した 50 本すべてで Android 版の決まりと同じ所で切れます）。声の検出器の代わりに、声の高さのある所を話している所とします（`voice::speech`）。
+- 用語集の読みで直す（`WordsBySound`）：`terms/my_words.rs` は `my_words.rs`、`core/data/asr_katakana_guard.txt` は `resources/jane/` の写し。
 
 聞き取った介護の言葉を、前後の言葉で決める直し（PR 180 まで、magi.482）も同じです。`core/data/` の `asr_care_fix.tsv`・`asr_care_context.tsv`・`care_frame_words.tsv`・`asr_context_fix.tsv` は `app/src/main/resources/jane/` の写し（中身は変えない）、`core-rs/src/terms/heard.rs` は `JaCareAsrFix`・`CareFrameFix` の移植です。写すのは音声の担当です。`prep_tsv` の `heard` と Java を、会話と介護の文 469,791 行（前の 3 文つき）で比べ、違いは 0 行でした（2026-12-25）。
 
@@ -23,7 +34,7 @@
 | `Glossary.longestHints`（日→越の用語はいちばん長いものだけ） | 前から同じ動き（`terms_ja`）。違いは並びだけで、この版は文に出る順、Android 版は表の順 |
 | 大きな数を数字だけでモデルに渡す（`KanjiNumber`、2億5千万円 → 250000000円） | 数え方は写したが、モデルに渡す文では「2億5000万円」に戻す（`numbers::large`）。公開モデルは桁をまちがえた：ネ 8/24・越 10/24 → どちらも 24/24（2026-12-25） |
 | 日↔越の訳の検査（`NanoViCheck`） | Gemini Nano の答えを確かめるためのもので、この版に同じ検査がない |
-| NumberRepair・JaBelowZero・CountingNumbers.followNe | Android 版でも既定でオフ |
+| JaBelowZero・CountingNumbers.followNe と、NumberRepair の 5 桁より小さい数 | Android 版でも既定でオフ。NumberRepair の 5 桁以上は `core-rs/src/check/zeros.rs`（magi.503・511、依頼 24） |
 | 長い発話を先に 1 文ずつ訳す（longTurn） | スマホの待ち時間のための変更。この版では未測定 |
 | 内蔵の辞書を行ごとに直す画面（DictOverlay）と、その名前の表への反映 | 自分の言葉は設定の「言葉」で足せる（依頼 15）。内蔵の行は、同じ言葉を足して上書きする |
 | ネパール語の複数の文を 1 文ずつ訳す（TextParts） | この版の貼り付けの処理（`app-rs/src/paste.rs` の `pieces`）がもと。同じ動き |
@@ -32,11 +43,25 @@
 | 画面・設定・端末の処理、写真、端末での訳し直し（`JaNeTranslator.worst`） | Android 専用 |
 | 雑音の対策のうち、場面の切り替え（sceneControl。車の中では低い音を 150 Hz まで切る）と gateDenoised | Android 版でも既定でオフ。低い音の多い場所は、80 Hz の切り取りだけで足りた（`core-rs/src/room.rs`、2026-12-25） |
 
+「ほかの言い方」（`Alternatives.java`、magi.500、依頼 23）は `core-rs/src/alternatives.rs` に写しました。試験の文も同じです。違いは 3 つ：言葉を選び直して文を書き直す `withWord` は画面が無いので写していません。口調を引き継ぐ設定が「入」なら、ほかの言い方にも同じ口調を付けます。自分の用語集の言葉が消えた言い方は出しません。
+
+「言葉を選び直す」（`Alternatives.withWord` と `WordChoiceDialog.java`、magi.510）は `core-rs/src/alternatives.rs`・`Translator::with_word`・`app-rs/src/ui/pick.rs` に写しました。違い：元の文をなぞると言葉の欄に入り、書き直した文は同じ窓の中に出ます。
+
+正しい訳に付く「要確認」を減らす直し（`SameMeaning.java`、magi.508・512）は `core-rs/src/check/same_meaning.rs`、薬の個数が日数や回数になった訳の検査（`NePieces.lost`、magi.506）は `core-rs/src/check/pieces.rs` に写しました。会話集とその組み替え、両方の試験の文の 20,713 行に、大きな位の言葉（मिलियन、अर्ब など、magi.511）と「変わりなく」の組み合わせ 10,870 行を足して Java と `check_tsv` に通し、差はありませんでした。違いは 1 つ：個数を数字で書き直すのは、この版では訳す前にいつも行います（Android 版は誤った訳のときだけ）。公開モデルで測った結果に合わせたためです。大きな数（३ लाख ५० हजार）の読み方は、もとからこの版にありました。
+
 ## この版だけにあるもの
 
+- 数と物が離れている文、物の名前の無い文（`rewrite/pieces.rs` の `for_model`。スマホ版も magi.514 で同じ形を入れたが、訳が日数や回数になったときだけ訳し直す。この版は毎回書き直す）：「यो औषधि आमालाई दुईवटा दिनुहोस्」は「2日分」「2回」に、「दुईवटा दिनुहोस्」は「2日ください」になったので、モデルに渡す文でだけ、薬を数のすぐ前に移し、物の名前が無いときは सामान（品物）を足す。訳に出た「品物」は、もとの文に無ければ取る（`unnamed`）。会話の記録と検査は、言われたとおりの文を使う
+- 薬や物のあとの個数を数字で渡す書き換え（`core-rs/src/rewrite/pieces.rs`）。公開モデルで「दुईवटा」が「2日分」になったためです。翻訳の担当が正しい形を決めたら、それに合わせます（`docs/coordination.md` の「学習とアプリの分担」）。
+- 元の文に無い「1日」を日本語の訳から取る（同じファイルの `without_added_day`）。「चक्की एउटा दिनुहोस्」が「1日1錠投与してください」になったためです。
+- 量の単位が変わった訳の印（`core-rs/src/check/units.rs`）。5 mg が 5 g になっても数は同じなので、数の検査では見つからないためです。4 つの言葉の mg・mcg・kg・g・ml・L を見比べ、同じ数に別の単位が付いていたら「⚠ 訳文の数字と単位を確認してください」を出します。訳し直しはしません。単位のない訳には出しません。（日→ネのインスリンが食べる・飲む言い方になった訳は、`check/traps.rs` が見つけます。magi.493 と同じ規則です。）
 - 部屋の音の大きさの測り方（`core-rs/src/room.rs`）。Android 版の `HighPass` と `NoiseGate` がもとですが、そのまま写すと休みなく長く話したときに声が切れたため（公開の朗読で誤り 5% → 13%）、声の高さのある所を部屋の音に数えず、倍率も変えています。同期で上書きしないでください。
+- 長く話し続けて上限（12 秒）に届いたときの切り方（`core-rs/src/vad.rs` の `quietest_cut`）は、Android 版の `PhraseSplit.quietestCut` と同じ決まりです。探すのは最後の 3 秒ですが、上限が短い設定のときは後ろ半分までにしています。
 - 「〜しないでください」の否定が訳から消えたときの訳し直し（`Rules::keep_requests`）。
-- 公開モデルのためのヒント（`core-rs/src/rules/fixed_terms_own.tsv`）。同期で上書きされません。いまは越→日の「便」「血便が出る」と、日→ネ・越の「ろれつが回らない」です：Android 版の血便の言い換え（đi ngoài ra máu → phân có lẫn máu）を、公開モデルは「真空」「おなら」「お葬式」と訳したため（24 文、2026-12-24）。「ろれつが回らない」は、写したヒント（nói líu lưỡi、बोली लरबरिने）だと公開モデルが日本語の「ない」を重ねて「ろれつは回っている」と逆に訳すことがあったため、打ち消しを含む形（không nói rõ、बोली स्पष्ट छैन）にしました（2026-12-25）。
+- 公開モデルのためのヒント（`core-rs/src/rules/fixed_terms_own.tsv`）。同期で上書きされません。スマホ版は magi.517 から同じ行を `fixed_terms_more.tsv` に持っています（直すときは両方をそろえる。`java_parity.tsv` は、その表を外した Java で作る）。いまは越→日の「便」「血便が出る」、日→ネ・越の「ろれつが回らない」と体の言葉（首、口、足元、飲み込み、力など）です。mmHg と「飲ませて」、「曲がりません」の行は、スマホ版の表に入ったので外しました（過去の形、「曲がらないようです」、ネパール語の「あまり曲がりません」「ろれつが回りにくい」は、スマホ版に無いか、公開モデルでは形が崩れるので残しています）：Android 版の血便の言い換え（đi ngoài ra máu → phân có lẫn máu）を、公開モデルは「真空」「おなら」「お葬式」と訳したため（24 文、2026-12-24）。「ろれつが回らない」は、写したヒント（nói líu lưỡi、बोली लरबरिने）だと公開モデルが日本語の「ない」を重ねて「ろれつは回っている」と逆に訳すことがあったため、打ち消しを含む形（không nói rõ、बोली स्पष्ट छैन）にしました（2026-12-25）。
+- 番号だと言っている文の、1 桁ずつ読み上げたベトナム語の数字を、数字にしてモデルに渡す（`core-rs/src/rewrite/vi_told.rs`、2026-12-26）。「Số điện thoại là năm một chín ba hai」が「１年１月３日２」になったため。スマホ版の規則の前に働く。
+- 日→越の「まだ〜ないでください」は、「今は〜ないでください」にしてモデルに渡す（`rewrite::ja_model_input_vi`、2026-12-26）。公開モデルで「まだ」が訳に出ない文が 7 文のうち 3 文あったため。理由の文（「痛いから」）と、もう「今」のある文は変えない。
+- 日→ネ・越の「巡視のときは眠っていました」のような文に、「利用者さんは」を補ってモデルに渡す（`rewrite::subject::on_a_round`、2026-12-26）。公開モデルが「私は眠っていた」と訳したため。「巡視のあと」「巡視中に」と、だれかの名前がある文には付けない。
 
 ## 足したヒントの測定（magi.485・486 の分、2026-12-25）
 

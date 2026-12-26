@@ -6,12 +6,14 @@
 //! destructor runs at process exit while worker threads may still exist;
 //! `magi_shutdown` is the way to stop.
 
+pub mod alternatives;
 pub mod asr;
 pub mod bench;
 pub mod capture;
 pub mod check;
 pub mod fbank;
 pub mod glossary;
+pub mod kaldi;
 pub mod neg_request;
 pub mod nepali;
 pub mod nn;
@@ -28,16 +30,21 @@ pub mod ring;
 pub mod room;
 pub mod runtime;
 pub mod script;
+pub mod sentence_end;
+pub mod speaker;
 pub mod team;
 pub mod terms;
 pub mod text_util;
+pub mod timing;
 pub mod translator;
 pub mod vad;
 pub mod vietnamese;
 pub mod voice;
+pub mod word_table;
 
 use runtime::{
-    AsrCb, Config, DraftCb, PartialCb, RefinedCb, Runtime, StatusCb, TransCb, ValidateCb,
+    AlternativeCb, AsrCb, Config, DraftCb, PartialCb, RefinedCb, Runtime, StatusCb, TransCb,
+    ValidateCb,
 };
 use std::ffi::{c_char, c_void, CStr};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -65,6 +72,21 @@ pub struct MagiConfig {
 fn rt() -> &'static Runtime {
     static RT: OnceLock<Runtime> = OnceLock::new();
     RT.get_or_init(Runtime::new)
+}
+
+/// What waits for recognition and translation (for the app's log).
+pub fn waiting() -> runtime::Waiting {
+    rt().waiting()
+}
+
+/// The steps of one translation in milliseconds, as JSON without anybody's words (for the log).
+pub fn take_times(id: i64) -> Option<String> {
+    rt().take_times(id)
+}
+
+/// Hears a recording (16 kHz mono) as if it were spoken into the microphone, for measurements.
+pub fn replay(pcm: Vec<f32>, source: &str, target: &str) -> bool {
+    rt().replay(pcm, source, target)
 }
 
 fn guarded<R>(on_error: R, f: impl FnOnce() -> R) -> R {
@@ -165,6 +187,73 @@ pub extern "C" fn magi_set_partial_callback(on_partial: PartialCb) {
     guarded((), || rt().set_partial_callback(on_partial))
 }
 
+/// Other wordings of a translation (AlternativeCb in runtime.rs), looked for by
+/// `magi_find_alternatives`.
+#[no_mangle]
+pub extern "C" fn magi_set_alternative_callback(on_found: AlternativeCb) {
+    guarded((), || rt().set_alternative_callback(on_found))
+}
+
+/// Looks for other wordings of the translation `shown` of a short text between Japanese and
+/// Nepali or Vietnamese, while nothing else is translated or recognised. The id the results
+/// come with, or 0 when they cannot be looked for. A search before it is given up.
+///
+/// # Safety
+/// NUL-terminated UTF-8 strings.
+#[no_mangle]
+pub unsafe extern "C" fn magi_find_alternatives(
+    text_utf8: *const c_char,
+    source_lang: *const c_char,
+    target_lang: *const c_char,
+    shown_utf8: *const c_char,
+) -> i64 {
+    guarded(0, || {
+        if text_utf8.is_null() || shown_utf8.is_null() {
+            return 0;
+        }
+        rt().find_alternatives(
+            &text(text_utf8),
+            &text_or(source_lang, "ja"),
+            &text_or(target_lang, "ne"),
+            &text(shown_utf8),
+        )
+    })
+}
+
+/// Translates a short text once more with `chosen_utf8` for its word `word_utf8`. The result
+/// comes as those of `magi_find_alternatives`, with state 3 when it may say something else;
+/// 0 when it cannot be done.
+///
+/// # Safety
+/// NUL-terminated UTF-8 strings.
+#[no_mangle]
+pub unsafe extern "C" fn magi_write_with_word(
+    text_utf8: *const c_char,
+    source_lang: *const c_char,
+    target_lang: *const c_char,
+    word_utf8: *const c_char,
+    chosen_utf8: *const c_char,
+) -> i64 {
+    guarded(0, || {
+        if text_utf8.is_null() || word_utf8.is_null() || chosen_utf8.is_null() {
+            return 0;
+        }
+        rt().write_with_word(
+            &text(text_utf8),
+            &text_or(source_lang, "ja"),
+            &text_or(target_lang, "ne"),
+            &text(word_utf8),
+            &text(chosen_utf8),
+        )
+    })
+}
+
+/// Gives up the search for other wordings.
+#[no_mangle]
+pub extern "C" fn magi_stop_alternatives() {
+    guarded((), || rt().stop_alternatives())
+}
+
 /// Translations in progress (DraftCb in runtime.rs): the first translation's text
 /// while the model writes it; the finished one (the translation callback)
 /// replaces it. NULL turns drafts off.
@@ -211,6 +300,44 @@ pub unsafe extern "C" fn magi_load_care_lexicon(path_utf8: *const c_char) -> i32
 #[no_mangle]
 pub unsafe extern "C" fn magi_load_words(dir_utf8: *const c_char) -> i32 {
     guarded(-1, || rt().load_words(&text(dir_utf8)) as i32 - 1)
+}
+
+/// Whether the tone of the Nepali or Vietnamese (है, nhé, words to a close person) is carried
+/// into the Japanese, on at first; counts from the next sentence.
+#[no_mangle]
+pub extern "C" fn magi_set_ja_tone(on: i32) {
+    guarded((), || rt().set_ja_tone(on != 0))
+}
+
+/// Whether the user's word table (my_words.tsv) is used, on at first; counts from the next
+/// magi_load_words or magi_init.
+#[no_mangle]
+pub extern "C" fn magi_use_word_table(on: i32) {
+    guarded((), || rt().use_word_table(on != 0))
+}
+
+/// Whether the readings of the word table put right what was heard (off at first); counts from the next
+/// magi_load_words or magi_init.
+#[no_mangle]
+pub extern "C" fn magi_use_words_by_sound(on: i32) {
+    guarded((), || rt().use_words_by_sound(on != 0))
+}
+
+/// Whether a Japanese recording ends at a short pause when the sentence is over (off at first); counts from the
+/// next magi_start_listening.
+#[no_mangle]
+pub extern "C" fn magi_end_at_sentence(on: i32) {
+    guarded((), || rt().end_at_sentence(on != 0))
+}
+
+/// The voice model (CAM++) that cuts a recording where another person begins to speak, so that each one's words are
+/// an utterance of their own. NULL or empty (as at first): recordings stay whole.
+///
+/// # Safety
+/// `path_utf8` must be NULL or a NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn magi_use_voice_model(path_utf8: *const c_char) {
+    guarded((), || rt().use_voice_model(&text(path_utf8)))
 }
 
 /// Lets go of the speech models' files after magi_shutdown, so that they can be deleted.

@@ -274,7 +274,7 @@ static BESIDE: LazyLock<Beside> = LazyLock::new(|| Beside {
 
 /// Glossary.nepaliWord: a term at the start of a word, ending it or followed by a case
 /// marker; with `~` at its end a verb stem, in any conjugation.
-fn nepali_word(term: &str) -> String {
+pub(crate) fn nepali_word(term: &str) -> String {
     let (stem, any) = match term.strip_suffix('~') {
         Some(s) => (s, true),
         None => (term, false),
@@ -342,7 +342,10 @@ fn word_pattern(lang: &str, form: &str) -> String {
     } else {
         String::new()
     };
-    let after = if form.ends_with("ないで") {
+    let after = if form.ends_with("曲がらない") {
+        // 膝が曲がらないように支える: so that it does not bend, not that it cannot
+        "(?!よう)".to_string()
+    } else if form.ends_with("ないで") {
         // 飲まないで(ください) asks not to; 飲まないで寝た is "without drinking", and so is
         // 飲まないで、待っていて (verb_hint gives नपिईकन)
         "(?:ください|下さい|(?=ね|よ|[、。！!」]|$))".to_string()

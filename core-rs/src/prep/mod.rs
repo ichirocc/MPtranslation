@@ -19,7 +19,7 @@ mod normalizer;
 
 pub use answer::{clarify, declines, meant, Meant};
 pub use idioms::{hindi_to_ne, ne_honorific, ne_particles, rewrite};
-pub use normalizer::{modernize, normalize};
+pub use normalizer::{modernize, normalize, standard};
 
 use crate::check::jregex::{self as j, p};
 use fancy_regex::Regex;

@@ -60,7 +60,7 @@ fn main() {
         let pcm = read_wav(&path);
         if n == 0 {
             if let Some(out) = a.get(3) {
-                let (f, _) = v.features(&team, &pcm);
+                let (f, _) = v.fbank.features(&team, &pcm);
                 let b: Vec<u8> = f.iter().flat_map(|x| x.to_le_bytes()).collect();
                 std::fs::write(out, b).unwrap();
             }

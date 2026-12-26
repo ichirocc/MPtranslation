@@ -18,19 +18,22 @@ pub mod names;
 mod ne_numbers;
 mod ne_spelling;
 mod num;
+mod pieces;
 mod quotes;
 mod requests;
-mod source_words;
+pub(crate) mod source_words;
 mod stops;
 pub mod subject;
 pub mod tables;
 mod verb_hint;
 mod vi_numbers;
 mod vi_requests;
+mod vi_told;
 
 pub use calls::{split as ne_call, without_last as ne_without_last};
 pub use ne_numbers::normalize as ne_numbers;
 pub use ne_spelling::{restore as ne_punctuation, usual as ne_spelling};
+pub use pieces::{as_digits as ne_pieces, for_model as ne_counts, unnamed as ja_unnamed};
 pub use quotes::mark as ne_quotes;
 pub use requests::{ja as ja_requests, ne as ne_requests};
 pub use source_words::{ja as ja_words, ne as ne_words, vi as vi_words};
@@ -107,6 +110,34 @@ pub fn ne_written(ne: &str) -> String {
 /// (PlamoTranslator.neToJa after the number words).
 pub fn ne_input(ne: &str) -> String {
     ne_words(&ne_requests(ne))
+}
+
+/// Japanese for the model into Nepali: whom a round found asleep (this app only), then the
+/// Android app's rules.
+pub fn ja_model_input_ne(ja: &str) -> String {
+    ja_input_ne(&subject::on_a_round(ja))
+}
+
+/// Japanese for the model into Vietnamese: the Android app's rules, then まだ of a request not to
+/// do something as 今は (this app only). まだ外さないでください lost its "yet" in 3 of 7 sentences
+/// with the public model, 今は外さないでください in none (2026-12-26).
+pub fn ja_model_input_vi(ja: &str) -> String {
+    // 車椅子から降りないで is a place, 痛いから a reason
+    static NOT_YET: LazyLock<Regex> = LazyLock::new(|| {
+        j::p(concat!(
+            "(^|[。！!？?、]\\s*)((?:(?!ので|(?<![一-龯々ァ-ヶー])から|のに|けど|ため|ても|でも|なら|今|いま)[^。、！!？?まだ]){0,14})まだ",
+            "(?=(?:(?!ので|(?<![一-龯々ァ-ヶー])から|のに|けど|ため|ても|でも|なら)[^。、！!？?]){1,14}ないで(?:ください|下さい|ね|よ|[。！!]|$))"
+        ))
+    });
+    j::replace_all_with(&NOT_YET, &ja_input_vi(&subject::on_a_round(ja)), |c| {
+        format!("{}今は{}", j::group(c, 1), j::group(c, 2))
+    })
+}
+
+/// Vietnamese for the model: numbers told digit by digit first (this app only), then the
+/// Android app's rules.
+pub fn vi_model_input(vi: &str) -> String {
+    vi_input(&vi_told::numbers(vi))
 }
 
 /// ViNormalizer.normalize: Vietnamese for vi -> ja. Misread words, requests with hãy,

@@ -10,3 +10,157 @@ ja	ne	ろれつが回(?:らなかった|りませんでした|って(?:い)?(?:�
 ja	ne	ろれつが回(?:らない|りません|って(?:い)?(?:ない|ません))(?!でした)	बोली स्पष्ट छैन	
 # कम्मर कुप्रिने (hint_words.tsv) came out as the future, कुप्रिनेछ, for a back that is bent now; 2026-12-25
 ja	ne	腰が曲がってい?(?:る|ます)	कम्मर कुप्रिएको	
+# "腰が曲がりません" came out as कम्मर नियुक्त हुँदैन (is not appointed) and as "not hunched", a knee as "gập đầu" (the head), "ろれつが少し回りにくい" as "the language is difficult"; 2026-12-26.
+# hint_words.tsv has them since magi.516, but not 曲がらないようです ("it seems") and the past
+ja	ne	(?:腰|背中)が曲がらない(?=よう(?:です|だ|な|で))	कम्मर झुकाउन सकिँदैन	
+ja	ne	(?:膝|ひざ)が曲がらない(?=よう(?:です|だ|な|で))	घुँडा खुम्च्याउन सकिँदैन	
+ja	vi	(?:腰|背中)が曲がらない(?=よう(?:です|だ|な|で))	không thể cúi người	
+ja	vi	(?:膝|ひざ)が曲がらない(?=よう(?:です|だ|な|で))	không thể gập đầu gối	
+# its नझुक्ने, नखुम्चिने and नहुने were kept as they are by the public model (कम्मर धेरै नझुक्ने।)
+ja	ne	(?:腰|背中)があまり曲が(?:らな(?:い(?!よう(?:に|、))|く)|りません(?!でした))	कम्मर धेरै झुक्दैन	
+ja	ne	(?:膝|ひざ)があまり曲が(?:らな(?:い(?!よう(?:に|、))|く)|りません(?!でした))	घुँडा धेरै खुम्चिँदैन	
+ja	ne	ろれつが(?:少し|ちょっと)?回り(?:にくい|にくく|づらい|づらく)	बोली अलि स्पष्ट छैन	
+ja	vi	を(?:[^、。を]{1,8}に)?忘れてき(?=た|ました|て)	để quên	
+# "首が回りません" came out as "I cannot think", 飲み込みにくい as "hard to drink", 手に力が入りません as "my hands do not try", 口が開きません as "cannot not open"; 2026-12-26
+ja	ne	(?:腰|背中)が曲が(?:らなかった|りませんでした)	कम्मर झुकाउन सकिएन	
+ja	ne	(?:膝|ひざ)が曲が(?:らなかった|りませんでした)	घुँडा खुम्च्याउन सकिएन	
+ja	vi	(?:腰|背中)が曲が(?:らなかった|りませんでした)	không thể cúi người	
+ja	vi	(?:膝|ひざ)が曲が(?:らなかった|りませんでした)	không thể gập đầu gối	
+ja	ne	首が(?:左右に)?回(?:らな(?:い(?!よう(?:に|、))|く)|りません(?!でした))	घाँटी घुमाउन सकिँदैन	借金|お金|支払|忙し
+ja	ne	口が開(?:かな(?:い(?!よう(?:に|、))|く)|きません(?!でした))	मुख खोल्न सकिँदैन	
+ja	ne	足元がふらつ(?:いてい|いて|き|く)	खुट्टा लरखराउने	
+ja	vi	足元がふらつ(?:いてい|いて|き|く)	đi loạng choạng	
+ja	ne	飲み込み(?:にくい|にくく|づらい|づらく)	निल्न गाह्रो	
+ja	ne	息が切れ(?:る|ます|て)	सास फुल्ने	
+ja	ne	むせやす(?:い|く)	सजिलै सर्किने	
+ja	vi	手に力が入(?:らな(?:い(?!よう(?:に|、))|く)|りません(?!でした))	tay không có sức	
+ja	vi	肩が上がらな(?:い(?!よう(?:に|、))|く)|肩が上がりません(?!でした)	không thể nhấc vai lên	
+ja	ne	首が右に回(?:らな(?:い(?!よう(?:に|、))|く)|りません(?!でした))	घाँटी दायाँ घुमाउन सकिँदैन	
+ja	ne	首が左に回(?:らな(?:い(?!よう(?:に|、))|く)|りません(?!でした))	घाँटी बायाँ घुमाउन सकिँदैन	
+ja	vi	手に力が入ります(?=か)	tay có sức	
+ja	vi	(?:膝|ひざ)が曲が(?=りますか|りましたか|るように)	gập được đầu gối	
+# "hard to swallow" came out as 飲みにくい, "my speech is not clear" as 話が分かりません and はっきりとは言えません; 2026-12-26
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])निल्न (?:गाह्रो|गार्हो|अप्ठ्यारो|अप्ठेरो)(?![\u0900-\u0963\u0966-\u097F])	飲み込みにくい	
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])बोली (?:अलि )?स्पष्ट छैन(?![\u0900-\u0963\u0966-\u097F])	話し方がはっきりしない	
+vi	ja	(?<!\p{L})[Kk]hó nuốt(?!\p{L})	飲み込みにくい	
+vi	ja	(?<!\p{L})nói không (?:được )?rõ(?=$|[.,?!]| lắm| lời)	はっきり話せない	
+# the spin of a washing machine came out as made-up words (डाइस्क्रिप्टर), and to wring as to dry, सुकाउनुहोस्; the 脱水 of the body is in glossary_ja_ne.tsv; 2026-12-26
+ja	ne	(?<=(?:洗濯物|洗濯もの|洗い物|服|衣類|下着|タオル|シーツ|おしぼり|雑巾|ぞうきん)を(?:強く|固く|きつく|軽く|よく|しっかり)?)(?:脱水にかけ|脱水(?=し|する)|(?:絞|しぼ)(?:って|り(?!ました)|る|ら))	निचोर्नु	
+ja	ne	(?<=(?:洗濯物|洗濯もの|洗い物|服|衣類|下着|タオル|シーツ|おしぼり|雑巾|ぞうきん)を(?:強く|固く|きつく|軽く|よく|しっかり)?)(?:絞|しぼ)(?:った|りました)	निचोरेको	
+ja	ne	(?<=洗濯機の)脱水	पानी निचोर्ने काम	
+ja	vi	(?<=(?:洗濯物|洗濯もの|洗い物|服|衣類|下着|タオル|シーツ|おしぼり|雑巾|ぞうきん)を(?:強く|固く|きつく|軽く|よく|しっかり)?)(?:脱水にかけ|脱水(?=し|する)|(?:絞|しぼ)(?:って|った|り|る|ら))	vắt nước	
+ja	vi	(?<=洗濯機の)脱水	việc vắt nước	
+# "おむつを替えましょう" came out as "let us change clothes" (लुगा फेरौँ) and "for the child" (cho con), "浅く腰かけて" as "sit low"; 2026-12-26
+ja	ne	(?:おむつ|オムツ)を(?:替え|換え|変え|かえ)ましょう(?!か)	डायपर फेरौँ	
+ja	vi	(?:おむつ|オムツ)を(?:替え|換え|変え|かえ)(?=ましょう|よう)	thay tã	
+ja	vi	浅く(?:座って|座り|座る|腰掛け|腰かけ)	ngồi ở mép	
+# "右側を下にして寝かせて" came out as lying on the back, 食べ残し as eating leftovers, 床に落とし as losing, 呼びかけ as an appeal to the public; 2026-12-26
+ja	vi	食べ残し(?=ました|た|て|ます)	ăn không hết	
+ja	ne	床に落とし(?:ました|た|て)	भुइँमा खसालेको	
+ja	ne	呼びかけに(?=反応|返事|答え|応じ)	बोलाउँदा	
+ja	vi	呼びかけに(?=反応|返事|答え|応じ)	khi gọi	
+ja	ne	頭を打った(?=かも|よう|可能|恐れ|おそれ)	टाउको ठोक्किएको	
+ja	vi	(?:体の)?右側?を下にして寝かせ	đặt người bệnh nằm nghiêng bên phải	
+ja	vi	(?:体の)?右側?を下に(?:して(?!寝かせ)|(?=しな))	nằm nghiêng bên phải	
+ja	ne	(?:体の)?右側?を下にして(?=寝かせ|ください|あげ)	दाहिने कोल्टे पारेर	
+ja	ne	(?:体の)?右側?を下にして(?!寝かせ|ください|あげ)	दाहिने कोल्टे परेर	
+ja	vi	(?:体の)?左側?を下にして寝かせ	đặt người bệnh nằm nghiêng bên trái	
+ja	vi	(?:体の)?左側?を下に(?:して(?!寝かせ)|(?=しな))	nằm nghiêng bên trái	
+ja	ne	(?:体の)?左側?を下にして(?=寝かせ|ください|あげ)	देब्रे कोल्टे पारेर	
+ja	ne	(?:体の)?左側?を下にして(?!寝かせ|ください|あげ)	देब्रे कोल्टे परेर	
+# the way back: a changed diaper came out as given back (返しました), calling somebody as telephoning, "lies on the right side" as 右側に横たわって; 2026-12-26
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])(?:फेरिदिएँ|फेरिदिएं|फेरिदिएको|फेरिदियौँ|फेरिदियौं)(?![\u0900-\u0963\u0966-\u097F])	取り替えた	
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])बोलाउँदा(?: पनि)?(?= (?:कुनै )?(?:जवाफ|प्रतिक्रिया|उत्तर))	呼んでも	फोन
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])(?:दायाँ|दाहिने|दाँया) कोल्टे(?![\u0900-\u0963\u0966-\u097F])	右を下にして	
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])(?:बायाँ|देब्रे|बाँया) कोल्टे(?![\u0900-\u0963\u0966-\u097F])	左を下にして	
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])छाला रातो भएको छ(?![\u0900-\u0963\u0966-\u097F])	皮膚が赤い	
+vi	ja	(?<!\p{L})[Gg]ọi mà(?= .{0,20}không (?:trả lời|đáp|phản ứng))	呼んでも	điện thoại|số máy
+vi	ja	(?<!\p{L})nằm nghiêng (?:về |sang )?(?:bên |phía )phải(?!\p{L})	右を下にして横になる	
+vi	ja	(?<!\p{L})nằm nghiêng (?:về |sang )?(?:bên |phía )trái(?!\p{L})	左を下にして横になる	
+vi	ja	(?<!\p{L})không (?:bị )?(?:đập|va|đụng|cụng) đầu(?!\p{L})	頭を打っていない	
+vi	ja	(?<!\p{L})không chịu tắm(?!\p{L})	入浴したがらない	
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])सुताउनु(?:होस्|होला)(?![\u0900-\u0963\u0966-\u097F])	寝かせてください	
+# तीन पटक came out as 三度 now and then: right, but the number check missed the figure and marked it; 2026-12-26
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])(?:दुई|दुइ) (?:पटक|चोटि)(?![\u0900-\u0963\u0966-\u097F])	2回	
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])तीन (?:पटक|चोटि)(?![\u0900-\u0963\u0966-\u097F])	3回	
+# Words of care homes and exercises the model read as something else: 特養 -> "special child care centre", 言語聴覚士 -> a made-up word, 手拍子 -> "cover", 坐骨 -> a made-up word, 禁食 -> "those who do not forget to eat"; production and fix_1, 300 sentences, 2026-12-26
+ja	ne	特別養護老人ホーム|特養	विशेष वृद्ध हेरचाह केन्द्र	
+ja	vi	特養	viện dưỡng lão đặc biệt	特別養護老人ホーム
+ja	ne	介護老人保健施設|老人保健施設|老健	वृद्ध पुनर्स्थापना केन्द्र	
+ja	vi	介護老人保健施設|老人保健施設|老健	cơ sở phục hồi chức năng cho người cao tuổi	
+ja	ne	言語聴覚士	बोली र निल्ने थेरापिस्ट	
+ja	vi	言語聴覚士	chuyên viên ngôn ngữ trị liệu	
+ja	ne	理学療法士	फिजियोथेरापिस्ट	
+ja	ne	手拍子	ताली	
+ja	vi	手拍子	vỗ tay	
+ja	ne	坐骨|座骨	बस्ने हड्डी	神経痛
+ja	vi	坐骨|座骨	xương ngồi	神経痛
+# 禁食 as खाना बन्द turned 禁食にしてください into खाना नबन्द गर्नुहोस् "do not stop the food" with the public model; 絶食 came out as "subsist"; 2026-12-26
+ja	ne	(?:禁食|絶食)(?!にしない)	केही नखाने	
+ja	ne	流動食	झोलिलो खाना	
+ja	vi	流動食	thức ăn lỏng	
+ja	ne	残渣	बाँकी रहेको खाना	便|腸|尿|薬
+ja	vi	残渣	thức ăn còn sót lại	便|腸|尿|薬
+ja	ne	指(?=が冷た)	औँला	足の指
+ja	vi	グーパー	nắm rồi mở bàn tay	
+ja	ne	グーパー	मुठी पार्ने र खोल्ने	
+ja	ne	(?:坐骨|座骨)神経痛	साइटिका	
+# Every other day: "cách một ngày một lần" came out as once a day; what day of the month: as the day of the week; khuya hôm qua: as a name; fix_1, 170 sentences, 2026-12-26
+vi	ja	(?<!\p{L})[Cc]ách (?:một |1 )?ngày(?= [^.,!?]{0,20}(?:một|1) lần(?!\p{L}))	1日おきに	
+vi	ja	(?<=(?:uống|tắm|thay|tiêm|chích|tập|bôi) )cách (?:một |1 )?ngày(?!\p{L})	1日おきに	
+vi	ja	(?<!\p{L})[Cc]ách (?:hai|2) ngày(?= [^.,!?]{0,20}(?:một|1) lần(?!\p{L}))	2日おきに	
+vi	ja	(?<=(?:nay|mai|mốt|là|qua) )ngày (?:mấy|bao nhiêu)(?!\p{L}| (?:lần|viên|bữa|tiếng|giờ|cữ))	何日	
+vi	ja	(?<!\p{L}|(?:nay|mai|mốt|là|qua) )[Nn]gày (?:mấy|bao nhiêu)(?!\p{L}| (?:lần|viên|bữa|tiếng|giờ|cữ))	何日に	
+vi	ja	(?<!\p{L})[Kk]huya hôm qua(?!\p{L})	昨日の夜遅く	
+vi	ja	(?<!\p{L})(?:la|hét|kêu) (?:to|lớn)(?!\p{L})	大声を出す	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:hai|Hai) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の月曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:hai|Hai) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の月曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:ba|Ba) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の火曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:ba|Ba) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の火曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:tư|Tư) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の水曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:tư|Tư) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の水曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:năm|Năm) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の木曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:năm|Năm) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の木曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:sáu|Sáu) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の金曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:sáu|Sáu) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の金曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:bảy|Bảy) tuần (?:sau|tới)(?!\p{L}| nữa)	来週の土曜日	
+vi	ja	(?<!\p{L}|(?:[Ll]ần|[Nn]gười|[Cc]ái|[Vv]iên|[Cc]on|[Đđ]ứa|[Mm]ũi|[Ll]iều|[Bb]ữa|[Tt]ầng) )[Tt]hứ (?:bảy|Bảy) tuần (?:trước|rồi)(?!\p{L}| nữa)	先週の土曜日	
+# Symptoms and care words with another meaning in fix_1: みぞおち as the lower back, 尿バッグを空に as "pull it out", 尿漏れ as "clean", 膝を立てて as "straight", 点滴が漏れ as a breathing tube, 化膿 as burst; 154 sentences, 2026-12-26
+ja	ne	化膿	पिप भरिएको	
+ja	ne	打ち身	नीलडाम	
+ja	ne	瞳孔	आँखाको नानी	
+ja	ne	(?:膝|ひざ)を立て(?=て|る|ま)	घुँडा खुम्च्याएर उभ्याउने	膝を立てない|ひざを立てない|膝を立てません|ひざを立てません
+ja	ne	(?:食べ物|ご飯|お餅|餅|パン)を(?:喉に|のどに)?詰まらせ(?!ない)	घाँटीमा खाना अड्किने	
+ja	ne	(?:食べ物|ご飯|お餅|餅|パン)を(?:喉に|のどに)?詰まらせない(?=よう)	घाँटीमा खाना नअड्किने	
+ja	ne	(?<!を)(?:のど|喉|ノド)に(?:詰|つ)まらせない(?=よう)	घाँटीमा नअड्किने	
+ja	ne	シーツに(?:しわ|シワ|皺)	तन्ना मुजा परेको	
+ja	vi	みぞおち	vùng thượng vị	
+ja	vi	尿漏れ|尿もれ	són tiểu	
+ja	vi	残便感	cảm giác đi ngoài chưa hết	
+ja	vi	肩こり|肩凝り	mỏi vai	
+ja	vi	(?:足首|手首|足|足関節)を(?:くじ|挫|捻挫)	bong gân	
+ja	vi	点滴(?=が(?:漏れ|もれ))	dịch truyền	
+ja	vi	(?:尿バッグ|ウロバッグ|蓄尿バッグ)(?:の中身)?を(?:空に(?!しないで)|捨て(?!ないで))	đổ nước tiểu trong túi	
+ja	vi	酸素マスク	mặt nạ oxy	
+ja	vi	シーツに(?:しわ|シワ|皺)	ga giường bị nhăn	
+ja	vi	包帯を巻	quấn băng	
+ja	vi	(?:脇|わき)を(?:閉じ|締め|しめ)	khép nách	
+ja	vi	(?:あご|顎)を引	thu cằm vào	
+ja	vi	よだれ	nước dãi	
+ja	vi	徘徊	đi lang thang	
+ja	vi	(?:食べ物|ご飯|お餅|餅|パン)を(?:喉に|のどに)?詰まらせ	bị nghẹn thức ăn	
+ja	vi	独り言|ひとり言	nói một mình	
+ja	vi	痰が(?:からん|絡ん|からみ|絡み)	vướng đờm	
+ja	vi	(?<=(?:尿バッグ|ウロバッグ|蓄尿バッグ)[はを](?:まだ)?)空にしないで	đừng xả túi nước tiểu	
+ja	vi	(?:膝|ひざ)を立て	co đầu gối lên	
+ja	ne	(?:あご|顎)を引かないで	चिउँडो तल नझुकाउनुहोस्	
+ja	ne	(?:禁食|絶食)を守	केही नखाने नियम पालना	
+ja	ne	(?:禁食|絶食)にしないで	खाना बन्द नगर्नुहोस्	
+# "Room number" came out as "how many rooms" (public model, 2026-12-26). Not số phòng trống, how many are free.
+vi	ja	(?<!\p{L})[Ss]ố phòng(?=(?: (?:của|bà|ông|cô|chú|bác|em|anh|chị|con|tôi|mẹ|bố)(?!\p{L})[^.,!?;\n]{0,25})? (?:là|bao nhiêu|mấy)(?!\p{L}))	部屋番号	
+# "The second injection" came out as "nose" (public model, 2026-12-26).
+vi	ja	(?<!\p{L})[Mm]ũi (?:thứ nhất|đầu tiên)(?!\p{L})	注射の1回目	
+vi	ja	(?<!\p{L})[Mm]ũi (?:thứ (?:hai))(?!\p{L})	注射の2回目	
+vi	ja	(?<!\p{L})[Mm]ũi (?:thứ (?:ba))(?!\p{L})	注射の3回目	
+vi	ja	(?<!\p{L})[Mm]ũi (?:thứ (?:tư|bốn))(?!\p{L})	注射の4回目	
+vi	ja	(?<!\p{L})[Mm]ũi (?:thứ (?:năm))(?!\p{L})	注射の5回目	

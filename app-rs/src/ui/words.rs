@@ -4,6 +4,7 @@ use super::prefs::fit;
 use super::theme::{self, colors, Kind, Look, Print};
 use crate::words::{self, Book, Incoming, Row, Shared, LISTS};
 use std::cell::RefCell;
+use std::sync::atomic::Ordering;
 use windows::core::{w, Result, HSTRING, PCWSTR};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Direct2D::Common::D2D_RECT_F;
@@ -24,15 +25,24 @@ const ID_CHANGE: i32 = 406;
 const ID_REMOVE: i32 = 407;
 const ID_TAKE: i32 = 408;
 const ID_GIVE: i32 = 409;
+/// the last two boxes of the word table, and its switch
+const ID_THIRD: i32 = 410;
+const ID_FOURTH: i32 = 411;
+const ID_USE: i32 = 412;
 
 const WIDTH: f32 = 620.0;
 const HEIGHT: f32 = 620.0;
 const PAD: f32 = 20.0;
 const LIST_TOP: f32 = 118.0;
-/// labels, boxes, buttons and the line under the list
+/// labels, one row of boxes, buttons and the line under the list
 const FORM: f32 = 172.0;
+/// a second row of boxes with its labels
+const MORE: f32 = 62.0;
 const ROW: f32 = 34.0;
 const BOX: f32 = 36.0;
+/// from the buttons to the bottom
+const FORM_FOOT: f32 = FORM - 78.0;
+const USE: &str = "用語集の訳を使う";
 
 struct View {
     hwnd: HWND,
@@ -45,14 +55,15 @@ struct View {
     font: HFONT,
     menu: HWND,
     list: HWND,
-    left: HWND,
-    right: HWND,
+    boxes: [HWND; 4],
     add: HWND,
     change: HWND,
     remove: HWND,
     /// from and to a file of the Android app
     take: HWND,
     give: HWND,
+    /// whether the word table is used
+    used: HWND,
     say: String,
     /// the line says what is wrong
     wrong: bool,
@@ -79,9 +90,17 @@ impl View {
             }
         };
         theme::change(self.menu, Kind::Menu, None, LISTS[which].title);
+        self.switch();
         self.fill(None);
         self.empty_boxes();
         self.place();
+    }
+
+    /// The switch as the setting is.
+    fn switch(&self) {
+        let on = words::TABLE_ON.load(Ordering::SeqCst);
+        let t = format!("{USE}：{}", if on { "入" } else { "切" });
+        theme::change(self.used, Kind::Switch(on), None, &t);
     }
 
     /// The rows as they are now, the one in `line` chosen.
@@ -95,7 +114,8 @@ impl View {
         send(LB_RESETCONTENT, 0, 0);
         for r in &self.rows {
             // the text is drawn below; a screen reader reads this
-            let t = super::wide(&format!("{}\t{}", r.left, r.right));
+            let (left, right) = r.sides();
+            let t = super::wide(&format!("{left}\t{right}"));
             send(LB_ADDSTRING, 0, t.as_ptr() as isize);
         }
         if let Some(i) = self.chosen {
@@ -131,16 +151,18 @@ impl View {
     }
 
     fn empty_boxes(&self) {
-        super::set_text(self.left, "");
-        super::set_text(self.right, "");
+        for b in self.boxes {
+            super::set_text(b, "");
+        }
     }
 
     fn choose(&mut self) {
         let i = unsafe { SendMessageW(self.list, LB_GETCURSEL, None, None) }.0;
         self.chosen = usize::try_from(i).ok().filter(|&i| i < self.rows.len());
         if let Some(r) = self.chosen.map(|i| &self.rows[i]) {
-            super::set_text(self.left, &r.left);
-            super::set_text(self.right, &r.right);
+            for (b, t) in self.boxes.iter().zip(&r.cells) {
+                super::set_text(*b, t);
+            }
         }
         self.enable();
     }
@@ -151,9 +173,10 @@ impl View {
         if change && at.is_none() {
             return;
         }
-        let (l, r) = (super::get_text(self.left), super::get_text(self.right));
+        let cells = self.boxes.map(super::get_text);
+        let cells = cells.each_ref().map(String::as_str);
         let Some(b) = &mut self.book else { return };
-        match b.put(at, &l, &r) {
+        match b.put(at, &cells) {
             Ok(line) => {
                 let done = if change {
                     "直しました"
@@ -223,19 +246,26 @@ impl View {
 
     /// The boxes with their frames, in DIPs.
     fn boxes(&self, w: f32, h: f32) -> Vec<(HWND, &'static str, D2D_RECT_F)> {
-        let y = h - FORM + 26.0;
-        let l = &LISTS[self.which];
+        let y = h - self.form() + 26.0;
+        let cells = LISTS[self.which].cells;
         let all = w - 2.0 * PAD;
-        match l.right {
-            None => vec![(self.left, l.left, theme::rect(PAD, y, all, BOX))],
-            Some(r) => {
-                let half = (all - 12.0) / 2.0;
-                vec![
-                    (self.left, l.left, theme::rect(PAD, y, half, BOX)),
-                    (self.right, r, theme::rect(PAD + half + 12.0, y, half, BOX)),
-                ]
-            }
-        }
+        let wide = if cells.len() > 1 {
+            (all - 12.0) / 2.0
+        } else {
+            all
+        };
+        let one = |(i, &label): (usize, &&'static str)| {
+            let x = PAD + (i % 2) as f32 * (wide + 12.0);
+            let at = theme::rect(x, y + (i / 2) as f32 * MORE, wide, BOX);
+            (self.boxes[i], label, at)
+        };
+        cells.iter().enumerate().map(one).collect()
+    }
+
+    /// The height of what is under the list.
+    fn form(&self) -> f32 {
+        let more = LISTS[self.which].cells.len() > 2;
+        FORM + if more { MORE } else { 0.0 }
     }
 
     fn place(&self) {
@@ -259,7 +289,7 @@ impl View {
             PAD + 4.0,
             LIST_TOP + 4.0,
             w - 2.0 * PAD - 8.0,
-            h - FORM - LIST_TOP - 8.0,
+            h - self.form() - LIST_TOP - 8.0,
         );
         put(self.list, list);
         let boxes = self.boxes(w, h);
@@ -272,6 +302,8 @@ impl View {
             );
             put(*win, inner);
         }
+        let y = h - FORM_FOOT + 4.0;
+        put(self.used, theme::rect(w - PAD - 48.0, y, 48.0, 30.0));
         let mut x = PAD;
         for b in [self.add, self.change, self.remove] {
             let kind = if b == self.add {
@@ -280,11 +312,15 @@ impl View {
                 Kind::Soft
             };
             let wide = theme::wants(kind, &super::get_text(b)).max(76.0);
-            put(b, theme::rect(x, h - FORM + 78.0, wide, 38.0));
+            put(b, theme::rect(x, h - FORM_FOOT, wide, 38.0));
             x += wide + 10.0;
         }
         unsafe {
-            let _ = ShowWindow(self.right, if boxes.len() > 1 { SW_SHOW } else { SW_HIDE });
+            let see = |yes: bool| if yes { SW_SHOW } else { SW_HIDE };
+            for (i, b) in self.boxes.iter().enumerate() {
+                let _ = ShowWindow(*b, see(i < boxes.len()));
+            }
+            let _ = ShowWindow(self.used, see(self.which == words::TABLE));
             let _ = InvalidateRect(Some(self.hwnd), None, true);
         }
     }
@@ -309,7 +345,7 @@ impl View {
                 0,
                 w!("Yu Gothic UI"),
             );
-            for h in [self.left, self.right] {
+            for h in self.boxes {
                 let (font, now) = (Some(WPARAM(new.0 as usize)), Some(LPARAM(1)));
                 SendMessageW(h, WM_SETFONT, font, now);
             }
@@ -338,12 +374,17 @@ impl View {
                 .kit
                 .lay(LISTS[self.which].hint, &small, w - 2.0 * PAD - 16.0)?;
             p.text(&hint.0, PAD + 8.0, 62.0, c.sub)?;
-            let high = h - FORM - LIST_TOP;
+            let high = h - self.form() - LIST_TOP;
             p.card(theme::rect(PAD, LIST_TOP, w - 2.0 * PAD, high))?;
             for (_, label, r) in &boxes {
                 let print = Print::new(12.0, c.sub);
                 p.one(label, r.left + 2.0, r.top - 11.0, r.right - r.left, print)?;
                 p.card(*r)?;
+            }
+            if self.which == words::TABLE {
+                let wide = theme::text_width(USE, 13.0, false) + 2.0;
+                let (x, y) = (w - PAD - 58.0 - wide, h - FORM_FOOT + 19.0);
+                p.one(USE, x, y, wide, Print::new(13.0, c.ink))?;
             }
             let rgb = if self.wrong { c.warn } else { c.sub };
             let y = h - 28.0;
@@ -406,7 +447,7 @@ pub fn reopen() {
 
 /// In the look of today.
 pub fn dress() {
-    let Some((h, boxes)) = with_view(|v| (v.hwnd, [v.left, v.right])) else {
+    let Some((h, boxes)) = with_view(|v| (v.hwnd, v.boxes)) else {
         return;
     };
     for b in boxes {
@@ -491,17 +532,22 @@ fn create(owner: HWND) -> Result<HWND> {
             font: HFONT::default(),
             menu: button(ID_WHICH, LISTS[words::NAMES].title, Kind::Menu),
             list: child(w!("LISTBOX"), ID_LIST, list | WS_VSCROLL.0 as i32)?,
-            left: child(w!("RICHEDIT50W"), ID_LEFT, ES_AUTOHSCROLL)?,
-            right: child(w!("RICHEDIT50W"), ID_RIGHT, ES_AUTOHSCROLL)?,
+            boxes: [
+                child(w!("RICHEDIT50W"), ID_LEFT, ES_AUTOHSCROLL)?,
+                child(w!("RICHEDIT50W"), ID_RIGHT, ES_AUTOHSCROLL)?,
+                child(w!("RICHEDIT50W"), ID_THIRD, ES_AUTOHSCROLL)?,
+                child(w!("RICHEDIT50W"), ID_FOURTH, ES_AUTOHSCROLL)?,
+            ],
             add: button(ID_ADD, "足す", Kind::Main),
             change: button(ID_CHANGE, "直す", Kind::Soft),
             remove: button(ID_REMOVE, "消す", Kind::Soft),
             take: button(ID_TAKE, "取り込む", Kind::Soft),
             give: button(ID_GIVE, "書き出す", Kind::Soft),
+            used: button(ID_USE, USE, Kind::Switch(true)),
             say: String::new(),
             wrong: false,
         };
-        for h in [v.left, v.right] {
+        for h in v.boxes {
             // Devanagari and Japanese each in a font that has them
             let fonts = Some(LPARAM((IMF_AUTOFONT | IMF_DUALFONT | IMF_UIFONTS) as isize));
             SendMessageW(h, EM_SETLANGOPTIONS, None, fonts);
@@ -609,13 +655,19 @@ fn command(hwnd: HWND, id: i32) {
         ID_REMOVE => drop(with_view(|v| v.remove())),
         ID_TAKE => take(hwnd),
         ID_GIVE => give(hwnd),
+        ID_USE => {
+            let on = !words::TABLE_ON.load(Ordering::SeqCst);
+            super::with_app(|a| a.set_word_table(on));
+            with_view(|v| v.switch());
+            return;
+        }
         // Enter in a box
         i if i == IDOK.0 => drop(with_view(|v| v.put(v.chosen.is_some()))),
         _ => return,
     }
     if id != ID_WHICH {
         // the button may be off now: the keyboard goes on in the box
-        if let Some(h) = with_view(|v| v.left) {
+        if let Some(h) = with_view(|v| v.boxes[0]) {
             unsafe {
                 let _ = SetFocus(Some(h));
             }
@@ -704,15 +756,44 @@ pub fn sample() {
             ("車椅子", "ह्वीलचेयर"),
             ("申し送り", "जिम्मा हस्तान्तरण"),
         ] {
-            b.put(None, l, r).unwrap();
+            b.put(None, &[l, r]).unwrap();
         }
-        assert!(b.put(None, "車椅子", "कुर्सी").is_err());
+        assert!(b.put(None, &["車椅子", "कुर्सी"]).is_err());
         v.book = Some(b);
         v.say.clear();
         v.fill(Some(1));
         assert_eq!(v.chosen, Some(1));
         v.choose();
-        assert_eq!(super::get_text(v.left), "車椅子");
+        assert_eq!(super::get_text(v.boxes[0]), "車椅子");
+        let _ = std::fs::remove_dir_all(&dir);
+    });
+}
+
+/// The same with the word table.
+#[cfg(test)]
+pub fn sample_table() {
+    with_view(|v| {
+        let dir = std::env::temp_dir().join(format!("magi_table_look_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        v.open(words::TABLE);
+        let mut b = Book::open(&dir, words::TABLE).unwrap();
+        for row in [
+            ["朝の会", "あさのかい", "बिहानको भेला", "họp sáng"],
+            [
+                "ひだまりの間",
+                "ひだまりのま",
+                "हिदामारी कोठा",
+                "phòng Hidamari",
+            ],
+            ["家族会", "", "", "buổi họp gia đình"],
+        ] {
+            b.put(None, &row).unwrap();
+        }
+        v.book = Some(b);
+        v.say.clear();
+        v.fill(Some(1));
+        v.choose();
+        assert_eq!(super::get_text(v.boxes[3]), "họp sáng");
         let _ = std::fs::remove_dir_all(&dir);
     });
 }

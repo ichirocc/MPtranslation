@@ -30,6 +30,8 @@ VersionInfoVersion={#MyAppVersion}
 UninstallDisplayIcon={app}\{#MyAppExeName}
 ; The PLaMo Community License Agreement applies to everyone who uses the translation model; show it before installing (Article 4).
 LicenseFile=licenses\PLaMo_Community_License_ja.txt
+; The same picture as the exe and the Android app.
+SetupIconFile=..\app-rs\magi.ico
 #ifdef DISK_SPAN
 DiskSpanning=yes
 ; Keep each file under GitHub's 2 GiB release-asset limit.

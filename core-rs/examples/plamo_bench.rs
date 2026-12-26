@@ -62,6 +62,11 @@ fn main() {
     if let Some(l) = std::env::var_os("MAGI_LORA") {
         p.set_lora(Some(std::path::Path::new(&l))).expect("lora");
     }
+    // MAGI_VOCAB=ne|ja: candidate tokens limited to that language's script, as a translation into it
+    if let Ok(l) = std::env::var("MAGI_VOCAB") {
+        p.set_vocab(Some(&l));
+        eprintln!("vocab {l}: {:?} rows", p.vocab_rows());
+    }
     let cases: Vec<(String, Vec<i32>)> = [0usize, 1, 3, 8]
         .iter()
         .map(|&n| {

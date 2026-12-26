@@ -32,7 +32,7 @@ jobs:
           $key = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"
           foreach ($w in "Regular", "Bold") {
             $f = "BIZUDPGothic-$w.ttf"
-            Invoke-WebRequest "$from/$f" -OutFile "C:\Windows\Fonts\$f"
+            Invoke-WebRequest "$from/$f" -OutFile "C:\Windows\Fonts\$f" -MaximumRetryCount 6 -RetryIntervalSec 10
             Set-ItemProperty $key "BIZ UDPGothic $w (TrueType)" $f
           }
           Restart-Service FontCache -ErrorAction SilentlyContinue

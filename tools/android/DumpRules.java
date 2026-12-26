@@ -75,6 +75,10 @@ public final class DumpRules {
             for (Object[] r : (Object[][]) open(jane(t[1]), t[2]).get(null))
                 out.add(t[0] + "\t" + regex((Pattern) r[0]) + "\t" + esc((String) r[1]));
         for (String[] r : (String[][]) open(jane("JaNormalizer"), "MODERN").get(null)) out.add("ja-modern\t" + esc(r[0]) + "\t" + esc(r[1]));
+        // Shinshu words and Kansai endings; the replacements are plain text
+        Pattern[] from = (Pattern[]) open(jane("ShinshuDialect"), "FROM").get(null);
+        String[] to = (String[]) open(jane("ShinshuDialect"), "TO").get(null);
+        for (int i = 0; i < from.length; i++) out.add("ja-dialect\t" + regex(from[i]) + "\t" + esc(to[i]));
         // names with their title or place in the sentence: what is written after the Japanese name (さん)
         for (Map.Entry<?, ?> e : ((Map<?, ?>) call(jane("PersonNames"), "rules")).entrySet())
             for (Object r : (Object[]) e.getValue())

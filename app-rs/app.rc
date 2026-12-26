@@ -1,0 +1,3 @@
+// The application icon (the same picture as the Android app MagiTranslator).
+// ID 1: the windows load it with LoadIconW(hinst, 1); Explorer uses the first icon.
+1 ICON "magi.ico"

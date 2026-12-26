@@ -14,14 +14,15 @@ use crate::nepali::Nepali;
 use crate::nn::zip::Zip;
 use crate::nn::{parakeet, qgemm, whisper};
 use crate::refine::{self, Candidate, ContextItem, Scorer};
+use crate::speaker::{self, Speaker};
 use crate::team::Team;
-use crate::terms::CareTerms;
+use crate::terms::{CareTerms, MyWords};
 use crate::vietnamese::Vietnamese;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// Result of one final transcription.
 #[derive(Default, Clone, Debug)]
@@ -213,7 +214,7 @@ struct Japanese {
 }
 
 impl Japanese {
-    /// Loads the archive of the Android app (Parakeet_ja_v4.zip) without
+    /// Loads the archive of the Android app (Parakeet_ja_v5.zip) without
     /// unpacking it, or the three files of NVIDIA's model.
     fn load(paths: &[String; 3], team: &Team, kernel: qgemm::Kernel) -> Result<Japanese, String> {
         let [enc, dec, vocab] = paths.each_ref().map(String::as_str);
@@ -287,6 +288,11 @@ struct Models {
     japanese: Option<Japanese>,
     nepali: Option<Nepali>,
     vietnamese: Option<Vietnamese>,
+    /// the Nepali archive and the Vietnamese folder, to load again what `release_unused` let go
+    nepali_path: String,
+    vietnamese_dir: String,
+    /// when the Nepali and the Vietnamese model were last used (or loaded)
+    used: [Option<Instant>; 2],
     whisper_enc: Option<whisper::Encoder>,
     whisper_dec: Option<whisper::Decoder>,
     whisper_vocab: Vec<String>,
@@ -297,9 +303,28 @@ struct Models {
     whisper_base64: bool,
 }
 
+/// The user's words with their readings, and what looks for them: made at the next Japanese speech, with the model's
+/// vocabulary.
+#[derive(Default)]
+struct Mine {
+    rows: String,
+    words: Option<Arc<MyWords>>,
+}
+
+/// The voice model that cuts a recording where another person begins (speaker), loaded at the first long one.
+#[derive(Default)]
+enum Voices {
+    #[default]
+    Off,
+    File(String),
+    Loaded(Arc<Speaker>),
+}
+
 pub struct AsrEngine {
     models: Mutex<Models>,
     lexicon: Mutex<Vec<String>>,
+    mine: Mutex<Mine>,
+    voices: Mutex<Voices>,
     /// Cancel flag of the transcription in progress; request_abort() raises it.
     active: Mutex<Option<Arc<AtomicBool>>>,
     abort: AtomicBool,
@@ -314,6 +339,8 @@ impl Default for AsrEngine {
         AsrEngine {
             models: Mutex::new(Models::default()),
             lexicon: Mutex::new(refine::default_lexicon()),
+            mine: Mutex::default(),
+            voices: Mutex::default(),
             active: Mutex::new(None),
             abort: AtomicBool::new(false),
             has_nepali: AtomicBool::new(false),
@@ -499,6 +526,8 @@ impl AsrEngine {
             Err(_) => return false,
         }
         m.japanese_paths = [p_enc, p_dec, p_vocab].map(str::to_string);
+        m.nepali_path = ne_zip.to_string();
+        m.vietnamese_dir = vi_dir.to_string();
         m.whisper_vocab = load_vocab(w_vocab);
         let mut ids = HashMap::new();
         let mut gpt2 = false;
@@ -574,6 +603,7 @@ impl AsrEngine {
         m.vietnamese = vi.ok();
         self.has_vietnamese
             .store(m.vietnamese.is_some(), Ordering::SeqCst);
+        m.used = [Some(Instant::now()); 2];
         if let Some((e, d)) = wh {
             self.accept_whisper(&mut m, e, d, w_enc, w_dec);
         }
@@ -587,6 +617,50 @@ impl AsrEngine {
         };
         m.japanese = Japanese::load(&m.japanese_paths, team, qgemm::kernel()).ok();
         m.japanese.is_some()
+    }
+
+    /// Has the model of `lang` in memory, loading it again when it was let go.
+    pub fn prepare(&self, lang: &str) -> bool {
+        self.load_again(&mut lock(&self.models), lang)
+    }
+
+    fn load_again(&self, m: &mut Models, lang: &str) -> bool {
+        let Some(team) = m.team.as_ref() else {
+            return false;
+        };
+        let kernel = qgemm::kernel();
+        match lang {
+            "ne" if self.has_nepali() => {
+                if m.nepali.is_none() {
+                    m.nepali = Nepali::load(&m.nepali_path, team, kernel).ok();
+                }
+                m.used[0] = Some(Instant::now());
+                m.nepali.is_some()
+            }
+            "vi" if self.has_vietnamese() => {
+                if m.vietnamese.is_none() {
+                    m.vietnamese = Vietnamese::load_dir(&m.vietnamese_dir, team, kernel).ok();
+                }
+                m.used[1] = Some(Instant::now());
+                m.vietnamese.is_some()
+            }
+            _ => true,
+        }
+    }
+
+    /// Lets go of the Nepali and the Vietnamese model when not used for `idle`, except the one
+    /// for `keep`; `prepare` or the next speech loads it again. Returns the languages let go.
+    pub fn release_unused(&self, idle: Duration, keep: &str) -> Vec<&'static str> {
+        let mut m = lock(&self.models);
+        let old = |t: Option<Instant>| t.is_none_or(|t| t.elapsed() >= idle);
+        let mut gone = Vec::new();
+        if keep != "ne" && old(m.used[0]) && m.nepali.take().is_some() {
+            gone.push("ne");
+        }
+        if keep != "vi" && old(m.used[1]) && m.vietnamese.take().is_some() {
+            gone.push("vi");
+        }
+        gone
     }
 
     fn accept_whisper(
@@ -664,13 +738,14 @@ impl AsrEngine {
         n
     }
 
-    /// The same from several files, any of which may be missing.
-    pub fn load_care_lexicons(&self, paths: &[PathBuf]) {
+    /// The same from several files, any of which may be missing, and `more` words.
+    pub fn load_care_lexicons(&self, paths: &[PathBuf], more: impl Iterator<Item = String>) {
         self.set_lexicon(
             paths
                 .iter()
                 .filter_map(|p| Self::lexicon_words(p))
-                .flatten(),
+                .flatten()
+                .chain(more),
         );
     }
 
@@ -680,9 +755,67 @@ impl AsrEngine {
         *lock(&self.lexicon) = lex;
     }
 
+    /// The user's words to be written their way when they are said (word_table's readings); empty: none.
+    pub fn set_my_words(&self, rows: String) {
+        *lock(&self.mine) = Mine { rows, words: None };
+    }
+
+    /// The file of the voice model; empty: recordings stay whole.
+    pub fn set_voice_model(&self, path: &str) {
+        *lock(&self.voices) = match path {
+            "" => Voices::Off,
+            p => Voices::File(p.to_string()),
+        };
+    }
+
+    fn speaker(&self) -> Option<Arc<Speaker>> {
+        let mut v = lock(&self.voices);
+        if let Voices::File(path) = &*v {
+            // a file that cannot be read is not tried again until it is set anew
+            *v = Speaker::load(path).map_or(Voices::Off, |s| Voices::Loaded(Arc::new(s)));
+        }
+        match &*v {
+            Voices::Loaded(s) => Some(s.clone()),
+            _ => None,
+        }
+    }
+
+    /// The places (samples) where another person begins to speak; none for one voice, without the model, and when
+    /// the run is stopped.
+    pub fn speaker_cuts(&self, pcm: &[f32]) -> Vec<usize> {
+        if pcm.len() < speaker::LEAST_SAMPLES || self.abort.load(Ordering::SeqCst) {
+            return Vec::new();
+        }
+        let Some(speaker) = self.speaker() else {
+            return Vec::new();
+        };
+        let m = lock(&self.models);
+        let Some(team) = m.team.as_ref() else {
+            return Vec::new();
+        };
+        let flag = Arc::new(AtomicBool::new(false));
+        *lock(&self.active) = Some(flag.clone());
+        let speech = crate::voice::speech(pcm, speaker::FRAME);
+        let cuts = speaker.cuts(team, pcm, &speech, &|| self.cancelled(&flag));
+        *lock(&self.active) = None;
+        cuts.unwrap_or_default()
+    }
+
+    fn my_words(&self, vocab: &[String]) -> Option<Arc<MyWords>> {
+        let mut mine = lock(&self.mine);
+        if mine.rows.is_empty() {
+            return None;
+        }
+        if mine.words.is_none() {
+            mine.words = Some(Arc::new(crate::terms::my_words(&mine.rows, vocab)));
+        }
+        mine.words.clone().filter(|w| !w.is_empty())
+    }
+
     /// Closes the files of the models.
     pub fn unload(&self) {
         *lock(&self.models) = Models::default();
+        *lock(&self.voices) = Voices::Off;
         for has in [&self.has_nepali, &self.has_vietnamese, &self.has_whisper] {
             has.store(false, Ordering::SeqCst);
         }
@@ -739,6 +872,7 @@ impl AsrEngine {
         let flag = Arc::new(AtomicBool::new(false));
         *lock(&self.active) = Some(flag.clone());
         if !self.abort.load(Ordering::SeqCst) {
+            self.load_again(&mut m, lang);
             let res = if lang == "ja" {
                 if m.japanese.is_none() && !Self::load_parakeet(&mut m) {
                     Err(Abort)
@@ -902,13 +1036,15 @@ impl AsrEngine {
             }
         }
         res.text = detokenize_sp(&g_ids, vocab);
-        // the care terms of the text whose tokens were written at these frames
+        let mine = self.my_words(&vocab[..blank]);
+        // the user's words and the care terms of the text whose tokens were written at these frames
         let put_right = |ids: &[usize], at: &[usize], res: &mut AsrResult| {
             let written: Vec<(usize, usize)> =
                 ids.iter().copied().zip(at.iter().copied()).collect();
+            let (vocab, mine) = (&vocab[..blank], mine.as_deref());
             let terms = ja.terms.as_ref();
-            let new = terms
-                .and_then(|c| c.repair(&encoded, &written, &vocab[..blank], lexicon, m.threads));
+            let new =
+                terms.and_then(|c| c.repair(&encoded, &written, vocab, mine, lexicon, m.threads));
             if let Some(text) = new {
                 let heard = std::mem::replace(&mut res.text, text);
                 if res.original.is_empty() {

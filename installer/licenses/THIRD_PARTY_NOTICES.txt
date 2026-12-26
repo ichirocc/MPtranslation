@@ -25,13 +25,14 @@ plamo-3-translate-0.8b-Q4_K_M.gguf
 ========================================================================
 2. 音声認識モデル / Speech recognition models
 ========================================================================
-Parakeet_ja_v4.zip (Japanese)
+Parakeet_ja_v5.zip (Japanese)
   Source: https://huggingface.co/dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue
           (DeNA Co., Ltd., trained further from https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja by NVIDIA)
   License: Creative Commons Attribution 4.0 International (CC BY 4.0)
            https://creativecommons.org/licenses/by/4.0/
-  Changes: converted to ONNX and packed in one ZIP by ichirocc/MagiTranslator (models-v1).
-           The model weights are not retrained.
+  Changes: trained further on words of care work, converted to 8-bit ONNX and packed in one ZIP in
+           https://github.com/ichirocc/ColabMagi (release parakeet-ja-v5). The training data are
+           listed in the ZIP (Parakeet_ja/LICENSE.txt).
 
 Parakeet_ne_v2.zip (Nepali)
   Source: AI4Bharat IndicConformer (ai4bharat/indicconformer_stt_ne_hybrid_rnnt_large),
@@ -48,6 +49,12 @@ VietASR_encoder.int8.onnx, VietASR_decoder.int8.onnx, VietASR_joiner.int8.onnx, 
 Whisper_encoder.onnx, Whisper_decoder.onnx, whisper_vocab.json, whisper_added_tokens.json (only when present)
   Source: https://huggingface.co/onnx-community/whisper-large-v3-turbo (int8 ONNX of openai/whisper-large-v3-turbo)
   License: MIT License, Copyright (c) 2022 OpenAI. Text: see the MIT licence below.
+
+Speaker_campplus_zh_en.onnx (tells voices apart; downloaded only when the user asks for it)
+  Source: https://github.com/modelscope/3D-Speaker (CAM++, iic/speech_campplus_sv_zh_en_16k-common_advanced),
+          ONNX file of https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models
+  License: Apache License 2.0 -> licenses/Apache-2.0.txt
+  Changes: file name only.
 
 ========================================================================
 3. 画像の読み取り / Picture reading
@@ -70,6 +77,9 @@ asr_sentence_terms.bin (sentence statistics for the speech-term repair)
 kanji_yomi.tsv
   Made from KANJIDIC2 (c) Electronic Dictionary Research and Development Group,
   CC BY-SA 4.0 (https://www.edrdg.org/edrdg/licence.html). Distributed under CC BY-SA 4.0.
+asr_sound_guard.txt, asr_katakana_guard.txt (everyday words the repairs leave alone)
+  Chosen from the Japanese word list of wordfreq by Robyn Speer
+  (https://github.com/rspeer/wordfreq), CC BY-SA 4.0. Distributed under CC BY-SA 4.0.
 The small sound reader of the speech-term repair was trained on FLEURS (CC BY 4.0),
 speech made with Kokoro-82M (Apache-2.0; Japanese voice from Koniwa, CC BY 3.0) and one
 consenting reader. No recordings are included.

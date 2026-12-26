@@ -136,6 +136,7 @@ fn stem(verb: &str, after_consonant: &str, after_vowel: &str) -> String {
         "रुनु" => ("रो", after_vowel),
         "धुनु" => ("धो", after_vowel),
         "आउनु" => ("आ", after_vowel),
+        "बिर्सनु" => ("बिर्स", after_consonant),
         _ => match last.strip_suffix("्नु") {
             Some(r) => (r, after_consonant),
             None if last.ends_with("ाउनु") => {

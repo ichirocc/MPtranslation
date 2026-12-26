@@ -1,0 +1,123 @@
+# Which texts are a whole sentence already (jane/SentenceEnd.java), so that the recording may be closed after a shorter silence.
+# language<TAB>kind<TAB>text. end = a sentence ending so is over; open = it may go on; the longer of the two decides.
+# whole = the whole text. pair = "first … last" (Vietnamese questions). Nepali: "-x" is the end of a word, x a word of its own.
+# What is not listed is not over. Measured by cutting sentences where a speaker may pause: a wrong "over" counts far more than a missed one.
+ja	end	です
+ja	end	でした
+ja	end	ます
+ja	end	ました
+ja	end	ません
+ja	end	ませんでした
+ja	end	でしょう
+ja	end	ましょう
+ja	end	ください
+ja	end	下さい
+ja	end	くださいね
+ja	end	くださいよ
+ja	end	下さいね
+ja	end	ですか
+ja	end	でしたか
+ja	end	ますか
+ja	end	ましたか
+ja	end	ませんか
+ja	end	ませんでしたか
+ja	end	でしょうか
+ja	end	ましょうか
+ja	end	ですかね
+ja	end	ますかね
+ja	end	ですね
+ja	end	でしたね
+ja	end	ますね
+ja	end	ましたね
+ja	end	ませんね
+ja	end	でしょうね
+ja	end	ましょうね
+ja	end	ですよ
+ja	end	でしたよ
+ja	end	ますよ
+ja	end	ましたよ
+ja	end	ませんよ
+ja	end	ですよね
+ja	end	でしたよね
+ja	end	ますよね
+ja	end	ましたよね
+ja	end	ませんよね
+ja	end	だよ
+ja	end	だよね
+ja	end	たよ
+ja	end	たよね
+ja	end	るよ
+ja	end	るよね
+ja	end	ないよ
+ja	end	ないよね
+ja	end	ないでね
+ja	end	いいよ
+ja	end	いいよね
+ja	end	のかな
+ja	end	いかな
+ja	end	るかな
+ja	end	たかな
+ja	end	ないかな
+ja	end	うかな
+ja	end	なさい
+ja	open	そうですね
+ja	open	はですね
+ja	open	がですね
+ja	open	をですね
+ja	open	にですね
+ja	open	でですね
+ja	open	てですね
+ja	open	とですね
+ja	open	もですね
+ja	open	ばですね
+ja	open	らですね
+ja	open	のですね
+ja	open	あですね
+ja	open	んーですね
+ja	open	とかですね
+ja	open	すみません
+ja	open	すいません
+ja	open	ますます
+ja	open	ごめんなさい
+ja	whole	おはよう
+ja	whole	こんにちは
+ja	whole	こんばんは
+ja	whole	ありがとう
+ja	whole	お疲れさま
+ja	whole	お疲れ様
+ja	whole	おやすみ
+ja	whole	おやすみなさい
+ja	whole	いただきます
+ja	whole	ただいま
+# Nepali: requests and honorific verbs only. Left out: छ हो भयो छैन (भने = if, कि = or, भन्नुभयो = said, often follow), and -छु (I will | she said)
+ne	end	-नुहोस्
+ne	end	-नुस्
+ne	end	-नुहोला
+ne	end	-नुभयो
+ne	end	-नुभएन
+ne	end	-नुहुन्छ
+ne	end	-नुपर्छ
+ne	end	है
+# Vietnamese: the sentence-final words, and questions with their first word said
+vi	end	nhé
+vi	end	nha
+vi	end	nhá
+vi	end	nhỉ
+vi	end	ạ
+vi	end	hả
+vi	end	đâu
+vi	end	đấy
+vi	end	được không
+vi	end	phải không
+vi	end	đúng không
+vi	end	chịu không
+vi	end	được chưa
+vi	end	xong chưa
+vi	end	chưa vậy
+vi	end	không vậy
+vi	pair	có … không
+vi	pair	đã … chưa
+vi	open	đào nha
+vi	open	gần đấy
+vi	open	ở đấy
+vi	open	dạ

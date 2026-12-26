@@ -2784,8 +2784,8 @@ hint	ja	ne	宝くじを買いました。
 hint	ja	vi	宝くじを買いました。	
 hint	ja	ne	祖父は腰が曲がっています。	腰が曲がっています=कम्मर कुप्रिने
 hint	ja	vi	祖父は腰が曲がっています。	腰が曲がっています=lưng còng
-hint	ja	ne	腰が曲がりません。	
-hint	ja	vi	腰が曲がりません。	
+hint	ja	ne	腰が曲がりません。	腰が曲がりません=कम्मर झुकाउन नसकिने
+hint	ja	vi	腰が曲がりません。	腰が曲がりません=không thể cúi người
 hint	ne	ja	उहाँको नाडी बीचमा छुट्छ।	नाडी बीचमा छुट्छ=脈が飛ぶ
 hint	vi	ja	Bé đã hạ sốt rồi.	hạ sốt rồi=熱が下がった
 hint	vi	ja	Hãy thay dịch truyền.	dịch truyền=点滴
@@ -2808,3 +2808,52 @@ hint	vi	ja	Lên nhà gái lúc 9 giờ.	nhà gái=新婦側
 hint	vi	ja	Ngủ dậy tóc bị vểnh lên.	tóc bị vểnh=髪がはねる
 hint	ne	ja	औषधि खाना पछि पानीसँग खुवाउनुहोस्।	खुवाउनुहोस्=飲ませる
 hint	ne	ja	औषधि खाना पछि पानीसँग रोटी खुवाउनुहोस्।	
+hint	ja	ne	右の膝が曲がらなくて、立てません。	膝が曲がらなくて=घुँडा खुम्च्याउन नसकिने
+hint	ja	vi	右の膝が曲がらなくて、立てません。	膝が曲がらなくて=không thể gập đầu gối
+hint	ja	ne	膝があまり曲がりません。	
+hint	ja	vi	膝があまり曲がりません。	膝があまり曲がりません=không gập đầu gối được nhiều
+hint	ja	ne	膝が曲がらないように支えてください。	
+hint	ja	vi	膝が曲がらないように支えてください。	
+hint	ja	ne	膝が曲がらないようです。	
+hint	ja	vi	膝が曲がらないようです。	
+hint	ja	ne	膝が曲がりました。	
+hint	ja	vi	膝が曲がりました。	
+hint	ja	ne	車が曲がりません。	
+hint	ja	vi	車が曲がりません。	
+hint	ja	ne	膝を曲げてください。	
+hint	ja	vi	膝を曲げてください。	膝を曲げ=gập đầu gối
+hint	ja	ne	ろれつが少し回りにくいです。	
+hint	ja	vi	ろれつが少し回りにくいです。	
+hint	ja	ne	背中が全然曲がらない。	背中が全然曲がらない=कम्मर झुकाउन नसकिने
+hint	ja	vi	背中が全然曲がらない。	背中が全然曲がらない=không thể cúi người
+hint	ja	ne	ひざが曲がらなかった。	ひざが曲がらなかった=घुँडा खुम्च्याउन नसकिने
+hint	ja	vi	ひざが曲がらなかった。	ひざが曲がらなかった=không thể gập đầu gối
+viin	Tuần sau, thứ tư, em nghỉ.	Thứ Tư tuần sau, em nghỉ.
+viin	Thứ tư, chín giờ bác sĩ đến.	Vào thứ Tư, chín giờ bác sĩ đến.
+viin	Bà đi khám ngày mấy?	Bà đi khám vào ngày bao nhiêu?
+viin	Hôm nay ngày mấy?	Hôm nay ngày mấy?
+viin	Hôm nay là ngày bao nhiêu?	Hôm nay là ngày bao nhiêu?
+viin	Ngày mấy lần bà uống thuốc?	Mỗi ngày mấy lần bà uống thuốc?
+viin	Bảy rưỡi tối bà đi ngủ.	Bảy giờ rưỡi tối bà đi ngủ.
+viin	Bà ở đây một năm rưỡi rồi.	Bà ở đây một năm rưỡi rồi.
+viin	Bà nằm viện hai tuần rưỡi.	Bà nằm viện hai tuần rưỡi.
+viin	Tuần này bà ăn được.	Tuần này bà ăn được.
+viin	Bà sinh năm một chín ba lăm.	Bà sinh năm 1935.
+viin	Ông sinh năm một chín bốn hai.	Ông sinh năm 1942.
+viin	Bà sinh năm một chín bốn mươi.	Bà sinh năm 1940.
+viin	Số điện thoại là không chín năm một chín ba hai bốn sáu.	Số điện thoại là không chín năm một chín ba hai bốn sáu.
+viin	Từ năm một chín bảy lăm đến năm một chín tám hai.	Từ năm 1975 đến năm 1982.
+viin	Cách một tuần khám một lần.	cứ 2 tuần khám một lần.
+viin	Sinh năm một chín chín.	Sinh năm một chín chín.
+viin	Thuốc này uống cách ngày.	Thuốc này uống cách ngày.
+viin	Bà ngã lần thứ hai tuần trước.	Bà ngã lần thứ hai tuần trước.
+viin	Thứ hai tuần trước bà ngã.	Thứ Hai tuần trước bà ngã.
+viin	Bà đau từ khuya hôm qua.	Bà đau từ khuya hôm qua.
+viin	Bà la to suốt đêm.	Bà la to suốt đêm.
+viin	Số điện thoại của con tôi là năm một chín ba hai.	Số điện thoại của con tôi là năm một chín ba hai.
+viin	Gọi năm một chín ba hai giúp tôi.	Hãy gọi năm một chín ba hai.
+viin	Không ba năm một chín bốn hai bảy tám.	Không ba năm một chín bốn hai bảy tám.
+viin	Bà sinh tháng ba năm một chín ba hai.	Bà sinh tháng 3 năm 1932.
+viin	Bà ở phòng ba, sinh năm một chín ba hai.	Bà ở phòng ba, sinh năm 1932.
+viin	Ông sinh ngày hai tháng mười một năm một chín bốn lăm.	Ông sinh ngày 2 tháng 11 năm 1945.
+viin	Một số người sinh năm một chín bốn mươi.	Một số người sinh năm 1940.

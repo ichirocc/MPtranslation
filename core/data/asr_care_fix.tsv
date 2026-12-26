@@ -219,3 +219,12 @@
 (お尻|おしり|体|からだ|背中|顔|(?<!相)手|足|陰部|(?<!悪)口)(を|も|は)?(ね、?)?(綺麗に|きれいに|しっかり|よく)?吹(き(?![飛込出替抜])|く|け|いて|いた)	$1$2$3$4拭$5
 # a name: the repair by sound writes the まひ of まひるさん as 麻痺
 麻痺る(?=さん|ちゃん|くん|君|様)	まひる
+# lying positions: the Japanese model has no letter 臥 and writes が, and the repair by sound at times picks another word for
+# the first letter (両が位, 錠臥位). On 408,619 lines of everyday chat: nothing changed
+(?:[了両仰境錠容業凝]|りょう|きょう|じょう|ぎょう)(?:[がガ]位(?![置牌])|(?<!仰)臥位)	仰臥位
+[腹服副][がガ]位(?![置牌])	腹臥位
+側[がガ]位(?![置牌])	側臥位
+(?:^|(?<=[、。\s]))[がガ]位(?=から|のまま|に|で|を|は|の)	臥位
+臥位位	臥位
+# the foot plate of a wheelchair, heard as an English word
+フィットレスト	フットレスト

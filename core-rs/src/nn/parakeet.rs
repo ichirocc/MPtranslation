@@ -1148,7 +1148,7 @@ impl Decoder {
     }
 
     /// The decoder and the joint in two exports, as the Android app has them
-    /// (IndicConformer with one LSTM layer, Parakeet_ja_v4 with two).
+    /// (IndicConformer with one LSTM layer, Parakeet_ja_v5 with two).
     pub fn from_models(
         dec: &Model,
         joint: &Model,

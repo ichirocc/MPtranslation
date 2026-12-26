@@ -1,0 +1,77 @@
+name: GitHub cleanup
+
+# Frees GitHub storage every night (and on demand from the Actions tab):
+# - builds: the newest KEEP_WITH_MODELS with the models bundled and the newest KEEP_CODE_ONLY without them are
+#   kept, for each of the setup and the portable version;
+# - results of the translation comparison older than KEEP_RESULTS_DAYS;
+# - caches of pull requests that are closed (nothing can read them any more).
+# Releases, branches and the caches of main are never touched.
+on:
+  schedule:
+    - cron: '17 18 * * *'   # 18:17 UTC = 03:17 in Japan
+  workflow_dispatch:
+    inputs:
+      list_only:
+        description: "Only list what would be deleted"
+        type: boolean
+        default: false
+
+permissions:
+  actions: write        # delete artifacts and caches
+  pull-requests: read   # is the pull request of a cache closed?
+
+concurrency:
+  group: github-cleanup
+  cancel-in-progress: false
+
+env:
+  KEEP_WITH_MODELS: 3
+  KEEP_CODE_ONLY: 5
+  KEEP_RESULTS_DAYS: 14
+  WITH_MODELS_BYTES: 500000000   # a build without the models is about 40 MB, one with them over 1 GB
+  LIST_ONLY: ${{ inputs.list_only || false }}
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Delete old builds and results
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.expired | not) | [.created_at, .id, .size_in_bytes, .name] | @tsv' \
+            | sort -r > all.tsv
+          oldest=$(date -u -d "-$KEEP_RESULTS_DAYS days" +%Y-%m-%dT%H:%M:%SZ)
+          awk -F'\t' -v models="$KEEP_WITH_MODELS" -v code="$KEEP_CODE_ONLY" -v big="$WITH_MODELS_BYTES" -v oldest="$oldest" '
+            $4 == "MagiTranslator-Win-x64-AllInOne" { print; next }   # the package of before 12-15, replaced by setup and portable
+            $4 ~ /^MagiTranslator-/ {
+              with_models = $3 + 0 > big + 0
+              if (++seen[$4, with_models] > (with_models ? models : code)) print
+              next
+            }
+            $1 < oldest' all.tsv > old.tsv
+          awk -F'\t' '{ printf "%s  %6d MB  %s\n", $1, $3 / 1e6, $4; sum += $3 }
+            END { printf "%d artifact(s), %.1f GB\n", NR, sum / 1e9 }' old.tsv
+          if [ "$LIST_ONLY" = true ]; then exit 0; fi
+          cut -f2 old.tsv | while read -r id; do
+            gh api -X DELETE "repos/$REPO/actions/artifacts/$id" || echo "::warning::artifact $id was not deleted"
+          done
+
+      - name: Delete the caches of closed pull requests
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/actions/cache/usage" \
+            --jq '"caches: \(.active_caches_count), \(.active_caches_size_in_bytes / 1e9 * 10 | round / 10) GB of 10 GB"'
+          gh api --paginate "repos/$REPO/actions/caches?per_page=100" \
+            --jq '.actions_caches[] | select(.ref | startswith("refs/pull/")) | [(.ref | split("/")[2]), .id, .size_in_bytes, .key] | @tsv' > caches.tsv
+          cut -f1 caches.tsv | sort -u | while read -r pr; do
+            state=$(gh api "repos/$REPO/pulls/$pr" --jq .state)
+            [ "$state" = closed ] || continue
+            awk -F'\t' -v pr="$pr" '$1 == pr' caches.tsv | while IFS=$'\t' read -r _ id size key; do
+              echo "PR $pr: $key ($((size / 1000000)) MB)"
+              [ "$LIST_ONLY" = true ] || gh api -X DELETE "repos/$REPO/actions/caches/$id" || echo "::warning::cache $id was not deleted"
+            done
+          done

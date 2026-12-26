@@ -35,6 +35,7 @@ enum Act {
     CopyOrig,
     Fix,
     Refined,
+    Other,
 }
 
 impl Act {
@@ -45,12 +46,40 @@ impl Act {
             Act::CopyOrig => (icon::COPY, "原文をコピー"),
             Act::Fix => (icon::EDIT, "原文を直す"),
             Act::Refined => (icon::INFO, "聞き直す前"),
+            Act::Other => (icon::OTHER, "ほかの言い方"),
         }
     }
     fn width(self) -> f32 {
         theme::label_width(self.face().1) + 2.0 * BTN_IN
     }
 }
+
+/// What was said, its language and the language of the translation.
+pub struct Said {
+    pub text: String,
+    pub src: String,
+    pub dst: String,
+}
+
+/// Other wordings of a translation, under its buttons.
+#[derive(Default)]
+pub struct Others {
+    /// the line over them
+    pub say: String,
+    /// each with its Japanese ("" when it is Japanese itself)
+    pub rows: Vec<(String, String)>,
+    pub(super) say_layout: Option<Small>,
+    /// the wording, its Japanese, and the field to press from the bubble's left and top
+    pub(super) laid: Vec<(Small, Option<Small>, D2D_RECT_F)>,
+    /// 「言葉を選び直す」 under them
+    pub(super) word_at: D2D_RECT_F,
+}
+
+const WORD: &str = "言葉を選び直す";
+
+/// inside the field of another wording
+const ROW_X: f32 = 14.0;
+const ROW_Y: f32 = 10.0;
 
 pub struct Bubble {
     pub key: u64,
@@ -59,6 +88,8 @@ pub struct Bubble {
     /// the translation being written: shown pale and marked, never copied or kept, as the
     /// finished one may have other numbers or a negation
     draft: String,
+    /// it takes longer than it should
+    slow: bool,
     pub is_final: bool,
     pub is_ja: bool,
     /// The greedy recognition when context refine replaced it.
@@ -76,6 +107,9 @@ pub struct Bubble {
     pub thumb: Option<Picture>,
     /// the picture says it all: the texts are not shown beside it
     pub only_picture: bool,
+    /// other wordings can be asked for
+    pub said: Option<Said>,
+    pub others: Option<Others>,
     // layout cache
     width_at: f32,
     font_at: f32,
@@ -107,6 +141,7 @@ impl Bubble {
             original,
             translated,
             draft: String::new(),
+            slow: false,
             is_final,
             is_ja,
             refined_from: String::new(),
@@ -117,6 +152,8 @@ impl Bubble {
             picture: false,
             thumb: None,
             only_picture: false,
+            said: None,
+            others: None,
             width_at: -1.0,
             font_at: -1.0,
             h: 0.0,
@@ -139,6 +176,12 @@ impl Bubble {
     /// The translation as far as it is written; "" when it is finished or given up.
     pub fn set_draft(&mut self, so_far: &str) {
         self.draft = so_far.trim().to_string();
+        self.slow &= !self.draft.is_empty();
+        self.invalidate();
+    }
+    /// Marks the draft, if there is one; gone with it.
+    pub fn set_slow(&mut self) {
+        self.slow = !self.draft.is_empty();
         self.invalidate();
     }
     pub fn invalidate(&mut self) {
@@ -164,7 +207,16 @@ impl Bubble {
         if !self.refined_from.is_empty() {
             a.push(Act::Refined);
         }
+        if self.has_others() {
+            a.push(Act::Other);
+        }
         a
+    }
+
+    /// Other wordings of its translation can be looked for.
+    pub fn has_others(&self) -> bool {
+        let asked = |s: &Said| magi_core::alternatives::offered(&s.src, &s.dst, &s.text);
+        self.can_copy() && self.partial.is_none() && self.said.as_ref().is_some_and(asked)
     }
 
     fn hit(&self, a: Act) -> Hit {
@@ -174,6 +226,7 @@ impl Bubble {
             Act::CopyOrig => Hit::CopyOriginal(self.original.clone()),
             Act::Fix => Hit::Fix(self.original.clone()),
             Act::Refined => Hit::Refined(self.refined_from.clone()),
+            Act::Other => Hit::Others(self.key),
         }
     }
 }
@@ -188,6 +241,12 @@ pub enum Hit {
     /// the text of a picture, to be put right in the input box
     Fix(String),
     Refined(String),
+    /// other wordings of this bubble's translation: shown, or put away
+    Others(u64),
+    /// one of them takes the translation's place
+    Choose(u64, usize),
+    /// one word of it gets another translation
+    Word(u64),
 }
 
 pub struct Chat {
@@ -274,6 +333,40 @@ impl Bubble {
             let (sign, t) = a.face();
             let rgb = if on { c.accent } else { c.sub };
             p.label(sign, t, r.left + BTN_IN, (r.top + r.bottom) / 2.0, rgb)?;
+        }
+        if let Some(o) = &self.others {
+            for ((l, h), back, r) in &o.laid {
+                let r = moved(r, x, y);
+                let on = hot.is_some_and(|h| inside(&r, h));
+                p.fill(r, theme::RADIUS, if self.is_ja { c.card } else { c.tint })?;
+                if on {
+                    p.ring(r, theme::RADIUS, c.accent)?;
+                }
+                p.text(l, r.left + ROW_X, r.top + ROW_Y, c.ink)?;
+                if let Some((l, _)) = back {
+                    p.text(l, r.left + ROW_X, r.top + ROW_Y + h + 2.0, c.sub)?;
+                }
+            }
+            let r = moved(&o.word_at, x, y);
+            let on = hot.is_some_and(|h| inside(&r, h));
+            if on {
+                p.fill(r, theme::RADIUS, if self.is_ja { c.card } else { c.tint })?;
+            }
+            let rgb = if on { c.accent } else { c.sub };
+            p.label(
+                icon::EDIT,
+                WORD,
+                r.left + BTN_IN,
+                (r.top + r.bottom) / 2.0,
+                rgb,
+            )?;
+            if let Some((l, h)) = &o.say_layout {
+                let top = o
+                    .laid
+                    .first()
+                    .map_or(y + o.word_at.top - 8.0, |f| y + f.2.top - 8.0);
+                p.text(l, left, top - h, c.sub)?;
+            }
         }
         Ok(())
     }
@@ -394,7 +487,8 @@ impl Chat {
                     }
                     if !b.draft.is_empty() {
                         let pale = kit.format(20.0 * fs, false, false)?;
-                        let t = format!("{}…（翻訳中）", b.draft);
+                        let late = if b.slow { "・遅れています" } else { "" };
+                        let t = format!("{}…（翻訳中{late}）", b.draft);
                         let (l, lw, lh) = kit.lay(&t, &pale, maxw)?;
                         b.draft_layout = Some(l);
                         (y, wide) = (y + lh, wide.max(lw));
@@ -430,6 +524,36 @@ impl Chat {
                 } else {
                     BPAD_Y - 8.0
                 };
+                if let Some(o) = &mut b.others {
+                    let row = kit.format(16.0 * fs, true, false)?;
+                    let (l, lw, lh) = kit.lay(&o.say, &sub, maxw)?;
+                    o.say_layout = Some((l, lh));
+                    (y, wide) = (y + lh, wide.max(lw));
+                    o.laid.clear();
+                    for (t, ja) in &o.rows {
+                        let inner = maxw - 2.0 * ROW_X;
+                        let (l, lw, lh) = kit.lay(t, &row, inner)?;
+                        let (mut high, mut rw) = (lh, lw);
+                        let mut back = None;
+                        if !ja.is_empty() {
+                            let t = format!("日本語に戻した目安：{ja}");
+                            let (l, lw, lh) = kit.lay(&t, &sub, inner)?;
+                            (high, rw) = (high + 2.0 + lh, rw.max(lw));
+                            back = Some((l, lh));
+                        }
+                        let r = theme::rect(BPAD_X, y + 8.0, 0.0, high + 2.0 * ROW_Y);
+                        (y, wide) = (r.bottom, wide.max(rw + 2.0 * ROW_X));
+                        o.laid.push(((l, lh), back, r));
+                    }
+                    // all as wide as the bubble
+                    for (_, _, r) in &mut o.laid {
+                        r.right = BPAD_X + wide.min(maxw);
+                    }
+                    let word = theme::label_width(WORD) + 2.0 * BTN_IN;
+                    o.word_at = theme::rect(BPAD_X - BTN_IN, y + 8.0, word, BTN_H);
+                    (y, wide) = (o.word_at.bottom, wide.max(word - 2.0 * BTN_IN));
+                    y += BPAD_Y - 6.0;
+                }
                 (b.w, b.h) = (wide.min(maxw) + 2.0 * BPAD_X, y);
                 (b.width_at, b.font_at) = (maxw, fs);
                 Ok(())
@@ -453,6 +577,23 @@ impl Chat {
     pub fn at_bottom(&self) -> bool {
         let (_, h) = self.size();
         self.scroll >= self.total - h - 24.0
+    }
+
+    /// Scrolls down as far as this bubble's end needs, never past its own top.
+    pub fn show_end_of(&mut self, key: u64) {
+        let Ok(total) = self.layout() else { return };
+        self.total = total;
+        let (_, h) = self.size();
+        let mut top = PAD;
+        for b in &self.bubbles {
+            if b.key == key {
+                let end = (top + b.h + PAD - h).min(top - PAD);
+                self.scroll = self.scroll.max(end);
+                break;
+            }
+            top += b.h + GAP;
+        }
+        self.scroll_by(0.0);
     }
 
     pub fn scroll_by(&mut self, dy: f32) {
@@ -573,6 +714,12 @@ impl Chat {
                     b.paint(&pen, x, y, hot)?;
                     for (a, r) in &b.acts {
                         self.hits.push((moved(r, x, y), b.hit(*a)));
+                    }
+                    for (i, (_, _, r)) in b.others.iter().flat_map(|o| &o.laid).enumerate() {
+                        self.hits.push((moved(r, x, y), Hit::Choose(b.key, i)));
+                    }
+                    if let Some(o) = &b.others {
+                        self.hits.push((moved(&o.word_at, x, y), Hit::Word(b.key)));
                     }
                     if let Some(r) = b.thumb_at.filter(|_| b.picture) {
                         self.hits.push((moved(&r, x, y), Hit::Picture(b.key)));
