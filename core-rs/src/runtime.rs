@@ -204,6 +204,7 @@ struct State {
     refine_auto_off: bool,
     /// utterances and translations given up because too many waited
     dropped: (u64, u64),
+    times: crate::timing::Book,
 }
 
 /// What waits and what was given up since the start, for the log.
@@ -338,6 +339,8 @@ pub struct Runtime {
     llm: Mutex<Option<Translator>>,
     asr: AsrEngine,
     capture: Mutex<Capture>,
+    /// heard next instead of the microphone (`replay`)
+    sound: Mutex<Option<Vec<f32>>>,
     cb: Mutex<Callbacks>,
     validate: AtomicUsize,
     /// user_data for the validator, readable without the callback lock (the
@@ -392,6 +395,7 @@ impl Runtime {
             llm: Mutex::new(None),
             asr: AsrEngine::default(),
             capture: Mutex::new(Capture::default()),
+            sound: Mutex::new(None),
             cb: Mutex::new(Callbacks::default()),
             validate: AtomicUsize::new(0),
             validate_ud: AtomicPtr::new(std::ptr::null_mut()),
@@ -757,6 +761,16 @@ impl Runtime {
         *lock(&self.active) = (s.to_string(), d.to_string());
     }
 
+    /// Hears a recording (16 kHz mono) as if it were spoken into the microphone.
+    pub fn replay(&'static self, pcm: Vec<f32>, s: &str, d: &str) -> bool {
+        self.stop_listening();
+        *lock(&self.sound) = Some(pcm);
+        let ok = self.start_listening(s, d);
+        // not taken when it was refused
+        lock(&self.sound).take();
+        ok
+    }
+
     pub fn start_listening(&'static self, s: &str, d: &str) -> bool {
         // On the capture thread it would have to stop (join) itself first.
         if !self.initialized.load(Ordering::SeqCst) || worker() == Worker::Capture {
@@ -809,6 +823,9 @@ impl Runtime {
                 st.next_utt_id += 1;
                 id
             }),
+            on_end: Box::new(move |id, ago_ms| {
+                lock(&self.state).times.cut(id, Instant::now(), ago_ms);
+            }),
             on_chunk: Box::new(move |mut id, pcm| {
                 let (hg, cleared) = {
                     let mut st = lock(&self.state);
@@ -816,6 +833,7 @@ impl Runtime {
                         id = st.next_utt_id;
                         st.next_utt_id += 1;
                     }
+                    st.times.audio(id, pcm.len());
                     // Started before "clear history": the UI already dropped it.
                     (st.history_gen, id <= st.cleared_max_id)
                 };
@@ -879,7 +897,11 @@ impl Runtime {
                 self.notify_status(err);
             }),
         };
-        let ok = cap.start(vad, cbs);
+        let sound = lock(&self.sound).take();
+        let ok = match sound {
+            Some(sound) => cap.play(sound, vad, cbs),
+            None => cap.start(vad, cbs),
+        };
         // The host is told only after the capture lock is released: a status
         // callback may call magi_stop_listening, which takes that lock.
         drop(cap);
@@ -941,6 +963,8 @@ impl Runtime {
             let mut st = lock(&self.state);
             let id = st.next_utt_id;
             st.next_utt_id += 1;
+            st.times
+                .put(id, crate::timing::Times::typed(Instant::now()));
             let hg = st.history_gen;
             let dropped = if st.trans_queue.len() >= TRANS_QUEUE_MAX {
                 st.trans_queue.pop_front()
@@ -1068,6 +1092,12 @@ impl Runtime {
 
     // ---- queues ----------------------------------------------------------
 
+    /// The steps of the translation `id`, shown now, as one JSON object; asked once.
+    pub fn take_times(&self, id: i64) -> Option<String> {
+        let t = lock(&self.state).times.take(id)?;
+        Some(t.json(id, Instant::now()))
+    }
+
     pub fn waiting(&self) -> Waiting {
         let st = lock(&self.state);
         Waiting {
@@ -1111,6 +1141,7 @@ impl Runtime {
             if task.hist_gen != st.history_gen {
                 return;
             }
+            st.times.with(task.id, |t| t.text_at = Some(Instant::now()));
             let dropped = if st.trans_queue.len() >= TRANS_QUEUE_MAX {
                 st.trans_queue.pop_front()
             } else {
@@ -1341,6 +1372,8 @@ impl Runtime {
         let first = st.next_utt_id;
         st.next_utt_id += parts.len() as i64;
         for (id, pcm) in (first..first + parts.len() as i64).rev().zip(parts) {
+            st.times.split(task.id, id);
+            st.times.audio(id, pcm.len());
             st.asr_queue.push_front(AsrTask {
                 id,
                 gen: task.gen,
@@ -1627,6 +1660,11 @@ impl Runtime {
             }
         };
         let tms = t1.elapsed().as_secs_f64() * 1000.0;
+        lock(&self.state).times.with(task.id, |t| {
+            t.begun = Some(t1);
+            t.made = Some(Instant::now());
+            t.done(&task.src, &task.dst, &task.text, &outcome);
+        });
         self.trans_busy.store(false, Ordering::SeqCst);
         let tr = outcome.text;
         let mut shown = false;

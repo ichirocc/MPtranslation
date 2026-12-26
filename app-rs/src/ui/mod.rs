@@ -147,6 +147,8 @@ pub struct App {
     quitting: bool,
     min_valid_id: i64,
     last_latency: String,
+    /// the settings last written into the log (log_times)
+    logged_set_up: String,
     download_cancel: Option<Arc<AtomicBool>>,
     /// The user chose Whisper for Nepali rather than downloading the Nepali
     /// model: not asked again until the next start.
@@ -946,7 +948,10 @@ impl App {
                 tr,
                 pair,
                 ms,
-            } => self.on_trans(id, src, tr, pair, ms),
+            } => {
+                self.on_trans(id, src, tr, pair, ms);
+                self.log_times(id);
+            }
             Event::TransDraft { id, so_far } => self.on_draft(id, &so_far),
             Event::Status(st) => self.on_status(&st),
             Event::Alternative {
@@ -1117,6 +1122,46 @@ impl App {
         self.close_others();
         self.take_wording(key, &new);
         self.status("選んだ言い方に入れ替えました");
+    }
+
+    /// How long each step took, on a line of its own without anybody's words. Before the first
+    /// one, and when a setting that matters was changed: with which settings.
+    fn log_times(&mut self, id: i64) {
+        let Some(t) = engine::take_times(id) else {
+            return;
+        };
+        let now = self.set_up();
+        if self.logged_set_up != now {
+            log(&format!("settings {now}"));
+            self.logged_set_up = now;
+        }
+        log(&format!("times {t}"));
+    }
+
+    /// What the speed and the wording depend on besides the PC.
+    fn set_up(&self) -> String {
+        let size = |p: &Path| std::fs::metadata(p).map_or(0, |m| m.len());
+        let s = &self.settings;
+        let lora = self.lora.as_ref().map_or(0, |l| size(Path::new(l)));
+        logic::set_up(&[
+            ("commit", env!("MAGI_COMMIT").into()),
+            (
+                "model",
+                size(&self.init_dir.join(models::PLAMO)).to_string(),
+            ),
+            ("lora", lora.to_string()),
+            (
+                "old_speech_model",
+                (!self.init_dir.join(models::JAPANESE).is_file()).to_string(),
+            ),
+            ("lang", self.target_lang.clone()),
+            ("refine", s.ja_refine_enabled.to_string()),
+            ("tone", s.ja_tone.to_string()),
+            ("words", s.word_table.to_string()),
+            ("end_at_sentence", s.end_at_sentence.to_string()),
+            ("speaker_split", s.speaker_split.to_string()),
+            ("words_by_sound", s.words_by_sound.to_string()),
+        ])
     }
 
     fn on_trans(&mut self, id: i64, src: String, tr: String, pair: String, ms: f64) {
@@ -4177,6 +4222,7 @@ fn create(smoke: bool) -> Option<HWND> {
             quitting: false,
             min_valid_id: 0,
             last_latency: String::new(),
+            logged_set_up: String::new(),
             keep_whisper_for_ne: false,
             keep_whisper_for_vi: false,
             offer_japanese: false,

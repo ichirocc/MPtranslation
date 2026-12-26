@@ -18,6 +18,11 @@ fn main() {
             .manifest_optional()
             .expect("unable to embed the icon");
     }
+    // which state of the program a log or a measurement comes from
+    let commit = std::env::var("GITHUB_SHA").unwrap_or_default();
+    let short = commit.get(..7).unwrap_or("local");
+    println!("cargo:rustc-env=MAGI_COMMIT={short}");
+    println!("cargo:rerun-if-env-changed=GITHUB_SHA");
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=app.rc");
     println!("cargo:rerun-if-changed=magi.ico");

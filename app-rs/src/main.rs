@@ -204,7 +204,7 @@ fn bench_cli(out: Option<std::path::PathBuf>) -> i32 {
         w_dec: p.w_dec.clone().unwrap_or_default(),
         w_vocab: p.w_vocab.clone().unwrap_or_default(),
     };
-    say("測定には 5 分ほどかかります。そのあいだ、ほかのアプリはなるべく閉じておいてください。");
+    say("測定には 10 分ほどかかります。そのあいだ、ほかのアプリはなるべく閉じておいてください。");
     say("終わると、結果がメモ帳で開きます。");
     say("");
     let report = core_bench::run(&paths, &mut |s| say(s));
@@ -213,7 +213,7 @@ fn bench_cli(out: Option<std::path::PathBuf>) -> i32 {
         let _ = std::fs::create_dir_all(&dir);
         dir.join("speed_check.txt")
     });
-    let version = env!("CARGO_PKG_VERSION");
+    let version = concat!(env!("CARGO_PKG_VERSION"), " ", env!("MAGI_COMMIT"));
     // CRLF and a BOM so that Notepad on any Windows shows it right
     let text = format!("\u{feff}{report}アプリ {version}\n").replace('\n', "\r\n");
     match std::fs::write(&file, text) {

@@ -52,6 +52,9 @@ fn quietest_cut(speech: &[f32]) -> usize {
 pub trait VadSink {
     /// Id for a new utterance (0 = none).
     fn alloc_id(&mut self) -> i64;
+    /// The utterance `id` ends now, and its last voice (or where it is cut) was `ago_ms` before.
+    /// Comes before `chunk`.
+    fn ended(&mut self, _id: i64, _ago_ms: usize) {}
     /// A finished utterance; empty `pcm` means "too short, dismiss its partial bubble".
     fn chunk(&mut self, id: i64, pcm: Vec<f32>);
     /// Snapshot of a long utterance in progress (partial preview).
@@ -156,6 +159,11 @@ impl Vad {
     /// Ends the current utterance: trims the end-of-speech silence and drops
     /// it when it holds too little voice.
     fn finish(&mut self, sink: &mut dyn VadSink) {
+        self.finish_after(self.silence_ms, sink);
+    }
+
+    fn finish_after(&mut self, ago_ms: usize, sink: &mut dyn VadSink) {
+        sink.ended(self.cur_id, ago_ms);
         self.utterance.truncate(self.trimmed());
         if !self.enough_voice() {
             self.utterance.clear();
@@ -187,7 +195,7 @@ impl Vad {
         let voiced = self.voiced.split_off((cut / STEP).min(self.voiced.len()));
         // The end-of-speech silence, if any, lies in the rest.
         let silence_ms = std::mem::take(&mut self.silence_ms);
-        self.finish(sink);
+        self.finish_after(rest.len() * 1000 / SAMPLE_RATE, sink);
         if rest.is_empty() {
             return;
         }
@@ -391,6 +399,7 @@ mod tests {
     #[derive(Default)]
     struct Rec {
         next: i64,
+        ended: Vec<(i64, usize)>,
         chunks: Vec<(i64, usize)>,
         partials: usize,
         pauses: Vec<(i64, u64, usize)>,
@@ -400,6 +409,9 @@ mod tests {
         fn alloc_id(&mut self) -> i64 {
             self.next += 1;
             self.next
+        }
+        fn ended(&mut self, id: i64, ago_ms: usize) {
+            self.ended.push((id, ago_ms));
         }
         fn chunk(&mut self, id: i64, pcm: Vec<f32>) {
             self.chunks.push((id, pcm.len()));
@@ -444,6 +456,8 @@ mod tests {
         // 300 ms preroll + 2000 ms voice + 300 ms kept tail
         assert_eq!(n, SAMPLE_RATE * 2600 / 1000);
         assert_eq!(r.partials, 1);
+        // the last voice, not the moment it was decided
+        assert_eq!(r.ended, vec![(1, 1000)]);
     }
 
     #[test]

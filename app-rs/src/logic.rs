@@ -180,9 +180,26 @@ pub fn is_placeholder(t: &str) -> bool {
     t == "認識中..." || t == "翻訳中..." || t == "(スキップ)" || t == "(中止)" || t == READING
 }
 
+/// The settings on one line, after a short number that is the same only for the same settings.
+pub fn set_up(all: &[(&str, String)]) -> String {
+    use sha2::{Digest, Sha256};
+    let line: Vec<String> = all.iter().map(|(k, v)| format!("{k}={v}")).collect();
+    let line = line.join(" ");
+    let h = Sha256::digest(line.as_bytes());
+    format!("{:02x}{:02x}{:02x}{:02x} {line}", h[0], h[1], h[2], h[3])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn other_settings_have_another_number() {
+        let of = |on: bool| set_up(&[("commit", "abc".into()), ("tone", on.to_string())]);
+        assert!(of(true).ends_with(" commit=abc tone=true"));
+        assert_eq!(of(true), of(true));
+        assert_ne!(of(true)[..8], of(false)[..8]);
+    }
 
     #[test]
     fn pairs() {

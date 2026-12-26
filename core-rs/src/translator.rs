@@ -193,6 +193,7 @@ pub struct TranslateOutcome {
     /// `subject` (the subject written out); `copied>` in front: the first translation gave
     /// back an earlier turn's and was thrown away.
     pub steps: String,
+    pub work: crate::timing::Work,
 }
 
 pub struct Translator {
@@ -233,6 +234,8 @@ pub struct Translator {
     fixed_limit: Option<std::time::Duration>,
     /// When the translation being made counts as slow (None: not looked at, as for `warm`, or told).
     slow_at: std::cell::Cell<Option<Instant>>,
+    /// what the model did for the translation being made
+    work: std::cell::Cell<crate::timing::Work>,
     /// Told once when a translation is slow (`set_slow`).
     slow: Option<SlowSink>,
 }
@@ -290,6 +293,7 @@ impl Translator {
             fixed_limit: None,
             slow_at: std::cell::Cell::new(None),
             slow: None,
+            work: Default::default(),
         };
         t.glossary.load_builtin();
         Some(t)
@@ -473,8 +477,10 @@ impl Translator {
         }
         let limit = self.fixed_limit.unwrap_or_else(|| time_limit(&text));
         self.slow_at.set(Some(Instant::now() + limit));
+        self.work.take();
         let mut res = self.translate_text(&text, src, dst, valid, validate);
         self.slow_at.set(None);
+        res.work = self.work.take();
         // ね, よ and plain Japanese as the speaker's; the history and the short answers keep
         // the です / ます the model wrote
         if self.tone && to == "ja" {
@@ -1593,7 +1599,14 @@ impl Translator {
             };
             return false;
         }
-        if self.plamo.borrow_mut().prefill(&tokens).is_err() {
+        let mut work = self.work.get();
+        let t0 = Instant::now();
+        let filled = self.plamo.borrow_mut().prefill(&tokens);
+        work.prefill_ms += t0.elapsed().as_secs_f64() * 1000.0;
+        work.tokens_in += nt;
+        work.tries += 1;
+        self.work.set(work);
+        if filled.is_err() {
             *err = TransErr::DecodeError;
             return false;
         }
@@ -1623,6 +1636,8 @@ impl Translator {
             .plamo
             .borrow_mut()
             .generate(max_gen, valid, &mut |tk, tok| {
+                work.tokens_out += 1;
+                work.first.get_or_insert_with(Instant::now);
                 // the end of generation, or the start of a new tagged block
                 if tk.is_eog(tok) || contains(&tk.piece(tok, true), b"<|plamo:") {
                     return false;
@@ -1647,6 +1662,7 @@ impl Translator {
                 }
                 true
             });
+        self.work.set(work);
         match end {
             Ok(crate::plamo::GenEnd::Ended) => c.ended = true,
             Ok(crate::plamo::GenEnd::Limit) => {}
