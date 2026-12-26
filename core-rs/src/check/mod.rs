@@ -16,6 +16,8 @@ pub mod jregex;
 pub mod ne;
 pub mod numbers;
 pub mod person;
+pub mod pieces;
+pub mod same_meaning;
 pub mod traps;
 pub mod units;
 pub mod zeros;
@@ -244,6 +246,7 @@ pub fn validate_ja_to_ne(src: &str, out: &str, required: &[String]) -> Vec<Issue
     // the usual Nepali for "cannot"
     if s.negated
         && !t.negated
+        && ja::has_negation(&same_meaning::rest_ja(&s.original, out))
         && !(j::is_match(&JA_POTENTIAL_NEG, &s.original) && j::is_match(&NE_DIFFICULT, out))
     {
         add(&mut v, Kind::NEGATION_LOST, true, None);
@@ -339,6 +342,7 @@ pub fn validate_ne_to_ja(src: &str, out: &str) -> Vec<Issue> {
     check_numbers(&s.numbers, &kept, &mut v);
     if s.negated
         && !t.negated
+        && ne::has_negation(&same_meaning::rest_ne(&s.original, &t.original))
         && !j::is_match(&JA_NEG_MEANING, &ja_for_neg_cover(&s.original, &t.original))
         && !answer_no_kept(&s.original, &t.original)
         && !swallow_whole_kept(&s.original, &t.original)
@@ -359,6 +363,10 @@ pub fn validate_ne_to_ja(src: &str, out: &str) -> Vec<Issue> {
         add(&mut v, Kind::REPETITION, true, None);
     }
     meaning_ne_to_ja(&s, &t, &mut v);
+    // two of a medicine became two days: a dose
+    if let Some(n) = pieces::lost(&s.original, &t.original) {
+        add(&mut v, Kind::COUNTER_MISMATCH, true, Some(&n));
+    }
     if person::ne_third_person_as_first(&s.original, &t.original) {
         add(&mut v, Kind::PERSON_REVERSED, true, None);
     }
@@ -426,11 +434,15 @@ fn agreement_ja_to_ne(s: &LanguageIr, t: &LanguageIr, v: &mut Vec<Issue>) {
         (Modality::Conjecture, Kind::CONJECTURE_LOST, false),
         (Modality::Permission, Kind::PERMISSION_LOST, false),
     ] {
-        if s.modalities.contains(&m) && !t.modality_cover.contains(&m) {
+        let kept = m == Modality::Request && same_meaning::request_kept(&s.original, &t.original);
+        if s.modalities.contains(&m) && !t.modality_cover.contains(&m) && !kept {
             add(v, k, hard, None);
         }
     }
-    if s.tense == Tense::Past && t.tense != Tense::Past {
+    if s.tense == Tense::Past
+        && t.tense != Tense::Past
+        && !same_meaning::past_kept(&s.original, &t.original)
+    {
         add(v, Kind::PAST_LOST, true, None);
     }
     let (sj, tn) = (s.original.as_str(), t.original.as_str());
@@ -571,7 +583,7 @@ pub fn severity_of(k: Kind) -> i64 {
     use Kind::*;
     match k {
         EMPTY => 1000,
-        NUMBER_LOST | NEGATION_LOST | ANSWER_FLIPPED => 250,
+        NUMBER_LOST | NEGATION_LOST | ANSWER_FLIPPED | COUNTER_MISMATCH => 250,
         CURRENCY_MISMATCH | PLACE_ADDED | PLACE_MISSING => 100,
         QUESTION_WORD_LOST
         | WH_LOST

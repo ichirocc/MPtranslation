@@ -123,7 +123,7 @@ pub fn check_label(status: &str) -> String {
         let w = match k {
             "NEGATION_LOST" => "否定",
             "ANSWER_FLIPPED" => "はい・いいえ",
-            "NUMBER_LOST" => "数字",
+            "NUMBER_LOST" | "COUNTER_MISMATCH" => "数字",
             "QUESTION_WORD_LOST" | "WH_LOST" => "疑問詞",
             "CURRENCY_MISMATCH" => "通貨",
             "PLACE_MISSING" | "PLACE_ADDED" => "地名",
