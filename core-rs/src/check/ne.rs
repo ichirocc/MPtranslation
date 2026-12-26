@@ -165,6 +165,12 @@ static PERMISSION: LazyLock<Regex> =
 static PAST: LazyLock<Regex> = LazyLock::new(|| {
     word("\\S*(?:थियो|थिए|थिइन्|थिएँ|थियौं|ेँ|ें|यौं|यौँ|थ्यो|यो|एको|एका|एकी|भयो|भएको|सक्यो|सके|इन्|इनँ|इनौं|(?<!द)िनँ|(?<!द)िनन्|(?<!द)िनौं|(?<!द)िनौँ|ए|एँ|एन|एनन्|ेन|ेनन्|ेको|ेका|ेकी|्यो|‍यो)")
 });
+// magi.519: "they / he did" ends in a bare े (तौलिया निचोरे, उनले काम गरे). Elsewhere े is many
+// things (अहिले, को घरे), and गरे in the middle is "if / though", so only these verbs, and only
+// as the last word of a sentence; भने (if, he said) is left out
+static PLAIN_PAST: LazyLock<Regex> = LazyLock::new(|| {
+    p("(?<![\u{0900}-\u{0963}\u{0966}-\u{097F}])(?:गर|निचोर|उठ|बस|सुत|हिँड|हिंड|सुन|देख|राख|पुग|निस्क|फर्क|काट|बोल|सोध|खोल|फेर|फाल|पार|मार|पढ|लेख|खेल|हाल|निकाल|उठाल|टेक|समात|ओढ|पस|चढ|ओर्ल|झर|लड|भेट|किन|बेच|तिर|माग|सक|थाल|छोड|जोड|मिल|हाँस|डाक|पोख|खस|खसाल|बिर्स|सम्झ|बढार|पखाल|थुक|मर|हेर|कुर|घुम|दौड|रोक|पर्ख)े(?=[\\s\"'”’」]*(?:[।.!?！？।…]|$))")
+});
 const PAST_NOT: &[&str] = &["यो", "त्यो", "जो", "उनको", "दिनँ", "दिनौं", "दिनौँ"];
 
 static RUPEE: LazyLock<Regex> = LazyLock::new(|| {
@@ -245,6 +251,7 @@ fn has_past(nfc: &str) -> bool {
     PAST.find_iter(nfc)
         .flatten()
         .any(|m| !PAST_NOT.contains(&m.as_str()))
+        || j::is_match(&PLAIN_PAST, nfc)
 }
 
 pub fn analyze(raw: &str) -> LanguageIr {

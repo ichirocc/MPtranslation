@@ -32,7 +32,7 @@ mod vi_requests;
 pub use calls::{split as ne_call, without_last as ne_without_last};
 pub use ne_numbers::normalize as ne_numbers;
 pub use ne_spelling::{restore as ne_punctuation, usual as ne_spelling};
-pub use pieces::as_digits as ne_pieces;
+pub use pieces::{as_digits as ne_pieces, for_model as ne_counts, unnamed as ja_unnamed};
 pub use quotes::mark as ne_quotes;
 pub use requests::{ja as ja_requests, ne as ne_requests};
 pub use source_words::{ja as ja_words, ne as ne_words, vi as vi_words};

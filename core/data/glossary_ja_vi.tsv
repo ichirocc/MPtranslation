@@ -445,3 +445,17 @@ SpO2	SpO2 (độ bão hòa oxy)
 頓服	thuốc uống khi cần
 往診	bác sĩ đến khám tại chỗ
 食札	thẻ suất ăn
+# Care words that the model said wrongly without a hint (12-26, two or three own sentences each).
+起立性低血圧	hạ huyết áp tư thế đứng
+部分浴	tắm rửa từng phần cơ thể
+全粥	cháo đặc
+便汚染	vết bẩn dính phân
+身体拘束	trói giữ cơ thể
+除圧	giảm áp lực tì đè
+カンファレンス	buổi họp trao đổi
+膝折れ	khuỵu gối
+幻視	ảo giác thị giác
+幻聴	ảo giác thính giác
+物盗られ妄想	hoang tưởng bị lấy trộm đồ
+半側空間無視	chứng lãng quên nửa bên
+足浴	ngâm rửa chân

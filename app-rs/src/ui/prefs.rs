@@ -71,6 +71,8 @@ pub struct State {
     /// the LoRA in use, or the one used last; "" for none
     pub lora: String,
     pub lora_on: bool,
+    /// Size and start of the SHA-256 of the LoRA in use; empty until read.
+    pub lora_mark: String,
     pub hand: Hand,
     pub log: Rules,
     /// how many words of the user's own there are
@@ -208,7 +210,8 @@ impl View {
             ids: ids.into(),
         };
         let lora = match std::path::Path::new(&s.lora).file_name() {
-            Some(n) => n.to_string_lossy().into_owned(),
+            Some(n) if s.lora_mark.is_empty() => n.to_string_lossy().into_owned(),
+            Some(n) => format!("{}（{}）", n.to_string_lossy(), s.lora_mark),
             None => "選んでいません".into(),
         };
         let hand = match s.hand {

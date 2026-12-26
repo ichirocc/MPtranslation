@@ -43,6 +43,8 @@ pub enum Event {
     Alternative {
         id: i64,
         found: Option<(String, String)>,
+        /// it seems to say what the sentence says
+        kept: bool,
         over: bool,
     },
     Status(String),
@@ -63,6 +65,11 @@ pub enum Event {
     DownloadDone(Result<std::path::PathBuf, String>),
     /// the downloaded models are deleted; the names of those that are still there
     ModelsDeleted(Vec<String>),
+    /// The size and the start of the SHA-256 of the LoRA in use.
+    LoraMark {
+        path: String,
+        mark: String,
+    },
     LoraDone {
         rc: i32,
         path: Option<String>,
@@ -170,7 +177,8 @@ unsafe extern "C" fn on_alternative(
 ) {
     post(Event::Alternative {
         id,
-        found: (state == 0).then(|| (s(text), s(back))),
+        found: matches!(state, 0 | 3).then(|| (s(text), s(back))),
+        kept: state != 3,
         over: state == 1,
     });
 }
@@ -311,6 +319,15 @@ pub fn translate(text: &str, src: &str, dst: &str) -> i64 {
 pub fn find_alternatives(text: &str, src: &str, dst: &str, shown: &str) -> i64 {
     let (t, a, b, s) = (cs(text), cs(src), cs(dst), cs(shown));
     unsafe { core::magi_find_alternatives(t.as_ptr(), a.as_ptr(), b.as_ptr(), s.as_ptr()) }
+}
+/// Translates a text once more with a chosen translation for one of its words: the id of the
+/// result, 0 when it cannot.
+pub fn write_with_word(text: &str, src: &str, dst: &str, word: &str, chosen: &str) -> i64 {
+    let (t, a, b) = (cs(text), cs(src), cs(dst));
+    let (w, c) = (cs(word), cs(chosen));
+    unsafe {
+        core::magi_write_with_word(t.as_ptr(), a.as_ptr(), b.as_ptr(), w.as_ptr(), c.as_ptr())
+    }
 }
 pub fn stop_alternatives() {
     core::magi_stop_alternatives();

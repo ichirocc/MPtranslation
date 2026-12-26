@@ -71,7 +71,11 @@ pub struct Others {
     pub(super) say_layout: Option<Small>,
     /// the wording, its Japanese, and the field to press from the bubble's left and top
     pub(super) laid: Vec<(Small, Option<Small>, D2D_RECT_F)>,
+    /// 「言葉を選び直す」 under them
+    pub(super) word_at: D2D_RECT_F,
 }
+
+const WORD: &str = "言葉を選び直す";
 
 /// inside the field of another wording
 const ROW_X: f32 = 14.0;
@@ -194,11 +198,16 @@ impl Bubble {
         if !self.refined_from.is_empty() {
             a.push(Act::Refined);
         }
-        let asked = |s: &Said| magi_core::alternatives::offered(&s.src, &s.dst, &s.text);
-        if self.can_copy() && self.partial.is_none() && self.said.as_ref().is_some_and(asked) {
+        if self.has_others() {
             a.push(Act::Other);
         }
         a
+    }
+
+    /// Other wordings of its translation can be looked for.
+    pub fn has_others(&self) -> bool {
+        let asked = |s: &Said| magi_core::alternatives::offered(&s.src, &s.dst, &s.text);
+        self.can_copy() && self.partial.is_none() && self.said.as_ref().is_some_and(asked)
     }
 
     fn hit(&self, a: Act) -> Hit {
@@ -227,6 +236,8 @@ pub enum Hit {
     Others(u64),
     /// one of them takes the translation's place
     Choose(u64, usize),
+    /// one word of it gets another translation
+    Word(u64),
 }
 
 pub struct Chat {
@@ -327,11 +338,24 @@ impl Bubble {
                     p.text(l, r.left + ROW_X, r.top + ROW_Y + h + 2.0, c.sub)?;
                 }
             }
+            let r = moved(&o.word_at, x, y);
+            let on = hot.is_some_and(|h| inside(&r, h));
+            if on {
+                p.fill(r, theme::RADIUS, if self.is_ja { c.card } else { c.tint })?;
+            }
+            let rgb = if on { c.accent } else { c.sub };
+            p.label(
+                icon::EDIT,
+                WORD,
+                r.left + BTN_IN,
+                (r.top + r.bottom) / 2.0,
+                rgb,
+            )?;
             if let Some((l, h)) = &o.say_layout {
                 let top = o
                     .laid
                     .first()
-                    .map_or(y + self.h - BPAD_Y, |f| y + f.2.top - 8.0);
+                    .map_or(y + o.word_at.top - 8.0, |f| y + f.2.top - 8.0);
                 p.text(l, left, top - h, c.sub)?;
             }
         }
@@ -515,7 +539,10 @@ impl Chat {
                     for (_, _, r) in &mut o.laid {
                         r.right = BPAD_X + wide.min(maxw);
                     }
-                    y += BPAD_Y;
+                    let word = theme::label_width(WORD) + 2.0 * BTN_IN;
+                    o.word_at = theme::rect(BPAD_X - BTN_IN, y + 8.0, word, BTN_H);
+                    (y, wide) = (o.word_at.bottom, wide.max(word - 2.0 * BTN_IN));
+                    y += BPAD_Y - 6.0;
                 }
                 (b.w, b.h) = (wide.min(maxw) + 2.0 * BPAD_X, y);
                 (b.width_at, b.font_at) = (maxw, fs);
@@ -680,6 +707,9 @@ impl Chat {
                     }
                     for (i, (_, _, r)) in b.others.iter().flat_map(|o| &o.laid).enumerate() {
                         self.hits.push((moved(r, x, y), Hit::Choose(b.key, i)));
+                    }
+                    if let Some(o) = &b.others {
+                        self.hits.push((moved(&o.word_at, x, y), Hit::Word(b.key)));
                     }
                     if let Some(r) = b.thumb_at.filter(|_| b.picture) {
                         self.hits.push((moved(&r, x, y), Hit::Picture(b.key)));

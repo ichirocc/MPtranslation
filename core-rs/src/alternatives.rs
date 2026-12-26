@@ -116,6 +116,59 @@ pub fn find(
     Ok(n)
 }
 
+/// Why a word of the sentence cannot be asked for as another translation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WordProblem {
+    Empty,
+    NotInSentence,
+    WrongScript,
+}
+
+/// Whether `word` of the sentence can be asked for as `chosen` (jane.Alternatives.wordProblem);
+/// CT and BMI stay as they are in every language.
+pub fn word_problem(source: &str, tgt: &str, word: &str, chosen: &str) -> Option<WordProblem> {
+    let (w, c) = (key(word), key(chosen));
+    if w.is_empty() || c.is_empty() {
+        return Some(WordProblem::Empty);
+    }
+    if !key(source).contains(&w) {
+        return Some(WordProblem::NotInSentence);
+    }
+    let nepali = chosen.chars().any(|c| matches!(c, '\u{0900}'..='\u{097F}'));
+    let japanese = chosen
+        .chars()
+        .any(|c| matches!(c, '\u{3040}'..='\u{30FF}' | '\u{4E00}'..='\u{9FFF}'));
+    let wrong = match tgt {
+        "ne" => japanese,
+        "vi" => nepali || japanese,
+        _ => nepali,
+    };
+    wrong.then_some(WordProblem::WrongScript)
+}
+
+/// The row of the user's word table for a word chosen in a sentence: Japanese, reading, Nepali,
+/// Vietnamese.
+pub fn table_row(src: &str, tgt: &str, word: &str, chosen: &str) -> [String; 4] {
+    let (ja, other, lang) = if tgt == "ja" {
+        (chosen, word, src)
+    } else {
+        (word, chosen, tgt)
+    };
+    let of = |l: &str| if lang == l { other } else { "" }.to_string();
+    [ja.to_string(), String::new(), of("ne"), of("vi")]
+}
+
+/// `t`, written with the word `chosen`, has it, and the numbers of the source.
+pub fn has_word(read: &str, t: &str, src: &str, tgt: &str, chosen: &str) -> bool {
+    key(t).contains(&key(chosen)) && numbers_kept(read, t, src, tgt)
+}
+
+/// Whether the Japanese of a rewritten sentence is as negative, asking and numbered as the
+/// source; true where there is no Japanese to compare.
+pub fn sense_kept(src: &str, text: &str, read: &str, c: &Choice) -> bool {
+    src != "ja" || c.back.is_empty() || agrees(&c.back, &[text.to_string(), read.to_string()])
+}
+
 /// Letters and digits only, in one case, digits in one script, and the Nepali letters that are
 /// written either way as one: two wordings that differ only in spelling are one.
 fn key(s: &str) -> String {
@@ -448,6 +501,53 @@ mod tests {
             ["ゆっくり召し上がってください。"]
         );
         assert_eq!(m.backs, 0);
+    }
+
+    #[test]
+    fn one_word_chosen() {
+        use WordProblem::*;
+        let med = "薬は食後に飲まないでください。";
+        for (s, tgt, w, c, want) in [
+            (med, "ne", "食後", "खानापछि", None),
+            ("CTを撮ります。", "ne", "CT", "CT", None),
+            (med, "ne", " ", "खानापछि", Some(Empty)),
+            (med, "ne", "食後", "。", Some(Empty)),
+            (med, "ne", "食前", "खानाअघि", Some(NotInSentence)),
+            (med, "vi", "食後", "खानापछि", Some(WrongScript)),
+            (med, "ne", "食後", "ごはんのあと", Some(WrongScript)),
+            ("औषधि खानुहोस्।", "ja", "औषधि", "औषधि", Some(WrongScript)),
+        ] {
+            assert_eq!(word_problem(s, tgt, w, c), want, "{w} {c}");
+        }
+        assert_eq!(
+            table_row("ja", "ne", "食後", "खानापछि"),
+            ["食後", "", "खानापछि", ""]
+        );
+        assert_eq!(
+            table_row("vi", "ja", "thuốc", "お薬"),
+            ["お薬", "", "", "thuốc"]
+        );
+        let c = |back: &str| Choice {
+            text: "x".into(),
+            back: back.into(),
+        };
+        assert!(!sense_kept(
+            "ja",
+            med,
+            med,
+            &c("薬は食後に飲んでください。")
+        ));
+        assert!(sense_kept(
+            "ja",
+            med,
+            med,
+            &c("食後に薬を飲まないでください。")
+        ));
+        assert!(sense_kept("ne", "x", "x", &c("")));
+        let gown = "Hãy thay đồ ngủ.";
+        let read = "寝巻きを着替えてください。";
+        assert!(has_word(read, gown, "ja", "vi", "đồ ngủ"));
+        assert!(!has_word(read, gown, "ja", "vi", "pijama"));
     }
 
     #[test]

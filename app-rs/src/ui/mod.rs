@@ -8,6 +8,7 @@ mod capture;
 pub mod chat;
 mod ocr;
 mod over;
+mod pick;
 pub mod picture;
 mod picture_in;
 pub mod prefs;
@@ -135,6 +136,8 @@ pub struct App {
     lora_busy: bool,
     /// the LoRA in use
     lora: Option<String>,
+    /// Its size and the start of its SHA-256, once read.
+    lora_mark: String,
     /// the search for other wordings: its id and its bubble
     others: Option<(i64, u64)>,
     /// the bubble translated last: a doubt comes right after its translation
@@ -517,6 +520,7 @@ impl App {
                 .or_else(|| s.lora_last.clone())
                 .unwrap_or_default(),
             lora_on: self.lora.is_some(),
+            lora_mark: self.lora_mark.clone(),
             hand: if self.hand_loading {
                 prefs::Hand::Coming
             } else if self.can_get_hand_reader() {
@@ -579,6 +583,16 @@ impl App {
         if self.lora.is_some() && self.settings.lora_last != self.lora {
             self.settings.lora_last = self.lora.clone();
             self.settings.save();
+        }
+        self.lora_mark.clear();
+        if let Some(path) = self.lora.clone() {
+            // only to be shown: any file is used, known or not
+            std::thread::spawn(move || {
+                if let Ok(mark) = models::file_mark(Path::new(&path)) {
+                    log(&format!("LoRA in use: {mark}"));
+                    engine::post(Event::LoraMark { path, mark });
+                }
+            });
         }
         self.show_prefs();
     }
@@ -934,13 +948,27 @@ impl App {
             } => self.on_trans(id, src, tr, pair, ms),
             Event::TransDraft { id, so_far } => self.on_draft(id, &so_far),
             Event::Status(st) => self.on_status(&st),
-            Event::Alternative { id, found, over } => self.on_alternative(id, found, over),
+            Event::Alternative {
+                id,
+                found,
+                kept,
+                over,
+            } => {
+                pick::on_result(id, found.clone(), kept, over);
+                self.on_alternative(id, found, over)
+            }
             Event::PictureRead { key, page } => return self.on_picture(key, page),
             Event::HandReader(r) => self.on_hand_reader(r),
             Event::VoiceModel(r) => self.on_voice_model(r),
             Event::InitDone { rc } => return self.on_init_done(rc),
             Event::DownloadProgress(s) => self.status(&s),
             Event::DownloadDone(r) => return self.on_download_done(r),
+            Event::LoraMark { path, mark } => {
+                if self.lora.as_deref() == Some(&path) {
+                    self.lora_mark = mark;
+                    self.show_prefs();
+                }
+            }
             Event::LoraDone { rc, path } => self.on_lora_done(rc, path),
             Event::ModelsDeleted(left) => return Some(Ask::ModelsDeleted(left)),
         }
@@ -1007,8 +1035,33 @@ impl App {
         self.chat.show_end_of(key);
     }
 
+    /// 「言葉を選び直す」 under the other wordings: a window for one word of the sentence.
+    fn show_word(&mut self, key: u64) -> Option<pick::Asked> {
+        self.close_others();
+        let s = self.chat.get(key)?.said.as_ref()?;
+        Some(pick::Asked {
+            key,
+            text: s.text.trim().to_string(),
+            src: s.src.clone(),
+            dst: s.dst.clone(),
+        })
+    }
+
+    /// Another translation takes the place of a bubble's; the conversation the model is given
+    /// stays as it was. False: the bubble is gone.
+    fn take_wording(&mut self, key: u64, new: &str) -> bool {
+        let Some(b) = self.chat.get(key) else {
+            return false;
+        };
+        b.translated = new.to_string();
+        b.invalidate();
+        self.chat.redraw();
+        true
+    }
+
     fn close_others(&mut self) {
         engine::stop_alternatives();
+        pick::cut();
         self.others = None;
         for b in &mut self.chat.bubbles {
             if b.others.take().is_some() {
@@ -1049,12 +1102,8 @@ impl App {
         });
         let Some(new) = new else { return };
         self.close_others();
-        if let Some(b) = self.chat.get(key) {
-            b.translated = new;
-            b.invalidate();
-        }
+        self.take_wording(key, &new);
         self.status("選んだ言い方に入れ替えました");
-        self.chat.redraw();
     }
 
     fn on_trans(&mut self, id: i64, src: String, tr: String, pair: String, ms: f64) {
@@ -2201,6 +2250,14 @@ impl App {
         self.batch_done = self.batch.take();
         if let Some(b) = self.batch_done.take() {
             self.status(&b.job.summary());
+            if let Some(bubble) = self.chat.get(b.key).filter(|x| !x.picture) {
+                bubble.said = Some(chat::Said {
+                    text: bubble.original.clone(),
+                    src: b.src.clone(),
+                    dst: b.dst.clone(),
+                });
+                bubble.invalidate();
+            }
             if self.picture_ready(&b) && self.shows_picture(&b) {
                 self.show_picture(b.key);
             }
@@ -2512,6 +2569,7 @@ impl App {
             text: b.translated.clone(),
             note,
             done: done && !waits,
+            other: b.has_others(),
         })
     }
 
@@ -2552,6 +2610,7 @@ impl App {
             theme::dress(h);
         }
         words::dress();
+        pick::dress();
     }
 
     fn set_log(&mut self, r: logfile::Rules) {
@@ -2738,6 +2797,8 @@ impl App {
                 self.choose_other(key, i);
                 return;
             }
+            // has its own window (the caller)
+            Some(Hit::Word(_)) => return,
             Some(Hit::Fix(t)) => {
                 let t = t.clone();
                 self.fix_original(&t);
@@ -3095,7 +3156,10 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
             if wp.0 == 0 && with_app(|a| a.settings.over_apps && !a.quitting).unwrap_or(false) =>
         {
             with_app(|a| a.wait_beside_clock());
-            for h in [prefs::window(), words::window()].into_iter().flatten() {
+            for h in [prefs::window(), words::window(), pick::window()]
+                .into_iter()
+                .flatten()
+            {
                 unsafe {
                     SendMessageW(h, WM_CLOSE, None, None);
                 }
@@ -3557,7 +3621,17 @@ extern "system" fn chat_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
         WM_LBUTTONUP => {
             let x = (lp.0 & 0xFFFF) as i16 as i32;
             let y = ((lp.0 >> 16) & 0xFFFF) as i16 as i32;
-            with_app(|a| a.on_chat_click(x, y));
+            // its window opens once the app is free again
+            let word = with_app(|a| match a.chat.hit(x, y) {
+                Some(&Hit::Word(key)) => Some(a.show_word(key)),
+                _ => {
+                    a.on_chat_click(x, y);
+                    None
+                }
+            });
+            if let Some(Some(Some(of))) = word {
+                pick::show(unsafe { GetAncestor(hwnd, GA_ROOT) }, of);
+            }
             LRESULT(0)
         }
         WM_SIZE => {
@@ -4070,6 +4144,7 @@ fn create(smoke: bool) -> Option<HWND> {
             initializing: false,
             lora_busy: false,
             lora: None,
+            lora_mark: String::new(),
             others: None,
             last_done: None,
             closing: false,
@@ -4440,6 +4515,16 @@ mod tests {
             b.translated =
                 "हिजो राति २ पटक शौचालय जान उठ्नुभयो। खानापछिको औषधि चियाले होइन, पानीले खुवाउनुहोस्।"
                     .into();
+            b.said = Some(chat::Said {
+                text: ja.into(),
+                src: "ja".into(),
+                dst: "ne".into(),
+            });
+            b.is_final = true;
+            // stopped without a model
+            assert!(!b.has_others());
+            b.partial = None;
+            assert!(b.has_others());
             b.key
         });
         over::show(key, Default::default(), 20.0);
@@ -4451,6 +4536,7 @@ mod tests {
             text: "खानापछिको औषधि चियाले होइन, पानीले खुवाउनुहोस्। ".repeat(30),
             note: "⚠ 否定を確かめてください".into(),
             done: true,
+            other: true,
         };
         over::update(s);
         shoot(small, "19_over_long");
@@ -4463,8 +4549,8 @@ mod tests {
             )
         };
         shoot(small, "20_over_end");
-        // 大きい窓で開く
-        unsafe { SendMessageW(small, WM_COMMAND, Some(WPARAM(402)), None) };
+        // ほかの言い方, in the large window; without a model it says so
+        unsafe { SendMessageW(small, WM_COMMAND, Some(WPARAM(403)), None) };
         assert!(over::window().is_none() && shown(hwnd));
         // nothing chosen: a word about it, and the clipboard as it was
         unsafe {
@@ -4604,6 +4690,7 @@ mod tests {
                 a.on_event(Event::Alternative {
                     id,
                     found: (!t.is_empty()).then(|| (t.into(), ja.into())),
+                    kept: true,
                     over: true,
                 })
             };
@@ -4622,6 +4709,15 @@ mod tests {
         .unwrap();
         shoot(hwnd, "21_others");
         apart(hwnd);
+        let of = pick::Asked {
+            key,
+            text: "夕食の後に薬を2錠飲ませてください。".into(),
+            src: "ja".into(),
+            dst: "ne".into(),
+        };
+        pick::sample(hwnd, of);
+        shoot(pick::window().unwrap(), "22_word");
+        unsafe { DestroyWindow(pick::window().unwrap()).unwrap() };
         with_app(|a| {
             a.choose_other(key, 0);
             let b = a.chat.get(key).unwrap();
@@ -4652,10 +4748,13 @@ mod tests {
         // the trials of the hearing: one that is on, and the one that needs its model first
         let state = with_app(|a| {
             a.set_end_at_sentence(true);
-            let on = a.prefs_state();
+            let mut on = a.prefs_state();
             assert!(on.end_at_sentence && a.hearing().end_at_sentence);
             assert!(a.hearing().voices.is_none());
             a.set_end_at_sentence(false);
+            on.lora = "models/personal_lora.gguf".into();
+            on.lora_on = true;
+            on.lora_mark = "29.6 MB・54f86031".into();
             on
         })
         .unwrap();

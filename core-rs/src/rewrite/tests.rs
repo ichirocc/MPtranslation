@@ -282,6 +282,99 @@ fn own_hints_take_the_place_of_the_table() {
         assert!(h.len() == 1 && h[0].target == "कम्मर कुप्रिएको", "{t}: {h:?}");
     }
     assert_eq!(all("vi", "腰が曲がっています。")[0].target, "lưng còng");
+    // a joint that does not bend: not "a little", not a corner to turn at
+    for (t, vi, ne) in [
+        (
+            "腰が曲がりません。",
+            "không thể cúi người",
+            "कम्मर झुकाउन नसकिने",
+        ),
+        (
+            "右の膝が曲がらなくて、立てません。",
+            "không thể gập đầu gối",
+            "घुँडा खुम्च्याउन नसकिने",
+        ),
+        (
+            "膝があまり曲がりません。",
+            "không gập đầu gối được nhiều",
+            "घुँडा धेरै खुम्चिँदैन",
+        ),
+    ] {
+        for (to, want) in [("vi", vi), ("ne", ne)] {
+            assert_eq!(all(to, t)[0].target, want, "{t}");
+        }
+    }
+    let own = |to: &str, t: &str| hints::own("ja", to, t, vec![]).len();
+    for (to, t, want) in [
+        ("ne", "膝が曲がりませんでした。", "घुँडा खुम्च्याउन सकिएन"),
+        ("ne", "首が回りません。", "घाँटी घुमाउन सकिँदैन"),
+        ("ne", "おむつを替えましょう。", "डायपर फेरौँ"),
+        ("vi", "浅く腰かけてください。", "ngồi ở mép"),
+        ("vi", "ご飯を食べ残しました。", "ăn không hết"),
+        ("ne", "薬を床に落としました。", "भुइँमा खसालेको"),
+        ("vi", "左を下にして寝ています。", "nằm nghiêng bên trái"),
+        ("vi", "右側を下にしないでください。", "nằm nghiêng bên phải"),
+        ("ne", "右側を下にして寝かせてください。", "दाहिने कोल्टे पारेर"),
+        ("ne", "左を下にして寝ています。", "देब्रे कोल्टे परेर"),
+        ("ne", "洗濯物を脱水にかけてください。", "निचोर्नु"),
+        ("vi", "タオルを固く絞ってください。", "vắt nước"),
+        ("ne", "膝が曲がらないようです。", "घुँडा खुम्च्याउन सकिँदैन"),
+        ("ne", "首が右に回らないです。", "घाँटी दायाँ घुमाउन सकिँदैन"),
+        ("ne", "口が開きません。", "मुख खोल्न सकिँदैन"),
+        ("ne", "薬が飲み込みにくいです。", "निल्न गाह्रो"),
+        ("vi", "手に力が入りません。", "tay không có sức"),
+        ("vi", "手に力が入りますか。", "tay có sức"),
+    ] {
+        assert_eq!(all(to, t)[0].target, want, "{t}");
+    }
+    for (from, t, want) in [
+        ("ne", "औषधि निल्न गाह्रो छ।", "飲み込みにくい"),
+        ("ne", "बिहानदेखि बोली स्पष्ट छैन।", "話し方がはっきりしない"),
+        ("vi", "Tôi khó nuốt.", "飲み込みにくい"),
+        ("ne", "तन्ना फेरिदिएँ।", "取り替えた"),
+        ("ne", "उहाँ राति तीन पटक उठ्नुभयो।", "3回"),
+        ("ne", "बोलाउँदा जवाफ दिनुभएन।", "呼んでも"),
+        ("ne", "उहाँ दायाँ कोल्टे परेर सुत्नुभयो।", "右を下にして"),
+        ("ne", "देब्रे कोल्टे पारेर सुताउनुहोस्।", "左を下にして"),
+        (
+            "vi",
+            "Bà đang nằm nghiêng bên trái.",
+            "左を下にして横になる",
+        ),
+        ("vi", "Ông không bị đập đầu.", "頭を打っていない"),
+        ("vi", "Từ sáng bà nói không rõ.", "はっきり話せない"),
+    ] {
+        assert_eq!(hints::own(from, "ja", t, vec![])[0].target, want, "{t}");
+    }
+    for t in [
+        "Bác sĩ nói không rõ nguyên nhân.",
+        "Bà nói rõ rồi.",
+        "Gọi điện thoại mà ông không trả lời.",
+    ] {
+        assert!(hints::own("vi", "ja", t, vec![]).is_empty(), "{t}");
+    }
+    // no neck and no mouth, or one that works
+    for t in [
+        "借金で首が回りません。",
+        "口が開きました。",
+        "首が回ります。",
+        "店が開きません。",
+        "脱水に気をつけてください。",
+        "人数を絞ってください。",
+        // so that it does not: a request, not a state
+        "膝が曲がらないように支えてください。",
+        "首が回らないように支えてください。",
+        "手に力が入らないようにしてください。",
+    ] {
+        assert_eq!((own("ne", t), own("vi", t)), (0, 0), "{t}");
+    }
+    for t in ["膝が曲がりました。", "車が曲がりません。"] {
+        assert_eq!((own("ne", t), own("vi", t)), (0, 0), "{t}");
+    }
+    assert_eq!(own("vi", "傘を電車に忘れてきました。"), 1);
+    assert_eq!(own("vi", "財布を忘れてこないでください。"), 0);
+    assert_eq!(own("vi", "薬を飲むのを忘れました。"), 0);
+    assert_eq!(own("ne", "ろれつが少し回りにくいです。"), 1);
 }
 
 /// Outputs of the Android app's Java on the same lines (tools/android/Parity.java).
