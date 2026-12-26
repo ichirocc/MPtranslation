@@ -1458,6 +1458,10 @@ impl Page {
                 }
                 None => {}
             }
+            for (was, price) in point_prices(&f.text) {
+                add(format!("{price}か{was}"));
+                f.text = f.text.replace(&was, &price);
+            }
             for d in out_of_range(&f.text, &before) {
                 add(d);
             }
@@ -1486,16 +1490,45 @@ pub fn split_time(t: &str) -> Option<String> {
 
 /// A time whose colon was read as a letter in a photo of a screen ("16F00"), with the clock icon before it read as
 /// a figure ("217F45" = 17:45). Some(None): such a time whose minutes are misread too ("14F90"), only to be looked at.
+/// One figure before the F is a floor with a room ("2F10"), not an hour.
 pub fn letter_time(t: &str) -> Option<Option<String>> {
     let t: String = t.chars().filter(|c| !c.is_whitespace()).collect();
     let (h, m) = t.split_once(['F', 'f', 'Ｆ', 'ｆ'])?;
-    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
-    if !digits(h) || h.len() > 3 || m.len() != 2 || !digits(m) {
+    let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
+    if !(2..=3).contains(&h.len()) || m.len() != 2 || !digits(h) || !digits(m) {
         return None;
     }
-    let h = if h.len() == 3 { &h[1..] } else { h };
-    let hour = h.parse::<u32>().ok().filter(|v| *v <= 23)?;
-    Some((m.parse::<u32>().ok()? <= 59).then(|| format!("{hour:02}:{m}")))
+    let h = &h[h.len() - 2..];
+    if h.parse::<u32>().ok()? > 23 {
+        return None;
+    }
+    Some((m.parse::<u32>().ok()? <= 59).then(|| format!("{h}:{m}")))
+}
+
+/// Prices whose comma of thousands was read as a point (164.836円; yen have no thousandths): as read and put right.
+/// 0.500円 and 12.50円 are left alone.
+pub fn point_prices(t: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let mut rest = t;
+    while let Some(at) = rest.find('円') {
+        let before = rest[..at].trim_end();
+        let from = before
+            .rfind(|c: char| !(c.is_ascii_digit() || c == '.' || c == ','))
+            .map_or(0, |i| {
+                i + before[i..].chars().next().map_or(1, char::len_utf8)
+            });
+        let was = &before[from..];
+        let parts: Vec<&str> = was.split(['.', ',']).collect();
+        if was.contains('.')
+            && (1..=3).contains(&parts[0].len())
+            && !parts[0].starts_with('0')
+            && parts[1..].iter().all(|p| p.len() == 3)
+        {
+            out.push((was.to_string(), was.replace('.', ",")));
+        }
+        rest = &rest[at + '円'.len_utf8()..];
+    }
+    out
 }
 
 fn is_half_kana(c: char) -> bool {
@@ -1759,13 +1792,22 @@ mod tests {
         assert_eq!(split_time("13 | 15").as_deref(), Some("13:15"));
         assert_eq!(letter_time("217F45"), Some(Some("17:45".into())));
         assert_eq!(letter_time("16F00"), Some(Some("16:00".into())));
-        assert_eq!(letter_time("9 F 30"), Some(Some("09:30".into())));
         assert_eq!(letter_time("14F90"), Some(None));
-        for t in ["F45", "2F10棚", "36F00", "1F", "ABF12"] {
+        for t in ["F45", "2F10", "12F10棚", "36F00", "1F", "ABF12"] {
             assert_eq!(letter_time(t), None, "{t}");
         }
         for t in ["06 75", "6 45", "06 45 12", "体温 36", "128 76"] {
             assert_eq!(split_time(t), None, "{t}");
+        }
+        assert_eq!(
+            point_prices("本体164.836円 税込 1.234.500 円"),
+            [
+                ("164.836".into(), "164,836".into()),
+                ("1.234.500".into(), "1,234,500".into())
+            ]
+        );
+        for t in ["168,200円", "0.500円", "12.50円", "1.250mg", "円"] {
+            assert!(point_prices(t).is_empty(), "{t}");
         }
         assert_eq!(out_of_range("3.65", "体温"), ["3.65"]);
         assert!(out_of_range("36.5", "体温").is_empty());
