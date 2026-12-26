@@ -93,6 +93,11 @@ const TRANS_QUEUE_MAX: usize = 16;
 /// How often the translation worker looks again when warming is due but held
 /// back by a final recognition or a caller waiting for the LLM lock.
 const WARM_RECHECK: Duration = Duration::from_millis(50);
+/// With less memory free than this, a partner language's recognition model that was not used
+/// for `UNUSED_AFTER` is let go; looked at every `MEMORY_CHECK` while nothing is recognised.
+const MEMORY_SHORT: u64 = 1 << 30;
+const UNUSED_AFTER: Duration = Duration::from_secs(10 * 60);
+const MEMORY_CHECK: Duration = Duration::from_secs(30);
 
 pub struct Config {
     pub plamo_model_path: String,
@@ -197,6 +202,17 @@ struct State {
     ctx_pair: String,
     refine_ms: VecDeque<f64>,
     refine_auto_off: bool,
+    /// utterances and translations given up because too many waited
+    dropped: (u64, u64),
+}
+
+/// What waits and what was given up since the start, for the log.
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Waiting {
+    pub asr: usize,
+    pub trans: usize,
+    pub asr_dropped: u64,
+    pub trans_dropped: u64,
 }
 
 impl State {
@@ -346,6 +362,8 @@ pub struct Runtime {
     asr_cur_gen: AtomicU64,
     asr_cur_hist: AtomicU64,
     asr_running: AtomicBool,
+    /// listening began: the ASR worker makes sure the model is in memory
+    asr_wanted: AtomicBool,
     max_utt_ms: AtomicI32,
     vad_sil_ms: AtomicI32,
     /// where the user's words are: next to the models, and the folder of `load_words`
@@ -397,6 +415,7 @@ impl Runtime {
             asr_cur_gen: AtomicU64::new(0),
             asr_cur_hist: AtomicU64::new(0),
             asr_running: AtomicBool::new(false),
+            asr_wanted: AtomicBool::new(false),
             max_utt_ms: AtomicI32::new(12000),
             vad_sil_ms: AtomicI32::new(1000),
             words_at: Mutex::default(),
@@ -867,6 +886,9 @@ impl Runtime {
         if !ok {
             self.is_listening.store(false, Ordering::SeqCst);
             self.set_active_pair("", "");
+        } else {
+            self.asr_wanted.store(true, Ordering::SeqCst);
+            self.asr_cv.notify_one();
         }
         self.update_status();
         ok
@@ -925,6 +947,7 @@ impl Runtime {
             } else {
                 None
             };
+            st.dropped.1 += dropped.is_some() as u64;
             st.note_ctx_pair(if s == "ja" { d } else { s });
             // Typed Japanese is reliable context; typed text of the other side did
             // not go through ASR, so its translation may be context too.
@@ -1045,6 +1068,16 @@ impl Runtime {
 
     // ---- queues ----------------------------------------------------------
 
+    pub fn waiting(&self) -> Waiting {
+        let st = lock(&self.state);
+        Waiting {
+            asr: st.asr_queue.len(),
+            trans: st.trans_queue.len(),
+            asr_dropped: st.dropped.0,
+            trans_dropped: st.dropped.1,
+        }
+    }
+
     fn enqueue_asr(&self, task: AsrTask) {
         let dropped = {
             let mut st = lock(&self.state);
@@ -1053,6 +1086,7 @@ impl Runtime {
             } else {
                 None
             };
+            st.dropped.0 += dropped.is_some() as u64;
             let id = task.id;
             st.asr_queue.push_back(task);
             // Discard any stale partial for the same or earlier utterance.
@@ -1082,6 +1116,7 @@ impl Runtime {
             } else {
                 None
             };
+            st.dropped.1 += dropped.is_some() as u64;
             st.trans_queue.push_back(task);
             dropped
         };
@@ -1167,7 +1202,22 @@ impl Runtime {
                     && st.pending_partial.is_none()
                     && st.pending_pause.is_none()
                 {
-                    st = self.asr_cv.wait(st).unwrap_or_else(|e| e.into_inner());
+                    if self.asr_wanted.swap(false, Ordering::SeqCst) {
+                        drop(st);
+                        self.look_after_memory(true);
+                        st = lock(&self.state);
+                        continue;
+                    }
+                    let (g, waited) = self
+                        .asr_cv
+                        .wait_timeout(st, MEMORY_CHECK)
+                        .unwrap_or_else(|e| e.into_inner());
+                    st = g;
+                    if waited.timed_out() {
+                        drop(st);
+                        self.look_after_memory(false);
+                        st = lock(&self.state);
+                    }
                 }
                 if !self.workers_running.load(Ordering::SeqCst) {
                     break;
@@ -1205,6 +1255,30 @@ impl Runtime {
                 }
                 self.update_status();
             }
+        }
+    }
+
+    /// Idle work of the ASR worker: the model of the language listened to is there before the
+    /// first words (`begins`), and one not used for a while goes when the memory is short.
+    fn look_after_memory(&self, begins: bool) {
+        let lang = if self.is_listening.load(Ordering::SeqCst) {
+            lock(&self.active).0.clone()
+        } else {
+            String::new()
+        };
+        let r = catch_unwind(AssertUnwindSafe(|| {
+            if begins && !self.asr.prepare(&lang) {
+                self.notify_status("asr_model_gone");
+            }
+            let free = crate::platform::memory().available;
+            if free > 0 && free < MEMORY_SHORT {
+                self.asr.release_unused(UNUSED_AFTER, &lang)
+            } else {
+                Vec::new()
+            }
+        }));
+        for l in r.unwrap_or_default() {
+            self.notify_status(&format!("model_released:{l}"));
         }
     }
 
@@ -1533,10 +1607,20 @@ impl Runtime {
                             unsafe { f(id, src.as_ptr(), d.as_ptr(), pair.as_ptr(), ud.ptr()) };
                         }) as crate::translator::DraftSink
                     }));
+                    let ud = UserData(c.user_data);
+                    let id = task.id;
+                    tr.set_slow(c.status.map(|f| {
+                        Box::new(move || {
+                            let s = cs(&format!("trans_slow:{id}"));
+                            // SAFETY: a C callback the host registered for our threads.
+                            unsafe { f(s.as_ptr(), ud.ptr()) };
+                        }) as crate::translator::SlowSink
+                    }));
                     tr.set_tone(self.ja_tone.load(Ordering::SeqCst));
                     let out =
                         tr.translate(&task.text, &task.src, &task.dst, &valid, Some(&validator));
                     tr.set_draft(None);
+                    tr.set_slow(None);
                     out
                 }
                 _ => Default::default(),

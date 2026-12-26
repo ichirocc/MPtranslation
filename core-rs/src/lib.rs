@@ -73,6 +73,11 @@ fn rt() -> &'static Runtime {
     RT.get_or_init(Runtime::new)
 }
 
+/// What waits for recognition and translation (for the app's log).
+pub fn waiting() -> runtime::Waiting {
+    rt().waiting()
+}
+
 fn guarded<R>(on_error: R, f: impl FnOnce() -> R) -> R {
     catch_unwind(AssertUnwindSafe(f)).unwrap_or(on_error)
 }

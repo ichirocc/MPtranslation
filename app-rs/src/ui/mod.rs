@@ -914,7 +914,8 @@ impl App {
                 }
             }
             Event::Asr { id, text, lang, ms } => {
-                logfile::sentence(&format!("asr {lang} #{id} {ms:.0}ms"), &[&text]);
+                let waiting = engine::waiting();
+                logfile::sentence(&format!("asr {lang} #{id} {ms:.0}ms, {waiting}"), &[&text]);
                 if id <= self.min_valid_id {
                     return None;
                 }
@@ -995,6 +996,18 @@ impl App {
         if id <= self.min_valid_id || self.dropped.contains(&id) || so_far.trim().is_empty() {
             return;
         }
+        self.in_progress(id, |b| b.set_draft(so_far));
+    }
+
+    /// A translation takes longer than it should: the reader is told, and it goes on.
+    fn on_slow(&mut self, id: i64) {
+        if id > self.min_valid_id && !self.dropped.contains(&id) {
+            self.in_progress(id, |b| b.set_slow());
+        }
+    }
+
+    /// Changes the bubble whose translation is being written.
+    fn in_progress(&mut self, id: i64, change: impl FnOnce(&mut chat::Bubble)) {
         let key = match &self.batch {
             Some(b) if b.id == id && b.frame.is_some() => return,
             Some(b) if b.id == id => Some(b.key),
@@ -1004,7 +1017,7 @@ impl App {
         let Some(b) = key.and_then(|k| self.chat.get(k)) else {
             return;
         };
-        b.set_draft(so_far);
+        change(b);
         if follow {
             self.chat.scroll_to_bottom();
         } else {
@@ -1122,7 +1135,11 @@ impl App {
             self.close();
             return;
         }
-        logfile::sentence(&format!("trans {pair} #{id} {ms:.0}ms"), &[&src, &tr]);
+        let waiting = engine::waiting();
+        logfile::sentence(
+            &format!("trans {pair} #{id} {ms:.0}ms, {waiting}"),
+            &[&src, &tr],
+        );
         let raw = self.raw_texts.remove(&id);
         if self.dropped.remove(&id) || id <= self.min_valid_id {
             return;
@@ -1199,6 +1216,15 @@ impl App {
     fn on_status(&mut self, st: &str) {
         if st == "ja_refined" {
             log("Japanese ASR candidate refined using 3-min context + acoustic score");
+            return;
+        }
+        if let Some(lang) = st.strip_prefix("model_released:") {
+            log(&format!("little memory: recognition model {lang} let go"));
+            return;
+        }
+        if let Some(id) = st.strip_prefix("trans_slow:").and_then(|s| s.parse().ok()) {
+            log(&format!("translation #{id} is slow, {}", engine::waiting()));
+            self.on_slow(id);
             return;
         }
         if st == "decode_error" {
@@ -4660,6 +4686,7 @@ mod tests {
                 so_far: "बेलुकाको खाना पछि २".into(),
             });
             assert!(!a.chat.get(k).unwrap().can_copy());
+            a.on_event(Event::Status("trans_slow:7".into()));
         });
         shoot(hwnd, "2_talk_draft");
         with_app(|a| {

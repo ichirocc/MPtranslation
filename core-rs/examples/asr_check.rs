@@ -3,6 +3,7 @@
 //! LIST lines: WAV_PATH [TAB CONTEXT1|CONTEXT2...]
 //! Prints: WAV TAB TEXT TAB ORIGINAL TAB REFINED TAB N_TOKENS TAB AVG_LOGPROB
 //! (and the time of each file to stderr). MAGI_THREADS: threads (default 4).
+//! ASR_CHECK_RELEASE=1: the partner models are let go before every file (and loaded again).
 //! Vietnamese goes to VietASR when its files are in MODEL_DIR (MAGI_NO_VIETASR=1: to Whisper).
 use magi_core::asr::AsrEngine;
 use magi_core::refine::ContextItem;
@@ -69,6 +70,14 @@ fn main() {
                 weight: 1.0,
             })
             .collect();
+        if std::env::var_os("ASR_CHECK_RELEASE").is_some() {
+            let before = magi_core::platform::memory().used_now >> 20;
+            let gone = e.release_unused(std::time::Duration::ZERO, "");
+            eprintln!(
+                "let go {gone:?}, {before} -> {} MB used",
+                magi_core::platform::memory().used_now >> 20
+            );
+        }
         let t0 = std::time::Instant::now();
         let r = e.transcribe_ex(&read_wav(wav), &a[2], refine, &ctx);
         eprintln!("{wav}\t{} ms", t0.elapsed().as_millis());
