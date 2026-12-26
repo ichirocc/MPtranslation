@@ -12,6 +12,7 @@ mod net;
 mod overlay;
 mod page;
 mod paste;
+mod pc;
 mod ppocr;
 mod settings;
 #[cfg(windows)]
@@ -207,7 +208,15 @@ fn bench_cli(out: Option<std::path::PathBuf>) -> i32 {
     say("測定には 10 分ほどかかります。そのあいだ、ほかのアプリはなるべく閉じておいてください。");
     say("終わると、結果がメモ帳で開きます。");
     say("");
+    let before = pc::power();
+    let system = format!("{}\n始めの{}", pc::windows_line(), pc::power_line(&before));
+    say(&system);
+    if before.ac == 0 {
+        say("電池で動いています。電源につなぐと、速さが変わることがあります。");
+    }
+    say("");
     let report = core_bench::run(&paths, &mut |s| say(s));
+    let system = format!("{system}\n終わりの{}", pc::power_line(&pc::power()));
     let file = out.clone().unwrap_or_else(|| {
         let dir = settings::app_data_dir();
         let _ = std::fs::create_dir_all(&dir);
@@ -215,7 +224,7 @@ fn bench_cli(out: Option<std::path::PathBuf>) -> i32 {
     });
     let version = concat!(env!("CARGO_PKG_VERSION"), " ", env!("MAGI_COMMIT"));
     // CRLF and a BOM so that Notepad on any Windows shows it right
-    let text = format!("\u{feff}{report}アプリ {version}\n").replace('\n', "\r\n");
+    let text = format!("\u{feff}{report}{system}\nアプリ {version}\n").replace('\n', "\r\n");
     match std::fs::write(&file, text) {
         Ok(()) if quiet => return 0,
         Ok(()) => {
