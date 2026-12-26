@@ -6,6 +6,8 @@
 //! notes the memory. The report names no person and no computer.
 use crate::asr::AsrEngine;
 use crate::plamo::Plamo;
+use crate::timing::Times;
+use crate::translator::{Translator, Verdict};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -30,6 +32,38 @@ const SENTENCES: &[&str] = &[
     "夜遅くに電話しないでください。",
     "ご飯の前に手を洗いましょう。",
 ];
+/// For the times of whole translations: said one after the other, as in a care home; short and
+/// long, with numbers and negations. The first WARM_UP are not counted.
+const TALK: &[&str] = &[
+    "おはようございます。",
+    "昨日はよく眠れましたか？",
+    "体温を測りますね。",
+    "熱は36度8分です。",
+    "血圧は128の74でした。",
+    "朝食は半分くらい食べました。",
+    "薬はまだ飲んでいません。",
+    "食後に2錠飲んでください。",
+    "お水を持ってきます。",
+    "右の膝が痛いそうです。",
+    "無理に立たないでください。",
+    "車椅子で食堂まで行きましょう。",
+    "ブレーキをかけてから、ゆっくり立ってください。",
+    "お風呂は午後2時からです。",
+    "熱があるので、今日は入浴しないでください。",
+    "着替えを手伝いましょうか？",
+    "背中に赤いところがあるので、2時間ごとに体の向きを変えてください。",
+    "夜中に3回トイレに起きました。",
+    "昼食のあとに咳き込んだので、夕食はとろみをつけて、少しずつ食べてもらってください。",
+    "ご家族が日曜日の10時に来ます。",
+    "床が濡れているので、滑らないように気をつけてください。",
+    "明日の朝は検査があるので、夜9時からは何も食べないでください。",
+    "左の手がしびれると言っているので、看護師さんに伝えてもらえますか？",
+    "それでは、また明日来ますね。",
+    "何かあったら、このボタンを押してください。",
+    "転んだときに頭を打っていないか、もう一度確認してから記録に書いてください。",
+    "おやすみなさい。",
+];
+const WARM_UP: usize = 3;
 /// Tokens generated at most per sentence.
 const GEN: usize = 48;
 /// How long the translation runs without a pause.
@@ -109,6 +143,63 @@ pub fn voice_like(seconds: f32) -> Vec<f32> {
         .collect()
 }
 
+/// The middle one; None: there is none.
+fn median(v: &[f64]) -> Option<f64> {
+    let mut v = v.to_vec();
+    v.sort_by(f64::total_cmp);
+    let n = v.len();
+    Some((v.get(n.checked_sub(1)? / 2)? + v[n / 2]) / 2.0)
+}
+
+/// Every sentence of TALK by itself and after the ones before it, as the app translates it.
+/// One JSON object for each: (after others?, sentence, times).
+fn whole_translations(plamo: &str, threads: usize) -> Option<Vec<(bool, usize, Times)>> {
+    let mut alone = Translator::load(plamo, threads)?;
+    alone.set_phrase_answers(false);
+    alone.sync_history(1);
+    let check = |src: &str, sl: &str, out: &str, dl: &str| {
+        let (score, issues) = crate::check::score(src, sl, out, dl);
+        Verdict {
+            score,
+            issues: crate::check::hard_kinds(&issues),
+        }
+    };
+    let mut all = Vec::new();
+    // in turns of a few, so that heat and other programs meet both alike
+    const TURN: usize = 9;
+    let mut one = |i: usize, talk: bool, count: bool| {
+        if !talk {
+            alone.clear_history();
+        }
+        // read ahead while nobody waits, as the app does between two sentences
+        alone.warm(1, &|| false);
+        let mut t = Times::typed(Instant::now());
+        t.begun = t.text_at;
+        let r = alone.translate(TALK[i], "ja", "ne", &|| true, Some(&check));
+        t.made = Some(Instant::now());
+        t.done("ja", "ne", TALK[i], &r);
+        if count {
+            all.push((talk, i, t));
+        }
+    };
+    for from in (0..TALK.len()).step_by(TURN) {
+        let part = from..(from + TURN).min(TALK.len());
+        let talk_first = (from / TURN).is_multiple_of(2);
+        for talk in [talk_first, !talk_first] {
+            if talk {
+                // what was said just before
+                for i in from.saturating_sub(WARM_UP)..from {
+                    one(i, i + WARM_UP != from, false);
+                }
+            }
+            for i in part.clone() {
+                one(i, talk && i > 0, i >= WARM_UP);
+            }
+        }
+    }
+    Some(all)
+}
+
 fn cpu_line() -> String {
     #[allow(unused_mut)]
     let mut s = String::new();
@@ -160,6 +251,50 @@ fn mem_line(tag: &str) -> String {
         gb(m.used_now),
         gb(m.used_peak)
     )
+}
+
+/// Part 5: whole translations, step by step.
+pub fn whole(
+    plamo: &str,
+    threads: usize,
+    put: &mut dyn FnMut(&str, &mut String),
+    report: &mut String,
+) {
+    let n = TALK.len() - WARM_UP;
+    put(
+        &format!("[5] 1 文ごとの時間（日本語→ネパール語 {n} 文、検査と訳し直しも入る）"),
+        report,
+    );
+    let whole = whole_translations(plamo, threads).unwrap_or_default();
+    if whole.is_empty() {
+        put("  翻訳モデルを読めませんでした", report);
+    }
+    for (talk, name) in [(false, "前の会話なし"), (true, "前の会話 3 文まで")] {
+        let steps: Vec<[f64; 3]> = whole
+            .iter()
+            .filter(|w| w.0 == talk)
+            .map(|w| w.2.model_ms())
+            .collect();
+        let col = |c: usize| steps.iter().map(|s| s[c]).collect::<Vec<_>>();
+        let (Some(first), Some(write), Some(both)) =
+            (median(&col(0)), median(&col(1)), median(&col(2)))
+        else {
+            continue;
+        };
+        let worst = col(2).into_iter().fold(0.0, f64::max);
+        put(
+            &format!(
+                "  {name}: 真ん中 {both:.0} ms（最初の 1 語まで {first:.0}、書き終わるまで {write:.0}）、いちばん遅い文 {worst:.0} ms"
+            ),
+            report,
+        );
+    }
+    put("  1 行 1 文の数字（ms。原文は入れていません）", report);
+    for (talk, i, t) in &whole {
+        let line = t.json(*i as i64, t.made.unwrap_or_else(Instant::now));
+        put(&format!("{{\"talk\":{talk},{}", &line[1..]), report);
+    }
+    put("", report);
 }
 
 /// Runs the check; `say` gets each line as soon as it is known. Returns the
@@ -391,6 +526,8 @@ pub fn run(p: &BenchPaths, say: &mut dyn FnMut(&str)) -> String {
         put("", &mut report);
     }
     drop(kept);
+
+    whole(&p.plamo, cores, &mut put, &mut report);
     put(&mem_line("メモリ（測定後）"), &mut report);
     if let (Some(&(_, old)), Some(&(_, new))) = (
         tr_speed.iter().find(|(t, _)| *t == half),
@@ -408,6 +545,14 @@ pub fn run(p: &BenchPaths, say: &mut dyn FnMut(&str)) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_middle_one() {
+        assert_eq!(super::median(&[]), None);
+        assert_eq!(super::median(&[5.0]), Some(5.0));
+        assert_eq!(super::median(&[9.0, 1.0, 4.0]), Some(4.0));
+        assert_eq!(super::median(&[9.0, 1.0, 4.0, 2.0]), Some(3.0));
+    }
+
     #[test]
     fn the_sound_is_voiced() {
         let pcm = super::voice_like(6.0);

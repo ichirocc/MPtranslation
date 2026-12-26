@@ -7,12 +7,12 @@
 //! threads. `stop` joins the thread; the utterance in progress is flushed.
 
 use crate::ring::{self, Consumer, Producer};
-use crate::vad::{Resampler, Vad, VadSink};
+use crate::vad::{Resampler, Vad, VadSink, SAMPLE_RATE};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::Arc;
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// About 16 s at 48 kHz.
 const RING_CAPACITY: usize = 1 << 20;
@@ -21,6 +21,7 @@ const OPEN_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub struct Callbacks {
     pub alloc_id: Box<dyn FnMut() -> i64 + Send>,
+    pub on_end: Box<dyn FnMut(i64, usize) + Send>,
     pub on_chunk: Box<dyn FnMut(i64, Vec<f32>) + Send>,
     pub on_partial: Box<dyn FnMut(i64, Vec<f32>) + Send>,
     pub on_pause: Box<dyn FnMut(i64, u64, Vec<f32>) + Send>,
@@ -32,6 +33,9 @@ struct Sink<'a>(&'a mut Callbacks);
 impl VadSink for Sink<'_> {
     fn alloc_id(&mut self) -> i64 {
         (self.0.alloc_id)()
+    }
+    fn ended(&mut self, id: i64, ago_ms: usize) {
+        (self.0.on_end)(id, ago_ms)
     }
     fn chunk(&mut self, id: i64, pcm: Vec<f32>) {
         (self.0.on_chunk)(id, pcm)
@@ -92,6 +96,36 @@ impl Capture {
                 false
             }
         }
+    }
+
+    /// A recording (16 kHz) instead of the microphone, as fast as it was spoken; for measurements.
+    /// The room is silent after it, until `stop`.
+    pub fn play(&mut self, sound: Vec<f32>, mut vad: Vad, mut cbs: Callbacks) -> bool {
+        self.stop();
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop_t = stop.clone();
+        let step = SAMPLE_RATE / 10;
+        let handle = std::thread::Builder::new()
+            .name("magi-capture".into())
+            .spawn(move || {
+                crate::runtime::mark_worker(crate::runtime::Worker::Capture);
+                let begun = Instant::now();
+                for n in 1.. {
+                    // by the clock: a slow step does not make the next ones late
+                    let due = begun + Duration::from_millis(100) * n;
+                    std::thread::sleep(due.saturating_duration_since(Instant::now()));
+                    if stop_t.load(Ordering::SeqCst) {
+                        return vad.flush(&mut Sink(&mut cbs));
+                    }
+                    let from = (step * (n as usize - 1)).min(sound.len());
+                    let mut now = sound[from..(from + step).min(sound.len())].to_vec();
+                    now.resize(step, 0.0);
+                    vad.feed(&now, &mut Sink(&mut cbs));
+                }
+            });
+        self.thread = handle.ok();
+        self.stop = Some(stop);
+        self.thread.is_some()
     }
 
     pub fn stop(&mut self) {

@@ -293,6 +293,10 @@ pub fn hears(lang: &str) -> bool {
 pub fn has_whisper_unsupported() -> bool {
     core::magi_has_whisper_unsupported() == 1
 }
+/// The steps of translation `id` until now, for the log; asked once.
+pub fn take_times(id: i64) -> Option<String> {
+    core::take_times(id)
+}
 /// For the log: what waits after this one, and what was given up so far (recognition+translation).
 pub fn waiting() -> String {
     let w = core::waiting();

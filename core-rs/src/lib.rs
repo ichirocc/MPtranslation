@@ -35,6 +35,7 @@ pub mod speaker;
 pub mod team;
 pub mod terms;
 pub mod text_util;
+pub mod timing;
 pub mod translator;
 pub mod vad;
 pub mod vietnamese;
@@ -76,6 +77,16 @@ fn rt() -> &'static Runtime {
 /// What waits for recognition and translation (for the app's log).
 pub fn waiting() -> runtime::Waiting {
     rt().waiting()
+}
+
+/// The steps of one translation in milliseconds, as JSON without anybody's words (for the log).
+pub fn take_times(id: i64) -> Option<String> {
+    rt().take_times(id)
+}
+
+/// Hears a recording (16 kHz mono) as if it were spoken into the microphone, for measurements.
+pub fn replay(pcm: Vec<f32>, source: &str, target: &str) -> bool {
+    rt().replay(pcm, source, target)
 }
 
 fn guarded<R>(on_error: R, f: impl FnOnce() -> R) -> R {
