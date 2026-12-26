@@ -2,7 +2,8 @@
 //! days or times (この薬を2日分ください). With the count as digits it is read as pieces, one
 //! medicine only with थान, and with how often a day as "twice a day, two at a time"
 //! (measured with 60 sentences, 2026-12-25). Only for the model: the conversation keeps what
-//! was said. Not in the Android app, which has its own model.
+//! was said. The Android app does so only for
+//! a translation that came out wrong (`check/pieces.rs`), as its own model reads most of them right.
 use crate::check::jregex::{self as j, group, p};
 use fancy_regex::Regex;
 use std::sync::LazyLock;

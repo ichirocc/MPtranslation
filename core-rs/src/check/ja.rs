@@ -67,7 +67,7 @@ static YEN: LazyLock<Regex> =
     LazyLock::new(|| p("[0-9０-９〇一二三四五六七八九十百千万億]\\s*円|円(?![滑満形熟周])"));
 static DOLLAR: LazyLock<Regex> = LazyLock::new(|| p("(?<![ァ-ヶー])ドル"));
 static DEMONYM: LazyLock<Regex> = LazyLock::new(|| {
-    p("(ネパール|日本|インド|中国|アメリカ)(語|人|料理|食|風|式|製|酒|茶|の方)|インドネシア")
+    p("(ネパール|日本|インド|中国|アメリカ)(脳炎|語|人|料理|食|風|式|製|酒|茶|の方)|インドネシア")
 });
 /// 昨日本屋に行きました: yesterday + 本屋, no 日本 (今日本 can be 今 + 日本, so it is left alone)
 static DAY_THEN_HON: LazyLock<Regex> = LazyLock::new(|| p("(?<=[昨明毎翌])日(?=本)"));
