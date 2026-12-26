@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        rule: [none, c]
+        rule: [none]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -38,5 +38,5 @@ jobs:
           [ "${{ matrix.rule }}" = none ] || cat tools/trial/${{ matrix.rule }}.tsv >> core-rs/src/rules/fixed_terms_own.tsv
           touch core-rs/src/rules/*.tsv
           (cd core-rs && cargo build --release --locked --example translate_tsv)
-          core-rs/target/release/examples/translate_tsv model/plamo.gguf tools/trial/injection.tsv out.tsv 4 nophrase
+          core-rs/target/release/examples/translate_tsv model/plamo.gguf tools/trial/dau.tsv out.tsv 4 nophrase
           sed 's/^/TRIAL ${{ matrix.rule }}\t/' out.tsv
