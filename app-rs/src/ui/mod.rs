@@ -121,6 +121,7 @@ pub struct App {
     /// the reader for handwriting: asked about, on its way
     hand_asked: bool,
     hand_loading: bool,
+    voices_loading: bool,
     /// sentences on their way when their pasted text was stopped
     dropped: HashSet<i64>,
     input_history: Vec<String>,
@@ -499,6 +500,16 @@ impl App {
             over_key: s.over_key,
             refine: s.ja_refine_enabled,
             tone: s.ja_tone,
+            end_at_sentence: s.end_at_sentence,
+            speaker_split: s.speaker_split,
+            voices: if self.voices_loading {
+                prefs::Hand::Coming
+            } else if self.has_voices() {
+                prefs::Hand::There
+            } else {
+                prefs::Hand::Missing
+            },
+            words_by_sound: s.words_by_sound,
             model_dir: s.model_dir.clone(),
             lora: self
                 .lora
@@ -926,6 +937,7 @@ impl App {
             Event::Alternative { id, found, over } => self.on_alternative(id, found, over),
             Event::PictureRead { key, page } => return self.on_picture(key, page),
             Event::HandReader(r) => self.on_hand_reader(r),
+            Event::VoiceModel(r) => self.on_voice_model(r),
             Event::InitDone { rc } => return self.on_init_done(rc),
             Event::DownloadProgress(s) => self.status(&s),
             Event::DownloadDone(r) => return self.on_download_done(r),
@@ -1243,11 +1255,7 @@ impl App {
         self.init_check = Some(check);
         self.status("モデル読込中...");
         let refine = self.settings.ja_refine_enabled;
-        let hearing = engine::Hearing {
-            end_at_sentence: self.settings.end_at_sentence,
-            words_by_sound: self.settings.words_by_sound,
-            voices: models::voices(&dir).filter(|_| self.settings.speaker_split),
-        };
+        let hearing = self.hearing();
         log(&format!(
             "trials of the hearing: end at sentence {}, words by sound {}, voices {}",
             hearing.end_at_sentence,
@@ -1800,6 +1808,83 @@ impl App {
         !self.hand_loading && !models::missing_files(&dir, &[models::GROUP_HAND]).is_empty()
     }
 
+    fn has_voices(&self) -> bool {
+        let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
+        models::voices(&dir).is_some()
+    }
+
+    fn hearing(&self) -> engine::Hearing {
+        let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
+        engine::Hearing {
+            end_at_sentence: self.settings.end_at_sentence,
+            words_by_sound: self.settings.words_by_sound,
+            voices: models::voices(&dir).filter(|_| self.settings.speaker_split),
+        }
+    }
+
+    /// After one of the trials of the hearing was switched; counts from the next recording.
+    fn hearing_changed(&mut self) {
+        self.settings.save();
+        engine::set_hearing(&self.hearing());
+        self.show_prefs();
+    }
+
+    fn set_end_at_sentence(&mut self, on: bool) {
+        self.settings.end_at_sentence = on;
+        self.hearing_changed();
+    }
+
+    fn set_words_by_sound(&mut self, on: bool) {
+        let new = self.settings.words_by_sound != on;
+        self.settings.words_by_sound = on;
+        self.hearing_changed();
+        if new {
+            // it waits for a sentence being translated
+            std::thread::spawn(engine::load_words);
+        }
+    }
+
+    /// On without the voice model: it is downloaded first (the user was asked).
+    fn set_speaker_split(&mut self, on: bool) {
+        if on && !self.has_voices() {
+            return self.get_voices();
+        }
+        self.settings.speaker_split = on;
+        self.hearing_changed();
+    }
+
+    fn get_voices(&mut self) {
+        if self.voices_loading || self.closing {
+            return;
+        }
+        self.voices_loading = true;
+        self.show_prefs();
+        let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
+        self.status("声を聞き分けるモデルをダウンロード中...");
+        std::thread::spawn(move || {
+            engine::post(Event::VoiceModel(fetch(
+                &dir,
+                models::GROUP_VOICES,
+                "声を聞き分けるモデル",
+            )));
+        });
+    }
+
+    fn on_voice_model(&mut self, r: Result<(), String>) {
+        self.voices_loading = false;
+        match r {
+            Ok(()) if self.has_voices() => {
+                self.set_speaker_split(true);
+                self.status("次の録音から、話す人ごとに分けます");
+            }
+            Ok(()) => self.show_prefs(),
+            Err(e) => {
+                self.status(&e);
+                self.show_prefs();
+            }
+        }
+    }
+
     /// Gets the reader for handwriting while the app goes on working.
     fn get_hand_reader(&mut self) {
         if !self.can_get_hand_reader() {
@@ -1810,20 +1895,11 @@ impl App {
         let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
         self.status("手書き用の読み取りをダウンロード中...");
         std::thread::spawn(move || {
-            let files = models::missing_files(&dir, &[models::GROUP_HAND]);
-            let r = if !models::has_free_space(&dir, models::total_bytes(&files)) {
-                Err("ディスクの空き容量が不足しています".into())
-            } else {
-                match models::download(&dir, &files, &AtomicBool::new(false), &|_| ()) {
-                    Ok(()) => Ok(()),
-                    Err(models::DlError::Cancelled) => Err("中止しました".into()),
-                    Err(models::DlError::Failed(m)) => {
-                        log(&format!("reader for handwriting: {m}"));
-                        Err("手書き用の読み取りをダウンロードできませんでした".to_string())
-                    }
-                }
-            };
-            engine::post(Event::HandReader(r));
+            engine::post(Event::HandReader(fetch(
+                &dir,
+                models::GROUP_HAND,
+                "手書き用の読み取り",
+            )));
         });
     }
 
@@ -1871,6 +1947,8 @@ impl App {
                     mark,
                     row: f.cell.map(|c| c.0),
                     cut: cut.contains(&i),
+                    // the sides of a line change when it is written from top to bottom
+                    letters: f.parts.iter().map(|p| p.h.min(p.w)).fold(0.0, f32::max),
                 };
                 let frames = p.seen.page.frames.iter().enumerate();
                 let shown = picture::Shown {
@@ -2527,6 +2605,9 @@ impl App {
         self.set_refine(new.ja_refine_enabled);
         self.set_word_table(new.word_table);
         self.set_tone(new.ja_tone);
+        self.set_end_at_sentence(new.end_at_sentence);
+        self.set_speaker_split(new.speaker_split);
+        self.set_words_by_sound(new.words_by_sound);
         self.set_font(new.font_scale);
         self.set_log(new.log_rules());
         self.set_look(&new.look);
@@ -2536,7 +2617,8 @@ impl App {
 
     /// Lets go of the downloaded models and deletes them; then the app closes.
     fn delete_models(&mut self) {
-        if self.initializing || self.lora_busy || self.hand_loading || self.closing {
+        let loading = self.hand_loading || self.voices_loading;
+        if self.initializing || self.lora_busy || loading || self.closing {
             return;
         }
         self.stop_batch();
@@ -2548,6 +2630,7 @@ impl App {
         self.status("モデルを消しています...");
         let dir = PathBuf::from(&self.settings.model_dir);
         std::thread::spawn(move || {
+            engine::set_hearing(&engine::Hearing::default());
             engine::unload();
             let mut left = Vec::new();
             for p in models::downloaded(&dir) {
@@ -2689,6 +2772,32 @@ fn hand_reader(dir: &Path) -> Option<Arc<ppocr::Reader>> {
         }
     }
     l.clone()
+}
+
+/// Downloads what is missing of a group; the error is a line for the user.
+fn fetch(dir: &Path, group: &str, what: &str) -> Result<(), String> {
+    let files = models::missing_files(dir, &[group]);
+    if !models::has_free_space(dir, models::total_bytes(&files)) {
+        return Err("ディスクの空き容量が不足しています".into());
+    }
+    match models::download(dir, &files, &AtomicBool::new(false), &|_| ()) {
+        Ok(()) => Ok(()),
+        Err(models::DlError::Cancelled) => Err("中止しました".into()),
+        Err(models::DlError::Failed(m)) => {
+            log(&format!("{group}: {m}"));
+            Err(format!("{what}をダウンロードできませんでした"))
+        }
+    }
+}
+
+/// Nothing of App is borrowed while the question is open.
+fn ask_voices(hwnd: HWND) {
+    let q = "声の違いを聞き分けるモデル（CAM++、約 28 MB）をダウンロードしますか？\n\n\
+             ・このパソコンの中だけで動きます\n\
+             ・声の特徴は保存も送信もせず、だれの声かも決めません";
+    if message_box(hwnd, q, MB_YESNO | MB_ICONQUESTION) == IDYES {
+        with_app(|a| a.set_speaker_split(true));
+    }
 }
 
 /// Nothing of App is borrowed while the question is open.
@@ -3947,6 +4056,7 @@ fn create(smoke: bool) -> Option<HWND> {
             pictures: Vec::new(),
             hand_asked: false,
             hand_loading: false,
+            voices_loading: false,
             reading: None,
             reading_to_box: false,
             dropped: HashSet::new(),
@@ -4202,8 +4312,10 @@ mod tests {
         picture::press(214);
         shoot(hwnd, "8_put_right");
         size(hwnd, 100.0, 100.0);
+        assert!(picture::zoom() > 1.0, "too small to read");
         shoot(hwnd, "9_beside_small");
         size(hwnd, 700.0, 760.0);
+        assert_eq!(picture::zoom(), 1.0);
         picture::press(212);
         shoot(hwnd, "10_larger");
         // found right: nothing is left to look at, and the conversation says so
@@ -4537,7 +4649,16 @@ mod tests {
         apart(hwnd);
         picture_views(hwnd);
         size(hwnd, 700.0, 760.0);
-        let state = with_app(|a| a.prefs_state()).unwrap();
+        // the trials of the hearing: one that is on, and the one that needs its model first
+        let state = with_app(|a| {
+            a.set_end_at_sentence(true);
+            let on = a.prefs_state();
+            assert!(on.end_at_sentence && a.hearing().end_at_sentence);
+            assert!(a.hearing().voices.is_none());
+            a.set_end_at_sentence(false);
+            on
+        })
+        .unwrap();
         prefs::show(hwnd, state);
         shoot(prefs::window().unwrap(), "6_settings");
         prefs::to_end();
