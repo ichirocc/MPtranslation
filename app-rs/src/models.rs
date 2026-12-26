@@ -242,6 +242,14 @@ pub fn sha256_of(path: &Path) -> std::io::Result<String> {
     Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
+/// How a weights file is told from another of the same name: its size and the start of its
+/// SHA-256, "29.6 MB・54f86031".
+pub fn file_mark(path: &Path) -> std::io::Result<String> {
+    let mb = fs::metadata(path)?.len() as f64 / 1e6;
+    let hash = sha256_of(path)?;
+    Ok(format!("{mb:.1} MB・{}", &hash[..8]))
+}
+
 /// whisper_tokens.txt ("token id" per line) from the tokenizer's vocab.json
 /// and added_tokens.json, when they are newer than it.
 pub fn write_whisper_tokens_if_possible(dir: &Path) -> std::io::Result<()> {
@@ -589,6 +597,15 @@ mod tests {
             assert!(MANIFEST.files.iter().all(|f| f.target != n), "{n}");
         }
         assert!(MANIFEST.files.iter().all(|f| f.sha256.len() == 64));
+    }
+
+    #[test]
+    fn a_weights_file_is_told_by_size_and_hash() {
+        let p = std::env::temp_dir().join(format!("magi_mark_{}", std::process::id()));
+        fs::write(&p, b"abc").unwrap();
+        assert_eq!(file_mark(&p).unwrap(), "0.0 MB・ba7816bf");
+        fs::remove_file(&p).unwrap();
+        assert!(file_mark(&p).is_err());
     }
 
     #[test]

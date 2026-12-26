@@ -65,6 +65,11 @@ pub enum Event {
     DownloadDone(Result<std::path::PathBuf, String>),
     /// the downloaded models are deleted; the names of those that are still there
     ModelsDeleted(Vec<String>),
+    /// The size and the start of the SHA-256 of the LoRA in use.
+    LoraMark {
+        path: String,
+        mark: String,
+    },
     LoraDone {
         rc: i32,
         path: Option<String>,
