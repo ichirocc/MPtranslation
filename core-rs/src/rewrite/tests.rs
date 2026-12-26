@@ -305,11 +305,38 @@ fn own_hints_take_the_place_of_the_table() {
         }
     }
     let own = |to: &str, t: &str| hints::own("ja", to, t, vec![]).len();
-    for t in [
-        "膝が曲がりました。",
-        "膝が曲がりませんでした。",
-        "車が曲がりません。",
+    for (to, t, want) in [
+        ("ne", "膝が曲がりませんでした。", "घुँडा खुम्च्याउन सकिएन"),
+        ("ne", "首が回りません。", "घाँटी घुमाउन सकिँदैन"),
+        ("ne", "首が右に回らないです。", "घाँटी दायाँ घुमाउन सकिँदैन"),
+        ("ne", "口が開きません。", "मुख खोल्न सकिँदैन"),
+        ("ne", "薬が飲み込みにくいです。", "निल्न गाह्रो"),
+        ("vi", "手に力が入りません。", "tay không có sức"),
+        ("vi", "手に力が入りますか。", "tay có sức"),
     ] {
+        assert_eq!(all(to, t)[0].target, want, "{t}");
+    }
+    for (from, t, want) in [
+        ("ne", "औषधि निल्न गाह्रो छ।", "飲み込みにくい"),
+        ("ne", "बिहानदेखि बोली स्पष्ट छैन।", "話し方がはっきりしない"),
+        ("vi", "Tôi khó nuốt.", "飲み込みにくい"),
+        ("vi", "Từ sáng bà nói không rõ.", "はっきり話せない"),
+    ] {
+        assert_eq!(hints::own(from, "ja", t, vec![])[0].target, want, "{t}");
+    }
+    for t in ["Bác sĩ nói không rõ nguyên nhân.", "Bà nói rõ rồi."] {
+        assert!(hints::own("vi", "ja", t, vec![]).is_empty(), "{t}");
+    }
+    // no neck and no mouth, or one that works
+    for t in [
+        "借金で首が回りません。",
+        "口が開きました。",
+        "首が回ります。",
+        "店が開きません。",
+    ] {
+        assert_eq!((own("ne", t), own("vi", t)), (0, 0), "{t}");
+    }
+    for t in ["膝が曲がりました。", "車が曲がりません。"] {
         assert_eq!((own("ne", t), own("vi", t)), (0, 0), "{t}");
     }
     assert_eq!(own("vi", "傘を電車に忘れてきました。"), 1);
