@@ -60,7 +60,8 @@ pub type TransCb = Option<
 pub type DraftCb =
     Option<unsafe extern "C" fn(i64, *const c_char, *const c_char, *const c_char, *mut c_void)>;
 /// Another wording of a translation (`find_alternatives`): (search id, the wording, its Japanese,
-/// state, user data). State 0: one was found; then, once, 1: the search is over, or 2: it was cut
+/// state, user data). State 0: one was found, 3: one that may say something else (only for
+/// `write_with_word`); then, once, 1: the search is over, or 2: it was cut
 /// off (somebody spoke, another translation came, the model failed), both without texts.
 pub type AlternativeCb =
     Option<unsafe extern "C" fn(i64, *const c_char, *const c_char, i32, *mut c_void)>;
@@ -161,6 +162,8 @@ struct OtherTask {
     src: String,
     dst: String,
     shown: String,
+    /// a word of the text and its translation (`write_with_word`), instead of a search
+    word: Option<(String, String)>,
 }
 /// what the translation worker does next
 enum Work {
@@ -956,6 +959,35 @@ impl Runtime {
         {
             return 0;
         }
+        self.ask_other(text, src, dst, shown, None)
+    }
+
+    /// Translates `text` once more with `chosen` for its word `word`. The result comes as those
+    /// of `find_alternatives`, which it ends; 0 when it cannot be done.
+    pub fn write_with_word(
+        &self,
+        text: &str,
+        src: &str,
+        dst: &str,
+        word: &str,
+        chosen: &str,
+    ) -> i64 {
+        if !self.workers_running.load(Ordering::SeqCst)
+            || !Translator::has_alternatives(src, dst, text)
+        {
+            return 0;
+        }
+        self.ask_other(text, src, dst, "", Some((word.into(), chosen.into())))
+    }
+
+    fn ask_other(
+        &self,
+        text: &str,
+        src: &str,
+        dst: &str,
+        shown: &str,
+        word: Option<(String, String)>,
+    ) -> i64 {
         let mut st = lock(&self.state);
         let id = self.other_ids.fetch_add(1, Ordering::SeqCst) + 1;
         self.other_wanted.store(id, Ordering::SeqCst);
@@ -965,6 +997,7 @@ impl Runtime {
             src: src.to_string(),
             dst: dst.to_string(),
             shown: shown.to_string(),
+            word,
         });
         drop(st);
         self.trans_cv.notify_all();
@@ -1454,6 +1487,15 @@ impl Runtime {
             let mut llm = lock(&self.llm);
             let tr = llm.as_mut()?;
             tr.set_tone(self.ja_tone.load(Ordering::SeqCst));
+            if let Some((word, chosen)) = &o.word {
+                let r = tr.with_word(&o.text, &o.src, &o.dst, (word, chosen), &valid);
+                return r.ok().map(|c| {
+                    c.map_or(0, |(c, kept)| {
+                        tell(&c.text, &c.back, if kept { 0 } else { 3 });
+                        1
+                    })
+                });
+            }
             let mut found = |c: crate::alternatives::Choice| tell(&c.text, &c.back, 0);
             tr.alternatives(&o.text, &o.src, &o.dst, &o.shown, &valid, &mut found)
                 .ok()

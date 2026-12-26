@@ -45,6 +45,8 @@
 
 「ほかの言い方」（`Alternatives.java`、magi.500、依頼 23）は `core-rs/src/alternatives.rs` に写しました。試験の文も同じです。違いは 3 つ：言葉を選び直して文を書き直す `withWord` は画面が無いので写していません。口調を引き継ぐ設定が「入」なら、ほかの言い方にも同じ口調を付けます。自分の用語集の言葉が消えた言い方は出しません。
 
+「言葉を選び直す」（`Alternatives.withWord` と `WordChoiceDialog.java`、magi.510）は `core-rs/src/alternatives.rs`・`Translator::with_word`・`app-rs/src/ui/pick.rs` に写しました。違い：元の文をなぞると言葉の欄に入り、書き直した文は同じ窓の中に出ます。
+
 正しい訳に付く「要確認」を減らす直し（`SameMeaning.java`、magi.508・512）は `core-rs/src/check/same_meaning.rs`、薬の個数が日数や回数になった訳の検査（`NePieces.lost`、magi.506）は `core-rs/src/check/pieces.rs` に写しました。会話集とその組み替え、両方の試験の文の 20,713 行に、大きな位の言葉（मिलियन、अर्ब など、magi.511）と「変わりなく」の組み合わせ 10,870 行を足して Java と `check_tsv` に通し、差はありませんでした。違いは 1 つ：個数を数字で書き直すのは、この版では訳す前にいつも行います（Android 版は誤った訳のときだけ）。公開モデルで測った結果に合わせたためです。大きな数（३ लाख ५० हजार）の読み方は、もとからこの版にありました。
 
 ## この版だけにあるもの
