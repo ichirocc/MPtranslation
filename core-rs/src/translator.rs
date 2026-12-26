@@ -1438,6 +1438,10 @@ impl Translator {
         err: &mut TransErr,
         valid: &dyn Fn() -> bool,
     ) -> bool {
+        // a count far from its medicine, or with no name of the thing (`finish` knows)
+        let counted = ((src, dst_code) == ("ne", "ja") && self.rules.ne_numbers)
+            .then(|| crate::rewrite::ne_counts(text));
+        let text = counted.as_deref().unwrap_or(text);
         {
             let mut l = self.plamo.borrow_mut();
             l.select(&slot_key(src, dst_code, with_hist));
@@ -1558,6 +1562,9 @@ impl Translator {
     fn finish(&self, text: &str, raw: &str, src: &str, dst_code: &str, dst: &str) -> String {
         let out = match (src, dst_code) {
             ("ja", "ne") => crate::post::finish_ne_output(text, raw),
+            ("ne", "ja") if self.rules.ne_numbers => {
+                crate::rewrite::ja_unnamed(text, &crate::post::finish_ja_from_ne(raw, text))
+            }
             ("ne", "ja") => crate::post::finish_ja_from_ne(raw, text),
             (_, "ja") => crate::post::finish_ja(raw),
             _ => raw.to_string(),
