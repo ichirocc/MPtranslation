@@ -131,6 +131,28 @@ fn says(s: &str, asked: bool) -> bool {
         || (asked && !j::is_match(&t.subject, s) && j::is_match(&t.does, s))
 }
 
+/// A round in a care home finds the resident asleep or awake: 巡視のときは眠っていました came out
+/// as "I was asleep" in Nepali and Vietnamese (public model, 2026-12-26; this app only). Not
+/// 巡視のあと寝ました nor 巡視中に寝てしまいました, which the staff say of themselves.
+pub fn on_a_round(ja: &str) -> String {
+    static ROUND: LazyLock<Regex> = LazyLock::new(|| {
+        j::p(concat!(
+            "(?<=^|[。！!？?])([^。！!？?]{0,12}(?:巡視|巡回|見回り|ラウンド)",
+            "(?:(?:の|した|に行った)?(?:とき|時|際)に?は?|では|したら|すると|に行くと|に行ったら))、?",
+            "([^。！!？?]{0,16}",
+            "(?:眠って(?:い|お|ら)|寝て(?:い|お|ら)|入眠(?:中|され|して)|良眠|起きて(?:い|お|ら)|目を覚まして|覚醒して|休まれて|お休み))"
+        ))
+    });
+    j::replace_all_with(&ROUND, ja, |c| {
+        let (round, state) = (j::group(c, 1), j::group(c, 2));
+        if j::is_match(&T.somebody, &format!("{round}{state}")) {
+            return j::group(c, 0).to_string();
+        }
+        // 利用者さんは、見回りに行ったら was read as the resident going
+        format!("{round}、利用者さんは{state}")
+    })
+}
+
 /// `ja` without the question back at its end (元気です。あなたは？), which the model read as
 /// "where are you?": it translates the rest, and `AND_YOU` is written after its answer.
 pub fn without_back(ja: &str) -> String {

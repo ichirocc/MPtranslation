@@ -672,7 +672,7 @@ impl Translator {
                     (false, _) => t,
                     (true, "vi") => crate::rewrite::ja_model_input_vi(&t),
                     // 8時10分前 -> 7時50分, 〜てもらっていい？ -> 〜てもらえますか？
-                    (true, _) => crate::rewrite::ja_input_ne(&t),
+                    (true, _) => crate::rewrite::ja_model_input_ne(&t),
                 };
                 if self.rules.subject && dst_code == "ne" {
                     use crate::rewrite::subject;
@@ -1311,7 +1311,7 @@ impl Translator {
                 let t = match (self.rules.ja_input, dst) {
                     (false, _) => t,
                     (true, "vi") => r::ja_model_input_vi(&t),
-                    (true, _) => r::ja_input_ne(&t),
+                    (true, _) => r::ja_model_input_ne(&t),
                 };
                 let t = match dst {
                     "ne" => crate::glossary::name_tablets(&t).unwrap_or(t),

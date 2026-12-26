@@ -459,6 +459,38 @@ fn not_yet_for_vietnamese() {
     }
 }
 
+/// Whom a round found asleep.
+#[test]
+fn on_a_round() {
+    for (said, read) in [
+        (
+            "巡視のときは眠っていました。",
+            "巡視のときは、利用者さんは眠っていました。",
+        ),
+        (
+            "2時の巡視では起きていました。",
+            "2時の巡視では、利用者さんは起きていました。",
+        ),
+        (
+            "見回りに行ったら、目を覚ましていました。",
+            "見回りに行ったら、利用者さんは目を覚ましていました。",
+        ),
+    ] {
+        assert_eq!(subject::on_a_round(said), read);
+    }
+    for t in [
+        "巡視のとき、田中さんは眠っていました。",
+        "巡視のとき、私は起きていました。",
+        "巡視のあと、仮眠室で寝ました。",
+        "巡視中に寝てしまいました。",
+        "巡視のときは眠かったです。",
+        "巡視に行ってきます。",
+        "夜は眠っていました。",
+    ] {
+        assert_eq!(subject::on_a_round(t), t);
+    }
+}
+
 /// Numbers told digit by digit, where the sentence says it is a number.
 #[test]
 fn vietnamese_numbers_told() {
