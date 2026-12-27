@@ -936,6 +936,7 @@ impl AsrEngine {
         let heard = ear.heard(pcm);
         let what = match &heard {
             Ok(crate::denoise::Heard::Mixed(_)) => "noise reduced",
+            Ok(crate::denoise::Heard::Repaired(_)) => "too loud: cut tops drawn again",
             // The phone writes nothing here. Soft and far voices are what this computer hears:
             // until that is measured, they are heard as they came rather than dropped.
             Ok(crate::denoise::Heard::NoVoice) => "no voice? heard as it came",
@@ -949,7 +950,7 @@ impl AsrEngine {
             ear.pace()
         ));
         match heard {
-            Ok(crate::denoise::Heard::Mixed(y)) => y.into(),
+            Ok(crate::denoise::Heard::Mixed(y) | crate::denoise::Heard::Repaired(y)) => y.into(),
             _ => pcm.into(),
         }
     }

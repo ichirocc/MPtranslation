@@ -33,10 +33,100 @@ const NO_VOICE_DB: f64 = -20.0;
 const BROKEN: f32 = 0.97;
 const BROKEN_SHARE: f64 = 0.01;
 
+/// Cut-off runs longer than this are left as they are, and so many good samples on each side draw the curve.
+const LONGEST_CUT: usize = 40;
+const SIDE: usize = 4;
+/// The repaired sound is brought down to this when it goes above it.
+const REPAIRED_PEAK: f32 = 0.95;
+
 /// Whether a loud voice broke up at the top of the microphone's range.
 pub fn broken(x: &[f32]) -> bool {
     let top = x.iter().filter(|v| v.abs() >= BROKEN).count();
     top as f64 >= BROKEN_SHARE * x.len() as f64 && top > 0
+}
+
+/// The phone's repair_clipped (MagiTranslator PR 326), with the top at BROKEN: each run of cut-off samples drawn
+/// again with the cubic that fits the good samples on both sides best, then the whole brought down below
+/// REPAIRED_PEAK. A drawn sample keeps the sign of the cut and lies between 1 and 4 times the top. Measured by the
+/// speech thread on public voices cut at 18 dB: kana errors 3.85% as cut, 3.23% repaired.
+pub fn repair_clipped(x: &[f32]) -> Vec<f32> {
+    let bad: Vec<bool> = x.iter().map(|v| v.abs() >= BROKEN).collect();
+    let mut y = x.to_vec();
+    let mut a = 0;
+    while a < x.len() {
+        if !bad[a] {
+            a += 1;
+            continue;
+        }
+        let mut b = a;
+        while b < x.len() && bad[b] {
+            b += 1;
+        }
+        let around: Vec<usize> = (a.saturating_sub(SIDE)..a)
+            .chain(b..(b + SIDE).min(x.len()))
+            .filter(|&k| !bad[k])
+            .collect();
+        if around.len() >= 4 && b - a <= LONGEST_CUT {
+            let points: Vec<(f64, f64)> = around
+                .iter()
+                .map(|&k| (k as f64 - a as f64, x[k] as f64))
+                .collect();
+            if let Some(c) = cubic(&points) {
+                let sign = x[a].signum();
+                for (i, out) in y[a..b].iter_mut().enumerate() {
+                    let t = i as f64;
+                    let v = ((c[0] * t + c[1]) * t + c[2]) * t + c[3];
+                    if v.signum() as f32 == sign {
+                        *out = sign * (v.abs() as f32).clamp(1.0, 4.0);
+                    }
+                }
+            }
+        }
+        a = b;
+    }
+    let peak = y.iter().fold(0f32, |m, v| m.max(v.abs()));
+    if peak > REPAIRED_PEAK {
+        for v in &mut y {
+            *v *= REPAIRED_PEAK / peak;
+        }
+    }
+    y
+}
+
+/// The cubic c0 t^3 + c1 t^2 + c2 t + c3 nearest to the points (least squares); None when they do not fix one.
+fn cubic(p: &[(f64, f64)]) -> Option<[f64; 4]> {
+    let mut m = [[0f64; 5]; 4];
+    for &(t, v) in p {
+        let pow = [t * t * t, t * t, t, 1.0];
+        for i in 0..4 {
+            for j in 0..4 {
+                m[i][j] += pow[i] * pow[j];
+            }
+            m[i][4] += pow[i] * v;
+        }
+    }
+    for i in 0..4 {
+        let r = (i..4).max_by(|&a, &b| m[a][i].abs().total_cmp(&m[b][i].abs()))?;
+        m.swap(i, r);
+        if m[i][i].abs() < 1e-9 {
+            return None;
+        }
+        let pivot = m[i];
+        for (k, row) in m.iter_mut().enumerate() {
+            if k != i {
+                let f = row[i] / pivot[i];
+                for (v, p) in row[i..].iter_mut().zip(&pivot[i..]) {
+                    *v -= f * p;
+                }
+            }
+        }
+    }
+    Some([
+        m[0][4] / m[0][0],
+        m[1][4] / m[1][1],
+        m[2][4] / m[2][2],
+        m[3][4] / m[3][3],
+    ])
 }
 /// Start values of the network's running averages, from the file's metadata: (first, last, how many).
 const START: [(f32, f32, usize); 2] = [(-60.0, -90.0, 32), (1e-3, 1e-4, 96)];
@@ -59,6 +149,8 @@ pub enum Heard {
     Mixed(Vec<f32>),
     /// Nobody speaks.
     NoVoice,
+    /// The voice was too loud and cut off: the cut tops drawn again, no noise taken out.
+    Repaired(Vec<f32>),
 }
 
 pub struct Denoiser {
@@ -401,7 +493,10 @@ impl Ear {
 
     /// What the recognizer should hear of the whole recording; the raw sound when the rest would take too long.
     pub fn heard(&mut self, pcm: &[f32]) -> Result<Heard, String> {
-        if pcm.len() < HOP || !noisy(pcm) || broken(pcm) {
+        if broken(pcm) {
+            return Ok(Heard::Repaired(repair_clipped(pcm)));
+        }
+        if pcm.len() < HOP || !noisy(pcm) {
             return Ok(Heard::Raw);
         }
         let mut s = self.stream(pcm);
@@ -493,6 +588,39 @@ mod tests {
             .collect();
         assert!(!broken(&loud));
         assert!(!broken(&[]));
+    }
+
+    #[test]
+    fn a_cut_off_voice_is_drawn_again() {
+        let wave: Vec<f32> = (0..16000).map(|i| (i as f32 / 7.0).sin() * 1.5).collect();
+        let cut: Vec<f32> = wave.iter().map(|v| v.clamp(-1.0, 1.0)).collect();
+        assert!(broken(&cut));
+        let y = repair_clipped(&cut);
+        let peak = y.iter().fold(0f32, |m, v| m.max(v.abs()));
+        assert!((peak - REPAIRED_PEAK).abs() < 1e-6);
+        // nearer the whole wave than the cut one, at the same scale
+        let off = |z: &[f32]| {
+            z.iter()
+                .zip(&wave)
+                .map(|(a, b)| (a / REPAIRED_PEAK * 1.5 - b).powi(2))
+                .sum::<f32>()
+        };
+        let cut_scaled: Vec<f32> = cut.iter().map(|v| v * REPAIRED_PEAK / 1.5).collect();
+        assert!(
+            off(&y) < off(&cut_scaled) / 10.0,
+            "{} {}",
+            off(&y),
+            off(&cut_scaled)
+        );
+    }
+
+    #[test]
+    fn the_cubic_goes_through_four_points() {
+        let pts = [(-2.0, -1.0), (-1.0, 2.0), (3.0, 0.5), (4.0, 7.0)];
+        let c = cubic(&pts).unwrap();
+        for &(t, v) in &pts {
+            assert!((((c[0] * t + c[1]) * t + c[2]) * t + c[3] - v).abs() < 1e-9);
+        }
     }
 
     #[test]
