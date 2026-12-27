@@ -588,6 +588,37 @@ fn who_may_act_alone() {
     }
 }
 
+/// "I was lying in the corridor" for a resident who was found there.
+#[test]
+fn who_was_found_down() {
+    for (ja, want) in [
+        (
+            "廊下で倒れていました。",
+            "利用者さんが廊下で倒れていました。",
+        ),
+        (
+            "今朝、トイレの前に座り込んでいました。",
+            "今朝、利用者さんがトイレの前に座り込んでいました。",
+        ),
+        (
+            "ベッドの横に倒れていた。",
+            "利用者さんがベッドの横に倒れていた。",
+        ),
+    ] {
+        assert_eq!(subject::who(ja), want);
+    }
+    for ja in [
+        "田中さんが廊下で倒れていました。",
+        "私は廊下で倒れていました。",
+        "台風で倒れていました。",
+        "点滴台が廊下で倒れていました。",
+        "廊下で転びました。",
+        "廊下で田中さんが倒れていました。",
+    ] {
+        assert_eq!(subject::who(ja), ja);
+    }
+}
+
 /// Outputs of the Android app's Java on the same lines (tools/android/Parity.java).
 #[test]
 fn java_parity() {
