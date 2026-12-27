@@ -625,6 +625,34 @@ fn who_was_found_down() {
     }
 }
 
+/// "Leave the room, please do not" for 部屋から出て行かないでください.
+#[test]
+fn not_to_leave_the_room() {
+    for (ja, want) in [
+        (
+            "部屋から出て行かないでください。",
+            "部屋から外へ行かないでください。",
+        ),
+        (
+            "一人で部屋から出ないでください。",
+            "一人で部屋から外へ行かないでください。",
+        ),
+        (
+            "夜は廊下に出ないでください。",
+            "夜は廊下に行かないでください。",
+        ),
+        ("電話に出ないでください。", "電話に出ないでください。"),
+        (
+            "ベッドから出ないでください。",
+            "ベッドから出ないでください。",
+        ),
+        ("部屋から出てください。", "部屋から出てください。"),
+        ("前に出ないでください。", "前に出ないでください。"),
+    ] {
+        assert_eq!(requests::do_not_leave(ja), want);
+    }
+}
+
 /// Outputs of the Android app's Java on the same lines (tools/android/Parity.java).
 #[test]
 fn java_parity() {

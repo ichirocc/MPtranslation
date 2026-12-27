@@ -20,7 +20,7 @@ mod ne_spelling;
 mod num;
 mod pieces;
 mod quotes;
-mod requests;
+pub mod requests;
 pub(crate) mod source_words;
 mod stops;
 pub mod subject;
