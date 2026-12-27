@@ -1,22 +1,74 @@
-vi	ja	Lúc ăn ông bị sặc hai lần.
-vi	ja	Bà uống nước bị sặc.
-vi	ja	Ông sặc cháo rồi, đến nhanh lên.
-vi	ja	Cho bà ăn từ từ kẻo sặc.
-vi	ja	Căn phòng sặc mùi thuốc lá.
-vi	ja	Người ca sau vẫn chưa đến.
-vi	ja	Người ca trước quên ghi sổ.
-vi	ja	Em dặn người ca sau rồi.
-vi	ja	Bà ba ngày nay chưa đi cầu.
-vi	ja	Ba ngày nay ông không ăn gì.
-vi	ja	Hai ngày nay bà ho nhiều.
-vi	ja	Hôm nay ông ngủ li bì, gọi chỉ mở mắt thôi.
-vi	ja	Bà ngủ li bì từ sáng đến giờ.
-vi	ja	Gọi thì chỉ mở mắt, không nói gì.
-ne	ja	अर्को पालोको मान्छे अझै आएको छैन।
-ne	ja	अर्को पालोको कर्मचारीलाई भनिदिनुहोस्।
-ne	ja	अघिल्लो पालोको साथीले लेख्न बिर्सेछ।
-ne	ja	अब मेरो पालो हो।
-ne	ja	पिसाबको रङ गाढा छ र कम आयो।
-ne	ja	आज पिसाब कम आएको छ।
-ne	ja	पिसाब धेरै कम आउँछ।
-ne	ja	आज मान्छे कम आयो।
+ja	ne	明日の早番を代わってもらえませんか。
+ja	ne	来週の水曜は夜勤明けです。
+ja	ne	体調が悪いので、今日は休ませてください。
+ja	ne	遅れるときは、必ず電話してください。
+ja	ne	休憩は交代でとってください。
+ja	ne	有給はまだ5日残っています。
+ja	ne	日勤のあとに残業できますか。
+ja	ne	タイムカードを押し忘れました。
+ja	ne	この書類にはんこを押してください。
+ja	ne	手袋は1人ごとに替えてください。
+ja	ne	使った手袋は、ふたのついたごみ箱に捨ててください。
+ja	ne	熱がある人は出勤しないでください。
+ja	ne	面会は15分までです。
+ja	ne	家族には私から話しておきます。
+ja	ne	名札をつけ忘れています。
+ja	ne	ロッカーの鍵をなくしました。
+ja	ne	給料日は25日ですが、今月は日曜なので金曜に入ります。
+ja	ne	在留カードのコピーを出してください。
+ja	ne	シフトの希望は20日までに出してください。
+ja	ne	消毒液が切れています。
+ja	ne	エレベーターが止まったら、階段を使わず待ってください。
+ja	ne	火事のときは、窓を開けずに逃げてください。
+ja	ne	地震のときは、まず机の下に入ってください。
+ja	ne	分からないまま進めないで、聞いてください。
+ja	vi	明日の早番を代わってもらえませんか。
+ja	vi	来週の水曜は夜勤明けです。
+ja	vi	体調が悪いので、今日は休ませてください。
+ja	vi	遅れるときは、必ず電話してください。
+ja	vi	休憩は交代でとってください。
+ja	vi	有給はまだ5日残っています。
+ja	vi	日勤のあとに残業できますか。
+ja	vi	タイムカードを押し忘れました。
+ja	vi	この書類にはんこを押してください。
+ja	vi	手袋は1人ごとに替えてください。
+ja	vi	使った手袋は、ふたのついたごみ箱に捨ててください。
+ja	vi	熱がある人は出勤しないでください。
+ja	vi	面会は15分までです。
+ja	vi	家族には私から話しておきます。
+ja	vi	名札をつけ忘れています。
+ja	vi	ロッカーの鍵をなくしました。
+ja	vi	給料日は25日ですが、今月は日曜なので金曜に入ります。
+ja	vi	在留カードのコピーを出してください。
+ja	vi	シフトの希望は20日までに出してください。
+ja	vi	消毒液が切れています。
+ja	vi	エレベーターが止まったら、階段を使わず待ってください。
+ja	vi	火事のときは、窓を開けずに逃げてください。
+ja	vi	地震のときは、まず机の下に入ってください。
+ja	vi	分からないまま進めないで、聞いてください。
+ne	ja	भोलि मेरो बिहानको ड्युटी साटिदिन सक्नुहुन्छ?
+ne	ja	मलाई ज्वरो आएको छ, आज काममा आउन सक्दिनँ।
+ne	ja	बस छुटेकोले दश मिनेट ढिलो हुन्छ।
+ne	ja	तलब कहिले आउँछ?
+ne	ja	मेरो भिसा अर्को महिना सकिन्छ।
+ne	ja	टाइम कार्ड थिच्न बिर्सें।
+ne	ja	पन्जा सकियो, कहाँ छ?
+ne	ja	मलाई यो काम एक्लै गर्न डर लाग्छ।
+ne	ja	अलि बिस्तारै भनिदिनुहोस्, मैले बुझिनँ।
+ne	ja	आइतबार बिदा पाइन्छ?
+ne	ja	लकरको साँचो हराएँ।
+ne	ja	आज ओभरटाइम गर्न मिल्दैन, छोरालाई लिन जानुपर्छ।
+vi	ja	Mai chị đổi ca sáng cho em được không?
+vi	ja	Em bị sốt, hôm nay em xin nghỉ.
+vi	ja	Em lỡ xe buýt nên trễ mười phút.
+vi	ja	Khi nào có lương vậy chị?
+vi	ja	Thẻ lưu trú của em tháng sau hết hạn.
+vi	ja	Em quên bấm thẻ chấm công.
+vi	ja	Hết găng tay rồi, lấy ở đâu ạ?
+vi	ja	Em sợ làm việc này một mình.
+vi	ja	Chị nói chậm lại giúp em, em chưa hiểu.
+vi	ja	Chủ nhật em có được nghỉ không?
+vi	ja	Em làm mất chìa khóa tủ đồ rồi.
+vi	ja	Hôm nay em không tăng ca được, em phải đón con.
+vi	ja	Có phải tại em đâu.
+vi	ja	Ca đêm hôm nay ai trực?
