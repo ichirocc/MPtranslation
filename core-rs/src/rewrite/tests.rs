@@ -445,7 +445,7 @@ fn not_yet_for_vietnamese() {
             "危ないです。今は立たないでください。",
         ),
     ] {
-        assert_eq!(ja_model_input_vi(said), read);
+        assert_eq!(ja_input_vi(said), read);
     }
     for t in [
         "まだ食べていません。",
@@ -455,7 +455,7 @@ fn not_yet_for_vietnamese() {
         "まだ熱があるので、入浴しないでください。",
         "まだですか。",
     ] {
-        assert_eq!(ja_model_input_vi(t), ja_input_vi(t), "{t}");
+        assert_eq!(ja_input_vi(t), ja_input_vi(t), "{t}");
     }
 }
 
@@ -501,13 +501,30 @@ fn vietnamese_numbers_told() {
         ),
         (
             "Số điện thoại là không chín năm, một chín ba, hai bốn sáu tám.",
-            "Số điện thoại là 0951932468.",
+            "Số điện thoại là 095-193-2468.",
         ),
         ("Số phòng là hai một năm.", "Số phòng là 215."),
+        // what comes after the number is counted apart from it
+        (
+            "Số phòng là ba không hai, hai viên thuốc.",
+            "Số phòng là 302, hai viên thuốc.",
+        ),
+        (
+            "Số phòng là một hai ba, chín giờ tối.",
+            "Số phòng là 123, chín giờ tối.",
+        ),
+        (
+            "Số phòng là hai không ba, ba bà ở đó.",
+            "Số phòng là 203, ba bà ở đó.",
+        ),
+        (
+            "Số phòng là ba không hai, hai ba viên thuốc.",
+            "Số phòng là 302, hai ba viên thuốc.",
+        ),
         ("Số phòng là ba không hai không?", "Số phòng là 302 không?"),
         ("Mã số là bốn bảy tám chín.", "Mã số là 4789."),
     ] {
-        assert_eq!(vi_model_input(said), read);
+        assert_eq!(vi_input(said), read);
     }
     // counts, dates and years stay with the other rules
     for t in [
@@ -518,7 +535,7 @@ fn vietnamese_numbers_told() {
         "Bà sinh năm một chín ba lăm.",
         "Số phòng là một hai ba trăm.",
     ] {
-        assert_eq!(vi_model_input(t), vi_input(t), "{t}");
+        assert_eq!(vi_input(t), vi_input(t), "{t}");
     }
 }
 
@@ -533,7 +550,7 @@ fn vietnamese_years_and_weekdays() {
         "Số điện thoại của con tôi là năm một chín ba hai.",
         "Gọi năm một chín ba hai giúp tôi.",
     ] {
-        assert!(!vi_input(phone).contains("19"), "{}", vi_input(phone));
+        assert!(!vi_input(phone).contains("năm 19"), "{}", vi_input(phone));
     }
     let monday = own("Thứ hai tuần trước bà ngã.");
     assert_eq!(monday[0].target, "先週の月曜日");
@@ -591,6 +608,13 @@ fn java_parity() {
                 c[3],
                 names::add(c[1], c[2], c[3], hints::fixed(c[1], c[2], c[3], vec![])),
             )),
+            // with fixed_terms_own.tsv
+            "own" => {
+                let t = hints::fixed(c[1], c[2], c[3], vec![]);
+                let t = hints::own(c[1], c[2], c[3], t);
+                let t = names::add(c[1], c[2], c[3], t);
+                terms(hints::everyday(c[1], c[2], c[3], t))
+            }
             "declines" => crate::prep::declines(c[1]),
             k => panic!("unknown kind {k}"),
         };

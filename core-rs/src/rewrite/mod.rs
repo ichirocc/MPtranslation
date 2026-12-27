@@ -36,6 +36,7 @@ pub use ne_spelling::{restore as ne_punctuation, usual as ne_spelling};
 pub use pieces::{as_digits as ne_pieces, for_model as ne_counts, unnamed as ja_unnamed};
 pub use quotes::mark as ne_quotes;
 pub use requests::{ja as ja_requests, ne as ne_requests};
+pub(crate) use requests::{not_but_do, not_without};
 pub use source_words::{ja as ja_words, ne as ne_words, vi as vi_words};
 pub(crate) use source_words::{rules, Rules};
 pub use vi_requests::rewrite as vi_requests;
@@ -52,6 +53,7 @@ static PHRASES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
 });
 // 8時10分前 = 7時50分, as the clock is read; 8時10分前後 is about ten past eight
 static BEFORE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.BEFORE"));
+static NOT_YET: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.NOT_YET"));
 static TENTHS: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.TENTHS"));
 static SHARE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.SHARE"));
 
@@ -86,17 +88,20 @@ pub fn ja_input(ja: &str) -> String {
 
 /// JaNumberPhrases.forNepali: also the requests that only Nepali gets wrong.
 pub fn ja_input_ne(ja: &str) -> String {
-    requests::ja_for_ne(&ja_input(ja))
+    let t = ja_input(&requests::not_but_do(ja));
+    requests::ja_for_ne(&subject::on_a_round(&t))
 }
 
 /// JaNumberPhrases.forVietnamese: also says who acts in an offer (窓を閉めましょうか ->
-/// 私が窓を閉めましょうか).
+/// 私が窓を閉めましょうか), and まだ of a request not to do something as 今は: まだ外さないでください lost
+/// its "yet" in 3 of 7 sentences.
 pub fn ja_input_vi(ja: &str) -> String {
     // 37度5分 came out as "five minutes"; for Nepali the numerals are read before this
     let t = j::replace_all_with(&TENTHS, &ja_input(ja), |c| {
         crate::check::numbers::to_digits(&j::nfkc(j::group(c, 0)))
     });
-    subject::add(&requests::ja_for_vi(&t), None, &[])
+    let t = subject::add(&requests::ja_for_vi(&subject::on_a_round(&t)), None, &[]);
+    j::replace_java(&NOT_YET, &t, "$1今は$2", 0)
 }
 
 /// PlamoTranslator.written: Nepali as the model knows it, in the usual spelling (हिड्ने ->
@@ -112,39 +117,11 @@ pub fn ne_input(ne: &str) -> String {
     ne_words(&ne_requests(ne))
 }
 
-/// Japanese for the model into Nepali: whom a round found asleep (this app only), then the
-/// Android app's rules.
-pub fn ja_model_input_ne(ja: &str) -> String {
-    ja_input_ne(&subject::on_a_round(ja))
-}
-
-/// Japanese for the model into Vietnamese: the Android app's rules, then まだ of a request not to
-/// do something as 今は (this app only). まだ外さないでください lost its "yet" in 3 of 7 sentences
-/// with the public model, 今は外さないでください in none (2026-12-26).
-pub fn ja_model_input_vi(ja: &str) -> String {
-    // 車椅子から降りないで is a place, 痛いから a reason
-    static NOT_YET: LazyLock<Regex> = LazyLock::new(|| {
-        j::p(concat!(
-            "(^|[。！!？?、]\\s*)((?:(?!ので|(?<![一-龯々ァ-ヶー])から|のに|けど|ため|ても|でも|なら|今|いま)[^。、！!？?まだ]){0,14})まだ",
-            "(?=(?:(?!ので|(?<![一-龯々ァ-ヶー])から|のに|けど|ため|ても|でも|なら)[^。、！!？?]){1,14}ないで(?:ください|下さい|ね|よ|[。！!]|$))"
-        ))
-    });
-    j::replace_all_with(&NOT_YET, &ja_input_vi(&subject::on_a_round(ja)), |c| {
-        format!("{}今は{}", j::group(c, 1), j::group(c, 2))
-    })
-}
-
-/// Vietnamese for the model: numbers told digit by digit first (this app only), then the
-/// Android app's rules.
-pub fn vi_model_input(vi: &str) -> String {
-    vi_input(&vi_told::numbers(vi))
-}
-
 /// ViNormalizer.normalize: Vietnamese for vi -> ja. Misread words, requests with hãy,
 /// weekdays, numbers, times. The text as given when nothing changes.
 pub fn vi_input(vi: &str) -> String {
     let nfc = j::nfc(vi);
-    let t = vi_numbers::spelled_out(&capitals::restore(&nfc));
+    let t = vi_numbers::spelled_out(&vi_told::numbers(&capitals::restore(&nfc)));
     let t = vi_numbers::normalize(&vi_requests(&vi_words(&t)));
     if t == nfc {
         vi.to_string()

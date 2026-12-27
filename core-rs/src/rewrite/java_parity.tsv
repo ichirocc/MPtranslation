@@ -1,3 +1,1162 @@
+phrne	遅れるときは、必ず電話してください。	遅れるときは、必ず電話してください。
+phrvi	遅れるときは、必ず電話してください。	遅れるときは、必ず電話してください。
+own	ja	ne	遅れるときは、必ず電話してください。	
+own	ja	vi	遅れるときは、必ず電話してください。	遅れる=bị trễ
+phrne	電車が遅れることがあります。	電車が遅れることがあります。
+phrvi	電車が遅れることがあります。	電車が遅れることがあります。
+own	ja	ne	電車が遅れることがあります。	
+own	ja	vi	電車が遅れることがあります。	
+phrne	明日の早番を代わってもらえませんか。	明日の早番を代わってもらえませんか。
+phrvi	明日の早番を代わってもらえませんか。	明日の早番を代わってもらえませんか。
+own	ja	ne	明日の早番を代わってもらえませんか。	
+own	ja	vi	明日の早番を代わってもらえませんか。	代わってもらえませんか=làm thay tôi được không
+phrne	手袋は1人ごとに替えてください。	手袋は1人ごとに替えてください。
+phrvi	手袋は1人ごとに替えてください。	手袋は1人ごとに替えてください。
+own	ja	ne	手袋は1人ごとに替えてください。	1人ごとに替=एक जनाको काम सकिएपछि हरेक पटक फेर
+own	ja	vi	手袋は1人ごとに替えてください。	
+phrne	1人ごとに名前を呼びます。	1人ごとに名前を呼びます。
+phrvi	1人ごとに名前を呼びます。	1人ごとに名前を呼びます。
+own	ja	ne	1人ごとに名前を呼びます。	
+own	ja	vi	1人ごとに名前を呼びます。	
+phrne	消毒液が切れています。	消毒液が切れています。
+phrvi	消毒液が切れています。	消毒液が切れています。
+own	ja	ne	消毒液が切れています。	消毒液=कीटाणुनाशक झोल
+own	ja	vi	消毒液が切れています。	
+phrne	給料日は25日ですが、今月は金曜に入ります。	給料日は25日ですが、今月は金曜に入ります。
+phrvi	給料日は25日ですが、今月は金曜に入ります。	給料日は25日ですが、今月は金曜に入ります。
+own	ja	ne	給料日は25日ですが、今月は金曜に入ります。	入ります=खातामा आउँछ
+own	ja	vi	給料日は25日ですが、今月は金曜に入ります。	入ります=được trả
+phrne	お風呂は金曜に入ります。	お風呂は金曜に入ります。
+phrvi	お風呂は金曜に入ります。	お風呂は金曜に入ります。
+own	ja	ne	お風呂は金曜に入ります。	
+own	ja	vi	お風呂は金曜に入ります。	
+nereq	बस छुटेकोले दश मिनेट ढिलो हुन्छ।	बस छुटेकोले दश मिनेट ढिलो हुन्छ।
+own	ne	ja	बस छुटेकोले दश मिनेट ढिलो हुन्छ।	दश मिनेट ढिलो=10分遅れ
+nereq	दश मिनेट पर्खनुहोस्।	दश मिनेट पर्खनुहोस्।
+own	ne	ja	दश मिनेट पर्खनुहोस्।	
+viin	Không phải tại em đâu.	Không phải tại em đâu.
+own	vi	ja	Không phải tại em đâu.	tại em=私のせい
+viin	Chị để ở tại em.	Chị để ở tại em.
+own	vi	ja	Chị để ở tại em.	
+viin	Hết giờ rồi.	Hết giờ rồi.
+own	vi	ja	Hết giờ rồi.	
+viin	Hết tã rồi, lấy ở đâu ạ?	Hết tã rồi, lấy ở đâu ạ?
+own	vi	ja	Hết tã rồi, lấy ở đâu ạ?	Hết=もうない
+viin	Lúc ăn ông bị sặc hai lần.	Lúc ăn ông bị sặc hai lần.
+own	vi	ja	Lúc ăn ông bị sặc hai lần.	bị sặc=むせる
+viin	Cho bà ăn từ từ kẻo sặc.	Cho bà ăn từ từ kẻo sặc.
+own	vi	ja	Cho bà ăn từ từ kẻo sặc.	sặc=むせる
+viin	Căn phòng sặc mùi thuốc lá.	Căn phòng sặc mùi thuốc lá.
+own	vi	ja	Căn phòng sặc mùi thuốc lá.	
+viin	Người ca sau vẫn chưa đến.	Người ca sau vẫn chưa đến.
+own	vi	ja	Người ca sau vẫn chưa đến.	Người ca sau=次の勤務の人
+viin	Người ca trước quên ghi sổ.	Người ca trước quên ghi sổ.
+own	vi	ja	Người ca trước quên ghi sổ.	Người ca trước=前の勤務の人
+viin	Người ca sĩ đến rồi.	Người ca sĩ đến rồi.
+own	vi	ja	Người ca sĩ đến rồi.	
+viin	Bà ba ngày nay chưa ăn gì.	Bà ba ngày nay chưa ăn gì.
+own	vi	ja	Bà ba ngày nay chưa ăn gì.	ba ngày nay=この3日間
+viin	Bà ngủ li bì từ sáng đến giờ.	Bà ngủ li bì từ sáng đến giờ.
+own	vi	ja	Bà ngủ li bì từ sáng đến giờ.	ngủ li bì=うとうと眠ってばかり
+viin	Gọi thì chỉ mở mắt, không nói gì.	Gọi thì chỉ mở mắt, không nói gì.
+own	vi	ja	Gọi thì chỉ mở mắt, không nói gì.	Gọi thì chỉ mở mắt=呼んでも目を開けるだけ
+nereq	अर्को पालोको मान्छे अझै आएको छैन।	अर्को पालोको मान्छे अझै आएको छैन।
+own	ne	ja	अर्को पालोको मान्छे अझै आएको छैन।	अर्को पालोको मान्छे=次の勤務の人
+nereq	अघिल्लो पालोको साथीले भन्यो।	अघिल्लो पालोको साथीले भन्यो।
+own	ne	ja	अघिल्लो पालोको साथीले भन्यो।	अघिल्लो पालोको साथी=前の勤務の人
+nereq	अब मेरो पालो हो।	अब मेरो पालो हो।
+own	ne	ja	अब मेरो पालो हो।	
+nereq	पिसाबको रङ गाढा छ र कम आयो।	पिसाबको रङ गाढा छ र कम आयो।
+own	ne	ja	पिसाबको रङ गाढा छ र कम आयो।	कम आ=少なく出
+nereq	आज मान्छे कम आयो।	आज मान्छे कम आयो।
+own	ne	ja	आज मान्छे कम आयो।	
+own	ja	ne	便は3日出ていません。	便=दिसा
+own	ja	vi	便は3日出ていません。	便=đại tiện
+phrne	今日は便が出ました。	今日は便が出ました。
+phrvi	今日は便が出ました。	今日は便が出ました。
+own	ja	ne	今日は便が出ました。	便=दिसा
+own	ja	vi	今日は便が出ました。	
+phrne	昨日から便が出ていません。	昨日から便が出ていません。
+phrvi	昨日から便が出ていません。	昨日から便が出ていません。
+own	ja	ne	昨日から便が出ていません。	便=दिसा
+own	ja	vi	昨日から便が出ていません。	
+phrne	便がゆるいです。	便がゆるいです。
+phrvi	便がゆるいです。	便がゆるいです。
+own	ja	ne	便がゆるいです。	便=दिसा
+own	ja	vi	便がゆるいです。	
+phrne	次の便は何時に出ますか。	次の便は何時に出ますか。
+phrvi	次の便は何時に出ますか。	次の便は何時に出ますか。
+own	ja	ne	次の便は何時に出ますか。	
+own	ja	vi	次の便は何時に出ますか。	
+phrne	郵便が出ました。	郵便が出ました。
+phrvi	郵便が出ました。	郵便が出ました。
+own	ja	ne	郵便が出ました。	
+own	ja	vi	郵便が出ました。	
+phrne	今朝、便が少し出ました。	今朝、便が少し出ました。
+phrvi	今朝、便が少し出ました。	今朝、便が少し出ました。
+own	ja	ne	今朝、便が少し出ました。	便=दिसा
+own	ja	vi	今朝、便が少し出ました。	便=đại tiện
+phrne	便が硬いです。	便が硬いです。
+phrvi	便が硬いです。	便が硬いです。
+own	ja	ne	便が硬いです。	便=दिसा
+own	ja	vi	便が硬いです。	
+phrne	次の交換は午後3時です。	次の交換は午後3時です。
+phrvi	次の交換は午後3時です。	次の交換は午後3時です。
+own	ja	ne	次の交換は午後3時です。	交換=फेर्ने काम
+own	ja	vi	次の交換は午後3時です。	交換=lần thay
+phrne	ガーゼの交換をお願いします。	ガーゼの交換をお願いします。
+phrvi	ガーゼの交換をお願いします。	ガーゼの交換をお願いします。
+own	ja	ne	ガーゼの交換をお願いします。	
+own	ja	vi	ガーゼの交換をお願いします。	ガーゼ=miếng gạc
+phrne	目を離さないようにお願いします。	目を離さないようにお願いします。
+phrvi	目を離さないようにお願いします。	目を離さないようにお願いします。
+own	ja	ne	目を離さないようにお願いします。	目を離さないようにお願いします=नजर नहटाउनुहोस्
+own	ja	vi	目を離さないようにお願いします。	
+phrne	もし吐いたら、顔を横に向けてください。	もし吐いたら、顔を横に向けてください。
+phrvi	もし吐いたら、顔を横に向けてください。	もし吐いたら、顔を横に向けてください。
+own	ja	ne	もし吐いたら、顔を横に向けてください。	顔を横に向けて=अनुहार एकातिर फर्काइदिनु
+own	ja	vi	もし吐いたら、顔を横に向けてください。	
+phrne	トイレの前に座り込んでいました。	トイレの前に座り込んでいました。
+phrvi	トイレの前に座り込んでいました。	トイレの前に座り込んでいました。
+own	ja	ne	トイレの前に座り込んでいました。	
+own	ja	vi	トイレの前に座り込んでいました。	座り込ん=ngồi bệt dưới sàn
+phrne	右足をかばって歩いています。	右足をかばって歩いています。
+phrvi	右足をかばって歩いています。	右足をかばって歩いています。
+own	ja	ne	右足をかばって歩いています。	
+own	ja	vi	右足をかばって歩いています。	足をかばって歩=đi khập khiễng vì đau chân
+phrne	水分は500ミリリットルしかとれていません。	水分は500ミリリットルしかとれていません。
+phrvi	水分は500ミリリットルしかとれていません。	水分は500ミリリットルしかとれていません。
+own	ja	ne	水分は500ミリリットルしかとれていません。	
+own	ja	vi	水分は500ミリリットルしかとれていません。	とれて=uống được
+phrne	歩くときは横についてください。	歩くときは横についてください。
+phrvi	歩くときは横についてください。	歩くときは横についてください。
+own	ja	ne	歩くときは横についてください。	横について=छेउमै सँगै हिँड्नु
+own	ja	vi	歩くときは横についてください。	
+nereq	मलाई दिसा लागेको छ।	मलाई दिसा लागेको छ।
+own	ne	ja	मलाई दिसा लागेको छ।	दिसा लागेको छ=便がしたい
+nereq	मलाई पातलो दिसा लागेको छ।	मलाई पातलो दिसा लागेको छ।
+own	ne	ja	मलाई पातलो दिसा लागेको छ।	दिसा=便
+nereq	मलाई दिसा लागेको छैन।	मलाई दिसा लागेको छैन।
+own	ne	ja	मलाई दिसा लागेको छैन।	दिसा=便
+nereq	हिजोदेखि दिसा लागेको छ।	हिजोदेखि दिसा लागेको छ।
+own	ne	ja	हिजोदेखि दिसा लागेको छ।	दिसा लागेको=下痢をする
+viin	Tôi buồn đi cầu.	Tôi buồn đi cầu.
+own	vi	ja	Tôi buồn đi cầu.	buồn đi cầu=便がしたい
+nereq	मेरो टाउको बेस्सरी दुखेको छ।	मेरो टाउको बेस्सरी दुखेको छ।
+own	ne	ja	मेरो टाउको बेस्सरी दुखेको छ।	बेस्सरी=ひどく
+nereq	उहाँ बोलाउँदा बोल्नुहुन्न।	उहाँ बोलाउँदा बोल्नुहुन्न।
+own	ne	ja	उहाँ बोलाउँदा बोल्नुहुन्न।	बोलाउँदा बोल्नुहुन्न=呼びかけても返事がない
+nereq	मलाई जाडो लागिरहेको छ।	मलाई जाडो लागिरहेको छ।
+own	ne	ja	मलाई जाडो लागिरहेको छ।	जाडो लागिरहेको छ=寒い
+viin	Tôi buồn đi ngoài.	Tôi buồn đi ngoài.
+own	vi	ja	Tôi buồn đi ngoài.	buồn đi ngoài=便がしたい
+viin	Tôi buồn quá.	Tôi buồn quá.
+own	vi	ja	Tôi buồn quá.	
+viin	Bà ngừng thở rồi.	Bà ngừng thở rồi.
+own	vi	ja	Bà ngừng thở rồi.	ngừng thở=呼吸が止まった
+viin	Mau lên, bà không thở được.	Mau lên, bà không thở được.
+own	vi	ja	Mau lên, bà không thở được.	Mau lên=急いで
+viin	Bà gọi không trả lời.	Bà gọi không trả lời.
+own	vi	ja	Bà gọi không trả lời.	gọi không trả lời=呼んでも返事がない
+viin	Gọi điện không trả lời.	Gọi điện không trả lời.
+own	vi	ja	Gọi điện không trả lời.	
+viin	Tôi nhìn mờ.	Tôi nhìn mờ.
+own	vi	ja	Tôi nhìn mờ.	nhìn mờ=ぼやけて見える
+viin	Tôi đi tiểu bị buốt.	Tôi đi tiểu bị buốt.
+own	vi	ja	Tôi đi tiểu bị buốt.	đi tiểu bị buốt=排尿のとき痛む
+phrne	今日はお風呂に入れないでください。	今日はお風呂に入れないでください。
+phrvi	今日はお風呂に入れないでください。	今日はお風呂に入れないでください。
+own	ja	ne	今日はお風呂に入れないでください。	お風呂に入れないでください=नुहाउन नदिनुहोस्
+own	ja	vi	今日はお風呂に入れないでください。	
+phrne	お風呂に入れてください。	お風呂に入れてください。
+phrvi	お風呂に入れてください。	お風呂に入れてください。
+own	ja	ne	お風呂に入れてください。	
+own	ja	vi	お風呂に入れてください。	
+phrne	この薬は、かまずに飲み込んでください。	この薬は、噛まずに飲み込んでください。
+phrvi	この薬は、かまずに飲み込んでください。	この薬は、噛まずに飲み込んでください。
+own	ja	ne	この薬は、かまずに飲み込んでください。	かまずに飲み込=नचपाई निल्नु
+own	ja	vi	この薬は、かまずに飲み込んでください。	
+phrne	着替えを済ませてください。	着替えを済ませてください。
+phrvi	着替えを済ませてください。	着替えを済ませてください。
+own	ja	ne	着替えを済ませてください。	着替えを済ませて=लुगा फेरिसक्नु
+own	ja	vi	着替えを済ませてください。	
+phrne	左足に少しだけ体重をかけてもいいです。	左足に少しだけ体重をかけてもかまいません。
+phrvi	左足に少しだけ体重をかけてもいいです。	左足に少しだけ体重をかけてもいいですよ。
+own	ja	ne	左足に少しだけ体重をかけてもいいです。	体重をかけても=भर दिनु
+own	ja	vi	左足に少しだけ体重をかけてもいいです。	
+phrne	左足に少しだけ体重をかけてもかまいません。	左足に少しだけ体重をかけてもかまいません。
+phrvi	左足に少しだけ体重をかけてもかまいません。	左足に少しだけ体重をかけてもかまいません。
+own	ja	ne	左足に少しだけ体重をかけてもかまいません。	体重をかけても=भर दिनु
+own	ja	vi	左足に少しだけ体重をかけてもかまいません。	
+phrne	お酒はだめですが、水は飲んでもいいですよ。	お酒はだめですが、水は飲んでもかまいません。
+phrvi	お酒はだめですが、水は飲んでもいいですよ。	お酒はだめですが、水は飲んでもいいですよ。
+own	ja	ne	お酒はだめですが、水は飲んでもいいですよ。	
+own	ja	vi	お酒はだめですが、水は飲んでもいいですよ。	
+phrne	お酒はだめですが、水は飲んでもかまいません。	お酒はだめですが、水は飲んでもかまいません。
+phrvi	お酒はだめですが、水は飲んでもかまいません。	お酒はだめですが、水は飲んでもかまいません。
+own	ja	ne	お酒はだめですが、水は飲んでもかまいません。	
+own	ja	vi	お酒はだめですが、水は飲んでもかまいません。	
+phrne	水を飲んでいいですよ。	水を飲んでもかまいません。
+phrvi	水を飲んでいいですよ。	水を飲んでいいですよ。
+own	ja	ne	水を飲んでいいですよ。	
+own	ja	vi	水を飲んでいいですよ。	
+phrne	水を飲んでもかまいません。	水を飲んでもかまいません。
+phrvi	水を飲んでもかまいません。	水を飲んでもかまいません。
+own	ja	ne	水を飲んでもかまいません。	
+own	ja	vi	水を飲んでもかまいません。	
+phrne	もう食べてもいい	もう食べてもかまいません
+phrvi	もう食べてもいい	もう食べてもいい
+own	ja	ne	もう食べてもいい	
+own	ja	vi	もう食べてもいい	
+phrne	もう食べてもかまいません	もう食べてもかまいません
+phrvi	もう食べてもかまいません	もう食べてもかまいません
+own	ja	ne	もう食べてもかまいません	
+own	ja	vi	もう食べてもかまいません	
+phrne	私の傘を使ってもいいですよ。	私の傘を使ってもかまいません。
+phrvi	私の傘を使ってもいいですよ。	私の傘を使ってもいいですよ。
+own	ja	ne	私の傘を使ってもいいですよ。	
+own	ja	vi	私の傘を使ってもいいですよ。	
+phrne	私の傘を使ってもかまいません。	私の傘を使ってもかまいません。
+phrvi	私の傘を使ってもかまいません。	私の傘を使ってもかまいません。
+own	ja	ne	私の傘を使ってもかまいません。	
+own	ja	vi	私の傘を使ってもかまいません。	
+phrne	先に帰ってもいいです。	先に帰ってもいいですよ。
+phrvi	先に帰ってもいいです。	先に帰ってもいいですよ。
+own	ja	ne	先に帰ってもいいです。	
+own	ja	vi	先に帰ってもいいです。	
+phrne	先に帰ってもいいですよ。	先に帰ってもいいですよ。
+phrvi	先に帰ってもいいですよ。	先に帰ってもいいですよ。
+own	ja	ne	先に帰ってもいいですよ。	
+own	ja	vi	先に帰ってもいいですよ。	
+phrne	座ってもいいですよ。お茶を飲んでもいいですか？	座ってもかまいません。お茶を飲んでもいいですか？
+phrvi	座ってもいいですよ。お茶を飲んでもいいですか？	座ってもいいですよ。お茶を飲んでもいいですか？
+own	ja	ne	座ってもいいですよ。お茶を飲んでもいいですか？	
+own	ja	vi	座ってもいいですよ。お茶を飲んでもいいですか？	
+phrne	座ってもかまいません。お茶を飲んでもいいですか？	座ってもかまいません。お茶を飲んでもいいですか？
+phrvi	座ってもかまいません。お茶を飲んでもいいですか？	座ってもかまいません。お茶を飲んでもいいですか？
+own	ja	ne	座ってもかまいません。お茶を飲んでもいいですか？	
+own	ja	vi	座ってもかまいません。お茶を飲んでもいいですか？	
+phrne	食べなくてもいいです。	食べなくてもいいです。
+phrvi	食べなくてもいいです。	食べなくてもいいです。
+own	ja	ne	食べなくてもいいです。	
+own	ja	vi	食べなくてもいいです。	
+phrne	食べなくていいです。	食べなくていいです。
+phrvi	食べなくていいです。	食べなくていいです。
+own	ja	ne	食べなくていいです。	
+own	ja	vi	食べなくていいです。	
+phrne	とってもいいです。	とってもいいです。
+phrvi	とってもいいです。	とってもいいです。
+own	ja	ne	とってもいいです。	
+own	ja	vi	とってもいいです。	
+phrne	私は床で寝てもいいです。	私は床で寝てもいいです。
+phrvi	私は床で寝てもいいです。	私は床で寝てもいいです。
+own	ja	ne	私は床で寝てもいいです。	
+own	ja	vi	私は床で寝てもいいです。	
+phrne	飲んでもいいですか。	飲んでもいいですか。
+phrvi	飲んでもいいですか。	飲んでもいいですか。
+own	ja	ne	飲んでもいいですか。	
+own	ja	vi	飲んでもいいですか。	
+phrne	お風呂に入ってもいいですね。	お風呂に入ってもいいですね。
+phrvi	お風呂に入ってもいいですね。	お風呂に入ってもかまいませんね。
+own	ja	ne	お風呂に入ってもいいですね。	
+own	ja	vi	お風呂に入ってもいいですね。	お風呂に入=tắm
+phrne	安心していいですよ。	安心していいですよ。
+phrvi	安心していいですよ。	安心していいですよ。
+own	ja	ne	安心していいですよ。	
+own	ja	vi	安心していいですよ。	
+phrne	これでいいです。	これでいいです。
+phrvi	これでいいです。	これでいいです。
+own	ja	ne	これでいいです。	
+own	ja	vi	これでいいです。	
+phrne	安全でいいです。	安全でいいです。
+phrvi	安全でいいです。	安全でいいです。
+own	ja	ne	安全でいいです。	
+own	ja	vi	安全でいいです。	
+phrne	今日はお風呂に入ってもいいです。	今日はお風呂に入ってもかまいません。
+phrvi	今日はお風呂に入ってもいいです。	今日はお風呂に入ってもいいですよ。
+own	ja	ne	今日はお風呂に入ってもいいです。	
+own	ja	vi	今日はお風呂に入ってもいいです。	お風呂に入=tắm
+phrne	お風呂に入りましょう。	お風呂に入りましょう。
+phrvi	お風呂に入りましょう。	お風呂に入りましょう。
+own	ja	ne	お風呂に入りましょう。	
+own	ja	vi	お風呂に入りましょう。	お風呂に入=tắm
+phrne	体重をかけてもかまいません。	体重をかけてもかまいません。
+phrvi	体重をかけてもかまいません。	体重をかけてもかまいません。
+own	ja	ne	体重をかけてもかまいません。	体重をかけても=भर दिनु
+own	ja	vi	体重をかけてもかまいません。	
+nereq	तौल दिए पनि हुन्छ।	तौल दिए पनि हुन्छ।
+own	ne	ja	तौल दिए पनि हुन्छ।	
+phrne	check of かまいません	check of かまいません
+phrvi	check of かまいません	check of かまいません
+own	ja	ne	check of かまいません	
+own	ja	vi	check of かまいません	
+phrne	私が来るまで立たないでください。	私が来るまで立たないでください。
+phrvi	私が来るまで立たないでください。	私が来るまで立たないでください。
+own	ja	ne	私が来るまで立たないでください。	立たないでください=नउठ्नुहोस्
+own	ja	vi	私が来るまで立たないでください。	立たないでください=đừng đứng dậy
+phrne	一人で立ち上がらないで。	一人で立ち上がらないで。
+phrvi	一人で立ち上がらないで。	一人で立ち上がらないで。
+own	ja	ne	一人で立ち上がらないで。	立ち上がらないで=नउठ्नुहोस्
+own	ja	vi	一人で立ち上がらないで。	立ち上がらないで=đừng đứng dậy
+phrne	そこに立たないでください。	そこに立たないでください。
+phrvi	そこに立たないでください。	そこに立たないでください。
+own	ja	ne	そこに立たないでください。	立たないでください=नउठ्नुहोस्
+own	ja	vi	そこに立たないでください。	
+phrne	目立たないでください。	目立たないでください。
+phrvi	目立たないでください。	目立たないでください。
+own	ja	ne	目立たないでください。	
+own	ja	vi	目立たないでください。	
+phrne	薬は4時間以上あけて飲んでください。	薬は4時間以上あけて飲んでください。
+phrvi	薬は4時間以上あけて飲んでください。	薬は4時間以上あけて飲んでください。
+own	ja	ne	薬は4時間以上あけて飲んでください。	
+own	ja	vi	薬は4時間以上あけて飲んでください。	以上あけて=cách ít nhất
+phrne	窓を開けてください。	窓を開けてください。
+phrvi	窓を開けてください。	窓を開けてください。
+own	ja	ne	窓を開けてください。	
+own	ja	vi	窓を開けてください。	
+phrne	右足に体重をかけないでください。	右足に体重をかけないでください。
+phrvi	右足に体重をかけないでください。	右足に体重をかけないでください。
+own	ja	ne	右足に体重をかけないでください。	体重をかけないでください=भर नदिनुहोस्
+own	ja	vi	右足に体重をかけないでください。	
+phrne	まだ体重をかけてはいけません。	まだ体重をかけてはいけません。
+phrvi	まだ体重をかけてはいけません。	まだ体重をかけてはいけません。
+own	ja	ne	まだ体重をかけてはいけません。	体重をかけては=भर दिनु
+own	ja	vi	まだ体重をかけてはいけません。	
+nereq	आमा लड्नुभएन।	आमा लड्नुभएन।
+own	ne	ja	आमा लड्नुभएन।	लड्नुभएन=転んでいません
+nereq	उहाँ चुनाव लड्नुभएन।	उहाँ चुनाव लड्नुभएन।
+own	ne	ja	उहाँ चुनाव लड्नुभएन।	
+viin	Đừng đi mà không vịn tay vịn.	Đừng đi mà không vịn tay vịn.
+own	vi	ja	Đừng đi mà không vịn tay vịn.	vịn tay vịn=手すりにつかまる
+viin	Bác bám vào tay vịn nhé.	Bác bám vào tay vịn nhé.
+own	vi	ja	Bác bám vào tay vịn nhé.	bám vào tay vịn=手すりにつかまる
+viin	Đừng buông tay vịn ra.	Đừng buông tay vịn ra.
+own	vi	ja	Đừng buông tay vịn ra.	
+viin	Nắm tay vịn xe lăn nhé.	Nắm tay vịn xe lăn nhé.
+own	vi	ja	Nắm tay vịn xe lăn nhé.	
+nereq	रेलिङ नसमाती नहिँड्नुहोस्।	रेलिङ समातेर मात्र हिँड्नुहोस्।
+own	ne	ja	रेलिङ नसमाती नहिँड्नुहोस्।	
+nereq	रेलिङ समातेर मात्र हिँड्नुहोस्।	रेलिङ समातेर मात्र हिँड्नुहोस्।
+own	ne	ja	रेलिङ समातेर मात्र हिँड्नुहोस्।	रेलिङ समातेर=手すりにつかまって
+nereq	रेलिङ नसमाती भर्‍याङ नओर्लनुहोस्।	रेलिङ समातेर मात्र भर्‍याङ ओर्लनुहोस्।
+own	ne	ja	रेलिङ नसमाती भर्‍याङ नओर्लनुहोस्।	भर्‍याङ=階段|नओर्लनुहोस्=降りないでください
+nereq	रेलिङ समातेर मात्र भर्‍याङ ओर्लनुहोस्।	रेलिङ समातेर मात्र भर्‍याङ ओर्लनुहोस्।
+own	ne	ja	रेलिङ समातेर मात्र भर्‍याङ ओर्लनुहोस्।	रेलिङ समातेर=手すりにつかまって|भर्‍याङ=階段
+nereq	ब्रेक नलगाई नउठ्नुहोस् है।	ब्रेक लगाएर मात्र उठ्नुहोस् है।
+own	ne	ja	ब्रेक नलगाई नउठ्नुहोस् है।	
+nereq	ब्रेक लगाएर मात्र उठ्नुहोस् है।	ब्रेक लगाएर मात्र उठ्नुहोस् है।
+own	ne	ja	ब्रेक लगाएर मात्र उठ्नुहोस् है।	
+nereq	जुत्ता नलगाई बाहिर नजानुहोस्।	जुत्ता लगाएर मात्र बाहिर जानुहोस्।
+own	ne	ja	जुत्ता नलगाई बाहिर नजानुहोस्।	
+nereq	जुत्ता लगाएर मात्र बाहिर जानुहोस्।	जुत्ता लगाएर मात्र बाहिर जानुहोस्।
+own	ne	ja	जुत्ता लगाएर मात्र बाहिर जानुहोस्।	
+nereq	रेलिङ नसमाती हिँड्नुहोस्।	रेलिङ नसमाती हिँड्नुहोस्।
+own	ne	ja	रेलिङ नसमाती हिँड्नुहोस्।	
+nereq	रेलिङ समाती नहिँड्नुहोस्।	रेलिङ समाती नहिँड्नुहोस्।
+own	ne	ja	रेलिङ समाती नहिँड्नुहोस्।	
+nereq	मलहम नलगाई नसुत्नुहोस्।	मलहम नलगाई नसुत्नुहोस्।
+own	ne	ja	मलहम नलगाई नसुत्नुहोस्।	
+nereq	चप्पल नलगाई बाहिर नजानुहोस्।	चप्पल नलगाई बाहिर नजानुहोस्।
+own	ne	ja	चप्पल नलगाई बाहिर नजानुहोस्।	
+nereq	रेलिङ नसमाती नुहाउनुहोस्।	रेलिङ नसमाती नुहाउनुहोस्।
+own	ne	ja	रेलिङ नसमाती नुहाउनुहोस्।	
+nereq	डाक्टरलाई नसोधी औषधि नछोड्नुहोस्।	डाक्टरलाई नसोधी औषधि नछोड्नुहोस्।
+own	ne	ja	डाक्टरलाई नसोधी औषधि नछोड्नुहोस्।	औषधि नछोड्नुहोस्=薬をやめないでください
+nereq	रेलिङ नसमाती नहिँड्नुहोस् भनेको थिएँ।	रेलिङ नसमाती नहिँड्नुहोस् भनेको थिएँ।
+own	ne	ja	रेलिङ नसमाती नहिँड्नुहोस् भनेको थिएँ।	
+phrne	喉に詰まらせないように気をつけてください。	喉に詰まらせないように気をつけてください。
+phrvi	喉に詰まらせないように気をつけてください。	喉に詰まらせないように気をつけてください。
+own	ja	ne	喉に詰まらせないように気をつけてください。	喉に詰まらせない=घाँटीमा नअड्किने
+own	ja	vi	喉に詰まらせないように気をつけてください。	
+viin	năm 19	năm 19
+own	vi	ja	năm 19	
+viin	Số điện thoại của em là không chín không một hai ba bốn năm sáu bảy tám.	Số điện thoại của em là 09012345678.
+own	vi	ja	Số điện thoại của em là không chín không một hai ba bốn năm sáu bảy tám.	
+viin	Số điện thoại của em là 09012345678.	Số điện thoại của em là 09012345678.
+own	vi	ja	Số điện thoại của em là 09012345678.	
+viin	Gọi cho con trai bà số không tám không, ba một hai hai, bốn năm sáu bảy nhé.	Gọi cho con trai bà số 080-3122-4567 nhé.
+own	vi	ja	Gọi cho con trai bà số không tám không, ba một hai hai, bốn năm sáu bảy nhé.	con trai bà=息子さん
+viin	Gọi cho con trai bà số 080-3122-4567 nhé.	Gọi cho con trai bà số 080-3122-4567 nhé.
+own	vi	ja	Gọi cho con trai bà số 080-3122-4567 nhé.	con trai bà=息子さん
+own	vi	ja	Số điện thoại là không chín năm một chín ba hai bốn sáu.	
+viin	Số điện thoại là 095193246.	Số điện thoại là 095193246.
+own	vi	ja	Số điện thoại là 095193246.	
+viin	Số phòng là một không ba không?	Số phòng là 103 không?
+own	vi	ja	Số phòng là một không ba không?	Số phòng=部屋番号
+viin	Số phòng là 103 không?	Số phòng là 103 không?
+own	vi	ja	Số phòng là 103 không?	Số phòng=部屋番号
+viin	Số phòng của bà là hai không năm.	Số phòng của bà là 205.
+own	vi	ja	Số phòng của bà là hai không năm.	Số phòng=部屋番号
+viin	Số phòng của bà là 205.	Số phòng của bà là 205.
+own	vi	ja	Số phòng của bà là 205.	Số phòng=部屋番号
+viin	Bà gọi điện thoại cho con gái là một chuyện tốt.	Bà gọi điện thoại cho con gái là một chuyện tốt.
+own	vi	ja	Bà gọi điện thoại cho con gái là một chuyện tốt.	
+viin	Số điện thoại của em là gì?	Số điện thoại của em là gì?
+own	vi	ja	Số điện thoại của em là gì?	
+viin	Số điện thoại của em là không chín không, một hai ba bốn, năm sáu bảy tám.	Số điện thoại của em là 090-1234-5678.
+own	vi	ja	Số điện thoại của em là không chín không, một hai ba bốn, năm sáu bảy tám.	
+viin	Số điện thoại của em là 090-1234-5678.	Số điện thoại của em là 090-1234-5678.
+own	vi	ja	Số điện thoại của em là 090-1234-5678.	
+viin	Gọi số không tám không một hai ba, chín giờ tối nhé.	Gọi số 080123, chín giờ tối nhé.
+own	vi	ja	Gọi số không tám không một hai ba, chín giờ tối nhé.	
+viin	Gọi số 080123, chín giờ tối nhé.	Gọi số 080123, chín giờ tối nhé.
+own	vi	ja	Gọi số 080123, chín giờ tối nhé.	
+viin	Số phòng là một không hai, hai người.	Số phòng là 102, hai người.
+own	vi	ja	Số phòng là một không hai, hai người.	Số phòng=部屋番号
+viin	Số phòng là 102, hai người.	Số phòng là 102, hai người.
+own	vi	ja	Số phòng là 102, hai người.	Số phòng=部屋番号
+viin	Số phòng là hai không ba, ba bà ở đó.	Số phòng là 203, ba bà ở đó.
+own	vi	ja	Số phòng là hai không ba, ba bà ở đó.	Số phòng=部屋番号
+viin	Số phòng là 203, ba bà ở đó.	Số phòng là 203, ba bà ở đó.
+own	vi	ja	Số phòng là 203, ba bà ở đó.	Số phòng=部屋番号
+viin	Số điện thoại là không chín không một hai, bốn năm phút nữa gọi.	Số điện thoại là 09012, bốn năm phút nữa gọi.
+own	vi	ja	Số điện thoại là không chín không một hai, bốn năm phút nữa gọi.	
+viin	Số điện thoại là 09012, bốn năm phút nữa gọi.	Số điện thoại là 09012, bốn năm phút nữa gọi.
+own	vi	ja	Số điện thoại là 09012, bốn năm phút nữa gọi.	
+viin	Mũi một bà tiêm chưa?	Mũi một bà tiêm chưa?
+own	vi	ja	Mũi một bà tiêm chưa?	Mũi một=1回目の注射
+viin	Mũi đầu tiên tiêm hôm qua.	Mũi đầu tiên tiêm hôm qua.
+own	vi	ja	Mũi đầu tiên tiêm hôm qua.	Mũi đầu tiên=1回目の注射
+phrne	旦那さんが迎えに来ました。	旦那さんが迎えに来ました。
+phrvi	旦那さんが迎えに来ました。	旦那さんが迎えに来ました。
+own	ja	ne	旦那さんが迎えに来ました。	
+own	ja	vi	旦那さんが迎えに来ました。	旦那さん=chồng bác
+phrne	私の旦那さんは会社員です。	私の旦那さんは会社員です。
+phrvi	私の旦那さんは会社員です。	私の旦那さんは会社員です。
+own	ja	ne	私の旦那さんは会社員です。	
+own	ja	vi	私の旦那さんは会社員です。	
+viin	chồng bác	chồng bác
+own	vi	ja	chồng bác	
+viin	Mũi thứ ba chưa có.	Mũi thứ ba chưa có.
+own	vi	ja	Mũi thứ ba chưa có.	Mũi thứ ba=注射の3回目
+phrne	喉に詰まらせないように、ゆっくり食べてください。	喉に詰まらせないように、ゆっくり食べてください。
+phrvi	喉に詰まらせないように、ゆっくり食べてください。	喉に詰まらせないように、ゆっくり食べてください。
+own	ja	ne	喉に詰まらせないように、ゆっくり食べてください。	喉に詰まらせない=घाँटीमा नअड्किने
+own	ja	vi	喉に詰まらせないように、ゆっくり食べてください。	
+viin	Đừng để bác ấy ngã.	Đừng để bác ấy ngã.
+own	vi	ja	Đừng để bác ấy ngã.	bác ấy=あの方|ngã=転ぶ
+nereq	मेरो दाइ कतारमा काम गर्नुहुन्छ।	मेरो दाइ कतारमा काम गर्नुहुन्छ।
+own	ne	ja	मेरो दाइ कतारमा काम गर्नुहुन्छ।	कतार=カタール
+nereq	कतारमा बस्नुहोस्।	कतारमा बस्नुहोस्।
+own	ne	ja	कतारमा बस्नुहोस्।	कतारमा बस्=列に並ぶ
+nereq	पैतालाको माथिल्लो भाग सुन्निएको छ।	पैतालाको माथिल्लो भाग सुन्निएको छ।
+own	ne	ja	पैतालाको माथिल्लो भाग सुन्निएको छ।	पैतालाको माथिल्लो भाग=足の甲
+own	vi	ja	Huyết áp là một trăm hai mười năm trên tám mười.	
+viin	Huyết áp là 125/80.	Huyết áp là 125/80.
+own	vi	ja	Huyết áp là 125/80.	
+own	vi	ja	Mạch là bảy mười sáu.	
+viin	Mạch là 76.	Mạch là 76.
+own	vi	ja	Mạch là 76.	
+own	vi	ja	Nghỉ mười năm phút rồi đi tiếp nhé.	
+viin	Nghỉ 15 phút rồi đi tiếp nhé.	Nghỉ 15 phút rồi đi tiếp nhé.
+own	vi	ja	Nghỉ 15 phút rồi đi tiếp nhé.	
+own	vi	ja	Uống thuốc lúc bảy giờ mười năm phút.	
+viin	Uống thuốc lúc 7 giờ 15 phút.	Uống thuốc lúc 7 giờ 15 phút.
+own	vi	ja	Uống thuốc lúc 7 giờ 15 phút.	
+own	vi	ja	Hai mười một tháng mười có lịch khám.	
+viin	21 tháng mười có lịch khám.	21 tháng mười có lịch khám.
+own	vi	ja	21 tháng mười có lịch khám.	
+own	vi	ja	Ngày mười năm tháng một có họp.	
+viin	Ngày 15 tháng 1 có họp.	Ngày 15 tháng 1 có họp.
+own	vi	ja	Ngày 15 tháng 1 có họp.	
+own	vi	ja	Đợi năm mười phút nhé.	
+viin	Đợi 5-10 phút nhé.	Đợi 5-10 phút nhé.
+own	vi	ja	Đợi 5-10 phút nhé.	
+viin	Tôi làm ở đây mười năm rồi.	Tôi làm ở đây mười năm rồi.
+own	vi	ja	Tôi làm ở đây mười năm rồi.	
+viin	Bác ấy bị bệnh mười năm trước.	Bác ấy bị bệnh mười năm trước.
+own	vi	ja	Bác ấy bị bệnh mười năm trước.	Bác ấy=あの方
+viin	Thứ ba mười giờ có lịch khám.	Thứ Ba mười giờ có lịch khám.
+own	vi	ja	Thứ ba mười giờ có lịch khám.	
+viin	Thứ Ba mười giờ có lịch khám.	Thứ Ba mười giờ có lịch khám.
+own	vi	ja	Thứ Ba mười giờ có lịch khám.	
+viin	Tháng hai mười ngày tôi nghỉ.	Tháng 2 mười ngày tôi nghỉ.
+own	vi	ja	Tháng hai mười ngày tôi nghỉ.	
+viin	Tháng 2 mười ngày tôi nghỉ.	Tháng 2 mười ngày tôi nghỉ.
+own	vi	ja	Tháng 2 mười ngày tôi nghỉ.	
+viin	Ba mười giờ về.	Ba mười giờ về.
+own	vi	ja	Ba mười giờ về.	
+viin	Sau mười năm trên đất Nhật, tôi nhớ nhà.	Sau mười năm trên đất Nhật, tôi nhớ nhà.
+own	vi	ja	Sau mười năm trên đất Nhật, tôi nhớ nhà.	nhớ=恋しい
+viin	Mười năm trên giường bệnh.	Mười năm trên giường bệnh.
+own	vi	ja	Mười năm trên giường bệnh.	
+viin	Anh Hai mười phút nữa tới.	Anh Hai mười phút nữa tới.
+own	vi	ja	Anh Hai mười phút nữa tới.	
+viin	Chú Ba mười phút nữa tới.	Chú Ba mười phút nữa tới.
+own	vi	ja	Chú Ba mười phút nữa tới.	
+viin	Ba mười phút nữa về.	Ba mười phút nữa về.
+own	vi	ja	Ba mười phút nữa về.	
+viin	Mỗi năm mười lần khám.	Mỗi năm mười lần khám.
+own	vi	ja	Mỗi năm mười lần khám.	
+viin	Một năm mười ngày nghỉ.	Một năm mười ngày nghỉ.
+own	vi	ja	Một năm mười ngày nghỉ.	
+own	vi	ja	Đợi ba mười phút nhé.	
+viin	Đợi 30 phút nhé.	Đợi 30 phút nhé.
+own	vi	ja	Đợi 30 phút nhé.	
+own	vi	ja	Bà vào viện năm hai nghìn không trăm năm	
+viin	Bà vào viện năm 2005	Bà vào viện năm 2005
+own	vi	ja	Bà vào viện năm 2005	
+own	vi	ja	Tháng ba năm hai nghìn không trăm năm bà ngã	
+viin	Tháng 3 năm 2005 bà ngã	Tháng 3 năm 2005 bà ngã
+own	vi	ja	Tháng 3 năm 2005 bà ngã	
+own	vi	ja	Bà sinh năm một nghìn chín trăm bốn mươi năm	
+viin	Bà sinh năm 1945	Bà sinh năm 1945
+own	vi	ja	Bà sinh năm 1945	
+own	vi	ja	Năm hai nghìn không trăm mười năm bà bị ngã	
+viin	Năm 2015 bà bị ngã	Năm 2015 bà bị ngã
+own	vi	ja	Năm 2015 bà bị ngã	
+viin	Đến năm hai nghìn không trăm năm mươi	Đến năm 2050
+own	vi	ja	Đến năm hai nghìn không trăm năm mươi	
+viin	Đến năm 2050	Đến năm 2050
+own	vi	ja	Đến năm 2050	
+viin	Năm hai nghìn không trăm hai mươi bà vào viện	Năm 2020 bà vào viện
+own	vi	ja	Năm hai nghìn không trăm hai mươi bà vào viện	
+viin	Năm 2020 bà vào viện	Năm 2020 bà vào viện
+own	vi	ja	Năm 2020 bà vào viện	
+viin	Ông sống ở đây hai mươi năm rồi	Ông sống ở đây 20 năm rồi
+own	vi	ja	Ông sống ở đây hai mươi năm rồi	
+viin	Ông sống ở đây 20 năm rồi	Ông sống ở đây 20 năm rồi
+own	vi	ja	Ông sống ở đây 20 năm rồi	
+viin	Nhà này có từ hai trăm năm trước	Nhà này có từ 200 năm trước
+own	vi	ja	Nhà này có từ hai trăm năm trước	
+viin	Nhà này có từ 200 năm trước	Nhà này có từ 200 năm trước
+own	vi	ja	Nhà này có từ 200 năm trước	
+phrne	尿は朝から350ミリリットル出ました。	尿が朝から350ミリリットル出ました。
+phrvi	尿は朝から350ミリリットル出ました。	尿が朝から350ミリリットル出ました。
+own	ja	ne	尿は朝から350ミリリットル出ました。	
+own	ja	vi	尿は朝から350ミリリットル出ました。	
+phrne	尿が朝から350ミリリットル出ました。	尿が朝から350ミリリットル出ました。
+phrvi	尿が朝から350ミリリットル出ました。	尿が朝から350ミリリットル出ました。
+own	ja	ne	尿が朝から350ミリリットル出ました。	
+own	ja	vi	尿が朝から350ミリリットル出ました。	
+phrne	奥さんに食べさせてもらっていました。	奥さんが食べさせてくれていました。
+phrvi	奥さんに食べさせてもらっていました。	奥さんが食べさせてくれていました。
+own	ja	ne	奥さんに食べさせてもらっていました。	奥さん=श्रीमती
+own	ja	vi	奥さんに食べさせてもらっていました。	奥さん=vợ bác
+phrne	奥さんが食べさせてくれていました。	奥さんが食べさせてくれていました。
+phrvi	奥さんが食べさせてくれていました。	奥さんが食べさせてくれていました。
+own	ja	ne	奥さんが食べさせてくれていました。	奥さん=श्रीमती
+own	ja	vi	奥さんが食べさせてくれていました。	奥さん=vợ bác
+phrne	娘さんにご飯を食べさせてもらいました。	娘さんがご飯を食べさせてくれました。
+phrvi	娘さんにご飯を食べさせてもらいました。	娘さんがご飯を食べさせてくれました。
+own	ja	ne	娘さんにご飯を食べさせてもらいました。	
+own	ja	vi	娘さんにご飯を食べさせてもらいました。	娘さん=con gái bác
+phrne	娘さんがご飯を食べさせてくれました。	娘さんがご飯を食べさせてくれました。
+phrvi	娘さんがご飯を食べさせてくれました。	娘さんがご飯を食べさせてくれました。
+own	ja	ne	娘さんがご飯を食べさせてくれました。	
+own	ja	vi	娘さんがご飯を食べさせてくれました。	娘さん=con gái bác
+phrne	転んだところは誰も見ていません。	転んだのを誰も見ていません。
+phrvi	転んだところは誰も見ていません。	転んだのを誰も見ていません。
+own	ja	ne	転んだところは誰も見ていません。	
+own	ja	vi	転んだところは誰も見ていません。	
+phrne	転んだのを誰も見ていません。	転んだのを誰も見ていません。
+phrvi	転んだのを誰も見ていません。	転んだのを誰も見ていません。
+own	ja	ne	転んだのを誰も見ていません。	
+own	ja	vi	転んだのを誰も見ていません。	
+phrne	倒れるところを誰も見ていませんでした。	倒れたのを誰も見ていませんでした。
+phrvi	倒れるところを誰も見ていませんでした。	倒れたのを誰も見ていませんでした。
+own	ja	ne	倒れるところを誰も見ていませんでした。	
+own	ja	vi	倒れるところを誰も見ていませんでした。	
+phrne	倒れたのを誰も見ていませんでした。	倒れたのを誰も見ていませんでした。
+phrvi	倒れたのを誰も見ていませんでした。	倒れたのを誰も見ていませんでした。
+own	ja	ne	倒れたのを誰も見ていませんでした。	
+own	ja	vi	倒れたのを誰も見ていませんでした。	
+phrne	奥さんに食べさせてもらってください。	奥さんに食べさせてもらってください。
+phrvi	奥さんに食べさせてもらってください。	奥さんに食べさせてもらってください。
+own	ja	ne	奥さんに食べさせてもらってください。	奥さん=श्रीमती
+own	ja	vi	奥さんに食べさせてもらってください。	奥さん=vợ bác
+phrne	看護師さんに食べさせてもらっていいですか。	看護師さんに食べさせてもらっていいですか。
+phrvi	看護師さんに食べさせてもらっていいですか。	看護師さんに食べさせてもらっていいですか。
+own	ja	ne	看護師さんに食べさせてもらっていいですか。	
+own	ja	vi	看護師さんに食べさせてもらっていいですか。	
+phrne	尿は薄い黄色です。	尿は薄い黄色です。
+phrvi	尿は薄い黄色です。	尿は薄い黄色です。
+own	ja	ne	尿は薄い黄色です。	
+own	ja	vi	尿は薄い黄色です。	
+phrne	尿は出ました。	尿は出ました。
+phrvi	尿は出ました。	尿は出ました。
+own	ja	ne	尿は出ました。	
+own	ja	vi	尿は出ました。	
+phrne	転んだところが青くなっています。	転んだところが青くなっています。
+phrvi	転んだところが青くなっています。	転んだところが青くなっています。
+own	ja	ne	転んだところが青くなっています。	
+own	ja	vi	転んだところが青くなっています。	
+viin	Bác ơi bác uống thuốc chưa?	Bác ơi bác đã uống thuốc chưa?
+own	vi	ja	Bác ơi bác uống thuốc chưa?	Bác ơi=すみません
+viin	Bác ơi bác đã uống thuốc chưa?	Bác ơi bác đã uống thuốc chưa?
+own	vi	ja	Bác ơi bác đã uống thuốc chưa?	Bác ơi=すみません
+phrne	この薬はグレープフルーツと一緒に飲めません。	この薬はグレープフルーツと一緒に飲めません。
+phrvi	この薬はグレープフルーツと一緒に飲めません。	この薬はグレープフルーツと一緒に飲めません。
+own	ja	ne	この薬はグレープフルーツと一緒に飲めません。	グレープフルーツ=ग्रेपफ्रुट
+own	ja	vi	この薬はグレープフルーツと一緒に飲めません。	グレープフルーツ=bưởi chùm
+phrne	まだ痰が切れていません。	まだ痰が切れていません。
+phrvi	まだ痰が切れていません。	まだ痰が切れていません。
+own	ja	ne	まだ痰が切れていません。	痰=खकार
+own	ja	vi	まだ痰が切れていません。	痰が切れ=đờm long ra
+phrne	顔の片方が下がっています。	顔の片方が下がっています。
+phrvi	顔の片方が下がっています。	顔の片方が下がっています。
+own	ja	ne	顔の片方が下がっています。	顔の片方=अनुहारको एक छेउ
+own	ja	vi	顔の片方が下がっています。	顔の片方=một bên mặt
+phrne	脈が触れません。	脈が触れません。
+phrvi	脈が触れません。	脈が触れません。
+own	ja	ne	脈が触れません。	
+own	ja	vi	脈が触れません。	脈が触れ=bắt được mạch
+phrne	巡視のときは眠っていました。	巡視のときは、利用者さんは眠っていました。
+phrvi	巡視のときは眠っていました。	巡視のときは、利用者さんは眠っていました。
+own	ja	ne	巡視のときは眠っていました。	
+own	ja	vi	巡視のときは眠っていました。	
+phrne	巡視のときは、利用者さんは眠っていました。	巡視のときは、利用者さんは眠っていました。
+phrvi	巡視のときは、利用者さんは眠っていました。	巡視のときは、利用者さんは眠っていました。
+own	ja	ne	巡視のときは、利用者さんは眠っていました。	
+own	ja	vi	巡視のときは、利用者さんは眠っていました。	利用者さん=người được chăm sóc
+phrne	2時の巡視では起きていました。	2時の巡視では、利用者さんは起きていました。
+phrvi	2時の巡視では起きていました。	2時の巡視では、利用者さんは起きていました。
+own	ja	ne	2時の巡視では起きていました。	
+own	ja	vi	2時の巡視では起きていました。	
+phrne	2時の巡視では、利用者さんは起きていました。	2時の巡視では、利用者さんは起きていました。
+phrvi	2時の巡視では、利用者さんは起きていました。	2時の巡視では、利用者さんは起きていました。
+own	ja	ne	2時の巡視では、利用者さんは起きていました。	
+own	ja	vi	2時の巡視では、利用者さんは起きていました。	利用者さん=người được chăm sóc
+phrne	見回りに行ったら、目を覚ましていました。	見回りに行ったら、利用者さんは目を覚ましていました。
+phrvi	見回りに行ったら、目を覚ましていました。	見回りに行ったら、利用者さんは目を覚ましていました。
+own	ja	ne	見回りに行ったら、目を覚ましていました。	
+own	ja	vi	見回りに行ったら、目を覚ましていました。	
+phrne	見回りに行ったら、利用者さんは目を覚ましていました。	見回りに行ったら、利用者さんは目を覚ましていました。
+phrvi	見回りに行ったら、利用者さんは目を覚ましていました。	見回りに行ったら、利用者さんは目を覚ましていました。
+own	ja	ne	見回りに行ったら、利用者さんは目を覚ましていました。	
+own	ja	vi	見回りに行ったら、利用者さんは目を覚ましていました。	利用者さん=người được chăm sóc
+phrne	おはようございます。巡視の時は良眠でした。	おはようございます。巡視の時は、利用者さんは良眠でした。
+phrvi	おはようございます。巡視の時は良眠でした。	おはようございます。巡視の時は、利用者さんは良眠でした。
+own	ja	ne	おはようございます。巡視の時は良眠でした。	
+own	ja	vi	おはようございます。巡視の時は良眠でした。	
+phrne	おはようございます。巡視の時は、利用者さんは良眠でした。	おはようございます。巡視の時は、利用者さんは良眠でした。
+phrvi	おはようございます。巡視の時は、利用者さんは良眠でした。	おはようございます。巡視の時は、利用者さんは良眠でした。
+own	ja	ne	おはようございます。巡視の時は、利用者さんは良眠でした。	
+own	ja	vi	おはようございます。巡視の時は、利用者さんは良眠でした。	利用者さん=người được chăm sóc
+phrne	利用者さんは	利用者さんは
+phrvi	利用者さんは	利用者さんは
+own	ja	ne	利用者さんは	
+own	ja	vi	利用者さんは	利用者さん=người được chăm sóc
+phrne	巡視のとき、田中さんは眠っていました。	巡視のとき、田中さんは眠っていました。
+phrvi	巡視のとき、田中さんは眠っていました。	巡視のとき、田中さんは眠っていました。
+own	ja	ne	巡視のとき、田中さんは眠っていました。	
+own	ja	vi	巡視のとき、田中さんは眠っていました。	
+phrne	巡視のとき、私は起きていました。	巡視のとき、私は起きていました。
+phrvi	巡視のとき、私は起きていました。	巡視のとき、私は起きていました。
+own	ja	ne	巡視のとき、私は起きていました。	
+own	ja	vi	巡視のとき、私は起きていました。	
+phrne	巡視のあと、仮眠室で寝ました。	巡視のあと、仮眠室で寝ました。
+phrvi	巡視のあと、仮眠室で寝ました。	巡視のあと、仮眠室で寝ました。
+own	ja	ne	巡視のあと、仮眠室で寝ました。	
+own	ja	vi	巡視のあと、仮眠室で寝ました。	
+phrne	巡視中に寝てしまいました。	巡視中に寝てしまいました。
+phrvi	巡視中に寝てしまいました。	巡視中に寝てしまいました。
+own	ja	ne	巡視中に寝てしまいました。	
+own	ja	vi	巡視中に寝てしまいました。	
+phrne	巡視のときは眠かったです。	巡視のときは眠かったです。
+phrvi	巡視のときは眠かったです。	巡視のときは眠かったです。
+own	ja	ne	巡視のときは眠かったです。	
+own	ja	vi	巡視のときは眠かったです。	
+phrne	巡視に行ってきます。	巡視に行ってきます。
+phrvi	巡視に行ってきます。	巡視に行ってきます。
+own	ja	ne	巡視に行ってきます。	
+own	ja	vi	巡視に行ってきます。	
+phrne	夜は眠っていました。	夜は眠っていました。
+phrvi	夜は眠っていました。	夜は眠っていました。
+own	ja	ne	夜は眠っていました。	
+own	ja	vi	夜は眠っていました。	
+phrne	包帯はまだ外さないでください。	包帯はまだ外さないでください。
+phrvi	包帯はまだ外さないでください。	今は包帯は外さないでください。
+own	ja	ne	包帯はまだ外さないでください。	まだ=अहिले|外さないでください=नहटाउनुहोस्
+own	ja	vi	包帯はまだ外さないでください。	まだ=lúc này
+phrne	今は包帯は外さないでください。	今は包帯は外さないでください。
+phrvi	今は包帯は外さないでください。	今は包帯は外さないでください。
+own	ja	ne	今は包帯は外さないでください。	外さないでください=नहटाउनुहोस्
+own	ja	vi	今は包帯は外さないでください。	
+phrne	まだ車椅子から降りないでください。	まだ車椅子から降りないでください。
+phrvi	まだ車椅子から降りないでください。	今は車椅子から降りないでください。
+own	ja	ne	まだ車椅子から降りないでください。	降りないでください=नओर्लनुहोस्
+own	ja	vi	まだ車椅子から降りないでください。	
+phrne	今は車椅子から降りないでください。	今は車椅子から降りないでください。
+phrvi	今は車椅子から降りないでください。	今は車椅子から降りないでください。
+own	ja	ne	今は車椅子から降りないでください。	降りないでください=नओर्लनुहोस्
+own	ja	vi	今は車椅子から降りないでください。	
+phrne	危ないです。まだ立たないでください。	危ないです。まだ立たないでください。
+phrvi	危ないです。まだ立たないでください。	危ないです。今は立たないでください。
+own	ja	ne	危ないです。まだ立たないでください。	まだ=अहिले|立たないでください=नउठ्नुहोस्
+own	ja	vi	危ないです。まだ立たないでください。	まだ=lúc này|立たないでください=đừng đứng dậy
+phrne	危ないです。今は立たないでください。	危ないです。今は立たないでください。
+phrvi	危ないです。今は立たないでください。	危ないです。今は立たないでください。
+own	ja	ne	危ないです。今は立たないでください。	立たないでください=नउठ्नुहोस्
+own	ja	vi	危ないです。今は立たないでください。	立たないでください=đừng đứng dậy
+phrne	まだ食べていません。	まだ食べていません。
+phrvi	まだ食べていません。	まだ食べていません。
+own	ja	ne	まだ食べていません。	
+own	ja	vi	まだ食べていません。	
+phrne	痛いからまだ立たないでください。	痛いからまだ立たないでください。
+phrvi	痛いからまだ立たないでください。	痛いからまだ立たないでください。
+own	ja	ne	痛いからまだ立たないでください。	まだ=अहिले|立たないでください=नउठ्नुहोस्
+own	ja	vi	痛いからまだ立たないでください。	まだ=lúc này|立たないでください=đừng đứng dậy
+phrne	まだ痛いから立たないでください。	まだ痛いから立たないでください。
+phrvi	まだ痛いから立たないでください。	まだ痛いから立たないでください。
+own	ja	ne	まだ痛いから立たないでください。	立たないでください=नउठ्नुहोस्
+own	ja	vi	まだ痛いから立たないでください。	立たないでください=đừng đứng dậy
+phrne	今はまだ立たないでください。	今はまだ立たないでください。
+phrvi	今はまだ立たないでください。	今はまだ立たないでください。
+own	ja	ne	今はまだ立たないでください。	まだ=अहिले|立たないでください=नउठ्नुहोस्
+own	ja	vi	今はまだ立たないでください。	まだ=lúc này|立たないでください=đừng đứng dậy
+phrne	まだ熱があるので、入浴しないでください。	まだ熱があるので、入浴しないでください。
+phrvi	まだ熱があるので、入浴しないでください。	まだ熱があるので、入浴しないでください。
+own	ja	ne	まだ熱があるので、入浴しないでください。	
+own	ja	vi	まだ熱があるので、入浴しないでください。	
+phrne	まだですか。	まだですか。
+phrvi	まだですか。	まだですか。
+own	ja	ne	まだですか。	
+own	ja	vi	まだですか。	
+phrne	一人で立たず、ナースコールを押してください。	一人で立たないで、ナースコールを押してください。
+phrvi	一人で立たず、ナースコールを押してください。	一人で立たず、ナースコールを押してください。
+own	ja	ne	一人で立たず、ナースコールを押してください。	
+own	ja	vi	一人で立たず、ナースコールを押してください。	
+phrne	一人で立たないで、ナースコールを押してください。	一人で立たないで、ナースコールを押してください。
+phrvi	一人で立たないで、ナースコールを押してください。	一人で立たないで、ナースコールを押してください。
+own	ja	ne	一人で立たないで、ナースコールを押してください。	立たないで=नउठीकन
+own	ja	vi	一人で立たないで、ナースコールを押してください。	立たないで=đừng đứng dậy
+phrne	一人で立たず呼んでください。	一人で立たないで、呼んでください。
+phrvi	一人で立たず呼んでください。	一人で立たず呼んでください。
+own	ja	ne	一人で立たず呼んでください。	
+own	ja	vi	一人で立たず呼んでください。	
+phrne	一人で立たないで、呼んでください。	一人で立たないで、呼んでください。
+phrvi	一人で立たないで、呼んでください。	一人で立たないで、呼んでください。
+own	ja	ne	一人で立たないで、呼んでください。	立たないで=नउठीकन
+own	ja	vi	一人で立たないで、呼んでください。	立たないで=đừng đứng dậy
+phrne	電気を消さず、そのままにしてください。	電気を消さないで、そのままにしてください。
+phrvi	電気を消さず、そのままにしてください。	電気を消さず、そのままにしてください。
+own	ja	ne	電気を消さず、そのままにしてください。	
+own	ja	vi	電気を消さず、そのままにしてください。	
+phrne	電気を消さないで、そのままにしてください。	電気を消さないで、そのままにしてください。
+phrvi	電気を消さないで、そのままにしてください。	電気を消さないで、そのままにしてください。
+own	ja	ne	電気を消さないで、そのままにしてください。	消さないで=बन्द नगरीकन
+own	ja	vi	電気を消さないで、そのままにしてください。	
+phrne	勝手に出かけず、待っていてください。	勝手に出かけないで、待っていてください。
+phrvi	勝手に出かけず、待っていてください。	勝手に出かけず、待っていてください。
+own	ja	ne	勝手に出かけず、待っていてください。	
+own	ja	vi	勝手に出かけず、待っていてください。	
+phrne	勝手に出かけないで、待っていてください。	勝手に出かけないで、待っていてください。
+phrvi	勝手に出かけないで、待っていてください。	勝手に出かけないで、待っていてください。
+own	ja	ne	勝手に出かけないで、待っていてください。	
+own	ja	vi	勝手に出かけないで、待っていてください。	
+phrne	立ち上がらず待っていてください。	待っていてください。立ち上がらないでください。
+phrvi	立ち上がらず待っていてください。	立ち上がらず待っていてください。
+own	ja	ne	立ち上がらず待っていてください。	
+own	ja	vi	立ち上がらず待っていてください。	
+phrne	待っていてください。立ち上がらないでください。	待っていてください。立ち上がらないでください。
+phrvi	待っていてください。立ち上がらないでください。	待っていてください。立ち上がらないでください。
+own	ja	ne	待っていてください。立ち上がらないでください。	立ち上がらないでください=नउठ्नुहोस्
+own	ja	vi	待っていてください。立ち上がらないでください。	立ち上がらないでください=đừng đứng dậy
+phrne	一人で立たないで、待っていてください。	待っていてください。一人で立たないでください。
+phrvi	一人で立たないで、待っていてください。	待っていてください。一人で立たないでください。
+own	ja	ne	一人で立たないで、待っていてください。	立たないで=नउठीकन
+own	ja	vi	一人で立たないで、待っていてください。	立たないで=đừng đứng dậy
+phrne	待っていてください。一人で立たないでください。	待っていてください。一人で立たないでください。
+phrvi	待っていてください。一人で立たないでください。	待っていてください。一人で立たないでください。
+own	ja	ne	待っていてください。一人で立たないでください。	立たないでください=नउठ्नुहोस्
+own	ja	vi	待っていてください。一人で立たないでください。	立たないでください=đừng đứng dậy
+phrne	自分で車椅子から降りないで、待っていてください。	待っていてください。自分で車椅子から降りないでください。
+phrvi	自分で車椅子から降りないで、待っていてください。	待っていてください。自分で車椅子から降りないでください。
+own	ja	ne	自分で車椅子から降りないで、待っていてください。	降りないで=नओर्लीकन
+own	ja	vi	自分で車椅子から降りないで、待っていてください。	
+phrne	待っていてください。自分で車椅子から降りないでください。	待っていてください。自分で車椅子から降りないでください。
+phrvi	待っていてください。自分で車椅子から降りないでください。	待っていてください。自分で車椅子から降りないでください。
+own	ja	ne	待っていてください。自分で車椅子から降りないでください。	降りないでください=नओर्लनुहोस्
+own	ja	vi	待っていてください。自分で車椅子から降りないでください。	
+phrne	床に寝ず、私を呼んでください。	床に寝ないで、私を呼んでください。
+phrvi	床に寝ず、私を呼んでください。	床に寝ず、私を呼んでください。
+own	ja	ne	床に寝ず、私を呼んでください。	
+own	ja	vi	床に寝ず、私を呼んでください。	
+phrne	床に寝ないで、私を呼んでください。	床に寝ないで、私を呼んでください。
+phrvi	床に寝ないで、私を呼んでください。	床に寝ないで、私を呼んでください。
+own	ja	ne	床に寝ないで、私を呼んでください。	寝ないで=नसुतीकन
+own	ja	vi	床に寝ないで、私を呼んでください。	
+phrne	必ず、呼んでください。	必ず、呼んでください。
+phrvi	必ず、呼んでください。	必ず、呼んでください。
+own	ja	ne	必ず、呼んでください。	
+own	ja	vi	必ず、呼んでください。	
+phrne	まず、手を洗ってください。	まず、手を洗ってください。
+phrvi	まず、手を洗ってください。	まず、手を洗ってください。
+own	ja	ne	まず、手を洗ってください。	
+own	ja	vi	まず、手を洗ってください。	
+phrne	思わず、笑ってください。	思わず、笑ってください。
+phrvi	思わず、笑ってください。	思わず、笑ってください。
+own	ja	ne	思わず、笑ってください。	
+own	ja	vi	思わず、笑ってください。	
+phrne	とりあえず、座ってください。	とりあえず、座ってください。
+phrvi	とりあえず、座ってください。	とりあえず、座ってください。
+own	ja	ne	とりあえず、座ってください。	
+own	ja	vi	とりあえず、座ってください。	
+phrne	構わず、進めてください。	構わず、進めてください。
+phrvi	構わず、進めてください。	構わず、進めてください。
+own	ja	ne	構わず、進めてください。	
+own	ja	vi	構わず、進めてください。	
+phrne	相変わらず、元気でいてください。	相変わらず、元気でいてください。
+phrvi	相変わらず、元気でいてください。	相変わらず、元気でいてください。
+own	ja	ne	相変わらず、元気でいてください。	
+own	ja	vi	相変わらず、元気でいてください。	
+phrne	薬を飲まず、寝ました。	薬を飲まず、寝ました。
+phrvi	薬を飲まず、寝ました。	薬を飲まず、寝ました。
+own	ja	ne	薬を飲まず、寝ました。	
+own	ja	vi	薬を飲まず、寝ました。	
+phrne	水を飲まずに来てください。	水を飲まずに来てください。
+phrvi	水を飲まずに来てください。	水を飲まずに来てください。
+own	ja	ne	水を飲まずに来てください。	
+own	ja	vi	水を飲まずに来てください。	
+phrne	無理をせず、休んでください。	無理をせず、休んでください。
+phrvi	無理をせず、休んでください。	無理をせず、休んでください。
+own	ja	ne	無理をせず、休んでください。	
+own	ja	vi	無理をせず、休んでください。	
+phrne	ず, Vietnamese: as it was	ず, Vietnamese: as it was
+phrvi	ず, Vietnamese: as it was	ず, Vietnamese: as it was
+own	ja	ne	ず, Vietnamese: as it was	
+own	ja	vi	ず, Vietnamese: as it was	
+viin	Tôi đâu có uống thuốc.	Tôi không có uống thuốc.
+own	vi	ja	Tôi đâu có uống thuốc.	
+viin	Tôi không có uống thuốc.	Tôi không có uống thuốc.
+own	vi	ja	Tôi không có uống thuốc.	
+viin	Bà đâu có đau.	Bà không có đau.
+own	vi	ja	Bà đâu có đau.	
+viin	Bà không có đau.	Bà không có đau.
+own	vi	ja	Bà không có đau.	
+viin	Con đâu có lấy ạ.	Con không có lấy ạ.
+own	vi	ja	Con đâu có lấy ạ.	
+viin	Con không có lấy ạ.	Con không có lấy ạ.
+own	vi	ja	Con không có lấy ạ.	
+viin	Đâu có đau.	Không có đau.
+own	vi	ja	Đâu có đau.	
+viin	Không có đau.	Không có đau.
+own	vi	ja	Không có đau.	
+viin	Đâu có phải thuốc của tôi.	Không phải thuốc của tôi.
+own	vi	ja	Đâu có phải thuốc của tôi.	
+viin	Không phải thuốc của tôi.	Không phải thuốc của tôi.
+own	vi	ja	Không phải thuốc của tôi.	
+viin	Bà đâu có bị ngã, em đừng lo.	Bà không có bị ngã, em đừng lo.
+own	vi	ja	Bà đâu có bị ngã, em đừng lo.	
+viin	Bà không có bị ngã, em đừng lo.	Bà không có bị ngã, em đừng lo.
+own	vi	ja	Bà không có bị ngã, em đừng lo.	
+viin	Bà có bị dị ứng đâu.	Bà không bị dị ứng đâu.
+own	vi	ja	Bà có bị dị ứng đâu.	
+viin	Bà không bị dị ứng đâu.	Bà không bị dị ứng đâu.
+own	vi	ja	Bà không bị dị ứng đâu.	
+viin	Có ai đến đâu.	Không có ai đến đâu.
+own	vi	ja	Có ai đến đâu.	
+viin	Không có ai đến đâu.	Không có ai đến đâu.
+own	vi	ja	Không có ai đến đâu.	
+viin	Có thuốc đâu mà uống.	Không có thuốc nên không uống được.
+own	vi	ja	Có thuốc đâu mà uống.	
+viin	Không có thuốc nên không uống được.	Không có thuốc nên không uống được.
+own	vi	ja	Không có thuốc nên không uống được.	
+viin	Mẹ tôi có khỏe đâu mà đi làm.	Mẹ tôi không khỏe nên không đi làm.
+own	vi	ja	Mẹ tôi có khỏe đâu mà đi làm.	
+viin	Mẹ tôi không khỏe nên không đi làm.	Mẹ tôi không khỏe nên không đi làm.
+own	vi	ja	Mẹ tôi không khỏe nên không đi làm.	
+viin	Bà có đau đâu mà uống thuốc.	Bà không đau nên không uống thuốc.
+own	vi	ja	Bà có đau đâu mà uống thuốc.	
+viin	Bà không đau nên không uống thuốc.	Bà không đau nên không uống thuốc.
+own	vi	ja	Bà không đau nên không uống thuốc.	
+viin	Tôi không mệt đâu mà nghỉ ạ.	Tôi không mệt nên không nghỉ ạ.
+own	vi	ja	Tôi không mệt đâu mà nghỉ ạ.	
+viin	Tôi không mệt nên không nghỉ ạ.	Tôi không mệt nên không nghỉ ạ.
+own	vi	ja	Tôi không mệt nên không nghỉ ạ.	
+viin	Ở đâu có nhà vệ sinh?	Ở đâu có nhà vệ sinh?
+own	vi	ja	Ở đâu có nhà vệ sinh?	
+viin	Tôi không biết đâu có nhà vệ sinh.	Tôi không biết đâu có nhà vệ sinh.
+own	vi	ja	Tôi không biết đâu có nhà vệ sinh.	
+viin	Bà đau đâu có nói em nhé.	Bà đau đâu có nói em nhé.
+own	vi	ja	Bà đau đâu có nói em nhé.	
+viin	Đâu có đau?	Đâu có đau?
+own	vi	ja	Đâu có đau?	
+viin	Đâu có gì.	Đâu có gì.
+own	vi	ja	Đâu có gì.	
+viin	Đâu có sao.	Đâu có sao.
+own	vi	ja	Đâu có sao.	
+viin	Có ai biết kính để đâu.	Có ai biết kính để đâu.
+own	vi	ja	Có ai biết kính để đâu.	
+viin	Có ai đi đâu.	Có ai đi đâu.
+own	vi	ja	Có ai đi đâu.	
+viin	Bà có bị đau ở đâu không?	Bà có bị đau ở đâu không?
+own	vi	ja	Bà có bị đau ở đâu không?	
+viin	Bà bị đau ở đâu?	Bà bị đau ở đâu?
+own	vi	ja	Bà bị đau ở đâu?	
+viin	Không đau đâu mà uống đi.	Không đau đâu mà uống đi.
+own	vi	ja	Không đau đâu mà uống đi.	
+viin	Không sao đâu mà uống.	Không sao đâu mà uống.
+own	vi	ja	Không sao đâu mà uống.	
+viin	Không đau đâu mà sợ.	Không đau đâu mà sợ.
+own	vi	ja	Không đau đâu mà sợ.	
+viin	Thuốc đâu rồi?	Thuốc đâu rồi?
+own	vi	ja	Thuốc đâu rồi?	
+viin	Đến đâu có người đón.	Đến đâu có người đón.
+own	vi	ja	Đến đâu có người đón.	
+viin	Bà đâu có đau không?	Bà đâu có đau không?
+own	vi	ja	Bà đâu có đau không?	
+own	vi	ja	Lấy giúp em cái khăn với ạ.	
+viin	Hãy lấy cái khăn ạ.	Hãy lấy cái khăn ạ.
+own	vi	ja	Hãy lấy cái khăn ạ.	
+viin	Lấy giúp chị cái khăn.	Hãy lấy cái khăn.
+own	vi	ja	Lấy giúp chị cái khăn.	
+viin	Hãy lấy cái khăn.	Hãy lấy cái khăn.
+own	vi	ja	Hãy lấy cái khăn.	
+own	vi	ja	Bà có đau đâu.	
+viin	Bà không đau đâu.	Bà không đau đâu.
+own	vi	ja	Bà không đau đâu.	
+viin	Tôi có muốn đi viện đâu.	Tôi không muốn đi viện đâu.
+own	vi	ja	Tôi có muốn đi viện đâu.	
+viin	Tôi không muốn đi viện đâu.	Tôi không muốn đi viện đâu.
+own	vi	ja	Tôi không muốn đi viện đâu.	
+viin	Một mình tôi có nâng nổi đâu.	Một mình tôi không nâng nổi đâu.
+own	vi	ja	Một mình tôi có nâng nổi đâu.	
+viin	Một mình tôi không nâng nổi đâu.	Một mình tôi không nâng nổi đâu.
+own	vi	ja	Một mình tôi không nâng nổi đâu.	
+viin	Có phải tại tôi đâu.	Không phải tại tôi đâu.
+own	vi	ja	Có phải tại tôi đâu.	tại tôi=私のせい
+viin	Không phải tại tôi đâu.	Không phải tại tôi đâu.
+own	vi	ja	Không phải tại tôi đâu.	tại tôi=私のせい
+viin	Tôi có làm vỡ đâu, nó tự rơi.	Tôi không làm vỡ đâu, nó tự rơi.
+own	vi	ja	Tôi có làm vỡ đâu, nó tự rơi.	
+viin	Tôi không làm vỡ đâu, nó tự rơi.	Tôi không làm vỡ đâu, nó tự rơi.
+own	vi	ja	Tôi không làm vỡ đâu, nó tự rơi.	
+viin	Ông có đau ở đâu không?	Ông có đau ở đâu không?
+own	vi	ja	Ông có đau ở đâu không?	
+viin	Bà có đau đâu không ạ?	Bà có đau đâu không ạ?
+own	vi	ja	Bà có đau đâu không ạ?	
+viin	Chị có biết bà đi đâu?	Chị có biết bà đi đâu?
+own	vi	ja	Chị có biết bà đi đâu?	
+own	vi	ja	Bà có đau đâu?	
+viin	Tôi không có đau đâu.	Tôi không có đau đâu.
+own	vi	ja	Tôi không có đau đâu.	
+own	vi	ja	Đi ngoài mất nhiều tiền lắm.	Đi ngoài=便が出る
+viin	Đi ra ngoài mất nhiều tiền lắm.	Đi ra ngoài mất nhiều tiền lắm.
+own	vi	ja	Đi ra ngoài mất nhiều tiền lắm.	
+phrne	17時に来てください。	17時に来てください。
+phrvi	17時に来てください。	17時に来てください。
+own	ja	ne	17時に来てください。	
+own	ja	vi	17時に来てください。	
+nereq	१७:०० बजे आउनुहोस्।	१७:०० बजे आउनुहोस्।
+own	ne	ja	१७:०० बजे आउनुहोस्।	
+nereq	17:00 बजे आउनुहोस्।	17:00 बजे आउनुहोस्।
+own	ne	ja	17:00 बजे आउनुहोस्।	
+phrne	朝8時30分に測ります。	朝8時30分に測ります。
+phrvi	朝8時30分に測ります。	朝8時30分に測ります。
+own	ja	ne	朝8時30分に測ります。	
+own	ja	vi	朝8時30分に測ります。	
+nereq	बिहान ८:३० बजे नाप्छु।	बिहान ८:३० बजे नाप्छु।
+own	ne	ja	बिहान ८:३० बजे नाप्छु।	
+nereq	बिहान 8:30 बजे नाप्छु।	बिहान 8:30 बजे नाप्छु।
+own	ne	ja	बिहान 8:30 बजे नाप्छु।	
+phrne	この薬を1回2錠、1日3回飲みます。	この薬を1回2錠、1日3回飲みます。
+phrvi	この薬を1回2錠、1日3回飲みます。	この薬を1回2錠、1日3回飲みます。
+own	ja	ne	この薬を1回2錠、1日3回飲みます。	
+own	ja	vi	この薬を1回2錠、1日3回飲みます。	
+nereq	यो औषधि एक पटकमा २ चक्की, दिनमा ३ पटक खाने हो।	यो औषधि एक पटकमा २ चक्की, दिनमा ३ पटक खाने हो।
+own	ne	ja	यो औषधि एक पटकमा २ चक्की, दिनमा ३ पटक खाने हो।	
+nereq	यो औषधि एक पटकमा 2 चक्की, दिनमा 3 पटक खाने हो।	यो औषधि एक पटकमा 2 चक्की, दिनमा 3 पटक खाने हो।
+own	ne	ja	यो औषधि एक पटकमा 2 चक्की, दिनमा 3 पटक खाने हो।	चक्की=錠
+phrne	0.5mgを1錠です。	0.5mgを1錠です。
+phrvi	0.5mgを1錠です。	0.5mgを1錠です。
+own	ja	ne	0.5mgを1錠です。	
+own	ja	vi	0.5mgを1錠です。	
+nereq	०.५ mg को १ चक्की हो।	०.५ mg को १ चक्की हो।
+own	ne	ja	०.५ mg को १ चक्की हो।	
+nereq	0.5 mg को 1 चक्की हो।	0.5 mg को 1 चक्की हो।
+own	ne	ja	0.5 mg को 1 चक्की हो।	चक्की=錠
+phrne	血圧は128の76です。	血圧は128の76です。
+phrvi	血圧は128の76です。	血圧は128の76です。
+own	ja	ne	血圧は128の76です。	
+own	ja	vi	血圧は128の76です。	
+nereq	रक्तचाप १२८/७६ छ।	रक्तचाप १२८/७६ छ।
+own	ne	ja	रक्तचाप १२८/७६ छ।	
+nereq	रक्तचाप 128/76 छ।	रक्तचाप 128/76 छ।
+own	ne	ja	रक्तचाप 128/76 छ।	
+phrne	熱は37.8度です。	熱は37.8度です。
+phrvi	熱は37.8度です。	熱は37.8度です。
+own	ja	ne	熱は37.8度です。	
+own	ja	vi	熱は37.8度です。	
+nereq	ज्वरो ३७.८ डिग्री छ।	ज्वरो ३७.८ डिग्री छ।
+own	ne	ja	ज्वरो ३७.८ डिग्री छ।	ज्वरो=熱
+nereq	ज्वरो 37.8 डिग्री छ।	ज्वरो 37.8 डिग्री छ।
+own	ne	ja	ज्वरो 37.8 डिग्री छ।	ज्वरो=熱
+phrne	12月27日です。	12月27日です。
+phrvi	12月27日です。	12月27日です。
+own	ja	ne	12月27日です。	
+own	ja	vi	12月27日です。	
+nereq	डिसेम्बर २७ तारिख हो।	डिसेम्बर २७ तारिख हो।
+own	ne	ja	डिसेम्बर २७ तारिख हो।	
+nereq	डिसेम्बर 27 तारिख हो।	डिसेम्बर 27 तारिख हो।
+own	ne	ja	डिसेम्बर 27 तारिख हो।	
+phrne	2026年4月10日から始めます。	2026年4月10日から始めます。
+phrvi	2026年4月10日から始めます。	2026年4月10日から始めます。
+own	ja	ne	2026年4月10日から始めます。	
+own	ja	vi	2026年4月10日から始めます。	
+nereq	२०२६ अप्रिल १० देखि सुरु गर्छौं।	२०२६ अप्रिल १० देखि सुरु गर्छौं।
+own	ne	ja	२०२६ अप्रिल १० देखि सुरु गर्छौं।	
+nereq	2026 अप्रिल 10 देखि सुरु गर्छौं।	2026 अप्रिल 10 देखि सुरु गर्छौं।
+own	ne	ja	2026 अप्रिल 10 देखि सुरु गर्छौं।	
+phrne	電話番号は090-0000-1234です。	電話番号は090-0000-1234です。
+phrvi	電話番号は090-0000-1234です。	電話番号は090-0000-1234です。
+own	ja	ne	電話番号は090-0000-1234です。	
+own	ja	vi	電話番号は090-0000-1234です。	
+nereq	फोन नम्बर ०९०-००००-१२३४ हो।	फोन नम्बर ०९०-००००-१२३४ हो।
+own	ne	ja	फोन नम्बर ०९०-००००-१२३४ हो।	
+nereq	फोन नम्बर 090-0000-1234 हो।	फोन नम्बर 090-0000-1234 हो।
+own	ne	ja	फोन नम्बर 090-0000-1234 हो।	
+phrne	10万5000円です。	10万5000円です。
+phrvi	10万5000円です。	10万5000円です。
+own	ja	ne	10万5000円です。	
+own	ja	vi	10万5000円です。	
+nereq	१,०५,००० येन हो।	१,०५,००० येन हो।
+own	ne	ja	१,०५,००० येन हो।	
+nereq	1,05,000 येन हो।	1,05,000 येन हो।
+own	ne	ja	1,05,000 येन हो।	
+phrne	人口は50万人です。	人口は50万人です。
+phrvi	人口は50万人です。	人口は50万人です。
+own	ja	ne	人口は50万人です。	
+own	ja	vi	人口は50万人です。	
+nereq	जनसंख्या ५ लाख छ।	जनसंख्या ५ लाख छ।
+own	ne	ja	जनसंख्या ५ लाख छ।	
+nereq	जनसंख्या 5 लाख छ।	जनसंख्या 5 लाख छ।
+own	ne	ja	जनसंख्या 5 लाख छ।	
+phrne	3階の12号室です。	3階の12号室です。
+phrvi	3階の12号室です。	3階の12号室です。
+own	ja	ne	3階の12号室です。	
+own	ja	vi	3階の12号室です。	
+nereq	3 तलाको १२ नम्बर कोठा हो।	3 तलाको १२ नम्बर कोठा हो।
+own	ne	ja	3 तलाको १२ नम्बर कोठा हो।	
+nereq	3 तलाको 12 नम्बर कोठा हो।	3 तलाको 12 नम्बर कोठा हो।
+own	ne	ja	3 तलाको 12 नम्बर कोठा हो।	
+nereq	8, 9, 10।	8, 9, 10।
+own	ne	ja	8, 9, 10।	
+nereq	०१२३४५६७८९	०१२३४५६७८९
+own	ne	ja	०१२३४५६७८९	
+nereq	ॐ डा. राम। १॥	ॐ डा. राम। १॥
+own	ne	ja	ॐ डा. राम। १॥	राम=ラム
+nereq	ॐ डा. राम। 1॥	ॐ डा. राम। 1॥
+own	ne	ja	ॐ डा. राम। 1॥	राम=ラム
+nereq	17:00 बजे	17:00 बजे
+own	ne	ja	17:00 बजे	
+nereq	१७:००	१७:००
+own	ne	ja	१७:००	
+nereq	१७:०० बजे २ चक्की	१७:०० बजे २ चक्की
+own	ne	ja	१७:०० बजे २ चक्की	
+phrne	一人では立たず、必ず呼んでください。	一人では立たないで、必ず呼んでください。
+phrvi	一人では立たず、必ず呼んでください。	一人では立たず、必ず呼んでください。
+own	ja	ne	一人では立たず、必ず呼んでください。	
+own	ja	vi	一人では立たず、必ず呼んでください。	
+nereq	एक्लै उभिनुहोस् न, अवश्य बोलाउनुहोस्।	एक्लै उभिनुहोस् न, अवश्य बोलाउनुहोस्।
+own	ne	ja	एक्लै उभिनुहोस् न, अवश्य बोलाउनुहोस्।	
+nereq	एक्लै नउभिनुहोस्, अवश्य बोलाउनुहोस्।	एक्लै नउभिनुहोस्, अवश्य बोलाउनुहोस्।
+own	ne	ja	एक्लै नउभिनुहोस्, अवश्य बोलाउनुहोस्।	
+phrne	within, ず	within, ず
+phrvi	within, ず	within, ず
+own	ja	ne	within, ず	
+own	ja	vi	within, ず	
+phrne	傷口を触らないで、待っていてください。	傷口を触らないで、待っていてください。
+phrvi	傷口を触らないで、待っていてください。	傷口を触らないで、待っていてください。
+own	ja	ne	傷口を触らないで、待っていてください。	触らないで=नछोईकन
+own	ja	vi	傷口を触らないで、待っていてください。	
+nereq	घाउलाई छुनुहोस् न, प्रतीक्षा गर्नुहोस्।	घाउलाई छुनुहोस् न, प्रतीक्षा गर्नुहोस्।
+own	ne	ja	घाउलाई छुनुहोस् न, प्रतीक्षा गर्नुहोस्।	
+nereq	घाउलाई नछुनुहोस्, प्रतीक्षा गर्नुहोस्।	घाउलाई नछुनुहोस्, प्रतीक्षा गर्नुहोस्।
+own	ne	ja	घाउलाई नछुनुहोस्, प्रतीक्षा गर्नुहोस्।	नछुनुहोस्=触らないでください
+phrne	within, ないで	within, ないで
+phrvi	within, ないで	within, ないで
+own	ja	ne	within, ないで	
+own	ja	vi	within, ないで	
+nereq	बत्ती निभाउनुहोस्नो, त्यसैगरी छोडिदिनुहोस्।	बत्ती निभाउनुहोस्नो, त्यसैगरी छोडिदिनुहोस्।
+own	ne	ja	बत्ती निभाउनुहोस्नो, त्यसैगरी छोडिदिनुहोस्।	
+nereq	बत्ती ननिभाउनुहोस्, त्यसैगरी छोडिदिनुहोस्।	बत्ती ननिभाउनुहोस्, त्यसैगरी छोडिदिनुहोस्।
+own	ne	ja	बत्ती ननिभाउनुहोस्, त्यसैगरी छोडिदिनुहोस्।	
+nereq	within, नो	within, नो
+own	ne	ja	within, नो	
+phrne	一人で立たないでください。ナースコールを押してください。	一人で立たないでください。ナースコールを押してください。
+phrvi	一人で立たないでください。ナースコールを押してください。	一人で立たないでください。ナースコールを押してください。
+own	ja	ne	一人で立たないでください。ナースコールを押してください。	立たないでください=नउठ्नुहोस्
+own	ja	vi	一人で立たないでください。ナースコールを押してください。	立たないでください=đừng đứng dậy
+nereq	एक्लै उठ्नुहोस् न। नर्स बोलाउने बटन थिच्नुहोस्।	एक्लै उठ्नुहोस् न। नर्स बोलाउने बटन थिच्नुहोस्।
+own	ne	ja	एक्लै उठ्नुहोस् न। नर्स बोलाउने बटन थिच्नुहोस्।	
+nereq	एक्लै नउठ्नुहोस्। नर्स बोलाउने बटन थिच्नुहोस्।	एक्लै नउठ्नुहोस्। नर्स बोलाउने बटन थिच्नुहोस्।
+own	ne	ja	एक्लै नउठ्नुहोस्। नर्स बोलाउने बटन थिच्नुहोस्।	
+phrne	座ってください。一人で立たないでください。	座ってください。一人で立たないでください。
+phrvi	座ってください。一人で立たないでください。	座ってください。一人で立たないでください。
+own	ja	ne	座ってください。一人で立たないでください。	立たないでください=नउठ्नुहोस्
+own	ja	vi	座ってください。一人で立たないでください。	立たないでください=đừng đứng dậy
+nereq	बस्नुहोस् न। एक्लै नउठ्नुहोस्।	बस्नुहोस् न। एक्लै नउठ्नुहोस्।
+own	ne	ja	बस्नुहोस् न। एक्लै नउठ्नुहोस्।	
+phrne	立って、待ってください。	立って、待ってください。
+phrvi	立って、待ってください。	立って、待ってください。
+own	ja	ne	立って、待ってください。	
+own	ja	vi	立って、待ってください。	
+nereq	उभिनुहोस् न, पर्खनुहोस्।	उभिनुहोस् न, पर्खनुहोस्।
+own	ne	ja	उभिनुहोस् न, पर्खनुहोस्।	
+phrne	触らないで、待っていてください。	触らないで、待っていてください。
+phrvi	触らないで、待っていてください。	触らないで、待っていてください。
+own	ja	ne	触らないで、待っていてください。	触らないで=नछोईकन
+own	ja	vi	触らないで、待っていてください。	
+nereq	नछुनुहोस्, पर्खनुहोस् न।	नछुनुहोस्, पर्खनुहोस् न।
+own	ne	ja	नछुनुहोस्, पर्खनुहोस् न।	नछुनुहोस्=触らないでください
+nereq	अवश्य बोलाउनुहोस् न, है।	अवश्य बोलाउनुहोस् न, है।
+own	ne	ja	अवश्य बोलाउनुहोस् न, है।	
+phrne	必ず is no negation	必ず is no negation
+phrvi	必ず is no negation	必ず is no negation
+own	ja	ne	必ず is no negation	
+own	ja	vi	必ず is no negation	
+phrne	まず、手を洗って、待ってください。	まず、手を洗って、待ってください。
+phrvi	まず、手を洗って、待ってください。	まず、手を洗って、待ってください。
+own	ja	ne	まず、手を洗って、待ってください。	
+own	ja	vi	まず、手を洗って、待ってください。	
+nereq	पहिले हात धुनुहोस् न, पर्खनुहोस्।	पहिले हात धुनुहोस् न, पर्खनुहोस्।
+own	ne	ja	पहिले हात धुनुहोस् न, पर्खनुहोस्।	
+phrne	まず is no negation	まず is no negation
+phrvi	まず is no negation	まず is no negation
+own	ja	ne	まず is no negation	
+own	ja	vi	まず is no negation	
+phrne	座って、触らないで、待ってください。	座って、触らないで、待ってください。
+phrvi	座って、触らないで、待ってください。	座って、触らないで、待ってください。
+own	ja	ne	座って、触らないで、待ってください。	触らないで=नछोईकन
+own	ja	vi	座って、触らないで、待ってください。	
+nereq	बस्नुहोस् न, पर्खनुहोस्।	बस्नुहोस् न, पर्खनुहोस्।
+own	ne	ja	बस्नुहोस् न, पर्खनुहोस्।	
+phrne	味噌汁は温かいね。	味噌汁は温かいね。
+phrvi	味噌汁は温かいね。	味噌汁は温かいね。
+own	ja	ne	味噌汁は温かいね。	
+own	ja	vi	味噌汁は温かいね。	味噌汁=canh miso
+phrne	おつけは温かいね。	おつけは温かいね。
+phrvi	おつけは温かいね。	おつけは温かいね。
+own	ja	ne	おつけは温かいね。	
+own	ja	vi	おつけは温かいね。	
+phrne	おつけものを食べました。	おつけものを食べました。
+phrvi	おつけものを食べました。	おつけものを食べました。
+own	ja	ne	おつけものを食べました。	
+own	ja	vi	おつけものを食べました。	
+phrne	名札はおつけのままで。	名札はおつけのままで。
+phrvi	名札はおつけのままで。	名札はおつけのままで。
+own	ja	ne	名札はおつけのままで。	
+own	ja	vi	名札はおつけのままで。	名札=thẻ tên
+phrne	マスクはおつけもしますか。	マスクはおつけもしますか。
+phrvi	マスクはおつけもしますか。	マスクはおつけもしますか。
+own	ja	ne	マスクはおつけもしますか。	
+own	ja	vi	マスクはおつけもしますか。	
+phrne	電気をおつけします。	電気をおつけします。
+phrvi	電気をおつけします。	電気をおつけします。
+own	ja	ne	電気をおつけします。	
+own	ja	vi	電気をおつけします。	
+neg	一人では立たず、必ず呼んでください。	एक्लै उभिनुहोस् न, अवश्य बोलाउनुहोस्।	एक्लै नउभिनुहोस्, अवश्य बोलाउनुहोस्।
+neg	傷口を触らないで、待っていてください。	घाउलाई छुनुहोस् न, प्रतीक्षा गर्नुहोस्।	घाउलाई नछुनुहोस्, प्रतीक्षा गर्नुहोस्।
+neg	電気を消さないで、そのままにしてください。	बत्ती निभाउनुहोस्नो, त्यसैगरी छोडिदिनुहोस्।	बत्ती ननिभाउनुहोस्, त्यसैगरी छोडिदिनुहोस्।
+neg	一人で立たないでください。ナースコールを押してください。	एक्लै उठ्नुहोस् न। नर्स बोलाउने बटन थिच्नुहोस्।	एक्लै नउठ्नुहोस्। नर्स बोलाउने बटन थिच्नुहोस्।
+neg	座ってください。一人で立たないでください。	बस्नुहोस् न। एक्लै नउठ्नुहोस्।	-
+neg	立って、待ってください。	उभिनुहोस् न, पर्खनुहोस्।	-
+neg	触らないで、待っていてください。	नछुनुहोस्, पर्खनुहोस् न।	-
+neg	必ず、呼んでください。	अवश्य बोलाउनुहोस् न, है।	-
+neg	まず、手を洗って、待ってください。	पहिले हात धुनुहोस् न, पर्खनुहोस्।	-
+neg	座って、触らないで、待ってください。	बस्नुहोस् न, पर्खनुहोस्।	-
 count	trẹo=捻挫	-
 count	うちはしていません。	-
 count	お尻の左側が少し赤くなっています。一度見ていただけますか？	-
@@ -2841,7 +4000,7 @@ viin	Tuần này bà ăn được.	Tuần này bà ăn được.
 viin	Bà sinh năm một chín ba lăm.	Bà sinh năm 1935.
 viin	Ông sinh năm một chín bốn hai.	Ông sinh năm 1942.
 viin	Bà sinh năm một chín bốn mươi.	Bà sinh năm 1940.
-viin	Số điện thoại là không chín năm một chín ba hai bốn sáu.	Số điện thoại là không chín năm một chín ba hai bốn sáu.
+viin	Số điện thoại là không chín năm một chín ba hai bốn sáu.	Số điện thoại là 095193246.
 viin	Từ năm một chín bảy lăm đến năm một chín tám hai.	Từ năm 1975 đến năm 1982.
 viin	Cách một tuần khám một lần.	cứ 2 tuần khám một lần.
 viin	Sinh năm một chín chín.	Sinh năm một chín chín.
@@ -2850,7 +4009,7 @@ viin	Bà ngã lần thứ hai tuần trước.	Bà ngã lần thứ hai tuần t
 viin	Thứ hai tuần trước bà ngã.	Thứ Hai tuần trước bà ngã.
 viin	Bà đau từ khuya hôm qua.	Bà đau từ khuya hôm qua.
 viin	Bà la to suốt đêm.	Bà la to suốt đêm.
-viin	Số điện thoại của con tôi là năm một chín ba hai.	Số điện thoại của con tôi là năm một chín ba hai.
+viin	Số điện thoại của con tôi là năm một chín ba hai.	Số điện thoại của con tôi là 51932.
 viin	Gọi năm một chín ba hai giúp tôi.	Hãy gọi năm một chín ba hai.
 viin	Không ba năm một chín bốn hai bảy tám.	Không ba năm một chín bốn hai bảy tám.
 viin	Bà sinh tháng ba năm một chín ba hai.	Bà sinh tháng 3 năm 1932.

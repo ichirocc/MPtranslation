@@ -628,7 +628,8 @@ pub fn hard_kinds(v: &[Issue]) -> String {
 pub fn score(source: &str, src_lang: &str, output: &str, dst_lang: &str) -> (i32, Vec<Issue>) {
     let v = match (src_lang, dst_lang) {
         ("ja", "ne") => validate_ja_to_ne(source, output, &[]),
-        ("ne", "ja") => validate_ne_to_ja(source, output),
+        // "do not walk without holding on" is right as "only holding on"
+        ("ne", "ja") => validate_ne_to_ja(&crate::rewrite::not_without(source), output),
         _ => return (-1, Vec::new()),
     };
     let hard = hard_count(&v) as i64;

@@ -7,13 +7,19 @@ use std::sync::LazyLock;
 
 const DIGIT: &str = "(?:không|một|hai|ba|bốn|tư|năm|sáu|bảy|bẩy|tám|chín)(?!\\p{L})";
 
-/// what is told, then its digits: at least three, and no count (ba trăm), date or year after them
+/// What counts something or tells a time: the digit before it is no part of the number.
+const COUNTS: &str = "(?! (?:mươi|mốt|lăm|nhăm|trăm|nghìn|ngàn|triệu|tỷ|tỉ|chục|linh|lẻ|rưỡi|phẩy|nay|sau|\
+    trước|tới|ngoái|giờ|phút|giây|tiếng|ngày|tuần|tháng|năm(?= (?:nay|nữa|rồi|trước|sau))|tuổi|lần|người|viên|gói|\
+    ống|giọt|liều|mũi|bữa|ly|cốc|ml|mg|cc|độ|bà|ông|cô|chú|bác|cái|con|chiếc)(?!\\p{L}))";
+
+/// What is told, then its digits, at least three. After a comma only two digits or more go on
+/// (as in the Android app, magi.533): in ba không hai, hai viên thuốc the room is 302 and the
+/// tablets are two; it came out as room 3022.
 static TOLD: LazyLock<Regex> = LazyLock::new(|| {
     j::p(&format!(
-        "(?i)(?<!\\p{{L}})((?:số (?:điện thoại|đt|phòng|máy|nhà|hồ sơ|thẻ|bảo hiểm|tài khoản)|mã số|phòng số)\
-         (?!\\p{{L}})[^.,!?;\\n]{{0,40}}? là(?: số)?:? )({DIGIT}(?:,? {DIGIT}){{2,14}}+)\
-         (?!,? (?:mươi|mốt|lăm|nhăm|trăm|nghìn|ngàn|triệu|tỷ|tỉ|chục|linh|lẻ|rưỡi|phẩy|nay|sau|trước|tới|ngoái|\
-         ngày|tháng|tuần|giờ|phút|tuổi|người)(?!\\p{{L}}))"
+        "(?i)(?<!\\p{{L}})((?:điện thoại|số (?:đt|phòng|máy|nhà|hồ sơ|thẻ|bảo hiểm|tài khoản)|mã số|phòng số)\
+         (?!\\p{{L}})[^.,!?;\\n]{{0,40}}? là(?: số)?:? |gọi [^.,!?;\\n0-9]{{0,30}}?(?<!\\p{{L}})số )\
+         ({DIGIT}(?: {DIGIT}){{2,14}}+{COUNTS}(?:, {DIGIT}(?: {DIGIT}){{1,14}}+{COUNTS})*+)"
     ))
 });
 
@@ -40,7 +46,7 @@ pub fn numbers(vi: &str) -> String {
         let (Some(all), Some(said)) = (c.get(0), c.get(2)) else {
             continue;
         };
-        let low = said.as_str().to_lowercase().replace(',', "");
+        let low = said.as_str().to_lowercase();
         let mut words: Vec<&str> = low.split(' ').collect();
         let mut end = all.end();
         // số phòng là ba không hai không?: a question
@@ -52,7 +58,12 @@ pub fn numbers(vi: &str) -> String {
             continue;
         }
         out.push_str(&t[from..said.start()]);
-        out.extend(words.iter().map(|w| digit(w)));
+        for w in words {
+            out.push(digit(w.trim_end_matches(',')));
+            if w.ends_with(',') {
+                out.push('-'); // 090-1234-5678
+            }
+        }
         from = end;
     }
     if from == 0 {
