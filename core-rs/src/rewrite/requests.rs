@@ -554,17 +554,22 @@ pub fn ne(ne: &str) -> String {
 pub fn do_not_leave(ja: &str) -> String {
     static OUT_OF: LazyLock<Regex> = LazyLock::new(|| {
         j::p(concat!(
-            "(部屋|居室|病室|玄関|施設|建物|家|食堂|ホール|トイレ|浴室|フロア|病棟)から",
+            "(部屋|居室|病室|玄関|施設|建物|家|食堂|ホール|トイレ|浴室|フロア|病棟)(?:から|を)",
             "(?:外[にへ])?(?:出て(?:行|い)か|出)ないで"
         ))
     });
     static OUT_TO: LazyLock<Regex> = LazyLock::new(|| {
         j::p("(廊下|ベランダ|庭|玄関|道路|部屋の外)([にへ])(?:出て(?:行|い)か|出)ないで")
     });
+    // 黙って出て行かないで: "stay quiet and do not go", 黙って部屋を出ないで "stay quiet, leave the room"
+    static SILENTLY: LazyLock<Regex> = LazyLock::new(|| {
+        j::p("(?:黙って|だまって)(?=[^。、！!？?]{0,10}(?:出|行か|帰ら|離れ|いなくなら|外出し)(?:て(?:行|い)か)?ないで)")
+    });
     if !ja.contains("ないで") {
         return ja.to_string();
     }
-    let t = j::replace_all_with(&OUT_OF, ja, |c| {
+    let ja = j::replace_all_with(&SILENTLY, ja, |_| "何も言わずに".to_string());
+    let t = j::replace_all_with(&OUT_OF, &ja, |c| {
         format!("{}から外へ行かないで", j::group(c, 1))
     });
     j::replace_all_with(&OUT_TO, &t, |c| {
