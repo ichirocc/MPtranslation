@@ -275,6 +275,47 @@ mod tests {
         }
     }
 
+    /// the lift: 吊り上げ and 吊り具 come out as fishing words (heard at work 12-27); fishing itself, prices and cramps stay
+    #[test]
+    fn lift_words() {
+        for (heard, right) in [
+            (
+                "釣り上げたら、すぐに移動してください。",
+                "吊り上げたら、すぐに移動してください。",
+            ),
+            ("体をつり上げます。", "体を吊り上げます。"),
+            ("田中さんを釣り上げました。", "田中さんを吊り上げました。"),
+            (
+                "リフトからつり下げています。",
+                "リフトから吊り下げています。",
+            ),
+            (
+                "釣り具を体の下に入れてください。",
+                "吊り具を体の下に入れてください。",
+            ),
+            (
+                "リフトでつっているときは、そばにいてください。",
+                "リフトで吊っているときは、そばにいてください。",
+            ),
+            (
+                "釣り上げたら、足を見てください。昨日は魚を食べました。",
+                "吊り上げたら、足を見てください。昨日は魚を食べました。",
+            ),
+            ("ネバル語に訳してください。", "ネパール語に訳してください。"),
+        ] {
+            assert_eq!(alone(heard), right);
+        }
+        for right in [
+            "魚を釣り上げたら写真を撮ります。",
+            "昨日は大きいのを釣り上げましたよ。",
+            "足がつっているので、もんでください。",
+            "釣り具屋さんに行きました。",
+            "休みの日は釣りに行きます。",
+        ] {
+            assert_eq!(alone(right), right);
+        }
+    }
+
     /// words of the care dictionary the Japanese model (v5) mishears
     /// words misheard in a quiet place (the phone app's PR 289), and everyday sentences with the same words
     #[test]
