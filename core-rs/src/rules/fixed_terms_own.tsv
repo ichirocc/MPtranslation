@@ -1,4 +1,4 @@
-# Fixed expressions of this version only, written by hand (the Android tables are in fixed_terms.tsv).
+# Fixed expressions written by hand, beside fixed_terms.tsv: the same rows as fixed_terms_more.tsv of the Android app.
 # from	to	pattern	translation	not when this is in the text
 # The public model reads the "phân" SourceWords puts for đi ngoài ra máu as 真空 (vacuum), おなら or お葬式 (funeral); 24 sentences, 2026-12-24.
 vi	ja	(?<!\p{L})[Pp]hân(?= (?:(?:của )?[^.,?!]{1,12} )?(?:có|không)(?: có)?(?: lẫn)? (?:máu|nhầy|đờm|mủ)(?!\p{L}))	便	
@@ -95,7 +95,6 @@ ja	ne	手拍子	ताली
 ja	vi	手拍子	vỗ tay	
 ja	ne	坐骨|座骨	बस्ने हड्डी	神経痛
 ja	vi	坐骨|座骨	xương ngồi	神経痛
-# 禁食 as खाना बन्द turned 禁食にしてください into खाना नबन्द गर्नुहोस् "do not stop the food" with the public model; 絶食 came out as "subsist"; 2026-12-26
 ja	ne	(?:禁食|絶食)(?!にしない)	केही नखाने	
 ja	ne	流動食	झोलिलो खाना	
 ja	vi	流動食	thức ăn lỏng	
@@ -132,7 +131,6 @@ ja	ne	瞳孔	आँखाको नानी
 ja	ne	(?:膝|ひざ)を立て(?=て|る|ま)	घुँडा खुम्च्याएर उभ्याउने	膝を立てない|ひざを立てない|膝を立てません|ひざを立てません
 ja	ne	(?:食べ物|ご飯|お餅|餅|パン)を(?:喉に|のどに)?詰まらせ(?!ない)	घाँटीमा खाना अड्किने	
 ja	ne	(?:食べ物|ご飯|お餅|餅|パン)を(?:喉に|のどに)?詰まらせない(?=よう)	घाँटीमा खाना नअड्किने	
-ja	ne	(?<!を)(?:のど|喉|ノド)に(?:詰|つ)まらせない(?=よう)	घाँटीमा नअड्किने	
 ja	ne	シーツに(?:しわ|シワ|皺)	तन्ना मुजा परेको	
 ja	vi	みぞおち	vùng thượng vị	
 ja	vi	尿漏れ|尿もれ	són tiểu	
@@ -156,11 +154,76 @@ ja	vi	(?:膝|ひざ)を立て	co đầu gối lên
 ja	ne	(?:あご|顎)を引かないで	चिउँडो तल नझुकाउनुहोस्	
 ja	ne	(?:禁食|絶食)を守	केही नखाने नियम पालना	
 ja	ne	(?:禁食|絶食)にしないで	खाना बन्द नगर्नुहोस्	
-# "Room number" came out as "how many rooms" (public model, 2026-12-26). Not số phòng trống, how many are free.
-vi	ja	(?<!\p{L})[Ss]ố phòng(?=(?: (?:của|bà|ông|cô|chú|bác|em|anh|chị|con|tôi|mẹ|bố)(?!\p{L})[^.,!?;\n]{0,25})? (?:là|bao nhiêu|mấy)(?!\p{L}))	部屋番号	
-# "The second injection" came out as "nose" (public model, 2026-12-26).
-vi	ja	(?<!\p{L})[Mm]ũi (?:thứ nhất|đầu tiên)(?!\p{L})	注射の1回目	
-vi	ja	(?<!\p{L})[Mm]ũi (?:thứ (?:hai))(?!\p{L})	注射の2回目	
-vi	ja	(?<!\p{L})[Mm]ũi (?:thứ (?:ba))(?!\p{L})	注射の3回目	
-vi	ja	(?<!\p{L})[Mm]ũi (?:thứ (?:tư|bốn))(?!\p{L})	注射の4回目	
-vi	ja	(?<!\p{L})[Mm]ũi (?:thứ (?:năm))(?!\p{L})	注射の5回目	
+vi	ja	(?<!\p{L})[Mm]ũi (?:một|đầu tiên|đầu|1)(?!\p{L})(?= [^.,!?\n]{0,15}tiêm)	1回目の注射	
+vi	ja	(?<!\p{L})[Ss]ố phòng(?= (?:là|của|bao nhiêu|mấy|em|bà|ông|tôi|bác)(?!\p{L})|\s*[.,!?]|$)	部屋番号	
+vi	ja	(?<!\p{L})[Ss]ố nhà(?= (?:là|của|bao|mấy|em|bà|ông|tôi|\d))	番地	
+ne	ja	(?:साह्रो|कडा) (?:चिज|चीज|कुरा|खानेकुरा)(?= (?:न?टोक|न?चपा))	硬いもの	
+ne	ja	नटोक्नुहोस्	かまないでください	
+ne	ja	(?<=(?:छोरो|छोरा|छोरी|श्रीमान्|श्रीमान|लोग्ने|दाइ|भाइ|दाजु|बुबा|काका|मामा|साथी) )कतार(?=मा (?:छ|छन्|हुनुहुन्छ|काम|बस्छ|बस्नु))	カタール	
+vi	ja	(?<!\p{L})(?:không|chưa|chẳng) quay (?:đầu|cổ) được(?!\p{L})	首が回らない	
+vi	ja	(?<=[Đđ]ừng để [^.!?\n]{1,12} )(?:bị )?ngã(?!\p{L})	転ぶ	
+ne	ja	कतारमा बस्(?=नु)	列に並ぶ	
+ja	vi	もう(?:一|1)度(?:お)?電話(?:を)?(?:して)?いただけますか	gọi lại cho tôi được không	
+ja	vi	(?<!度)(?<!度お)(?:お)?電話(?:を)?(?:して)?いただけますか	gọi điện cho tôi được không	
+ja	ne	(?<!を)(?:のど|喉|ノド)に(?:詰|つ)まらせない(?=よう)	घाँटीमा नअड्किने	
+vi	ja	(?<!\p{L})[Mm]ũi (?:thứ nhất|đầu tiên(?![^.,!?\n]{0,15} tiêm))(?!\p{L})	注射の1回目	
+vi	ja	(?<!\p{L})[Mm]ũi thứ (?:hai)(?!\p{L})	注射の2回目	
+vi	ja	(?<!\p{L})[Mm]ũi thứ (?:ba)(?!\p{L})	注射の3回目	
+vi	ja	(?<!\p{L})[Mm]ũi thứ (?:tư|bốn)(?!\p{L})	注射の4回目	
+vi	ja	(?<!\p{L})[Mm]ũi thứ (?:năm)(?!\p{L})	注射の5回目	
+ja	vi	(?<!(?:私|わたし|うち|僕)の)旦那さん(?!の(?:兄|姉|弟|妹|お|ご|両親|母|父))	chồng bác	
+# magi.535: "do not stand" had become "do not stop", "at least 4 hours apart" "about 4 hours", "do not put weight on it" a double negative, "did not fall" "did not fight"
+ja	vi	(?<![一-龯])(?<!に)立(?:ち上がら|た)ないで(?:ください|下さい)?(?!も)	đừng đứng dậy	
+ja	vi	(?<=[0-9０-９一二三四五六七八九十]時間)以上(?:の?間隔を?)?、?(?:あけ|空け|開け)て	cách ít nhất	
+ja	ne	体重をかけないで(?:ください|下さい)?(?!も)	भर नदिनुहोस्	
+ja	ne	体重をかけ(?:て(?:ください|下さい|も|は)|る|られ)	भर दिनु	
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])लड्नुभएन(?![\u0900-\u0963\u0966-\u097F])	転んでいません	(?:सँग|संग|सित|विरुद्ध|बिरुद्ध|विपक्ष|चुनाव|लडाइँ|लडाई|युद्ध|झगडा|मुद्दा)
+vi	ja	(?<!\p{L})(?:[Vv]ịn|[Bb]ám|[Nn]ắm|[Gg]iữ)(?: chặt)?(?: vào)? tay vịn(?!\p{L}| xe)	手すりにつかまる	
+# magi.537: 今日はお風呂に入ってもいいです -> "tắm xe" (wash the car); the other forms stay as in FixedTerms
+ja	vi	お?風呂に入(?=って(?!い?(?:ませ|ない|な))|り(?:ま|た|に)|る|った)	tắm	
+# magi.538: complaints and signs the public model read as something else ("I am sad that the stool came", "she held her breath", "go up quickly")
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])(?:दिसा|दिशा) (?:लागेको छ|लागिरहेको छ)(?![\u0900-\u0963\u0966-\u097F])	便がしたい	(?<![\u0900-\u0963\u0966-\u097F])(?:पातलो|पातलै|झाडा|धेरै|दिनदेखि|हिजोदेखि|बिहानदेखि|रातिदेखि|रगत|पटक|लुगा|कपडा|तन्ना)
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])बेस्सरी(?![\u0900-\u0963\u0966-\u097F])	ひどく	
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])बोलाउँदा(?: पनि)? (?:बोल्नुहुन्न|नबोल्ने|बोल्दैन|बोल्दिनन्|बोल्नुभएन)(?![\u0900-\u0963\u0966-\u097F])	呼びかけても返事がない	
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])जाडो (?:लागिरहेको छ|लागेको छ|लाग्यो)(?![\u0900-\u0963\u0966-\u097F])	寒い	
+vi	ja	(?<!\p{L})(?:[Bb]uồn|[Mm]ắc) (?:đi ngoài|đi cầu|đi tiêu|đi đại tiện|đi ỉa|ỉa)(?!\p{L})	便がしたい	
+vi	ja	(?<!\p{L})[Nn]gừng thở(?!\p{L})	呼吸が止まった	khi ngủ
+vi	ja	(?<!\p{L})[Mm]au lên(?=\s*[,.!]| (?:đi|nào|ạ|với)(?!\p{L}))	急いで	
+vi	ja	(?<!\p{L})gọi (?:mãi )?(?:mà )?(?:không|chẳng|chưa) (?:thấy )?(?:trả lời|đáp)(?!\p{L})	呼んでも返事がない	điện|máy|số|chuông
+vi	ja	(?<!\p{L})[Nn]hìn (?:bị )?mờ(?!\p{L})	ぼやけて見える	
+vi	ja	(?<!\p{L})(?:[Đđ]i tiểu|[Tt]iểu)(?: tiện)? (?:bị )?buốt(?!\p{L})	排尿のとき痛む	
+ja	ne	(?:お?風呂|湯船|シャワー)に入れないで(?:ください|下さい)?	नुहाउन नदिनुहोस्	
+ja	ne	(?:かま|噛ま|嚙ま)(?:ずに|ないで)、?(?:そのまま)?(?:飲み込|のみこ|飲)(?=んで|む|み|ん)	नचपाई निल्नु	
+ja	ne	着替えを済ませて	लुगा फेरिसक्नु	
+# handover: 便 came out as urine, "something" or a glove, 次の交換 as a trade, 顔を横に向けて as "look with a level face" (public model, 2026-12-27)
+ja	ne	(?<![一-龯ァ-ヶ])(?<!(?:次|最終|直行|臨時|最後|バス|飛行機)の)便(?=[はがも](?:[^。、]{0,10}(?:出|で(?:ま|て|な|る))|(?:かた|硬|ゆる|緩)))	दिसा	
+ja	vi	(?<![一-龯ァ-ヶ])(?<!(?:次|最終|直行|臨時|最後|バス|飛行機)の)便(?=は[^。、]{0,10}(?:出|で(?:ま|て|な|る))|が少し出)	đại tiện	
+ja	ne	(?<=(?:次|前回|今日|明日|今朝)の)交換(?=[はが])	फेर्ने काम	
+ja	vi	(?<=(?:次|前回|今日|明日|今朝)の)交換(?=[はが])	lần thay	
+ja	ne	目を離さないよう(?:に)?(?:して(?:ください|下さい)|お願いします)?	नजर नहटाउनुहोस्	
+ja	ne	顔を横に向けて	अनुहार एकातिर फर्काइदिनु	
+ja	vi	座り込ん(?=で|だ)	ngồi bệt dưới sàn	
+ja	vi	(?:足|脚)をかばって歩	đi khập khiễng vì đau chân	
+ja	vi	(?<=水分は[^。、]{0,16}しか)とれて	uống được	
+ja	ne	横について(?=ください|下さい|歩)	छेउमै सँगै हिँड्नु	
+# handover into Japanese: sặc came out as "drunk", ca sau (the next shift) as "the next singer", पालो as a queue (public model, 2026-12-27)
+vi	ja	(?<!\p{L})(?:bị )?sặc(?=(?: (?:một|hai|ba|bốn|\d+) lần| (?:nước|cơm|cháo|sữa|thức ăn|khi|lúc|khi ăn))(?!\p{L})|\s*[.,!?]|$)	むせる	
+vi	ja	(?<!\p{L})[Nn]gười (?:của )?ca sau(?!\p{L})	次の勤務の人	
+vi	ja	(?<!\p{L})[Nn]gười (?:của )?ca trước(?!\p{L})	前の勤務の人	
+vi	ja	(?<!\p{L})[Bb]a ngày nay(?!\p{L})	この3日間	
+vi	ja	(?<!\p{L})(?:hai) ngày nay(?!\p{L})	この2日間	
+vi	ja	(?<!\p{L})ngủ li bì(?!\p{L})	うとうと眠ってばかり	
+vi	ja	(?<!\p{L})[Gg]ọi (?:thì )?chỉ mở mắt(?: thôi)?(?!\p{L})	呼んでも目を開けるだけ	
+ne	ja	(?:अर्को|पछिल्लो) पालो(?:को|का) (?:मान्छे|कर्मचारी|स्टाफ|साथी)	次の勤務の人	
+ne	ja	अघिल्लो पालो(?:को|का) (?:मान्छे|कर्मचारी|स्टाफ|साथी)	前の勤務の人	
+ne	ja	(?<=पिसाब[^।,]{0,20} )कम आ(?=यो)	少なく出	
+# shifts and leave: 遅れるとき came out as "if you want to be on time", 1人ごとに as "each of you", 消毒液 as no word at all (public model, 2026-12-27)
+ja	vi	遅れる(?=(?:とき|時|場合)(?:は|に))	bị trễ	
+ja	vi	(?:(?<=を)|(?<=シフト))代わって(?:もらえませんか|もらえますか|いただけませんか|いただけますか|くれませんか)	làm thay tôi được không	
+ja	ne	(?:1|１|一)人ごとに(?:替|取り替|交換)	एक जनाको काम सकिएपछि हरेक पटक फेर	
+ja	ne	消毒液	कीटाणुनाशक झोल	
+ja	ne	(?<=[月火水木金土日]曜に|日に)入ります(?<=(?:給料|給与)[^。]{0,40})	खातामा आउँछ	
+ja	vi	(?<=[月火水木金土日]曜に|日に)入ります(?<=(?:給料|給与)[^。]{0,40})	được trả	
+ne	ja	(?<!\p{L})दश मिनेट ढिलो	10分遅れ	
+vi	ja	(?<=phải )tại (?:em|tôi|con|cháu)(?=(?: đâu| mà)?\s*(?:[.,!?]|$))	私のせい	
+vi	ja	^Hết(?= (?!giờ)\p{L}+(?: \p{L}+)? rồi,)	もうない	
