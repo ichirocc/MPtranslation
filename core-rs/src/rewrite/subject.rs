@@ -147,6 +147,29 @@ pub fn on_a_round(ja: &str) -> String {
     })
 }
 
+/// Who may do something alone is the resident (this app only): 一人で立ち上がる可能性があります, as
+/// `source_words` writes 〜かもしれません and 〜ないとは限りません, came out as "I can stand up alone" in
+/// Nepali and as "I" in Vietnamese (public model, 2026-12-27). Only at the head of a sentence that
+/// names nobody.
+pub fn alone_may(ja: &str) -> String {
+    static ALONE: LazyLock<Regex> = LazyLock::new(|| {
+        j::p(concat!(
+            "(?<=^|[。！!？?])((?:夜中|夜間|夜|朝|昼間|日中)?に?、?)",
+            "((?:一|1|１)人で[^。、！!？?]{1,14}可能性があ(?:る|り))"
+        ))
+    });
+    if !ja.contains("可能性があ") {
+        return ja.to_string();
+    }
+    j::replace_all_with(&ALONE, ja, |c| {
+        let (when, what) = (j::group(c, 1), j::group(c, 2));
+        if j::is_match(&T.somebody, what) {
+            return j::group(c, 0).to_string();
+        }
+        format!("{when}利用者さんが{what}")
+    })
+}
+
 /// `ja` without the question back at its end (元気です。あなたは？), which the model read as
 /// "where are you?": it translates the rest, and `AND_YOU` is written after its answer.
 pub fn without_back(ja: &str) -> String {
