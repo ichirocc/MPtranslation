@@ -21,6 +21,13 @@ struct Tables {
     a_day: Regex,
     every_other: Regex,
     birth_year: Regex,
+    tens: Regex,
+    tens_one: Regex,
+    tens_five: Regex,
+    five_or_ten: Regex,
+    clock_word: Regex,
+    year_oh_five: Regex,
+    year_tens_five: Regex,
     surely_year: Regex,
     five: Regex,
     more_digits: Regex,
@@ -104,6 +111,13 @@ static T: LazyLock<Tables> = LazyLock::new(|| Tables {
     a_day: j::full(table("A_DAY")),
     every_other: j::p(table("EVERY_OTHER")),
     birth_year: j::p(table("BIRTH_YEAR")),
+    tens: j::p(table("TENS")),
+    tens_one: j::p(table("TENS_ONE")),
+    tens_five: j::p(table("TENS_FIVE")),
+    five_or_ten: j::p(table("FIVE_OR_TEN")),
+    clock_word: j::p(table("CLOCK_WORD")),
+    year_oh_five: j::p(table("YEAR_OH_FIVE")),
+    year_tens_five: j::p(table("YEAR_TENS_FIVE")),
     surely_year: j::p(table("SURELY_YEAR")),
     five: j::p(table("FIVE")),
     more_digits: j::p(table("MORE_DIGITS")),
@@ -1177,9 +1191,26 @@ fn counts(b: &str) -> bool {
         )
 }
 
-/// Before anything else is read: digits said one by one, and the days of a timetable.
+/// Before anything else is read: tens as a speech model writes them, digits said one by one, and
+/// the days of a timetable.
 pub fn spelled_out(t: &str) -> String {
-    every_other(&one_by_one(&birth_year(t)))
+    every_other(&one_by_one(&birth_year(&heard_tens(t))))
+}
+
+/// A speech model writes hai mươi mốt as "hai mười một" and mười lăm as "mười năm" (ten years);
+/// năm hai nghìn không trăm năm is the year 2005, not "the year 2000, a year" (magi.539, 543).
+fn heard_tens(t: &str) -> String {
+    let t = j::replace_java(&T.year_oh_five, t, "$1 lẻ năm", 0);
+    let t = j::replace_java(&T.year_tens_five, &t, "$1 lăm", 0);
+    let mut out = j::replace_all_with(&T.tens, &t, |c| {
+        let ten = c.get(1).or(c.get(2)).map_or("", |m| m.as_str());
+        format!("{ten} mươi")
+    });
+    out = j::replace(&T.tens_five, &out, "lăm", 0);
+    if out != t {
+        out = j::replace(&T.tens_one, &out, "mốt", 0);
+    }
+    j::replace(&T.five_or_ten, &out, "5-10", 0)
 }
 
 /// sinh năm một chín ba lăm -> sinh năm 1935: said without "hundred" the year came out as 1955.
@@ -1199,7 +1230,21 @@ fn birth_year(t: &str) -> String {
 }
 
 pub fn normalize(text: &str) -> String {
-    readings(&Run::new(text).result())
+    clock_digits(&readings(&Run::new(text).result()))
+}
+
+/// bảy giờ 15 phút -> 7 giờ 15 phút: was read as 15 o'clock.
+fn clock_digits(t: &str) -> String {
+    j::replace_all_with(&T.clock_word, t, |c| {
+        let said = j::group(c, 1).to_lowercase();
+        let value = |w: &str| T.digit.get(w).copied().unwrap_or(0);
+        let hour = match said.split_once(' ') {
+            Some((_, one)) => 10 + value(one),
+            None if said == "mười" => 10,
+            None => value(&said),
+        };
+        format!("{hour} giờ")
+    })
 }
 
 /// thứ hai tư sáu, thứ 3-5-7: every other day of the week.
