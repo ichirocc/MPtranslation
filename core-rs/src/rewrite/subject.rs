@@ -147,9 +147,9 @@ pub fn on_a_round(ja: &str) -> String {
     })
 }
 
-/// The resident named where the model takes the speaker: `alone_may`, `found_down`
+/// The resident named where the model takes the speaker: `alone_may`, `found_down`, `watched`
 pub fn who(ja: &str) -> String {
-    found_down(&alone_may(ja))
+    watched(&found_down(&alone_may(ja)))
 }
 
 /// Who may do something alone is the resident (this app only): 一人で立ち上がる可能性があります, as
@@ -200,6 +200,20 @@ pub fn found_down(ja: &str) -> String {
     })
 }
 
+/// What staff watch in a resident (this app only): 薬を飲むのを嫌がっています came out as "I do not
+/// like taking medicine", お茶でむせていました as "I was choking" (public model, 2026-12-27). Only at
+/// the head of a sentence that names nobody (JaSubject.watched).
+pub fn watched(ja: &str) -> String {
+    static WATCHED: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.WATCHED"));
+    j::replace_all_with(&WATCHED, ja, |c| {
+        let (when, what) = (j::group(c, 1), j::group(c, 2));
+        if j::is_match(&T.somebody, what) {
+            return j::group(c, 0).to_string();
+        }
+        format!("{when}利用者さんが{what}")
+    })
+}
+
 /// Who takes the medicine is the resident: 血をさらさらにする薬を飲んでいるので、ぶつけないように and
 /// ワーファリンを飲んでいるので、納豆は食べられません came out as "I take" in Nepali (fix_1, 2026-12-28).
 /// Only at the head of a sentence that names nobody (JaSubject.takesMedicine).
@@ -210,9 +224,15 @@ pub fn takes_medicine(ja: &str) -> String {
     {
         return ja.to_string();
     }
+    // 風邪薬を飲んでいるので、眠いです / お酒は飲めません / 運転できません: staff about themselves
+    static OWN: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.OWN"));
     j::replace_all_with(&TAKES, ja, |c| {
         let what = j::group(c, 1);
-        if j::is_match(&T.somebody, what) {
+        let end = c.get(0).map_or(ja.len(), |m| m.end());
+        if j::is_match(&T.somebody, what)
+            || j::is_match(&OWN, what)
+            || j::is_match(&OWN, &ja[end..])
+        {
             j::group(c, 0).to_string()
         } else {
             format!("利用者さんは{what}")

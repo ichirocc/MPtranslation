@@ -7,6 +7,12 @@
 //!    was written; hiragana alone is taken when it is the very reading, of four characters or more, and stands as a
 //!    word of its own (たかはしに言う, not 人にしかわからない for 西川);
 //!  - any other word: as a care term.
+//!
+//! Besides (2026-12-28, measured on invented names): a long name of the very sound needs less belief of the model
+//! (LONG), a sound of a name with a title may be voiced (VOICED), characters ending in hiragana are a word with what
+//! follows it and never a name in kanji (方の is not 交野), a word in hiragana takes the place of the same reading in kanji
+//! (木漏れ日 for こもれび, SPELLED) or in katakana after another word (ホームスズラン); in the sounds, は, へ and を also
+//! count as said (ケイは寮 for 恵和寮) and a pause written inside a name is passed over (sound_repair.rs, `mixed`).
 
 use super::sound_repair::{Fix, SoundTerms, CUE, LAMBDA, SAME, STRONG, THETA, VERY_NEAR};
 
@@ -23,6 +29,15 @@ const AFTER: [&str; 15] = [
     "に", "は", "を", "が", "の", "で", "へ", "と", "から", "まで", "も", "や", "って", "です",
     "だ",
 ];
+/// how far in sound a name with a title may be: a sound of the name voiced (東海林さん written 庄司さん)
+const VOICED: f32 = 0.12;
+/// a name of the very sound gets LONG for each sound past SHORT, at most LONGEST: the model hardly believes in the
+/// characters of a name it does not know (慈照苑 written 自傷園), and a long name of the very sound is seldom an accident
+const LONG: f32 = 2.0;
+const SHORT: usize = 4;
+const LONGEST: f32 = 8.0;
+/// sounds of a word in hiragana, at least, to be put back in place of the same reading in kanji
+const SPELLED: usize = 7;
 /// readings in names that the dictionary of characters does not have (渡辺)
 const IN_NAMES: [(char, &str); 3] = [('辺', "なべ"), ('邊', "なべ"), ('邉', "なべ")];
 
@@ -106,7 +121,7 @@ impl MyWords {
         let mut found = vec![];
         for c in self
             .0
-            .candidates(lp, nv, len, text, |_| THETA - CUE - SAME, None)
+            .candidates(lp, nv, len, text, |_| THETA - SAME - CUE.max(LONGEST), None)
         {
             let word = &self.0.terms[c.term];
             let (piece, after): (Vec<char>, String) = (
@@ -114,16 +129,36 @@ impl MyWords {
                 text[c.to..].iter().take(3).map(|x| x.0).collect(),
             );
             let titled = TITLES.iter().any(|t| after.starts_with(t));
-            let everyday = self.0.everyday(text, c.from, c.to);
             let name = word.word.chars().all(is_kanji)
                 && word.word.chars().count() <= NAME
                 && word.sound.len() <= NAME_SOUNDS;
+            let kana = piece.iter().all(|&c| is_hiragana(c));
+            // 木漏れ日 for こもれび: the same word in other characters, not a piece of a longer one (片栗粉)
+            let spelled = word.word.chars().all(is_hiragana)
+                && c.distance == 0.0
+                && word.sound.len() >= SPELLED
+                && piece.iter().any(|&c| is_kanji(c))
+                && !self.0.fragment(text, c.from, c.to);
+            let everyday = !spelled && self.0.everyday(text, c.from, c.to);
+            // 方の for 交野, 見たらい for 御手洗: a word with what follows it
+            let particle = !titled
+                && !kana
+                && piece.last().is_some_and(|c| ('ぁ'..='ゖ').contains(c))
+                && !word.word.chars().all(is_hiragana);
             let near = c.distance <= VERY_NEAR;
             let score = c.gap - LAMBDA * c.distance;
-            let (allowed, more) = if name && titled {
-                (near, CUE)
+            let long = if near && !everyday {
+                (LONG * word.sound.len().saturating_sub(SHORT) as f32).min(LONGEST)
+            } else {
+                0.0
+            };
+            let (allowed, more) = if particle {
+                (false, 0.0)
+            } else if spelled {
+                (true, 0.0)
+            } else if name && titled {
+                (c.distance <= VOICED, CUE)
             } else if name {
-                let kana = piece.iter().all(|&c| is_hiragana(c));
                 (
                     near && !everyday
                         && (!kana
@@ -135,7 +170,7 @@ impl MyWords {
             } else {
                 (score >= STRONG || !everyday, 0.0)
             };
-            let total = score + more + if near && !everyday { SAME } else { 0.0 };
+            let total = score + more + long + if near && !everyday { SAME } else { 0.0 };
             if allowed && total >= THETA {
                 found.push(self.0.found(text, total, &c, false));
             }
@@ -252,6 +287,96 @@ mod tests {
         assert_eq!(
             after(row, "", "メモリーを", 0, "メマリー", 32.0),
             "メマリーを"
+        );
+    }
+
+    /// the particle は for the わ of a name, and a pause written inside it
+    #[test]
+    fn a_name_the_model_does_not_know() {
+        let row = "恵和寮\tけいわりょう\n";
+        assert_eq!(
+            after(row, "", "ケイは寮から", 0, "恵和寮", 12.0),
+            "恵和寮から"
+        );
+        assert_eq!(
+            after(row, "", "ケイは、寮から", 0, "恵和寮", 12.0),
+            "恵和寮から"
+        );
+        // the model hardly believes in the characters: a long name of the very sound still passes
+        assert_eq!(
+            after(
+                "慈照苑\tじしょうえん\n",
+                "",
+                "自傷園から",
+                0,
+                "慈照苑",
+                24.0
+            ),
+            "慈照苑から"
+        );
+    }
+
+    /// a word with what follows it is no name: 方の is not 交野
+    #[test]
+    fn not_a_word_with_a_particle() {
+        assert_eq!(
+            after("交野\tかたの\n", "", "方の話", 0, "交野", 6.0),
+            "方の話"
+        );
+        assert_eq!(
+            after("御手洗\tみたらい\n", "", "見たらいい", 0, "御手洗", 6.0),
+            "見たらいい"
+        );
+    }
+
+    #[test]
+    fn a_voiced_sound_in_a_name_with_a_title() {
+        assert_eq!(
+            after(
+                "東海林\tしょうじ\n",
+                "庄司\n",
+                "庄司さんが",
+                0,
+                "東海林",
+                12.0
+            ),
+            "東海林さんが"
+        );
+    }
+
+    /// a word in hiragana written in katakana after another, or in kanji of the same reading
+    #[test]
+    fn the_user_spelling() {
+        let row = "すずらん\tすずらん\n";
+        assert_eq!(
+            after(row, "", "ホームスズランに", 3, "すずらん", 6.0),
+            "ホームすずらんに"
+        );
+        assert_eq!(
+            after(
+                "こもれび\tこもれび\n",
+                "木漏れ日\n",
+                "木漏れ日から",
+                0,
+                "こもれび",
+                16.0
+            ),
+            "こもれびから"
+        );
+        assert_eq!(
+            after("すずき\tすずき\n", "鈴木\n", "鈴木から", 0, "すずき", 12.0),
+            "鈴木から"
+        );
+        assert_eq!(
+            after(
+                "かたくり\tかたくり\n",
+                "片栗粉\n",
+                "片栗粉を",
+                0,
+                "かたくり",
+                12.0
+            ),
+            "片栗粉を"
         );
     }
 
