@@ -151,6 +151,19 @@ pub fn now_string() -> String {
     }
 }
 
+/// The time of day as the phone shows it beside a message ("9:02", "17:30"); "" off Windows.
+pub fn clock() -> String {
+    #[cfg(windows)]
+    {
+        let t = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
+        format!("{}:{:02}", t.wHour, t.wMinute)
+    }
+    #[cfg(not(windows))]
+    {
+        String::new()
+    }
+}
+
 impl Settings {
     pub fn log_rules(&self) -> crate::logfile::Rules {
         crate::logfile::Rules {

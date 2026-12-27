@@ -96,6 +96,8 @@ pub struct Bubble {
     pub refined_from: String,
     /// small lines over the original and under the translation (never copied)
     pub head: String,
+    /// when it was said, as the phone shows it ("9:02"); "" when the clock cannot be read
+    pub made: String,
     pub note: String,
     /// the translation is not all of it yet: "3/12文"
     pub partial: Option<String>,
@@ -146,6 +148,7 @@ impl Bubble {
             is_ja,
             refined_from: String::new(),
             head: String::new(),
+            made: crate::settings::clock(),
             note: String::new(),
             partial: None,
             fixable: false,
@@ -471,7 +474,13 @@ impl Chat {
                     let (l, w, h) = kit.lay(t, &sub, maxw)?;
                     Ok((Some((l, h)), w, h))
                 };
-                let (l, lw, lh) = small(&b.head)?;
+                // the time it was said goes first on the small top line, as on the phone
+                let top = match (b.made.is_empty(), b.head.is_empty()) {
+                    (true, _) => b.head.clone(),
+                    (false, true) => b.made.clone(),
+                    (false, false) => format!("{}　{}", b.made, b.head),
+                };
+                let (l, lw, lh) = small(&top)?;
                 b.head_layout = l;
                 (y, wide) = (y + lh + if lh > 0.0 { 6.0 } else { 0.0 }, wide.max(lw));
                 (b.orig_layout, b.tr_layout, b.draft_layout) = (None, None, None);
