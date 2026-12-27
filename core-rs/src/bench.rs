@@ -19,7 +19,7 @@ pub struct BenchPaths {
     pub p_dec: String,
     pub p_vocab: String,
     /// folder of VietASR's files; empty = none
-    pub vi_dir: String,
+    pub vi_path: String,
     pub w_enc: String,
     pub w_dec: String,
     pub w_vocab: String,
@@ -396,7 +396,9 @@ pub fn run(p: &BenchPaths, say: &mut dyn FnMut(&str)) -> String {
         } else {
             ("", "", "")
         };
-        if !e.init(&p.p_enc, &p.p_dec, &p.p_vocab, "", &p.vi_dir, we, wd, wv, t) {
+        if !e.init(
+            &p.p_enc, &p.p_dec, &p.p_vocab, "", &p.vi_path, we, wd, wv, t,
+        ) {
             put("  聞き取りのモデルを読めませんでした", &mut report);
             break;
         }

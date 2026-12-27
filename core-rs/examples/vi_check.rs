@@ -1,6 +1,7 @@
 //! Runs VietASR (nn/zipformer.rs) on 16 kHz mono 16-bit WAV files (developer check).
 //! Usage: vi_check DIR LIST [FEATS_OUT]
-//! DIR holds encoder-epoch-12-avg-8.int8.onnx, decoder-..., joiner-..., tokens.txt;
+//! DIR: the published archive (VietASR_v2.zip), or a folder that
+//! holds encoder-epoch-12-avg-8.int8.onnx, decoder-..., joiner-..., tokens.txt;
 //! LIST lines: WAV paths (relative to the list's folder's parent when not found).
 //! Prints: WAV TAB MS TAB SECONDS TAB TEXT TAB N_TOKENS TAB AVG_LOGPROB.
 //! FEATS_OUT: writes the first clip's features ([frames][80] f32). MAGI_THREADS: threads (default 4).
@@ -29,21 +30,20 @@ fn main() {
         .and_then(|s| s.parse().ok())
         .unwrap_or(4);
     let team = Team::new(threads, "vi").expect("team");
-    let p = |n: &str| format!("{d}/{n}");
-    let (e, de, j, t) = (
-        p("encoder-epoch-12-avg-8.int8.onnx"),
-        p("decoder-epoch-12-avg-8.int8.onnx"),
-        p("joiner-epoch-12-avg-8.int8.onnx"),
-        p("tokens.txt"),
-    );
     let t0 = std::time::Instant::now();
-    let files = Files {
-        encoder: &e,
-        decoder: &de,
-        joiner: &j,
-        tokens: &t,
-    };
-    let v = Vietnamese::load(&files, &team, qgemm::kernel()).expect("load");
+    let v = if d.ends_with(".zip") {
+        Vietnamese::open(d, &team, qgemm::kernel())
+    } else {
+        let p = |n: &str| format!("{d}/{n}");
+        let files = Files {
+            encoder: &p("encoder-epoch-12-avg-8.int8.onnx"),
+            decoder: &p("decoder-epoch-12-avg-8.int8.onnx"),
+            joiner: &p("joiner-epoch-12-avg-8.int8.onnx"),
+            tokens: &p("tokens.txt"),
+        };
+        Vietnamese::load(&files, &team, qgemm::kernel())
+    }
+    .expect("load");
     eprintln!(
         "load {} ms, kernel {:?}",
         t0.elapsed().as_millis(),

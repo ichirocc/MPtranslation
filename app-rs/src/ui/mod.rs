@@ -157,6 +157,8 @@ pub struct App {
     keep_whisper_for_vi: bool,
     /// Only the earlier Japanese model is there; offer the new one (once per start).
     offer_japanese: bool,
+    /// The same for the earlier Vietnamese model.
+    offer_vietnamese: bool,
     /// the folder the running init uses and what Validate said
     init_dir: PathBuf,
     init_check: Option<models::ModelCheck>,
@@ -645,10 +647,7 @@ impl App {
         } else if self.target_lang == "ne" {
             format!("ネパール語の音声入力には {} が必要です", models::NEPALI)
         } else if self.target_lang == "vi" {
-            format!(
-                "ベトナム語の音声入力には VietASR のモデル（{} ほか 3 ファイル）が必要です",
-                models::VIETNAMESE[0]
-            )
+            format!("ベトナム語の音声入力には {} が必要です", models::VIETNAMESE)
         } else {
             format!(
                 "ベトナム語の音声入力には {}、{} と {} が必要です",
@@ -1372,6 +1371,7 @@ impl App {
         }
         let paths = check.paths.clone();
         self.offer_japanese = check.old_japanese;
+        self.offer_vietnamese = check.old_vietnamese;
         self.init_check = Some(check);
         self.status("モデル読込中...");
         let refine = self.settings.ja_refine_enabled;
@@ -1683,7 +1683,8 @@ impl App {
         let hears = engine::hears(&self.target_lang);
         // The language's own model is offered even when Whisper could hear it.
         let own_missing = (nepali && !engine::has_nepali() && !self.keep_whisper_for_ne)
-            || (vietnamese && !engine::has_vietnamese() && !self.keep_whisper_for_vi);
+            || (vietnamese && !engine::has_vietnamese() && !self.keep_whisper_for_vi)
+            || (vietnamese && std::mem::take(&mut self.offer_vietnamese));
         if !hears || own_missing {
             let group = if nepali {
                 models::GROUP_ASR_NE
@@ -3059,6 +3060,8 @@ fn run_ask(hwnd: HWND, mut ask: Option<Ask>) {
                 // With Whisper there, Nepali and Vietnamese work without the
                 // download, less accurately.
                 let instead = (nepali || vietnamese) && engine::has_whisper();
+                // the earlier model goes on
+                let earlier = vietnamese && engine::has_vietnamese();
                 let q = format!(
                     "{}の音声入力に使うモデルを自動ダウンロードしますか？（約 {:.2} GB）{}",
                     if japanese {
@@ -3071,6 +3074,8 @@ fn run_ask(hwnd: HWND, mut ask: Option<Ask>) {
                     bytes as f64 / 1e9,
                     if japanese {
                         "\n\n介護の用語を聞き取りやすい新しいモデルです。\n「いいえ」: 今回は今のモデルで聞き取ります"
+                    } else if earlier {
+                        "\n\n医療の会話を聞き取りやすい新しいモデルです。\n「いいえ」: 今回は今のモデルで聞き取ります"
                     } else if instead {
                         "\n\n「いいえ」: 今回は Whisper で聞き取ります（正確さは下がります）"
                     } else {
@@ -3086,6 +3091,8 @@ fn run_ask(hwnd: HWND, mut ask: Option<Ask>) {
                     None
                 } else if japanese {
                     with_app(|a| a.mic_ja()).flatten()
+                } else if earlier {
+                    with_app(|a| a.mic_target()).flatten()
                 } else if instead {
                     with_app(|a| {
                         if nepali {
@@ -4226,6 +4233,7 @@ fn create(smoke: bool) -> Option<HWND> {
             keep_whisper_for_ne: false,
             keep_whisper_for_vi: false,
             offer_japanese: false,
+            offer_vietnamese: false,
             download_cancel: None,
             init_dir: PathBuf::new(),
             init_check: None,

@@ -60,7 +60,7 @@ pub struct MagiConfig {
     pub parakeet_vocab_path: *const c_char,
     pub nepali_path: *const c_char,
     /// folder of VietASR's four files; NULL or empty = none
-    pub vietnamese_dir: *const c_char,
+    pub vietnamese_path: *const c_char,
     pub whisper_enc_path: *const c_char,
     pub whisper_dec_path: *const c_char,
     pub whisper_vocab_path: *const c_char,
@@ -129,7 +129,7 @@ pub unsafe extern "C" fn magi_init(config: *const MagiConfig) -> i32 {
             parakeet_dec_path: text(c.parakeet_dec_path),
             parakeet_vocab_path: text(c.parakeet_vocab_path),
             nepali_path: text(c.nepali_path),
-            vietnamese_dir: text(c.vietnamese_dir),
+            vietnamese_path: text(c.vietnamese_path),
             whisper_enc_path: text(c.whisper_enc_path),
             whisper_dec_path: text(c.whisper_dec_path),
             whisper_vocab_path: text(c.whisper_vocab_path),

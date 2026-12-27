@@ -34,9 +34,8 @@ pub const P_ENC: &str = "encoder.int8.onnx";
 pub const P_DEC: &str = "decoder_joint.int8.onnx";
 pub const P_VOCAB: &str = "tokens.txt";
 pub const NEPALI: &str = "Parakeet_ne_v2.zip";
-/// VietASR (the Vietnamese model of the Android app): four files, named as
-/// magi_core reads them.
-pub use magi_core::vietnamese::FILE_NAMES as VIETNAMESE;
+/// VietASR trained further (the Vietnamese model of the Android app): every part in one archive.
+pub const VIETNAMESE: &str = "VietASR_v2.zip";
 pub const VOICES: &str = "Speaker_campplus_zh_en.onnx";
 pub const W_ENC: &str = "Whisper_encoder.onnx";
 pub const W_DEC: &str = "Whisper_decoder.onnx";
@@ -104,6 +103,8 @@ pub struct ModelCheck {
     pub old_japanese: bool,
     pub has_nepali: bool,
     pub has_vietnamese: bool,
+    /// Only the earlier Vietnamese model is there.
+    pub old_vietnamese: bool,
     pub has_whisper: bool,
     pub missing_override_lora: bool,
     pub missing_required: Vec<&'static str>,
@@ -118,7 +119,7 @@ pub struct CorePaths {
     pub p_dec: String,
     pub p_vocab: String,
     pub nepali: Option<String>,
-    /// the models folder, when VietASR's files are there
+    /// the archive, or the models folder when only the four files of the earlier model are there
     pub vietnamese: Option<String>,
     pub w_enc: Option<String>,
     pub w_dec: Option<String>,
@@ -168,7 +169,16 @@ pub fn validate(dir: &Path, override_lora: Option<&str>, lora_disabled: bool) ->
     }
     .map(s);
     let has_nepali = at_least(&dir.join(NEPALI), 10 * MB);
-    let has_vietnamese = VIETNAMESE.iter().all(|n| at_least(&dir.join(n), 1024));
+    let vietnamese = if at_least(&dir.join(VIETNAMESE), 10 * MB) {
+        Some(s(VIETNAMESE))
+    } else {
+        let earlier = OLD_VIETNAMESE
+            .iter()
+            .all(|(n, _)| at_least(&dir.join(n), 1024));
+        earlier.then(|| dir.to_string_lossy().into_owned())
+    };
+    let has_vietnamese = vietnamese.is_some();
+    let old_vietnamese = has_vietnamese && !dir.join(VIETNAMESE).is_file();
     let has_whisper = at_least(&dir.join(W_ENC), MB)
         && at_least(&dir.join(W_DEC), MB)
         && at_least(&dir.join(W_VOCAB), 1024);
@@ -180,6 +190,7 @@ pub fn validate(dir: &Path, override_lora: Option<&str>, lora_disabled: bool) ->
         old_japanese,
         has_nepali,
         has_vietnamese,
+        old_vietnamese,
         has_whisper: load_whisper,
         missing_override_lora,
         missing_required: missing,
@@ -190,7 +201,7 @@ pub fn validate(dir: &Path, override_lora: Option<&str>, lora_disabled: bool) ->
             p_dec,
             p_vocab,
             nepali: has_nepali.then(|| s(NEPALI)),
-            vietnamese: has_vietnamese.then(|| dir.to_string_lossy().into_owned()),
+            vietnamese,
             w_enc: load_whisper.then(|| s(W_ENC)),
             w_dec: load_whisper.then(|| s(W_DEC)),
             w_vocab: load_whisper.then(|| s(W_VOCAB)),
@@ -438,17 +449,28 @@ const OLD_JAPANESE: [(&str, u64); 4] = [
     (P_VOCAB, 28_557),
 ];
 
+/// The four files of the earlier Vietnamese model. They stay when the archive is
+/// there: without the archive the app hears with them again (the way back).
+const OLD_VIETNAMESE: [(&str, u64); 4] = [
+    ("VietASR_encoder.int8.onnx", 70_876_129),
+    ("VietASR_decoder.int8.onnx", 1_308_690),
+    ("VietASR_joiner.int8.onnx", 1_033_417),
+    ("VietASR_tokens.txt", 25_847),
+];
+
 /// Removes the obsolete files from `dir`: a file only when it has the size
 /// we downloaded (so a file another program put there is kept), and any
 /// partial download of one. Returns the names removed.
 pub fn remove_obsolete(dir: &Path) -> Vec<String> {
-    let replaced = MANIFEST
-        .files
-        .iter()
-        .any(|f| f.target == JAPANESE && is_complete(&dir.join(JAPANESE), f));
-    let old_japanese: &[_] = if replaced { &OLD_JAPANESE } else { &[] };
+    let replaced = |by: &str| {
+        MANIFEST
+            .files
+            .iter()
+            .any(|f| f.target == by && is_complete(&dir.join(by), f))
+    };
+    let old = OLD_JAPANESE.iter().filter(|_| replaced(JAPANESE));
     let mut gone = Vec::new();
-    for &(name, size) in OBSOLETE.iter().chain(old_japanese) {
+    for &(name, size) in OBSOLETE.iter().chain(old) {
         let p = dir.join(name);
         let ours = fs::metadata(&p).is_ok_and(|m| m.is_file() && m.len() == size);
         if ours && fs::remove_file(&p).is_ok() {
@@ -470,6 +492,7 @@ pub fn downloaded(dir: &Path) -> Vec<PathBuf> {
     let made = MANIFEST.whisper_tokens.iter().map(|w| w.target.as_str());
     let names = MANIFEST.files.iter().map(|f| f.target.as_str()).chain(made);
     let mut all: Vec<PathBuf> = names
+        .chain(OLD_VIETNAMESE.iter().map(|(n, _)| *n))
         .flat_map(|n| [dir.join(n), dir.join(format!("{n}.part"))])
         .filter(|p| p.is_file())
         .collect();
@@ -594,13 +617,14 @@ mod tests {
         for g in ALL_GROUPS {
             assert!(MANIFEST.files.iter().any(|f| f.group == g));
         }
-        for n in [W_ENC, W_DEC, PLAMO, JAPANESE, NEPALI]
-            .into_iter()
-            .chain(VIETNAMESE)
-        {
+        for n in [W_ENC, W_DEC, PLAMO, JAPANESE, NEPALI, VIETNAMESE] {
             assert!(MANIFEST.files.iter().any(|f| f.target == n), "{n}");
         }
-        for (n, _) in OBSOLETE.into_iter().chain(OLD_JAPANESE) {
+        for (n, _) in OBSOLETE
+            .into_iter()
+            .chain(OLD_JAPANESE)
+            .chain(OLD_VIETNAMESE)
+        {
             assert!(MANIFEST.files.iter().all(|f| f.target != n), "{n}");
         }
         assert!(MANIFEST.files.iter().all(|f| f.sha256.len() == 64));
@@ -708,12 +732,27 @@ mod tests {
         put(NEPALI, 20 << 20);
         let c = validate(&d, None, false);
         assert!(c.has_whisper && c.has_nepali && !c.has_vietnamese && c.paths.w_enc.is_some());
-        for n in VIETNAMESE {
-            put(n, 4096);
+        // the four files of the earlier model work until the archive is there
+        for (n, size) in OLD_VIETNAMESE {
+            put(n, size);
         }
         let c = validate(&d, None, false);
-        assert!(c.has_vietnamese && c.paths.vietnamese.is_some());
+        assert!(c.has_vietnamese && c.old_vietnamese);
+        assert_eq!(c.paths.vietnamese.as_deref(), d.to_str());
+        put(&format!("{VIETNAMESE}.part"), 20 << 20);
+        assert!(remove_obsolete(&d).is_empty());
+        put(VIETNAMESE, missing_files(&d, &[GROUP_ASR_VI])[0].size);
+        assert!(remove_obsolete(&d).is_empty());
+        let c = validate(&d, None, false);
+        assert!(c.has_vietnamese && !c.old_vietnamese);
+        assert!(c.paths.vietnamese.is_some_and(|p| p.ends_with(VIETNAMESE)));
         assert!(!c.has_whisper && c.paths.w_enc.is_none() && c.paths.w_vocab.is_none());
+        // the way back: without the archive, the earlier model again
+        fs::remove_file(d.join(VIETNAMESE)).unwrap();
+        let c = validate(&d, None, false);
+        assert!(c.old_vietnamese && c.paths.vietnamese.as_deref() == d.to_str());
+        let all = downloaded(&d);
+        assert!(OLD_VIETNAMESE.iter().all(|(n, _)| all.contains(&d.join(n))));
         let _ = fs::remove_dir_all(&d);
     }
 

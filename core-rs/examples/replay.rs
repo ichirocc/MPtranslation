@@ -63,7 +63,7 @@ fn main() {
         parakeet_dec_path: ja.as_ptr(),
         parakeet_vocab_path: ja.as_ptr(),
         nepali_path: paths[1].as_ptr(),
-        vietnamese_dir: paths[2].as_ptr(),
+        vietnamese_path: paths[2].as_ptr(),
         whisper_enc_path: none,
         whisper_dec_path: none,
         whisper_vocab_path: none,

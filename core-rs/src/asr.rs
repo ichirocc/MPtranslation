@@ -288,9 +288,9 @@ struct Models {
     japanese: Option<Japanese>,
     nepali: Option<Nepali>,
     vietnamese: Option<Vietnamese>,
-    /// the Nepali archive and the Vietnamese folder, to load again what `release_unused` let go
+    /// the Nepali and the Vietnamese archive, to load again what `release_unused` let go
     nepali_path: String,
-    vietnamese_dir: String,
+    vietnamese_path: String,
     /// when the Nepali and the Vietnamese model were last used (or loaded)
     used: [Option<Instant>; 2],
     whisper_enc: Option<whisper::Encoder>,
@@ -505,7 +505,7 @@ impl AsrEngine {
         p_dec: &str,
         p_vocab: &str,
         ne_zip: &str,
-        vi_dir: &str,
+        vi_path: &str,
         w_enc: &str,
         w_dec: &str,
         w_vocab: &str,
@@ -527,7 +527,7 @@ impl AsrEngine {
         }
         m.japanese_paths = [p_enc, p_dec, p_vocab].map(str::to_string);
         m.nepali_path = ne_zip.to_string();
-        m.vietnamese_dir = vi_dir.to_string();
+        m.vietnamese_path = vi_path.to_string();
         m.whisper_vocab = load_vocab(w_vocab);
         let mut ids = HashMap::new();
         let mut gpt2 = false;
@@ -569,10 +569,10 @@ impl AsrEngine {
                         .ok()
                 })
                 .flatten();
-            let vi = (!vi_dir.is_empty())
+            let vi = (!vi_path.is_empty())
                 .then(|| {
                     named("magi-load-vi")
-                        .spawn_scoped(s, || Vietnamese::load_dir(vi_dir, team, kernel))
+                        .spawn_scoped(s, || Vietnamese::open(vi_path, team, kernel))
                         .ok()
                 })
                 .flatten();
@@ -639,7 +639,7 @@ impl AsrEngine {
             }
             "vi" if self.has_vietnamese() => {
                 if m.vietnamese.is_none() {
-                    m.vietnamese = Vietnamese::load_dir(&m.vietnamese_dir, team, kernel).ok();
+                    m.vietnamese = Vietnamese::open(&m.vietnamese_path, team, kernel).ok();
                 }
                 m.used[1] = Some(Instant::now());
                 m.vietnamese.is_some()
