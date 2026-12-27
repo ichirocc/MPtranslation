@@ -1427,7 +1427,7 @@ impl Page {
 impl Page {
     /// Marks for the user where a reading is likely wrong, put right only where nothing can be
     /// lost (request 7): a time split into an hour box and a minute box (06 45) is written
-    /// 06:45; a measured value outside what a body can have (体温 3.65, SpO2 9, 血圧 128/7) and
+    /// 06:45; a "ない" left without a character (使わな) is made whole; a measured value outside what a body can have (体温 3.65, SpO2 9, 血圧 128/7) and
     /// half-width kana (ｶﾞｰｾﾞ: ビ and ピ are told apart by a dot or two) are to be looked at.
     pub fn marks(&mut self) {
         let rooms = self.frames.iter().any(|f| of_rooms(&f.text));
@@ -1437,6 +1437,8 @@ impl Page {
                 .checked_sub(1)
                 .map(|k| self.frames[k].text.clone())
                 .unwrap_or_default();
+            let next = self.frames.get(i + 1).and_then(|f| f.text.chars().next());
+            let goes_on = next.is_some_and(|c| ('ぁ'..='ん').contains(&c));
             let f = &mut self.frames[i];
             let mut add = |d: String| {
                 if !f.doubt.contains(&d) {
@@ -1469,6 +1471,11 @@ impl Page {
             for (was, price) in point_prices(&f.text) {
                 add(format!("{price}か{was}"));
                 f.text = f.text.replace(&was, &price);
+            }
+            let (text, lost) = crate::negation::restore(&f.text, goes_on);
+            f.text = text;
+            for (right, was) in lost {
+                add(format!("{right}か{was}"));
             }
             for d in out_of_range(&f.text, &before) {
                 add(d);

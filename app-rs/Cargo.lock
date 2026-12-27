@@ -432,6 +432,7 @@ version = "3.2.0"
 dependencies = [
  "embed-manifest",
  "embed-resource",
+ "fancy-regex",
  "magi_core",
  "rten",
  "rten-tensor",
