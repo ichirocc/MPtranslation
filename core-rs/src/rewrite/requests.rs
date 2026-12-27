@@ -547,3 +547,27 @@ pub fn ne(ne: &str) -> String {
     }
     out
 }
+
+/// Not to go out of a room, for Nepali (this app only): 部屋から出て行かないでください came out as
+/// "leave the room, please do not", 廊下に出ないでください as "will perhaps not go" (public model,
+/// 2026-12-27). Said with 行かないで it is right. Only of places: not 電話に出ないで.
+pub fn do_not_leave(ja: &str) -> String {
+    static OUT_OF: LazyLock<Regex> = LazyLock::new(|| {
+        j::p(concat!(
+            "(部屋|居室|病室|玄関|施設|建物|家|食堂|ホール|トイレ|浴室|フロア|病棟)から",
+            "(?:外[にへ])?(?:出て(?:行|い)か|出)ないで"
+        ))
+    });
+    static OUT_TO: LazyLock<Regex> = LazyLock::new(|| {
+        j::p("(廊下|ベランダ|庭|玄関|道路|部屋の外)([にへ])(?:出て(?:行|い)か|出)ないで")
+    });
+    if !ja.contains("ないで") {
+        return ja.to_string();
+    }
+    let t = j::replace_all_with(&OUT_OF, ja, |c| {
+        format!("{}から外へ行かないで", j::group(c, 1))
+    });
+    j::replace_all_with(&OUT_TO, &t, |c| {
+        format!("{}{}行かないで", j::group(c, 1), j::group(c, 2))
+    })
+}
