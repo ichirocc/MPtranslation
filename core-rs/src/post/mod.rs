@@ -12,6 +12,7 @@ use std::sync::LazyLock;
 
 mod care;
 pub mod ja_tone;
+pub mod ne_digits;
 pub use care::care_fix;
 
 #[cfg(test)]

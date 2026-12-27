@@ -7,6 +7,7 @@
 
 use crate::glossary::{Glossary, Term};
 use crate::phrases::{PhraseBook, ViPhrases};
+use crate::post::ne_digits;
 use crate::retry;
 use crate::text_util;
 use crate::word_table::WordTable;
@@ -469,7 +470,7 @@ impl Translator {
                 self.remember(&format!("{src}->{dst}"), &text, &out, to);
             }
             return TranslateOutcome {
-                text: out,
+                text: ne_digits::shown(to, &out).into_owned(),
                 input: text,
                 steps: "words".to_string(),
                 ..Default::default()
@@ -495,6 +496,8 @@ impl Translator {
             }
             res.issues.push_str("TERM_MISSING");
         }
+        // after the checks and the history, which keep the digits the model wrote
+        res.text = ne_digits::shown(to, &res.text).into_owned();
         res
     }
 
@@ -1236,7 +1239,11 @@ impl Translator {
             dst_name: dst,
             valid,
         };
-        let r = crate::alternatives::find(&mut m, from, to, &read, shown, found);
+        let mut found = |mut c: crate::alternatives::Choice| {
+            c.text = ne_digits::shown(to, &c.text).into_owned();
+            found(c)
+        };
+        let r = crate::alternatives::find(&mut m, from, to, &read, shown, &mut found);
         self.plamo.borrow_mut().set_draw(None);
         r
     }
@@ -1295,8 +1302,9 @@ impl Translator {
         } else {
             a::Model::back(&mut m, &t)?
         };
-        let c = a::Choice { text: t, back };
+        let mut c = a::Choice { text: t, back };
         let kept = a::sense_kept(from, &text, &read, &c);
+        c.text = ne_digits::shown(to, &c.text).into_owned();
         Ok(Some((c, kept)))
     }
 
@@ -1655,7 +1663,7 @@ impl Translator {
                         && shown != drafted
                         && drafted_at.is_none_or(|t| t.elapsed() >= DRAFT_EVERY)
                     {
-                        sink(shown);
+                        sink(&ne_digits::shown(dst_code, shown));
                         drafted = shown.to_string();
                         drafted_at = Some(Instant::now());
                     }
