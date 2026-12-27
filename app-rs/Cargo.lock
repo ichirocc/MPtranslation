@@ -451,6 +451,8 @@ dependencies = [
  "fancy-regex",
  "memmap2",
  "miniz_oxide",
+ "rten",
+ "rten-tensor",
  "unicode-normalization",
  "windows-sys",
 ]

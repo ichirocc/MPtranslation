@@ -199,10 +199,13 @@ pub struct Hearing {
     pub words_by_sound: bool,
     /// the voice model that cuts a recording where another person begins to speak
     pub voices: Option<String>,
+    /// loud noise taken out before the Japanese recognition (on at first, not a trial)
+    pub noise_reducer: bool,
 }
 
 /// Takes the trials over: the words count from the next `load_words`, the others from the next recording.
 pub fn set_hearing(h: &Hearing) {
+    core::magi_noise_reducer(h.noise_reducer as i32);
     core::magi_end_at_sentence(h.end_at_sentence as i32);
     core::magi_use_words_by_sound(h.words_by_sound as i32);
     let voices = cs(h.voices.as_deref().unwrap_or_default());

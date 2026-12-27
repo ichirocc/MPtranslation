@@ -12,6 +12,8 @@ fancy-regex = "0.21"
 unicode-normalization = "0.1"
 memmap2 = "0.9"
 miniz_oxide = "0.8"
+rten = "0.28"
+rten-tensor = "0.28"
 
 [target.'cfg(windows)'.dependencies]
 cpal = "0.18"

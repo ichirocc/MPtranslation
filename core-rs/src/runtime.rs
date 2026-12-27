@@ -377,6 +377,8 @@ pub struct Runtime {
     words_by_sound: AtomicBool,
     /// a Japanese recording ends at a pause when the sentence is over
     end_at_sentence: AtomicBool,
+    /// The noise reducer works on an utterance so far (one at a time).
+    noise_feeding: AtomicBool,
     /// the tone of the source is carried into the Japanese
     ja_tone: AtomicBool,
     replacements: Mutex<Replacements>,
@@ -426,6 +428,7 @@ impl Runtime {
             word_table: AtomicBool::new(true),
             words_by_sound: AtomicBool::new(false),
             end_at_sentence: AtomicBool::new(false),
+            noise_feeding: AtomicBool::new(false),
             ja_tone: AtomicBool::new(true),
             replacements: Mutex::default(),
         }
@@ -576,6 +579,11 @@ impl Runtime {
 
     /// Whether a Japanese recording ends at a short pause when the sentence is over (sentence_end); from the next
     /// `start_listening`.
+    /// Setting noise_reducer (on by default): loud noise taken out before the Japanese recognition.
+    pub fn noise_reducer(&self, on: bool) {
+        self.asr.set_noise_reducer(on);
+    }
+
     pub fn end_at_sentence(&self, on: bool) {
         self.end_at_sentence.store(on, Ordering::SeqCst);
     }
@@ -815,7 +823,7 @@ impl Runtime {
         if s == "ja" && self.end_at_sentence.load(Ordering::SeqCst) {
             vad = vad.ending_early(over_at.clone());
         }
-        let (s1, d1, s2) = (s.to_string(), d.to_string(), s.to_string());
+        let (s1, d1, s2, s3) = (s.to_string(), d.to_string(), s.to_string(), s.to_string());
         let cbs = capture::Callbacks {
             alloc_id: Box::new(move || {
                 let mut st = lock(&self.state);
@@ -891,6 +899,27 @@ impl Runtime {
                 }
                 self.asr_cv.notify_one();
             }),
+            on_so_far: Box::new(move |pcm| {
+                // the noise reducer's work while the person speaks; skipped while the one before goes on
+                if s3 != "ja"
+                    || !self.asr.noise_reducer()
+                    || self.noise_feeding.swap(true, Ordering::SeqCst)
+                {
+                    return;
+                }
+                let pcm = pcm.to_vec();
+                let spawned =
+                    std::thread::Builder::new()
+                        .name("magi-noise".into())
+                        .spawn(move || {
+                            self.asr.so_far(&pcm);
+                            self.noise_feeding.store(false, Ordering::SeqCst);
+                            self.noise_notes();
+                        });
+                if spawned.is_err() {
+                    self.noise_feeding.store(false, Ordering::SeqCst);
+                }
+            }),
             on_error: Box::new(move |err| {
                 self.is_listening.store(false, Ordering::SeqCst);
                 self.set_active_pair("", "");
@@ -902,9 +931,14 @@ impl Runtime {
             Some(sound) => cap.play(sound, vad, cbs),
             None => cap.start(vad, cbs),
         };
+        let mic = (cap.channels, cap.rate);
         // The host is told only after the capture lock is released: a status
         // callback may call magi_stop_listening, which takes that lock.
         drop(cap);
+        if ok && mic.0 > 0 {
+            // whether this PC could tell where a voice comes from (two microphones or more)
+            self.notify_status(&format!("mic: {} channels, {} Hz", mic.0, mic.1));
+        }
         if !ok {
             self.is_listening.store(false, Ordering::SeqCst);
             self.set_active_pair("", "");
@@ -1326,6 +1360,7 @@ impl Runtime {
         let t0 = Instant::now();
         let res = self.asr.transcribe_ex(pcm, src, refine, &ctx);
         self.asr_running.store(false, Ordering::SeqCst);
+        self.noise_notes();
         (res, t0.elapsed().as_secs_f64() * 1000.0)
     }
 
@@ -1780,6 +1815,13 @@ impl Runtime {
     /// it may call any function of the API (set_callbacks too) from a callback.
     fn callbacks(&self) -> Callbacks {
         *lock(&self.cb)
+    }
+
+    /// What the noise reducer did, into the log.
+    fn noise_notes(&self) {
+        for n in self.asr.take_notes() {
+            self.notify_status(&n);
+        }
     }
 
     fn notify_status(&self, s: &str) {
