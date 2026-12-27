@@ -10,35 +10,6 @@ permissions:
   contents: read
 
 jobs:
-  shifts:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: windows-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache/restore@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            app-rs/target
-          key: rust-win-test-${{ hashFiles('core-rs/Cargo.lock', 'app-rs/Cargo.lock') }}-v1
-          restore-keys: rust-win-test-
-      - name: Japanese reader
-        shell: pwsh
-        run: Add-WindowsCapability -Online -Name "Language.OCR~~~ja-JP~0.0.1.0"
-      - name: Shift tables
-        shell: bash
-        working-directory: app-rs
-        run: |
-          pip install -q pillow
-          ui=C:/Windows/Fonts/YuGothR.ttc; [ -f "$ui" ] || ui=C:/Windows/Fonts/meiryo.ttc
-          mkdir "$RUNNER_TEMP/t" "$RUNNER_TEMP/l"
-          export PYTHONUTF8=1
-          python tests/shifts.py "$RUNNER_TEMP/t" C:/Windows/Fonts/msgothic.ttc "$ui"
-          python tests/layouts.py "$RUNNER_TEMP/l" C:/Windows/Fonts/msgothic.ttc "$ui"
-          for d in t l; do MAGI_LAYOUTS="$RUNNER_TEMP/$d" cargo test --release --locked layouts -- --ignored --nocapture > "$RUNNER_TEMP/$d.txt" 2>&1 || true; done
-          grep -h "PAGE\|TABLE\|panicked" "$RUNNER_TEMP/t.txt" "$RUNNER_TEMP/l.txt"
   screens:
     runs-on: windows-latest
     timeout-minutes: 45
@@ -153,6 +124,7 @@ jobs:
           echo "::notice::screen font $ui"
           python tests/pictures.py "$RUNNER_TEMP/pics" C:/Windows/Fonts/msgothic.ttc
           python tests/layouts.py "$RUNNER_TEMP/lay" C:/Windows/Fonts/msgothic.ttc "$ui"
+          python tests/shifts.py "$RUNNER_TEMP/lay" C:/Windows/Fonts/msgothic.ttc "$ui"
           export MAGI_PICTURES="$RUNNER_TEMP/pics" MAGI_LAYOUTS="$RUNNER_TEMP/lay"
           code=0
           cargo test --release --locked directions -- --ignored --nocapture > "$RUNNER_TEMP/out.txt" 2>&1 || code=$?

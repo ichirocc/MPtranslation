@@ -178,12 +178,6 @@ fn signs_of(engine: &OcrEngine, picture: &Picture) -> Result<Option<(Seen, usize
         table.cells.len(),
         t0.elapsed().as_millis()
     ));
-    #[cfg(test)]
-    println!(
-        "TABLE {} cells, {agreed}% agreed, {} ms",
-        table.cells.len(),
-        t0.elapsed().as_millis()
-    );
     Ok(Some((Seen { page, picture }, agreed)))
 }
 

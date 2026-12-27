@@ -1,5 +1,5 @@
 """A made-up month of shifts whose signs are half-width kana (Dﾃ, Pｼ).
-shifts.py <folder> <font>..."""
+shifts.py <folder> <font>...; <name>.txt beside each picture: the least percent, the text"""
 import random, sys, unicodedata
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -35,16 +35,14 @@ def table(font, size, rows):
 
 def cases(fonts):
     for n, font in enumerate(fonts):
-        for size in (12, 14, 18, 24, 32):
-            rows = rows_of(14, 8, 10 * n + size)
-            for how in ("", "_photo") + (("_180", "_90") if size == 18 else ()):
-                yield f"shift{n}_{size}{how}", font, size, rows, how
-        yield f"shift{n}_month", font, 16, rows_of(31, 20, 100 + n), ""
+        # 12 and 32 and a month of 20 people (16) were measured too: docs/picture-translation.md 2c
+        for size, how, least in ((14, "", 85), (18, "", 95), (18, "_photo", 90), (18, "_90", 95), (24, "_photo", 90)):
+            yield f"shift{n}_{size}{how}", font, size, rows_of(14, 8, 10 * n + size), how, least
 
 
 if __name__ == "__main__":
     out, fonts = sys.argv[1], sys.argv[2:]
-    for name, font, size, rows, how in cases(fonts):
+    for name, font, size, rows, how, least in cases(fonts):
         im = table(font, size, rows)
         if how == "_photo":
             im = im.rotate(1.2, Image.BICUBIC, True, fillcolor=(120, 115, 110)).filter(ImageFilter.GaussianBlur(size / 26))
@@ -52,4 +50,4 @@ if __name__ == "__main__":
             im = im.rotate(int(how[1:]), expand=True)
         im.save(f"{out}/{name}.png")
         text = "\n".join([HEAD] + ["\t".join(r) for r in rows] + [NOTE])
-        open(f"{out}/{name}.txt", "w", encoding="utf-8").write("0\n" + unicodedata.normalize("NFKC", text))
+        open(f"{out}/{name}.txt", "w", encoding="utf-8").write(f"{least}\n" + unicodedata.normalize("NFKC", text))
