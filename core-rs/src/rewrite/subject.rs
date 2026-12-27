@@ -147,21 +147,51 @@ pub fn on_a_round(ja: &str) -> String {
     })
 }
 
+/// The resident named where the model takes the speaker: `alone_may`, `found_down`
+pub fn who(ja: &str) -> String {
+    found_down(&alone_may(ja))
+}
+
 /// Who may do something alone is the resident (this app only): 一人で立ち上がる可能性があります, as
 /// `source_words` writes 〜かもしれません and 〜ないとは限りません, came out as "I can stand up alone" in
 /// Nepali and as "I" in Vietnamese (public model, 2026-12-27). Only at the head of a sentence that
-/// names nobody.
+/// names nobody, and not of work or a journey home: the staff say that of themselves.
 pub fn alone_may(ja: &str) -> String {
     static ALONE: LazyLock<Regex> = LazyLock::new(|| {
         j::p(concat!(
             "(?<=^|[。！!？?])((?:夜中|夜間|夜|朝|昼間|日中)?に?、?)",
-            "((?:一|1|１)人で[^。、！!？?]{1,14}可能性があ(?:る|り))"
+            "((?:一|1|１)人で(?![^。、！!？?]{0,14}(?:夜勤|早番|遅番|日勤|当直|勤務|出勤|通勤|仕事|",
+            "担当|対応|出張|帰国|帰省|引っ越))[^。、！!？?]{1,14}可能性があ(?:る|り))"
         ))
     });
     if !ja.contains("可能性があ") {
         return ja.to_string();
     }
     j::replace_all_with(&ALONE, ja, |c| {
+        let (when, what) = (j::group(c, 1), j::group(c, 2));
+        if j::is_match(&T.somebody, what) {
+            return j::group(c, 0).to_string();
+        }
+        format!("{when}利用者さんが{what}")
+    })
+}
+
+/// Who was found on the floor is the resident (this app only): 廊下で倒れていました came out as "I was
+/// lying in the corridor" (public model, 2026-12-27). Only with a place at the head of a sentence
+/// that names nobody; 台風で倒れていました tells a cause and stays.
+pub fn found_down(ja: &str) -> String {
+    static FOUND: LazyLock<Regex> = LazyLock::new(|| {
+        j::p(concat!(
+            "(?<=^|[。！!？?])((?:(?:今朝|昨夜|昨日|夜中|夜間|夜|朝|昼|夕方|さっき|先ほど)に?、?)?)",
+            "([^。、！!？?はがもを]{0,8}(?:前|横|そば|脇|隣|近く|廊下|床|部屋|居室|トイレ|お手洗い|浴室|",
+            "お?風呂場?|脱衣所|洗面所|玄関|食堂|ホール|階段)[にで]",
+            "(?:座り込んで|倒れて|転んで|転倒して|うずくまって)(?:いました|いた|おられました|おられた))"
+        ))
+    });
+    if !ja.contains("んでい") && !ja.contains("てい") && !ja.contains("おられ") {
+        return ja.to_string();
+    }
+    j::replace_all_with(&FOUND, ja, |c| {
         let (when, what) = (j::group(c, 1), j::group(c, 2));
         if j::is_match(&T.somebody, what) {
             return j::group(c, 0).to_string();
