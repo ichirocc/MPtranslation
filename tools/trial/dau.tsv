@@ -1,17 +1,40 @@
-ne	ja	यो औषधि पिसेर दिन हुन्छ?
-ne	ja	औषधि पिसेर खुवाउन मिल्छ?
-ne	ja	यो औषधि पिसेर दिन हुँदैन।
-ne	ja	एक्लै हिँड्न दिन हुन्छ?
-ne	ja	उहाँलाई हिँड्न दिन हुन्छ?
-ne	ja	अक्सिजन बन्द नगर्नुस्।
-ne	ja	अक्सिजन बन्द भएको छ।
-ne	ja	पट्टी फुकाल्न हुन्छ?
-ne	ja	पट्टी फेरिदिएँ।
-vi	ja	Nghiền thuốc này cho bà uống được không?
-vi	ja	Thuốc này nghiền ra cho uống được không?
-vi	ja	Không được nghiền thuốc này.
-vi	ja	Đừng nghiền thuốc này nhé.
-vi	ja	Cho ông tự đi được không?
-vi	ja	Cho bà tự đi lại được không?
-vi	ja	Đừng để giường cao rồi bỏ đi.
-vi	ja	Đừng để bà ngồi một mình rồi bỏ đi nhé.
+ja	ne	卵のアレルギーがあるので、出さないでください。
+ja	ne	この方は、えびとかにが食べられません。
+ja	ne	そばアレルギーなので、そばの隣の席にしないでください。
+ja	ne	牛乳は飲めませんが、ヨーグルトは大丈夫です。
+ja	ne	アレルギーは何もありません。
+ja	ne	食べたあと、じんましんが出ました。
+ja	ne	塩分を控えています。
+ja	ne	糖尿病なので、甘いものは控えてください。
+ja	ne	納豆は食べないでください。血をさらさらにする薬を飲んでいます。
+ja	ne	グレープフルーツは出さないでください。
+ja	ne	水分は一日一リットルまでです。
+ja	ne	おもちは、のどに詰まるので出しません。
+ja	vi	卵のアレルギーがあるので、出さないでください。
+ja	vi	この方は、えびとかにが食べられません。
+ja	vi	そばアレルギーなので、そばの隣の席にしないでください。
+ja	vi	牛乳は飲めませんが、ヨーグルトは大丈夫です。
+ja	vi	アレルギーは何もありません。
+ja	vi	食べたあと、じんましんが出ました。
+ja	vi	塩分を控えています。
+ja	vi	糖尿病なので、甘いものは控えてください。
+ja	vi	納豆は食べないでください。血をさらさらにする薬を飲んでいます。
+ja	vi	グレープフルーツは出さないでください。
+ja	vi	水分は一日一リットルまでです。
+ja	vi	おもちは、のどに詰まるので出しません。
+ne	ja	मलाई अण्डाको एलर्जी छ।
+ne	ja	उहाँलाई दूध दिनु हुँदैन, एलर्जी छ।
+ne	ja	उहाँलाई कुनै एलर्जी छैन।
+ne	ja	खाएपछि जीउभरि बिबिरा आयो।
+ne	ja	नुन कम हालेको खाना दिनुस्।
+ne	ja	उहाँलाई चिनी बार्नु भनेको छ।
+ne	ja	पानी एक लिटरभन्दा बढी नदिनुस्।
+ne	ja	म सुँगुर र गाईको मासु खाँदिन।
+vi	ja	Bà bị dị ứng tôm, đừng cho ăn.
+vi	ja	Ông không bị dị ứng gì cả.
+vi	ja	Ăn xong thì nổi mề đay khắp người.
+vi	ja	Bà phải ăn nhạt.
+vi	ja	Ông bị tiểu đường nên kiêng đồ ngọt.
+vi	ja	Mỗi ngày không được uống quá một lít nước.
+vi	ja	Bà không uống được sữa nhưng ăn sữa chua được.
+vi	ja	Em dị ứng với găng tay cao su.
