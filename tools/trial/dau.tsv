@@ -1,61 +1,38 @@
-ne	ja	बाजे ढल्नुभयो, छिटो आउनुहोस्।
-ne	ja	हजुरआमा बेहोस हुनुहुन्छ।
 ne	ja	सास फेरिरहनुभएको छैन।
-ne	ja	एम्बुलेन्स बोलाउनुहोस्।
-ne	ja	एम्बुलेन्स बोलाइसकेँ।
-ne	ja	एम्बुलेन्स अझै आएको छैन।
-ne	ja	ओठ नीलो भएको छ।
-ne	ja	हातखुट्टा चिसो भएको छ।
-ne	ja	एकातिरको हात उठाउन सक्नुहुन्न।
+ne	ja	सास फेर्नुभएको छैन।
+ne	ja	सास फेरिरहेको छैन।
+ne	ja	सास रोकिएको छ।
+ne	ja	बाजेले सास फेरिरहनुभएको छैन।
+ne	ja	हजुरआमाले सास फेर्नुभएको छैन।
+ne	ja	सास राम्रोसँग फेरिरहनुभएको छैन।
 ne	ja	बोली लर्बरिएको छ।
-ne	ja	छाती दुख्यो भन्नुहुन्छ।
-ne	ja	खाना घाँटीमा अड्कियो।
-ne	ja	टाउको ठोक्किएको छ, रगत बगिरहेको छ।
-ne	ja	टाउको ठोक्किएको छैन।
-ne	ja	शरीर काँपिरहेको छ।
-ne	ja	छारे रोग जस्तो काँप्नुभयो।
-ne	ja	नाडी छाम्दा भेटिएन।
-ne	ja	रगत बान्ता गर्नुभयो।
-ne	ja	दिसामा रगत देखियो।
-ne	ja	नर्सलाई तुरुन्त बोलाउनुहोस्।
-ne	ja	म एक्लै छु, कोही आउनुहोस्।
-ne	ja	एईडी कहाँ छ?
-ne	ja	उहाँलाई नचलाउनुहोस्।
-ne	ja	परिवारलाई फोन गरिसक्नुभयो?
-ne	ja	छोरीले फोन उठाउनुभएन।
-ne	ja	छोरालाई अस्पतालमा आउन भन्नुहोस्।
-ne	ja	पाँच मिनेट अघि ढल्नुभएको हो।
-ne	ja	कति बेला ढल्नुभयो थाहा छैन।
-ne	ja	अहिले होसमा आउनुभयो।
-ne	ja	आगो लाग्यो, बाहिर निस्कनुहोस्।
+ne	ja	बाजेको बोली लर्बरिएको छ।
+ne	ja	बिहानदेखि बोली लर्बरिएको छ।
 vi	ja	Ông ngã rồi, đến nhanh lên!
-vi	ja	Bà ngất xỉu rồi.
-vi	ja	Bà không thở nữa.
-vi	ja	Gọi xe cấp cứu đi.
-vi	ja	Em gọi cấp cứu rồi.
-vi	ja	Xe cấp cứu chưa đến.
-vi	ja	Môi ông tím tái rồi.
-vi	ja	Tay chân bà lạnh ngắt.
-vi	ja	Ông không nhấc được tay một bên.
-vi	ja	Miệng ông bị méo.
-vi	ja	Ông nói ngọng, không rõ.
-vi	ja	Bà kêu tức ngực.
-vi	ja	Ông bị hóc cơm.
+vi	ja	Ông ngã rồi, hãy đến nhanh lên!
+vi	ja	Ông ngã rồi. Hãy đến đây ngay!
+vi	ja	Ông ngã rồi, mau đến đây!
 vi	ja	Ông sặc cháo rồi, đến nhanh lên.
-vi	ja	Ông bị đập đầu, đang chảy máu.
-vi	ja	Bà không bị đập đầu.
-vi	ja	Bà đang co giật.
+vi	ja	Ông sặc cháo rồi, hãy đến nhanh lên.
+vi	ja	Ông sặc cháo rồi. Hãy đến đây ngay.
+vi	ja	Bà co giật rồi, đến nhanh lên.
+vi	ja	Bà co giật rồi. Hãy đến đây ngay.
 vi	ja	Em không bắt được mạch.
-vi	ja	Ông nôn ra máu.
-vi	ja	Bà đi ngoài ra máu.
-vi	ja	Gọi y tá ngay đi.
+vi	ja	Không bắt được mạch.
+vi	ja	Em không thấy mạch đập.
+vi	ja	Mạch yếu lắm.
 vi	ja	Có mỗi mình em, ai đến giúp với.
-vi	ja	Máy AED ở đâu ạ?
+vi	ja	Chỉ có một mình em, ai đó hãy đến giúp với.
+vi	ja	Ở đây chỉ có một mình em. Ai đó đến giúp với.
+vi	ja	Ai đến giúp em với!
+vi	ja	Ai đó hãy đến giúp em với!
 vi	ja	Đừng xê dịch bà.
-vi	ja	Chị gọi cho người nhà chưa?
-vi	ja	Con gái bà không nghe máy.
+vi	ja	Đừng di chuyển bà.
+vi	ja	Đừng di chuyển người bà.
+vi	ja	Đừng xê dịch bà khi chưa có y tá.
+vi	ja	Đừng di chuyển bà khi chưa có y tá.
 vi	ja	Bảo con trai ông đến bệnh viện nhé.
-vi	ja	Ông ngã cách đây năm phút.
-vi	ja	Em không biết bà ngã lúc nào.
-vi	ja	Bà tỉnh lại rồi.
-vi	ja	Cháy rồi, ra ngoài mau!
+vi	ja	Hãy nói với con trai ông là đến bệnh viện nhé.
+vi	ja	Nhắn con trai ông đến bệnh viện nhé.
+vi	ja	Bảo con gái bà đến ngay nhé.
+vi	ja	Hãy nói với con gái bà là đến ngay nhé.
