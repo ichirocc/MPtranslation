@@ -501,9 +501,26 @@ fn vietnamese_numbers_told() {
         ),
         (
             "Số điện thoại là không chín năm, một chín ba, hai bốn sáu tám.",
-            "Số điện thoại là 0951932468.",
+            "Số điện thoại là 095-193-2468.",
         ),
         ("Số phòng là hai một năm.", "Số phòng là 215."),
+        // what comes after the number is counted apart from it
+        (
+            "Số phòng là ba không hai, hai viên thuốc.",
+            "Số phòng là 302, hai viên thuốc.",
+        ),
+        (
+            "Số phòng là một hai ba, chín giờ tối.",
+            "Số phòng là 123, chín giờ tối.",
+        ),
+        (
+            "Số phòng là hai không ba, ba bà ở đó.",
+            "Số phòng là 203, ba bà ở đó.",
+        ),
+        (
+            "Số phòng là ba không hai, hai ba viên thuốc.",
+            "Số phòng là 302, hai ba viên thuốc.",
+        ),
         ("Số phòng là ba không hai không?", "Số phòng là 302 không?"),
         ("Mã số là bốn bảy tám chín.", "Mã số là 4789."),
     ] {
