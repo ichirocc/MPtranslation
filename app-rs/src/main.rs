@@ -8,6 +8,7 @@ mod logfile;
 mod logic;
 mod lookalike;
 mod models;
+mod negation;
 mod net;
 mod overlay;
 mod page;
