@@ -33,11 +33,12 @@ jobs:
         run: |
           pip install -q pillow
           ui=C:/Windows/Fonts/YuGothR.ttc; [ -f "$ui" ] || ui=C:/Windows/Fonts/meiryo.ttc
-          mkdir "$RUNNER_TEMP/s"
+          mkdir "$RUNNER_TEMP/t" "$RUNNER_TEMP/l"
           export PYTHONUTF8=1
-          python tests/signs_trial.py make "$RUNNER_TEMP/s" C:/Windows/Fonts/msgothic.ttc "$ui"
-          cargo run --release --locked --example ocr_dump -- "$RUNNER_TEMP/s" > "$RUNNER_TEMP/dump.txt"
-          python tests/signs_trial.py score "$RUNNER_TEMP/dump.txt"
+          python tests/shifts.py "$RUNNER_TEMP/t" C:/Windows/Fonts/msgothic.ttc "$ui"
+          python tests/layouts.py "$RUNNER_TEMP/l" C:/Windows/Fonts/msgothic.ttc "$ui"
+          for d in t l; do MAGI_LAYOUTS="$RUNNER_TEMP/$d" cargo test --release --locked layouts -- --ignored --nocapture > "$RUNNER_TEMP/$d.txt" 2>&1 || true; done
+          grep -h "PAGE\|TABLE\|panicked" "$RUNNER_TEMP/t.txt" "$RUNNER_TEMP/l.txt"
   screens:
     runs-on: windows-latest
     timeout-minutes: 45

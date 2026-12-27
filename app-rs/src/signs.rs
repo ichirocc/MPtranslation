@@ -5,9 +5,36 @@
 use crate::page::{self, Gray, Rules};
 use crate::paste::Boxed;
 
-/// The height of the print between the words of the sentence, and of their picture.
-const PRINT: f32 = 40.0;
-const HIGH: usize = 110;
+/// A way to show a sign: how high its print is made, and the words around it. `alike`: the
+/// words are drawn as small as the print of the table and made larger with it, so that they
+/// are as blurred. 90 ways were tried (18 signs, 5 sizes of print, with and without blur):
+/// these three read best together, 92% of the signs, the first alone 89%.
+pub struct Way {
+    pub print: f32,
+    pub alike: bool,
+    pub words: [&'static str; 2],
+}
+
+pub const WAYS: [Way; 3] = [
+    Way {
+        print: 52.0,
+        alike: true,
+        words: ["勤務は", "です"],
+    },
+    Way {
+        print: 32.0,
+        alike: false,
+        words: ["勤務「", "」です"],
+    },
+    Way {
+        print: 52.0,
+        alike: false,
+        words: ["勤務「", "」です"],
+    },
+];
+
+/// How high kanji are in a font of 1.
+const KANJI: f32 = 0.88;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Cell {
@@ -41,6 +68,7 @@ pub fn find(g: &Gray) -> Option<Table> {
     let row = median(gaps(&rules.across));
     let r = 8.max((0.6 * row) as usize);
     let clear = g.dark_on_light(r).flat(r);
+    let rules = table_only(&clear, rules);
     let bare = page::without_rules(&clear, &rules, 0.5 * row);
     let cells = cells(&bare, &rules);
     let letter = median(cells.iter().map(|c| c.place.h).collect());
@@ -62,6 +90,37 @@ pub fn find(g: &Gray) -> Option<Table> {
             h: rules.across[rules.across.len() - 1] - y,
         },
     })
+}
+
+/// The edge of a sheet on a desk is a line too: the rows and columns at the ends that the lines
+/// across them do not run through are taken off.
+fn table_only(g: &Gray, mut rules: Rules) -> Rules {
+    // how many of `lines` run from `a` to `b`; `at`: the place on the picture
+    let through =
+        |lines: &[f32], a: f32, b: f32, at: &dyn Fn(usize, usize) -> usize, most: usize| {
+            let (a, b) = (a as usize + 3, (b as usize).saturating_sub(3));
+            let runs = |l: f32| {
+                let near = (l as usize).saturating_sub(2)..(l as usize + 3).min(most);
+                let dark = |i: &usize| near.clone().any(|l| g.px[at(l, *i)] < 215);
+                10 * (a..b).filter(dark).count() >= 7 * b.saturating_sub(a)
+            };
+            2 * lines.iter().filter(|l| runs(**l)).count() > lines.len()
+        };
+    let up = |x: usize, y: usize| y * g.w + x;
+    let side = |y: usize, x: usize| y * g.w + x;
+    let ends = |own: &mut Vec<f32>, other: &[f32], at: &dyn Fn(usize, usize) -> usize, most| {
+        while own.len() > 2 && !through(other, own[0], own[1], at, most) {
+            own.remove(0);
+        }
+        while own.len() > 2 && !through(other, own[own.len() - 2], own[own.len() - 1], at, most) {
+            own.pop();
+        }
+    };
+    let down = rules.down.clone();
+    ends(&mut rules.across, &down, &up, g.w);
+    let across = rules.across.clone();
+    ends(&mut rules.down, &across, &side, g.h);
+    rules
 }
 
 /// The cells with print in them, row by row.
@@ -99,36 +158,217 @@ fn cells(bare: &Gray, rules: &Rules) -> Vec<Cell> {
 }
 
 impl Table {
-    /// The cell between the words `before` and `after` (pictures as high as each other, black
-    /// on white), and from where to where it stands.
-    pub fn sentence(&self, c: &Cell, before: &Gray, after: &Gray) -> (Gray, (f32, f32)) {
-        let k = (PRINT / self.letter).min((HIGH - 10) as f32 / c.place.h);
-        let mut sign = self.bare.cut(&c.place, 2 + (0.1 * self.letter) as usize);
+    /// The size of the font for the words of `way`.
+    pub fn font(&self, way: &Way) -> f32 {
+        if way.alike {
+            self.letter / KANJI
+        } else {
+            way.print / KANJI
+        }
+    }
+
+    /// The cell between the `words` of `way` (black on white, their print in the middle), and
+    /// from where to where it stands.
+    pub fn sentence(&self, c: &Cell, way: &Way, words: &[Gray; 2]) -> (Gray, (f32, f32)) {
+        let k = way.print / self.letter;
+        let mut sign = self.bare.cut(&c.place, 2 + (0.08 * self.letter) as usize);
         // a coloured cell: its paper is a little darker
         for p in &mut sign.px {
             *p = if *p > 210 { 255 } else { *p };
         }
-        let sign = sign.resized(k);
-        let w = before.w + sign.w + after.w;
-        let mut px = vec![255u8; w * HIGH];
-        let mut put = |g: &Gray, left: usize, top: usize| {
-            for (y, row) in g.px.chunks_exact(g.w.max(1)).enumerate() {
-                if top + y < HIGH {
-                    let to = (top + y) * w + left;
-                    px[to..to + g.w].copy_from_slice(row);
-                }
-            }
+        let sign = sign.resized(k).sharper(k);
+        let larger = |g: &Gray| match way.alike {
+            true => g.resized(way.print / self.letter),
+            false => g.clone(),
         };
-        put(before, 0, 0);
-        put(&sign, before.w, (HIGH - sign.h.min(HIGH)) / 2);
-        put(after, before.w + sign.w, 0);
-        let at = (before.w as f32, (before.w + sign.w) as f32);
-        (Gray { w, h: HIGH, px }, at)
+        let parts = [larger(&words[0]), sign, larger(&words[1])];
+        const EDGE: usize = 12;
+        let w = parts.iter().map(|p| p.w).sum::<usize>() + 2 * EDGE;
+        let h = parts.iter().map(|p| p.h).max().unwrap_or(0) + 2 * EDGE;
+        let mut px = vec![255u8; w * h];
+        let mut left = EDGE;
+        for g in &parts {
+            for (y, row) in g.px.chunks_exact(g.w.max(1)).enumerate() {
+                let to = ((h - g.h) / 2 + y) * w + left;
+                px[to..to + g.w].copy_from_slice(row);
+            }
+            left += g.w;
+        }
+        let from = (EDGE + parts[0].w) as f32;
+        (Gray { w, h, px }, (from, from + parts[1].w as f32))
+    }
+
+    /// `g` with the table made paper: the text around it.
+    pub fn rest(&self, g: &Gray) -> Gray {
+        let mut out = g.clone();
+        let p = &self.place;
+        let (x0, x1) = (
+            (p.x as usize).saturating_sub(3),
+            ((p.x + p.w) as usize + 4).min(g.w),
+        );
+        for y in (p.y as usize).saturating_sub(3)..((p.y + p.h) as usize + 4).min(g.h) {
+            out.px[y * g.w + x0..y * g.w + x1].fill(255);
+        }
+        out
     }
 }
 
-/// The height a picture of the words of the sentence has to have, its print in the middle.
-pub const WORDS: usize = HIGH;
+// ---------------- which sign it is ----------------
+
+/// The readings of one cell with the spaces and the slips of every table taken out.
+pub fn plain(t: &str) -> String {
+    let mut cs: Vec<char> = t
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .map(|c| match c {
+            'Å' | 'å' => 'A',
+            '！'..='～' => char::from_u32(c as u32 - 0xFEE0).unwrap_or(c),
+            c => c,
+        })
+        .collect();
+    if let [a, b] = cs[..] {
+        if "cp".contains(a) && !b.is_ascii_lowercase() || "cp".contains(a) && "tij".contains(b) {
+            cs[0] = a.to_ascii_uppercase();
+        }
+        if a.is_ascii_uppercase() && "Il|".contains(b) {
+            cs[1] = '1';
+        }
+    }
+    cs.into_iter().collect()
+}
+
+/// A Latin letter and a kana (Dテ).
+fn letter_kana(t: &str) -> bool {
+    let c: Vec<char> = t.chars().collect();
+    matches!(c[..], [a, b] if a.is_ascii_uppercase() && ('ァ'..='ン').contains(&b))
+}
+
+/// What the reader makes of a narrow kana.
+fn like_kana(k: char) -> &'static str {
+    match k {
+        'ア' => "7JァフT",
+        'シ' => "Y/>ノ丿iツ",
+        'テ' => "iTj丁ァ",
+        'ナ' => "itj+十",
+        'オ' => "it木才",
+        'ウ' => "9ワ0O)フ",
+        _ => "",
+    }
+}
+
+/// `t` can be the sign `right` misread.
+fn can_be(t: &str, right: &str) -> bool {
+    let whole = [
+        ("田", "B1"),
+        ("引", "B1"),
+        ("円", "Pシ"),
+        ("円", "Pナ"),
+        ("門", "Pシ"),
+        ("の", "Cウ"),
+        ("け", "Cオ"),
+        ("木", "休"),
+        ("月", "明"),
+    ];
+    if whole.contains(&(t, right)) {
+        return true;
+    }
+    let (t, r): (Vec<char>, Vec<char>) = (t.chars().collect(), right.chars().collect());
+    let [a, b] = r[..] else { return false };
+    let second = |c: char| c == b || like_kana(b).contains(c);
+    match t[..] {
+        // the letter was left out
+        [c] => second(c),
+        [l, c] => {
+            let first = match a {
+                'A' => "Aム為",
+                'B' => "B日83",
+                'C' => "C(",
+                'D' => "D0O",
+                'P' => "Pｐ",
+                _ => "",
+            };
+            (l == a || first.contains(l)) && second(c)
+        }
+        _ => false,
+    }
+}
+
+/// The signs of the cells from their readings (one for each of `WAYS` that was tried), each
+/// with the mark for the user, if it needs one. A table uses few signs, each many times: a
+/// reading that is none of them but looks like exactly one is that one, and stays marked.
+pub fn settle(cells: &[Cell], readings: &[Vec<String>]) -> Vec<(String, Option<String>)> {
+    let first: Vec<(String, usize)> = readings
+        .iter()
+        .map(|r| {
+            let r: Vec<String> = r
+                .iter()
+                .map(|t| plain(t))
+                .filter(|t| !t.is_empty())
+                .collect();
+            let count = |t: &String| r.iter().filter(|o| *o == t).count();
+            // of two as frequent the one tried first
+            let best = r.iter().rev().max_by_key(|t| count(t));
+            best.map_or((String::new(), 0), |t| (t.clone(), count(t)))
+        })
+        .collect();
+    let body = |c: &Cell| c.at.0 > 0 && c.at.1 > 0;
+    let mut signs: std::collections::BTreeMap<&str, usize> = Default::default();
+    for (_, (t, n)) in cells.iter().zip(&first).filter(|(c, f)| body(c) && f.1 > 1) {
+        *signs.entry(t).or_default() += *n;
+    }
+    let kana = signs.keys().any(|t| letter_kana(t));
+    // beside Aア and Dテ a sign like A7 or Di is one of them misread
+    let odd = |t: &str| {
+        let c: Vec<char> = t.chars().collect();
+        kana && match c[..] {
+            [a, b] if a.is_ascii_uppercase() => !letter_kana(t) && !"123456".contains(b),
+            [a, b] => !is_kanji(a) && (b.is_ascii_digit() || ('ァ'..='ン').contains(&b)),
+            [c] => !is_kanji(c) || "田引円門の木月け".contains(c),
+            _ => false,
+        }
+    };
+    let known: Vec<&str> = signs
+        .iter()
+        .filter(|(t, n)| **n >= 3 && !odd(t))
+        .map(|(t, _)| *t)
+        .collect();
+    let one = |((c, (t, n)), all): ((&Cell, &(String, usize)), &Vec<String>)| {
+        let mark = |t: &str| Some(t.to_string()).filter(|t| !t.is_empty());
+        if !body(c) {
+            return (t.clone(), if *n > 1 { None } else { mark(t) });
+        }
+        if known.contains(&t.as_str()) {
+            let other = all
+                .iter()
+                .map(|o| plain(o))
+                .find(|o| o != t && known.contains(&o.as_str()));
+            let doubt = other.filter(|_| *n < 2).map(|o| format!("{t}か{o}"));
+            return (t.clone(), doubt);
+        }
+        if *n > 1 && !odd(t) {
+            return (t.clone(), None);
+        }
+        let own: Vec<String> = all.iter().map(|o| plain(o)).collect();
+        let read: Vec<&&str> = known
+            .iter()
+            .filter(|k| own.iter().any(|o| o == *k))
+            .collect();
+        let like: Vec<&&str> = known
+            .iter()
+            .filter(|k| own.iter().any(|o| can_be(o, k)))
+            .collect();
+        match (&read[..], &like[..]) {
+            ([k], _) | ([], [k]) => (k.to_string(), Some(format!("{k}か{t}"))),
+            _ => (t.clone(), mark(t)),
+        }
+    };
+    cells.iter().zip(&first).zip(readings).map(one).collect()
+}
+
+/// A sign that means something alone: a kanji (休, 有, 夜).
+fn is_kanji(c: char) -> bool {
+    ('一'..='龥').contains(&c)
+}
 
 /// The slant of the ruled lines, in degrees clockwise: at the right turn they add up to few
 /// rows with much ink.
@@ -160,7 +400,13 @@ pub fn slant(g: &Gray) -> f32 {
             .map_or(0.0, |s| s.1)
     };
     let near = best(&mut (-32..=32).map(|i| i as f32 / 4.0));
-    best(&mut (-5..=5).map(|i| near + i as f32 / 20.0))
+    let a = best(&mut (-5..=5).map(|i| near + i as f32 / 20.0));
+    // turning blurs the print
+    if a.abs() < 0.15 {
+        0.0
+    } else {
+        a
+    }
 }
 
 impl Gray {
@@ -198,6 +444,40 @@ impl Gray {
             }
         }
         Gray { w, h, px }
+    }
+}
+
+impl Gray {
+    /// The edges drawn stronger: twice the difference from the picture blurred by `r` added.
+    fn sharper(self, r: f32) -> Gray {
+        let r = r.max(1.0);
+        let n = (2.5 * r).ceil() as isize;
+        let one: Vec<f32> = (-n..=n)
+            .map(|i| (-0.5 * (i as f32 / r).powi(2)).exp())
+            .collect();
+        let all: f32 = one.iter().sum();
+        let (w, h) = (self.w as isize, self.h as isize);
+        let blur = |px: &[f32], dx: isize, dy: isize| -> Vec<f32> {
+            let at = |x: isize, y: isize| px[(y.clamp(0, h - 1) * w + x.clamp(0, w - 1)) as usize];
+            let mut out = Vec::with_capacity(px.len());
+            for y in 0..h {
+                for x in 0..w {
+                    let part = |(i, k): (usize, &f32)| {
+                        let i = i as isize - n;
+                        k * at(x + i * dx, y + i * dy)
+                    };
+                    out.push(one.iter().enumerate().map(part).sum::<f32>() / all);
+                }
+            }
+            out
+        };
+        let px: Vec<f32> = self.px.iter().map(|&p| p as f32).collect();
+        let soft = blur(&blur(&px, 1, 0), 0, 1);
+        let one = |(p, s): (&f32, &f32)| (p + 2.0 * (p - s)).clamp(0.0, 255.0) as u8;
+        Gray {
+            px: px.iter().zip(&soft).map(one).collect(),
+            ..self
+        }
     }
 }
 
@@ -239,17 +519,19 @@ mod tests {
                 f.file_name().unwrap(),
                 t.as_ref().map(|t| (t.cells.len(), t.letter))
             );
-            if let Some(t) = t {
-                let word = Gray {
-                    w: 60,
-                    h: WORDS,
-                    px: vec![200; 60 * WORDS],
-                };
-                for c in t.cells.iter().filter(|c| c.at.0 == 2) {
-                    let (s, _) = t.sentence(c, &word, &word);
-                    std::fs::write(f.with_extension(format!("c{:02}.bmp", c.at.1)), s.bmp())
-                        .unwrap();
+            let t = t.unwrap();
+            let word = || Gray {
+                w: 30,
+                h: 40,
+                px: vec![200; 1200],
+            };
+            for c in t.cells.iter().filter(|c| c.at.0 == 2) {
+                let t0 = std::time::Instant::now();
+                let (s, _) = t.sentence(c, &WAYS[0], &[word(), word()]);
+                if c.at.1 == 1 {
+                    println!("{:?}", t0.elapsed());
                 }
+                std::fs::write(f.with_extension(format!("c{:02}.bmp", c.at.1)), s.bmp()).unwrap();
             }
         }
     }

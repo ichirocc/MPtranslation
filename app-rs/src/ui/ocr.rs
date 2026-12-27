@@ -60,12 +60,7 @@ fn upright(engine: &OcrEngine, bytes: &[u8], fine: Option<&Reader>) -> Result<Se
     let mut reads = vec![words(engine, bytes, 0)?];
     let mut texts = vec![plain(&reads[0])];
     if !paste::reads_well(&texts[0]) {
-        for turn in 1..4 {
-            println!("TURN {turn}");
-            let _ = month_of_signs(engine, &words(engine, bytes, turn)?.1);
-        }
-        println!("TURN 0");
-        match month_of_signs(engine, &reads[0].1) {
+        match month_of_signs(engine, bytes, &reads[0].1) {
             Ok(Some(seen)) => return Ok(seen),
             Ok(None) => {}
             Err(e) => crate::settings::log(&format!("table of signs not read: {e}")),
@@ -85,45 +80,106 @@ fn upright(engine: &OcrEngine, bytes: &[u8], fine: Option<&Reader>) -> Result<Se
     Ok(Seen { page, picture })
 }
 
-/// A table of short signs, each read inside a sentence (`signs`).
-fn month_of_signs(engine: &OcrEngine, picture: &Picture) -> Result<Option<Seen>> {
-    let t0 = std::time::Instant::now();
-    let picture = picture.levelled(signs::slant(&picture.gray()));
-    let Some(table) = signs::find(&picture.gray()) else {
+/// A table of short signs (`signs`). One lying on its side or upside down has a grid too:
+/// there the ways to read a cell do not agree.
+fn month_of_signs(engine: &OcrEngine, bytes: &[u8], picture: &Picture) -> Result<Option<Seen>> {
+    let Some((seen, agreed)) = signs_of(engine, picture)? else {
         return Ok(None);
     };
-    let (before, after) = (printed("勤務は")?, printed("です")?);
-    let mut page = Page::default();
-    for c in &table.cells {
-        let (sheet, (from, to)) = table.sentence(c, &before, &after);
-        let read = recognize(engine, &bitmap(&open(&sheet.bmp())?, 1.0, 0)?)?;
-        let words = read.lines.iter().flatten();
-        let own = words.filter(|b| (from..to).contains(&(b.x + b.w / 2.0)));
-        let text: String = own.map(|b| b.text.as_str()).collect();
-        page.add_cell(text, c);
+    if agreed >= 60 {
+        return Ok(Some(seen));
     }
-    let text = page.text();
-    println!(
-        "TABLE {} of {} cells, score {}, {} ms {text:?}",
-        page.frames.len(),
-        table.cells.len(),
-        paste::reading_score(&text),
-        t0.elapsed().as_millis()
-    );
-    page.by_neighbours();
-    page.marks();
-    Ok(Some(Seen { page, picture }))
+    let mut best = (seen, agreed);
+    for turn in 1..4 {
+        let turned = words(engine, bytes, turn).and_then(|r| signs_of(engine, &r.1));
+        if let Ok(Some(other)) = turned {
+            if 2 * other.1 > 3 * best.1 {
+                best = other;
+            }
+        }
+    }
+    Ok((best.1 >= 40).then_some(best.0))
 }
 
-/// `words` in black on white, `signs::WORDS` high, in the middle.
-fn printed(words: &str) -> Result<Gray> {
+/// The table read cell by cell, and in how many of a hundred cells two readings agreed.
+fn signs_of(engine: &OcrEngine, picture: &Picture) -> Result<Option<(Seen, usize)>> {
+    let t0 = std::time::Instant::now();
+    let picture = picture.levelled(signs::slant(&picture.gray()));
+    let gray = picture.gray();
+    let Some(table) = signs::find(&gray) else {
+        return Ok(None);
+    };
+    let sheets = |w: &signs::Way| -> Result<[Gray; 2]> {
+        let size = table.font(w);
+        Ok([printed(w.words[0], size)?, printed(w.words[1], size)?])
+    };
+    let mut printed = Vec::new();
+    for w in &signs::WAYS {
+        printed.push(sheets(w)?);
+    }
+    let mut readings = Vec::new();
+    for c in &table.cells {
+        let mut own: Vec<String> = Vec::new();
+        for (way, words) in signs::WAYS.iter().zip(&printed) {
+            // the third only where the first two differ
+            if own.len() == 2 && signs::plain(&own[0]) == signs::plain(&own[1]) {
+                break;
+            }
+            let (sheet, at) = table.sentence(c, way, words);
+            let read = recognize(engine, &bitmap(&open(&sheet.bmp())?, 1.0, 0)?)?;
+            let mut inside: Vec<&Boxed> = read
+                .lines
+                .iter()
+                .flatten()
+                .filter(|b| (at.0..at.1).contains(&(b.x + b.w / 2.0)))
+                .collect();
+            inside.sort_by(|a, b| a.x.total_cmp(&b.x));
+            own.push(inside.iter().map(|b| b.text.as_str()).collect());
+        }
+        readings.push(own);
+    }
+    let agreed = readings
+        .iter()
+        .filter(|r| r.len() == 2 && !signs::plain(&r[0]).is_empty())
+        .count();
+    let agreed = 100 * agreed / table.cells.len().max(1);
+    let mut page = Page::default();
+    for (c, (text, doubt)) in table
+        .cells
+        .iter()
+        .zip(signs::settle(&table.cells, &readings))
+    {
+        page.add_cell(text, doubt, c);
+    }
+    // the heading above and the notes below
+    let (rest, _) = words(engine, &table.rest(&gray).bmp(), 0)?;
+    let rest = page::compose(&rest.levelled().0, &Rules::default());
+    if paste::reading_score(&rest.text()) > 0 {
+        page.around(rest, table.place.y);
+    }
+    crate::settings::log(&format!(
+        "table of signs: {} cells, {agreed}% agreed, {} ms",
+        table.cells.len(),
+        t0.elapsed().as_millis()
+    ));
+    #[cfg(test)]
+    println!(
+        "TABLE {} cells, {agreed}% agreed, {} ms, READ {readings:?}",
+        table.cells.len(),
+        t0.elapsed().as_millis()
+    );
+    Ok(Some((Seen { page, picture }, agreed)))
+}
+
+/// `words` in black on white, in a font of `size`.
+fn printed(words: &str, size: f32) -> Result<Gray> {
     use windows::Win32::Foundation::{RECT, SIZE};
     use windows::Win32::Graphics::Gdi::*;
-    let h = signs::WORDS as i32;
     let mut t: Vec<u16> = words.encode_utf16().collect();
+    let size = size.round() as i32;
     unsafe {
         let font = CreateFontW(
-            -48,
+            -size,
             0,
             0,
             0,
@@ -140,34 +196,35 @@ fn printed(words: &str) -> Result<Gray> {
         );
         let screen = CreateCompatibleDC(None);
         let old = SelectObject(screen, font.into());
-        let mut size = SIZE::default();
-        let _ = GetTextExtentPoint32W(screen, &t, &mut size);
+        let mut wide = SIZE::default();
+        let _ = GetTextExtentPoint32W(screen, &t, &mut wide);
         SelectObject(screen, old);
         let _ = DeleteDC(screen);
-        let w = size.cx + 24;
-        let mut sheet = super::capture::Sheet::new(w, h)?;
-        sheet.pixels().fill(255);
-        let old = SelectObject(sheet.dc, font.into());
-        SetBkMode(sheet.dc, TRANSPARENT);
-        let mut rc = RECT {
-            left: 0,
-            top: 0,
-            right: w,
-            bottom: h,
-        };
-        DrawTextW(
-            sheet.dc,
-            &mut t,
-            &mut rc,
-            DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
-        );
-        SelectObject(sheet.dc, old);
+        let (w, h) = (wide.cx.max(1) + 12, 2 * size);
+        let px = super::capture::Sheet::new(w, h).map(|mut sheet| {
+            sheet.pixels().fill(255);
+            let old = SelectObject(sheet.dc, font.into());
+            SetBkMode(sheet.dc, TRANSPARENT);
+            let mut rc = RECT {
+                left: 6,
+                top: 0,
+                right: w,
+                bottom: h,
+            };
+            DrawTextW(
+                sheet.dc,
+                &mut t,
+                &mut rc,
+                DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
+            );
+            SelectObject(sheet.dc, old);
+            sheet.pixels().to_vec()
+        });
         let _ = DeleteObject(font.into());
-        let px = sheet.pixels().to_vec();
         Ok(Picture {
             w: w as usize,
             h: h as usize,
-            px,
+            px: px?,
         }
         .gray())
     }

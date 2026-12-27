@@ -364,13 +364,39 @@ impl Page {
         all.map(String::as_str).collect()
     }
 
-    /// A cell read by itself.
-    pub fn add_cell(&mut self, text: String, c: &crate::signs::Cell) {
-        let part = Boxed {
-            text: text.clone(),
-            ..c.place.clone()
-        };
-        self.push(&[part], text, Some(c.at));
+    /// A cell read by itself; one that nothing was read in stays a place to fill in.
+    pub fn add_cell(&mut self, text: String, doubt: Option<String>, c: &crate::signs::Cell) {
+        let place = c.place.clone();
+        self.frames.push(Frame {
+            parts: vec![Boxed {
+                text: text.clone(),
+                ..place.clone()
+            }],
+            text,
+            place,
+            cell: Some(c.at),
+            doubt: doubt.into_iter().collect(),
+            clipped: false,
+        });
+    }
+
+    /// `rest`: what stands around a table that begins at the height `top`.
+    pub fn around(&mut self, rest: Page, top: f32) {
+        let last = self.frames.iter().filter_map(|f| f.cell).map(|c| c.0).max();
+        let (above, mut below): (Vec<_>, Vec<_>) =
+            rest.frames.into_iter().partition(|f| f.place.y < top);
+        let rows = above.iter().filter_map(|f| f.cell).map(|c| c.0 + 1).max();
+        let first = rows.unwrap_or(0);
+        for f in &mut self.frames {
+            f.cell = f.cell.map(|c| (c.0 + first, c.1));
+        }
+        for f in &mut below {
+            f.cell = f
+                .cell
+                .map(|c| (c.0 + first + last.map_or(0, |l| l + 1), c.1));
+        }
+        self.frames.splice(0..0, above);
+        self.frames.append(&mut below);
     }
 
     fn push(&mut self, parts: &[Boxed], text: String, cell: Option<(usize, usize)>) {
