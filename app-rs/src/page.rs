@@ -293,18 +293,23 @@ impl Page {
             there.retain(|n| n.contains(|c: char| c.is_ascii_digit()));
             let own = numbers(&f.text);
             // an exact one has some of the lines only: those it read twice
+            // for the eye, with gaps between the numbers
+            let part = |c: char| c.is_ascii_digit() || matches!(c, '.' | ',' | ':' | '/');
+            let each = |t: &str| -> Vec<String> {
+                let parts = t.split(|c| !part(c)).filter(|p| !p.is_empty());
+                parts.map(String::from).collect()
+            };
+            let close = |t: &str| t.split_whitespace().collect::<String>();
             let differ = if exact {
-                there.iter().any(|n| !own.contains(&numbers(n)))
+                // 6:45 is in 16:45, but not the same
+                let all = each(&close(&f.text));
+                let other = |n: &String| each(&close(n)).iter().any(|p| !all.contains(p));
+                there.iter().any(|n| !own.contains(&numbers(n)) || other(n))
             } else {
                 !there.is_empty() && !own.is_empty() && own != numbers(&there.concat())
             };
             if differ && f.doubt.is_empty() {
-                // for the eye, with gaps between the numbers
-                let part = |c: char| c.is_ascii_digit() || matches!(c, '.' | ',' | ':' | '/');
-                let show = |t: &str| -> String {
-                    let parts = t.split(|c| !part(c)).filter(|p| !p.is_empty());
-                    parts.collect::<Vec<_>>().join(" ")
-                };
+                let show = |t: &str| each(t).join(" ");
                 let doubt = format!("{}か{}", show(&f.text), show(&there.join(" ")));
                 f.doubt.push(doubt);
             }
@@ -2215,6 +2220,12 @@ mod tests {
         assert!(two.doubts().is_empty());
         two.compare(&there("140190"), true);
         assert_eq!(two.doubts(), ["140/90か140190"]);
+        two.frames[3].doubt.clear();
+        two.frames[3].text = "開始は16:45".into();
+        two.compare(&there("開始は16:45"), true);
+        assert!(two.doubts().is_empty());
+        two.compare(&there("開始は6:45"), true);
+        assert_eq!(two.doubts(), ["16:45か6:45"]);
         p.correct(3, " 140/90\r\n");
         p.correct(1, "内\n容");
         assert_eq!(p.text(), "時刻\t\t内 容\n一行目\n二行目\n140/90");

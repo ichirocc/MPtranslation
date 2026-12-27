@@ -173,9 +173,11 @@ impl Reader {
         /// less than this is the hand's or the font's own way
         const LEANS: f32 = 0.1;
         let w = ((HIGH as f32 * b.long() / b.high().max(1.0)).ceil() as usize).clamp(HIGH, 3200);
-        let read = |strip: Strip| -> Result<(Vec<Sign>, f32, Strip, NdTensor<f32, 4>), String> {
+        let mut faint = Vec::new();
+        let mut read = |strip: Strip| -> Result<(Vec<Sign>, f32, Strip, NdTensor<f32, 4>), String> {
             let x = tensor(p, &strip, w, HIGH, [0.5; 3], [0.5; 3]);
-            let (found, sure) = self.signs_in(&x, on)?;
+            let (found, sure, more) = self.signs_in(&x, on)?;
+            faint.extend(more);
             Ok((found, sure, strip, x))
         };
         let mut best = read(*b)?;
@@ -201,6 +203,12 @@ impl Reader {
             return Ok((self.placed(&cut, &strip), placed)); // to be looked at
         }
         let other = other.filter(|o| o.1 >= SURE);
+        let digit = |s: &Sign| self.signs[s.2].as_deref().is_some_and(is_digit);
+        let shaky = |s: &Sign| digit(s) && faint.contains(&(s.0, s.2));
+        if other.is_none() && found.iter().any(shaky) {
+            let bare: Vec<Sign> = found.iter().filter(|s| !shaky(s)).copied().collect();
+            return Ok((placed, self.placed(&bare, &strip))); // to be looked at
+        }
         Ok((
             placed,
             other.map_or_else(Vec::new, |o| self.placed(&o.0, &o.2)),
@@ -290,8 +298,12 @@ impl Reader {
         }
     }
 
-    /// What the network reads (where from 0 to 1, how sure, which sign), and how sure on the whole.
-    fn signs_in(&self, x: &NdTensor<f32, 4>, on: &RunOptions) -> Result<(Vec<Sign>, f32), String> {
+    /// What the network reads (where from 0 to 1, how sure, which sign), how sure on the
+    /// whole, and which of the signs (where, which) nearly went for nothing.
+    fn signs_in(&self, x: &NdTensor<f32, 4>, on: &RunOptions) -> Result<Found, String> {
+        /// 16:45 became 6:45 and 遅れる 遅れ without a word: the lost letter came second, right
+        /// after "nothing here", with 0.2 to 0.48
+        const FAINT: f32 = 0.15;
         let out = self
             .read
             .run_one(x.view().into(), Some(on.clone()))
@@ -304,13 +316,17 @@ impl Reader {
         }
         let all: Vec<f32> = out.iter().copied().collect();
         let mut found: Vec<Sign> = Vec::new();
+        let mut faint = Vec::new();
         let mut before = 0;
-        for (t, row) in all.chunks_exact(kinds).enumerate() {
-            let ours = |i: &usize| *i == 0 || self.signs[*i].is_some();
-            let best = (0..kinds)
+        let ours = |i: &usize| *i == 0 || self.signs[*i].is_some();
+        let likeliest = |row: &[f32], from: usize| {
+            (from..kinds)
                 .filter(ours)
                 .max_by(|&a, &b| row[a].total_cmp(&row[b]))
-                .unwrap_or(0);
+                .unwrap_or(0)
+        };
+        for (t, row) in all.chunks_exact(kinds).enumerate() {
+            let best = likeliest(row, 0);
             // ate or did not eat: such a mark by itself is easily taken for nothing
             let mark = |i: &usize| {
                 let t = self.signs[*i].as_deref().unwrap_or("");
@@ -324,13 +340,30 @@ impl Reader {
             } else {
                 best
             };
+            let at = (t as f32 + 0.5) / steps as f32;
+            // a letter at its full strength stands next to it otherwise, or the line's end
+            let alone = best == 0 && before == 0 && t > 0;
+            let next = all.chunks_exact(kinds).nth(t + 1);
+            let best = if alone && next.is_some_and(|n| likeliest(n, 0) == 0) {
+                let second = likeliest(row, 1);
+                let letter = |t: &str| t.chars().any(|c| c.is_alphanumeric() || "、。".contains(c));
+                let is_letter = self.signs[second].as_deref().is_some_and(letter);
+                if row[second] > FAINT && is_letter {
+                    faint.push((at, second));
+                    second
+                } else {
+                    0
+                }
+            } else {
+                best
+            };
             if best != 0 && best != before {
-                found.push(((t as f32 + 0.5) / steps as f32, row[best], best));
+                found.push((at, row[best], best));
             }
             before = best;
         }
         let sure = found.iter().map(|f| f.1).sum::<f32>() / found.len().max(1) as f32;
-        Ok((found, sure))
+        Ok((found, sure, faint))
     }
 
     /// Ink as large as a letter where nothing was read: a sign the network never learned (◎,
@@ -430,6 +463,8 @@ impl Reader {
 
 /// where in the line (0 to 1), how sure, which output of the network
 type Sign = (f32, f32, usize);
+/// see `Reader::signs_in`
+type Found = (Vec<Sign>, f32, Vec<(f32, usize)>);
 /// the letters of a line, and those of its other reading
 type Twice = (Vec<Boxed>, Vec<Boxed>);
 
@@ -550,6 +585,10 @@ fn ink(x: &NdTensor<f32, 4>, at: f32, reach: usize) -> Vec<(f32, Vec<(f32, f32)>
     }
     out.sort_by(|a, b| a.0.total_cmp(&b.0));
     out
+}
+
+fn is_digit(t: &str) -> bool {
+    t.len() == 1 && t.as_bytes()[0].is_ascii_digit()
 }
 
 /// A closed line around nothing, about as wide as high.
