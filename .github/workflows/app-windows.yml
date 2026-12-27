@@ -10,38 +10,6 @@ permissions:
   contents: read
 
 jobs:
-  notices:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: windows-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache/restore@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            app-rs/target
-          key: rust-win-test-${{ hashFiles('core-rs/Cargo.lock', 'app-rs/Cargo.lock') }}-v1
-          restore-keys: rust-win-test-
-      - name: Japanese reader
-        shell: pwsh
-        run: Add-WindowsCapability -Online -Name "Language.OCR~~~ja-JP~0.0.1.0"
-      - name: Notices photographed badly
-        shell: bash
-        working-directory: app-rs
-        run: |
-          pip install -q pillow numpy opencv-python-headless
-          ls C:/Windows/Fonts | grep -i -E "gothic|meiryo|yu|mincho" || true
-          ui=C:/Windows/Fonts/YuGothR.ttc; [ -f "$ui" ] || ui=C:/Windows/Fonts/msgothic.ttc
-          mkdir "$RUNNER_TEMP/n" "$RUNNER_TEMP/hand"
-          export PYTHONUTF8=1
-          python tests/notices.py --fresh "$RUNNER_TEMP/n" C:/Windows/Fonts/msgothic.ttc "$ui"
-          python tests/hand_reader.py "$RUNNER_TEMP/hand"
-          export MAGI_LAYOUTS="$RUNNER_TEMP/n"
-          cargo test --release --locked layouts -- --ignored --nocapture | grep "^PAGE" | sed 's/^/OWN /'
-          MAGI_PPOCR="$RUNNER_TEMP/hand" cargo test --release --locked layouts -- --ignored --nocapture | grep "^PAGE" | sed 's/^/BOTH /'
-          for f in "$RUNNER_TEMP"/n/*.txt; do echo "TRUTH $(basename "$f" .txt) $(tail -n +2 "$f" | tr '\n' '|')"; done
   screens:
     runs-on: windows-latest
     timeout-minutes: 45

@@ -29,6 +29,12 @@ static SHAPES: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
             format!("(?:(?<={k}[かがたばまらわ])|(?<=[てで]い))なし、(?=。?$|\\n|こと|で|よう)"),
             "ない",
         ),
+        ("(?<=[見出着寝来])な(?=こと|よう[に注気お])".into(), "ない"),
+        // ずに with its two dots lost: 手を洗わすに食べて
+        (
+            format!("(?:(?<={k}わ)|(?<=つかまら))(?<![合交]わ)すに(?![はも])"),
+            "ずに",
+        ),
         (format!("(?<=[てで]い)な(?={k})"), "ない"),
         // ません with its last letter read as Latin, or lost where no greeting ends in ませ
         ("(?<=ませ)(?:ho|h|N|n)(?![A-Za-z])".into(), "ん"),
@@ -46,6 +52,14 @@ static SHAPES: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
     .into_iter()
     .map(|(p, to)| (Regex::new(&p).unwrap(), to))
     .collect()
+});
+
+/// At the end of a line these can be a ない, or a plain command (見な, 食べな): marked, left as read.
+static EITHER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        "(?:(?<=[見出着寝来])|(?<=すぎ)|(?<=[一-龥々][たべけせてめれえげ]))な(?=[。.]?(?:$|\\n(?![ぁ-ん])))",
+    )
+    .unwrap()
 });
 
 /// Words that only look so: 平らなこと, 新たなこと, さかなでください, ひらがなでください.
@@ -77,14 +91,7 @@ pub fn restore(t: &str, goes_on: bool) -> (String, Vec<(String, String)>) {
             if WORDS.iter().any(|w| with.ends_with(w)) || goes_on && m.end() == t.len() {
                 continue;
             }
-            // the word for the mark: from its kanji on, five characters at most
-            let head: Vec<char> = t[..m.start()].chars().rev().take(5).collect();
-            let kanji = |c: &char| ('一'..='龥').contains(c);
-            let n = match head.iter().position(kanji) {
-                Some(i) => i + head[i..].iter().take_while(|c| kanji(c)).count(),
-                None => 2.min(head.len()),
-            };
-            let head: String = head[..n].iter().rev().collect();
+            let head = word(&t[..m.start()]);
             let read = m.as_str().trim_end_matches('、');
             found.push((format!("{head}{to}"), format!("{head}{read}")));
             out.push_str(&t[from..m.start()]);
@@ -94,7 +101,25 @@ pub fn restore(t: &str, goes_on: bool) -> (String, Vec<(String, String)>) {
         out.push_str(&t[from..]);
         t = out;
     }
+    for m in EITHER.find_iter(&t).flatten() {
+        let first = m.end();
+        if !(WORDS.iter().any(|w| t[..first].ends_with(w)) || goes_on && first == t.len()) {
+            let head = word(&t[..m.start()]);
+            found.push((format!("{head}ない"), format!("{head}な")));
+        }
+    }
     (t, found)
+}
+
+/// The word at the end of the text, for the mark: from its kanji on, five characters at most.
+fn word(t: &str) -> String {
+    let c: Vec<char> = t.chars().rev().take(5).collect();
+    let kanji = |c: &char| ('一'..='龥').contains(c);
+    let n = match c.iter().position(kanji) {
+        Some(i) => i + c[i..].iter().take_while(|c| kanji(c)).count(),
+        None => 2.min(c.len()),
+    };
+    c[..n].iter().rev().collect()
 }
 
 #[cfg(test)]
@@ -136,6 +161,8 @@ mod tests {
                 "異常がなれば連絡は要りません",
                 "異常がなければ連絡は要りません",
             ),
+            ("他の人の服を着なように。", "他の人の服を着ないように。"),
+            ("手を洗わすに食べては", "手を洗わずに食べては"),
             ("再び使わな\n9.手すり", "再び使わない\n9.手すり"),
         ] {
             assert_eq!(restore(read, false).0, right);
@@ -172,10 +199,31 @@ mod tests {
             "お大事になさいませ。",
             "犬をなでください",
             "丁寧な言葉",
+            "時間を合わすには",
+            "約束を交わすに至る",
             "再び使わな\nいこと",
         ] {
             assert_eq!(restore(t, false), (t.into(), vec![]));
         }
         assert_eq!(restore("再び使わな", true).0, "再び使わな");
+    }
+
+    #[test]
+    fn what_can_be_a_command_is_only_marked() {
+        for (t, right, was) in [
+            ("午後九時以降はテレビを見な", "見ない", "見な"),
+            (
+                "冷たい飲み物は控え、飲みすぎな。",
+                "飲みすぎない",
+                "飲みすぎな",
+            ),
+        ] {
+            assert_eq!(
+                restore(t, false),
+                (t.into(), vec![(right.into(), was.into())])
+            );
+        }
+        assert!(restore("テレビを見な", true).1.is_empty());
+        assert!(restore("新たな", false).1.is_empty());
     }
 }
