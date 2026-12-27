@@ -272,6 +272,9 @@ fn plain(ja: &str, ne: &str) -> String {
     }
     let end = ne.trim_end_matches(|c| "।?？!！.".contains(c) || java_space(c));
     let stop = &ne[end.len()..];
+    if let Some(t) = do_then_not(ja, end) {
+        return t + stop;
+    }
     let caps = NE_NOT_NOT.captures(end).ok().flatten();
     let Some((c, all, second)) = caps.as_ref().and_then(|c| Some((c, c.get(0)?, c.get(2)?))) else {
         return j::replace_java(&NE_NOT_NOUN, end, "$1$2न$3", 1) + stop;
@@ -317,6 +320,38 @@ fn plain(ja: &str, ne: &str) -> String {
     } else {
         format!("{before}न{verb}नुहोस्{after}")
     }
+}
+
+/// The request and then its ban (this app only): 部屋から出て行かないでください -> कोठाबाट निस्कनुहोस्, कृपया
+/// नगर्नुहोस् (leave the room, please do not), 階段を降りて行かないでください -> सिँढीबाट तल ओर्लनुहोस्,
+/// नजानुहोस् (go down, do not go), with no mark, as the ban is there.
+static NE_DO_THEN_NOT: LazyLock<Regex> = LazyLock::new(|| {
+    j::p(
+        r"(?:^|(?<=\s))([\u0900-\u0963]+)नुहोस्\s*[,।]?\s*(?:कृपया\s+)?(?:यसो\s+|त्यसो\s+)?न(गर्|जा|आउ)नुहोस्(?=(?:\s+(?:है|न|नि))?\s*$)",
+    )
+});
+/// One doing with 行く or 来る: 降りて行かないで
+static JA_GO_ON: LazyLock<Regex> =
+    LazyLock::new(|| j::p("[てで](?:行か|いか|来|こ)ないで(?:ください|下さい|ね|よ)*$"));
+/// Something else is asked for first: 座って、触らないでください
+static JA_FIRST_DO: LazyLock<Regex> = LazyLock::new(|| j::p("[てで]、|ください.|下さい."));
+
+/// निस्कनुहोस्, कृपया नगर्नुहोस् -> ननिस्कनुहोस्
+fn do_then_not(ja: &str, end: &str) -> Option<String> {
+    if j::is_match(&JA_FIRST_DO, ja) {
+        return None;
+    }
+    let c = j::captures(&NE_DO_THEN_NOT, end)?;
+    let (all, verb) = (c.get(0)?, j::group(&c, 1));
+    if j::group(&c, 2) != "गर्" && !j::is_match(&JA_GO_ON, ja) {
+        return None;
+    }
+    let not = if negated(verb) { "" } else { "न" };
+    Some(format!(
+        "{}{not}{verb}नुहोस्{}",
+        &end[..all.start()],
+        &end[all.end()..]
+    ))
 }
 
 /// न and a letter (नखोल्, नबन्द), as the checker reads it; नष्ट (destroyed) is a word of its
@@ -429,6 +464,49 @@ mod tests {
         assert_eq!(r("食べてね。", "खानुहोस् न।"), None);
         // no particle at the end: left as it is
         assert_eq!(r("触らないでね。", "छुनुहोस्।"), None);
+    }
+
+    #[test]
+    fn asked_for_and_then_forbidden() {
+        let r = |ja, ne| repair(ja, ne);
+        assert_eq!(
+            r(
+                "部屋から出て行かないでください。",
+                "कोठाबाट निस्कनुहोस्, कृपया नगर्नुहोस्।"
+            )
+            .as_deref(),
+            Some("कोठाबाट ननिस्कनुहोस्।")
+        );
+        assert_eq!(
+            r(
+                "窓を閉めて行かないでください。",
+                "झ्याल बन्द गर्नुहोस्, कृपया नगर्नुहोस्।"
+            )
+            .as_deref(),
+            Some("झ्याल बन्द नगर्नुहोस्।")
+        );
+        assert_eq!(
+            r(
+                "階段を降りて行かないでください。",
+                "सिँढीबाट तल ओर्लनुहोस्, नजानुहोस्।"
+            )
+            .as_deref(),
+            Some("सिँढीबाट तल नओर्लनुहोस्।")
+        );
+        // two things are said, or nothing is forbidden twice
+        assert_eq!(
+            r("ここにいて、行かないでください。", "यहाँ बस्नुहोस्, नजानुहोस्।"),
+            None
+        );
+        assert_eq!(
+            r("ここにいて。行かないでください。", "यहाँ बस्नुहोस्। नजानुहोस्।"),
+            None
+        );
+        assert_eq!(
+            r("座って、触らないでください。", "बस्नुहोस्, कृपया नगर्नुहोस्।"),
+            None
+        );
+        assert_eq!(r("心配しないでください。", "चिन्ता नगर्नुहोस्।"), None);
     }
 
     #[test]
