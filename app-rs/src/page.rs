@@ -364,6 +364,15 @@ impl Page {
         all.map(String::as_str).collect()
     }
 
+    /// A cell read by itself.
+    pub fn add_cell(&mut self, text: String, c: &crate::signs::Cell) {
+        let part = Boxed {
+            text: text.clone(),
+            ..c.place.clone()
+        };
+        self.push(&[part], text, Some(c.at));
+    }
+
     fn push(&mut self, parts: &[Boxed], text: String, cell: Option<(usize, usize)>) {
         if text.trim().is_empty() {
             return;

@@ -4,6 +4,7 @@ use crate::overlay::{Picture, Seen};
 use crate::page::{self, Gray, Page, Read, Rules};
 use crate::paste::{self, Boxed};
 use crate::ppocr::Reader;
+use crate::signs;
 use crate::warp;
 use windows::core::{Result, HSTRING};
 use windows::Globalization::Language;
@@ -60,6 +61,16 @@ fn upright(engine: &OcrEngine, bytes: &[u8], fine: Option<&Reader>) -> Result<Se
     let mut texts = vec![plain(&reads[0])];
     if !paste::reads_well(&texts[0]) {
         for turn in 1..4 {
+            println!("TURN {turn}");
+            let _ = month_of_signs(engine, &words(engine, bytes, turn)?.1);
+        }
+        println!("TURN 0");
+        match month_of_signs(engine, &reads[0].1) {
+            Ok(Some(seen)) => return Ok(seen),
+            Ok(None) => {}
+            Err(e) => crate::settings::log(&format!("table of signs not read: {e}")),
+        }
+        for turn in 1..4 {
             // one direction that fails does not take away the others
             let r = words(engine, bytes, turn).unwrap_or_default();
             texts.push(plain(&r));
@@ -72,6 +83,94 @@ fn upright(engine: &OcrEngine, bytes: &[u8], fine: Option<&Reader>) -> Result<Se
     let (page, picture) = page(engine, read, picture, fine)?;
     let picture = picture.levelled(page.tilt);
     Ok(Seen { page, picture })
+}
+
+/// A table of short signs, each read inside a sentence (`signs`).
+fn month_of_signs(engine: &OcrEngine, picture: &Picture) -> Result<Option<Seen>> {
+    let t0 = std::time::Instant::now();
+    let picture = picture.levelled(signs::slant(&picture.gray()));
+    let Some(table) = signs::find(&picture.gray()) else {
+        return Ok(None);
+    };
+    let (before, after) = (printed("勤務は")?, printed("です")?);
+    let mut page = Page::default();
+    for c in &table.cells {
+        let (sheet, (from, to)) = table.sentence(c, &before, &after);
+        let read = recognize(engine, &bitmap(&open(&sheet.bmp())?, 1.0, 0)?)?;
+        let words = read.lines.iter().flatten();
+        let own = words.filter(|b| (from..to).contains(&(b.x + b.w / 2.0)));
+        let text: String = own.map(|b| b.text.as_str()).collect();
+        page.add_cell(text, c);
+    }
+    let text = page.text();
+    println!(
+        "TABLE {} of {} cells, score {}, {} ms {text:?}",
+        page.frames.len(),
+        table.cells.len(),
+        paste::reading_score(&text),
+        t0.elapsed().as_millis()
+    );
+    page.by_neighbours();
+    page.marks();
+    Ok(Some(Seen { page, picture }))
+}
+
+/// `words` in black on white, `signs::WORDS` high, in the middle.
+fn printed(words: &str) -> Result<Gray> {
+    use windows::Win32::Foundation::{RECT, SIZE};
+    use windows::Win32::Graphics::Gdi::*;
+    let h = signs::WORDS as i32;
+    let mut t: Vec<u16> = words.encode_utf16().collect();
+    unsafe {
+        let font = CreateFontW(
+            -48,
+            0,
+            0,
+            0,
+            400,
+            0,
+            0,
+            0,
+            SHIFTJIS_CHARSET,
+            OUT_DEFAULT_PRECIS,
+            CLIP_DEFAULT_PRECIS,
+            ANTIALIASED_QUALITY,
+            (VARIABLE_PITCH.0 | FF_SWISS.0) as u32,
+            windows::core::w!("MS Gothic"),
+        );
+        let screen = CreateCompatibleDC(None);
+        let old = SelectObject(screen, font.into());
+        let mut size = SIZE::default();
+        let _ = GetTextExtentPoint32W(screen, &t, &mut size);
+        SelectObject(screen, old);
+        let _ = DeleteDC(screen);
+        let w = size.cx + 24;
+        let mut sheet = super::capture::Sheet::new(w, h)?;
+        sheet.pixels().fill(255);
+        let old = SelectObject(sheet.dc, font.into());
+        SetBkMode(sheet.dc, TRANSPARENT);
+        let mut rc = RECT {
+            left: 0,
+            top: 0,
+            right: w,
+            bottom: h,
+        };
+        DrawTextW(
+            sheet.dc,
+            &mut t,
+            &mut rc,
+            DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
+        );
+        SelectObject(sheet.dc, old);
+        let _ = DeleteObject(font.into());
+        let px = sheet.pixels().to_vec();
+        Ok(Picture {
+            w: w as usize,
+            h: h as usize,
+            px,
+        }
+        .gray())
+    }
 }
 
 /// The page of the picture turned by `turn` quarters, clockwise, and that picture.

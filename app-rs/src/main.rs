@@ -16,6 +16,7 @@ mod paste;
 mod pc;
 mod ppocr;
 mod settings;
+mod signs;
 #[cfg(windows)]
 mod ui;
 mod warp;

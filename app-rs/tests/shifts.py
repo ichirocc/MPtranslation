@@ -1,6 +1,6 @@
 """A made-up month of shifts whose signs are half-width kana (Dﾃ, Pｼ): the table, and each sign by itself.
 shifts.py <folder for the tables> <folder for the signs> <font>..."""
-import random, sys
+import random, sys, unicodedata
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 SIGNS = ["休", "Pｼ", "Dﾃ", "A4", "Aｱ", "Pﾅ", "Cｵ", "Cｱ", "B4", "有", "Cｳ", "B1"]
@@ -36,7 +36,7 @@ if __name__ == "__main__":
                 if photo:
                     pic = im.rotate(1.2, Image.BICUBIC, True, fillcolor=(120, 115, 110)).filter(ImageFilter.GaussianBlur(size / 26))
                 pic.save(f"{tables}/{name}.png")
-                open(f"{tables}/{name}.txt", "w", encoding="utf-8").write("0\n" + "\n".join("\t".join(r) for r in rows))
+                open(f"{tables}/{name}.txt", "w", encoding="utf-8").write(unicodedata.normalize("NFKC", "0\n" + "\n".join("\t".join(r) for r in rows)))
         for i, s in enumerate(SIGNS):
             for way in ("one", "three", "text"):
                 f = ImageFont.truetype(font, 48)

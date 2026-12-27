@@ -14,8 +14,8 @@ const CLASS: PCWSTR = w!("MagiTranslatorCapture");
 const LEAST: i32 = 12;
 
 /// A picture in memory that GDI can draw from, 32 bits, its first row on top.
-struct Sheet {
-    dc: HDC,
+pub struct Sheet {
+    pub dc: HDC,
     map: HBITMAP,
     old: HGDIOBJ,
     px: *mut u8,
@@ -23,7 +23,7 @@ struct Sheet {
 }
 
 impl Sheet {
-    fn new(w: i32, h: i32) -> Result<Sheet> {
+    pub fn new(w: i32, h: i32) -> Result<Sheet> {
         let info = BITMAPINFO {
             bmiHeader: BITMAPINFOHEADER {
                 biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
@@ -50,7 +50,7 @@ impl Sheet {
         }
     }
 
-    fn pixels(&mut self) -> &mut [u8] {
+    pub fn pixels(&mut self) -> &mut [u8] {
         unsafe {
             let _ = GdiFlush();
             std::slice::from_raw_parts_mut(self.px, self.len)
