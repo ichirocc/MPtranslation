@@ -59,12 +59,16 @@ fn upright(engine: &OcrEngine, bytes: &[u8], fine: Option<&Reader>) -> Result<Se
     let plain = |r: &(Read, Picture)| page::compose(&r.0, &Rules::default()).text();
     let mut reads = vec![words(engine, bytes, 0)?];
     let mut texts = vec![plain(&reads[0])];
-    if !paste::reads_well(&texts[0]) {
+    let well = paste::reads_well(&texts[0]);
+    // a heading and a note can read well around a table that was left out
+    if !well || signs_left_out(&reads[0]) {
         match month_of_signs(engine, bytes, &reads[0].1) {
             Ok(Some(seen)) => return Ok(seen),
             Ok(None) => {}
             Err(e) => crate::settings::log(&format!("table of signs not read: {e}")),
         }
+    }
+    if !well {
         for turn in 1..4 {
             // one direction that fails does not take away the others
             let r = words(engine, bytes, turn).unwrap_or_default();
@@ -78,6 +82,11 @@ fn upright(engine: &OcrEngine, bytes: &[u8], fine: Option<&Reader>) -> Result<Se
     let (page, picture) = page(engine, read, picture, fine)?;
     let picture = picture.levelled(page.tilt);
     Ok(Seen { page, picture })
+}
+
+fn signs_left_out((read, picture): &(Read, Picture)) -> bool {
+    let gray = picture.levelled(signs::slant(&picture.gray())).gray();
+    signs::find(&gray).is_some_and(|t| t.unread(read.lines.iter().flatten()))
 }
 
 /// A table of short signs (`signs`). One lying on its side or upside down has a grid too:
@@ -117,8 +126,7 @@ fn signs_of(engine: &OcrEngine, picture: &Picture) -> Result<Option<(Seen, usize
     for w in &signs::WAYS {
         printed.push(sheets(w)?);
     }
-    let mut readings = Vec::new();
-    for c in &table.cells {
+    let read = |c: &signs::Cell| -> Result<Vec<String>> {
         let mut own: Vec<String> = Vec::new();
         for (way, words) in signs::WAYS.iter().zip(&printed) {
             // the third only where the first two differ
@@ -136,13 +144,21 @@ fn signs_of(engine: &OcrEngine, picture: &Picture) -> Result<Option<(Seen, usize
             inside.sort_by(|a, b| a.x.total_cmp(&b.x));
             own.push(inside.iter().map(|b| b.text.as_str()).collect());
         }
-        readings.push(own);
+        Ok(own)
+    };
+    let agreed = |all: &[Vec<String>]| {
+        let same = |r: &&Vec<String>| r.len() == 2 && !signs::plain(&r[0]).is_empty();
+        100 * all.iter().filter(same).count() / all.len().max(1)
+    };
+    // a few cells from all over the table show whether it stands upright
+    let few = table.cells.iter().step_by(table.cells.len() / 24 + 1);
+    let few = agreed(&few.map(read).collect::<Result<Vec<_>>>()?);
+    if few < 30 {
+        let page = Page::default();
+        return Ok(Some((Seen { page, picture }, few)));
     }
-    let agreed = readings
-        .iter()
-        .filter(|r| r.len() == 2 && !signs::plain(&r[0]).is_empty())
-        .count();
-    let agreed = 100 * agreed / table.cells.len().max(1);
+    let readings = table.cells.iter().map(read).collect::<Result<Vec<_>>>()?;
+    let agreed = agreed(&readings);
     let mut page = Page::default();
     for (c, (text, doubt)) in table
         .cells
@@ -164,7 +180,7 @@ fn signs_of(engine: &OcrEngine, picture: &Picture) -> Result<Option<(Seen, usize
     ));
     #[cfg(test)]
     println!(
-        "TABLE {} cells, {agreed}% agreed, {} ms, READ {readings:?}",
+        "TABLE {} cells, {agreed}% agreed, {} ms",
         table.cells.len(),
         t0.elapsed().as_millis()
     );

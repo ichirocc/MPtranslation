@@ -198,6 +198,17 @@ impl Table {
         (Gray { w, h, px }, (from, from + parts[1].w as f32))
     }
 
+    /// The first reading left most of the signs out (one takes two letters or a kanji).
+    pub fn unread<'a>(&self, words: impl Iterator<Item = &'a Boxed>) -> bool {
+        let p = &self.place;
+        let inside = |b: &&Boxed| {
+            let (x, y) = (b.x + b.w / 2.0, b.y + b.h / 2.0);
+            x > p.x && x < p.x + p.w && y > p.y && y < p.y + p.h
+        };
+        let n: usize = words.filter(inside).map(|b| b.text.chars().count()).sum();
+        n < self.cells.len()
+    }
+
     /// `g` with the table made paper: the text around it.
     pub fn rest(&self, g: &Gray) -> Gray {
         let mut out = g.clone();
@@ -320,6 +331,9 @@ pub fn settle(cells: &[Cell], readings: &[Vec<String>]) -> Vec<(String, Option<S
     // beside Aア and Dテ a sign like A7 or Di is one of them misread
     let odd = |t: &str| {
         let c: Vec<char> = t.chars().collect();
+        if matches!(c[..], [c] if is_kanji(c) && !SHIFTS.contains(c)) {
+            return true;
+        }
         kana && match c[..] {
             [a, b] if a.is_ascii_uppercase() => !letter_kana(t) && !"123456".contains(b),
             [a, b] => !is_kanji(a) && (b.is_ascii_digit() || ('ァ'..='ン').contains(&b)),
@@ -359,10 +373,63 @@ pub fn settle(cells: &[Cell], readings: &[Vec<String>]) -> Vec<(String, Option<S
             .collect();
         match (&read[..], &like[..]) {
             ([k], _) | ([], [k]) => (k.to_string(), Some(format!("{k}か{t}"))),
-            _ => (t.clone(), mark(t)),
+            _ => match own.iter().find_map(|o| by_shape(o)).filter(|_| kana) {
+                Some(k) => (k.clone(), Some(format!("{k}か{t}"))),
+                None => (t.clone(), mark(t)),
+            },
         }
     };
-    cells.iter().zip(&first).zip(readings).map(one).collect()
+    let mut out: Vec<_> = cells.iter().zip(&first).zip(readings).map(one).collect();
+    days(cells, &mut out);
+    out
+}
+
+/// The kanji that stand alone for a shift or a day off.
+const SHIFTS: &str =
+    "休有明夜早遅日準深入出公年特代振欠研希半前後中宿直祝夏冬産育病忌慶当外会看介護救待勤\
+                      朝昼夕泊他指委請土月火水木金長短主副責応援";
+
+/// The kana sign that a letter with a digit beside it is, where only one kana looks so.
+fn by_shape(t: &str) -> Option<String> {
+    let c: Vec<char> = t.chars().collect();
+    let [a, b] = c[..] else { return None };
+    let kana = match b {
+        'Y' => 'シ',
+        '7' => 'ア',
+        '9' => 'ウ',
+        _ => return None,
+    };
+    a.is_ascii_uppercase().then(|| format!("{a}{kana}"))
+}
+
+/// The days in the first row follow each other: one that does not, between two that do, is
+/// the day in between.
+fn days(cells: &[Cell], out: &mut [(String, Option<String>)]) {
+    let head: Vec<usize> = (0..cells.len()).filter(|i| cells[*i].at.0 == 0).collect();
+    // what is to be added to the number of the column
+    let from = |out: &[(String, Option<String>)], i: usize| {
+        let day: i32 = out[i].0.parse().ok().filter(|d| (1..=31).contains(d))?;
+        Some(day - cells[i].at.1 as i32)
+    };
+    let all: Vec<Option<i32>> = head.iter().map(|i| from(out, *i)).collect();
+    let mut by_count: Vec<(usize, i32)> = Vec::new();
+    for k in all.iter().flatten() {
+        match by_count.iter_mut().find(|c| c.1 == *k) {
+            Some(c) => c.0 += 1,
+            None => by_count.push((1, *k)),
+        }
+    }
+    let Some((n, k)) = by_count.into_iter().max() else {
+        return;
+    };
+    let same: Vec<usize> = (0..head.len()).filter(|i| all[*i] == Some(k)).collect();
+    if n < 4 || 2 * n < head.len() {
+        return;
+    }
+    for i in same[0]..same[same.len() - 1] {
+        let day = cells[head[i]].at.1 as i32 + k;
+        out[head[i]] = (day.to_string(), None);
+    }
 }
 
 /// A sign that means something alone: a kanji (休, 有, 夜).
@@ -485,54 +552,117 @@ impl Gray {
 mod tests {
     use super::*;
 
-    /// Trial: P5 files of MAGI_PGM.
-    #[test]
-    #[ignore = "trial"]
-    fn pgm() {
-        let mut fs: Vec<_> = std::fs::read_dir(std::env::var("MAGI_PGM").unwrap())
-            .unwrap()
-            .map(|f| f.unwrap().path())
-            .filter(|p| p.extension().is_some_and(|e| e == "pgm"))
-            .collect();
-        fs.sort();
-        for f in fs {
-            let b = std::fs::read(&f).unwrap();
-            let head: Vec<usize> = String::from_utf8_lossy(&b[3..30])
-                .split_whitespace()
-                .take(3)
-                .map(|n| n.parse().unwrap())
-                .collect();
-            let (w, h) = (head[0], head[1]);
-            let g = Gray {
-                w,
-                h,
-                px: b[b.len() - w * h..].to_vec(),
-            };
-            let t0 = std::time::Instant::now();
-            let a = slant(&g);
-            let ms = t0.elapsed().as_millis();
-            let px = g.px.iter().flat_map(|&p| [p, p, p, 255]).collect();
-            let p = crate::overlay::Picture { w, h, px };
-            let t = find(&p.levelled(a).gray());
-            println!(
-                "{:?} slant {a} {ms} ms, {:?}",
-                f.file_name().unwrap(),
-                t.as_ref().map(|t| (t.cells.len(), t.letter))
-            );
-            let t = t.unwrap();
-            let word = || Gray {
-                w: 30,
-                h: 40,
-                px: vec![200; 1200],
-            };
-            for c in t.cells.iter().filter(|c| c.at.0 == 2) {
-                let t0 = std::time::Instant::now();
-                let (s, _) = t.sentence(c, &WAYS[0], &[word(), word()]);
-                if c.at.1 == 1 {
-                    println!("{:?}", t0.elapsed());
-                }
-                std::fs::write(f.with_extension(format!("c{:02}.bmp", c.at.1)), s.bmp()).unwrap();
+    const MONTH: &str = "\
+氏名 1 2 3 4 5 6 7
+山田 休 Dテ A4 Pシ 有 Dテ 休
+佐藤 A4 休 Dテ 休 Pシ A4 有
+鈴木 Dテ A4 休 有 Dテ 休 A4";
+
+    /// The table with some cells read otherwise: (row, column, its readings).
+    fn read(wrong: &[(usize, usize, &[&str])]) -> Vec<Vec<(String, Option<String>)>> {
+        let (mut cells, mut readings) = (Vec::new(), Vec::new());
+        for (r, row) in MONTH.lines().enumerate() {
+            for (c, t) in row.split(' ').enumerate() {
+                cells.push(Cell {
+                    at: (r, c),
+                    place: Boxed {
+                        text: String::new(),
+                        x: 0.0,
+                        y: 0.0,
+                        w: 1.0,
+                        h: 1.0,
+                    },
+                });
+                let other = wrong.iter().find(|w| (w.0, w.1) == (r, c));
+                let own = other.map_or(vec![t, t], |w| w.2.to_vec());
+                readings.push(own.into_iter().map(String::from).collect());
             }
         }
+        let all = settle(&cells, &readings);
+        all.chunks(8).map(<[_]>::to_vec).collect()
+    }
+
+    #[test]
+    fn a_table_read_alike_twice_has_no_marks() {
+        let all = read(&[]);
+        assert!(all.iter().flatten().all(|c| c.1.is_none()), "{all:?}");
+        assert_eq!(all[1][2].0, "Dテ");
+    }
+
+    #[test]
+    fn a_misread_sign_is_the_one_it_looks_like_and_marked() {
+        let all = read(&[
+            (1, 2, &["Di", "D", "Di"]),
+            (2, 5, &["PY", "PY"]),
+            (3, 2, &["A4", "", "A4"]),
+        ]);
+        assert_eq!(all[1][2], ("Dテ".into(), Some("DテかDi".into())));
+        assert_eq!(all[2][5], ("Pシ".into(), Some("PシかPY".into())));
+        assert_eq!(all[3][2], ("A4".into(), None));
+    }
+
+    #[test]
+    fn a_sign_never_read_right_is_guessed_from_its_shape_and_marked() {
+        let all = read(&[(1, 4, &["PY", "PY"]), (2, 5, &["PY", "PY"])]);
+        assert_eq!(all[1][4], ("Pシ".into(), Some("PシかPY".into())));
+        // two kana look like this: left as read
+        let all = read(&[(1, 4, &["Pi", "Pi"]), (2, 5, &["Pi", "Pi"])]);
+        assert_eq!(all[1][4], ("Pi".into(), Some("Pi".into())));
+    }
+
+    #[test]
+    fn a_kanji_no_shift_is_called_by_is_marked() {
+        let three: &[&str] = &["釮", "釮"];
+        let all = read(&[(1, 1, three), (1, 7, three), (2, 2, three)]);
+        assert_eq!(all[1][1], ("釮".into(), Some("釮".into())));
+        assert_eq!(all[2][4].1, None);
+    }
+
+    #[test]
+    fn days_follow_each_other() {
+        let all = read(&[
+            (0, 3, &["8", "8"]),
+            (0, 5, &["", "ら"]),
+            (0, 7, &["7", "7"]),
+        ]);
+        let days: Vec<&str> = all[0].iter().map(|c| c.0.as_str()).collect();
+        assert_eq!(days, ["氏名", "1", "2", "3", "4", "5", "6", "7"]);
+        // the last one has no day after it to go by: it can be a sum
+        let all = read(&[(0, 7, &["計", "計"])]);
+        assert_eq!(all[0][7], ("計".into(), None));
+    }
+
+    /// A page of 8 rows and 12 columns with a square of print in each cell.
+    fn grid() -> Gray {
+        let (w, h) = (12 * 40 + 41, 8 * 32 + 121);
+        let mut px = vec![255u8; w * h];
+        for y in 60..=60 + 8 * 32 {
+            for x in 20..=20 + 12 * 40 {
+                let (i, j) = ((x - 20) % 40, (y - 60) % 32);
+                let print = (12..28).contains(&i) && (8..24).contains(&j) && (i + j) % 4 < 2;
+                if i == 0 || j == 0 || print {
+                    px[y * w + x] = 0;
+                }
+            }
+        }
+        Gray { w, h, px }
+    }
+
+    #[test]
+    fn the_cells_of_a_table_are_found() {
+        let t = find(&grid()).unwrap();
+        assert_eq!(t.cells.len(), 96);
+        assert_eq!(t.cells[13].at, (1, 1));
+        assert!((t.letter - 16.0).abs() < 2.0, "{}", t.letter);
+        assert!(t.unread([].iter()));
+        let read: Vec<Boxed> = t
+            .cells
+            .iter()
+            .map(|c| Boxed {
+                text: "休み".into(),
+                ..c.place.clone()
+            })
+            .collect();
+        assert!(!t.unread(read.iter()));
     }
 }
