@@ -15,11 +15,9 @@ fn main() {
         p_enc: ja.clone(),
         p_dec: ja.clone(),
         p_vocab: ja,
-        vi_dir: if std::path::Path::new(&f(magi_core::vietnamese::ENCODER)).is_file() {
-            d.to_string()
-        } else {
-            String::new()
-        },
+        vi_path: Some(f("VietASR_v2.zip"))
+            .filter(|p| std::path::Path::new(p).is_file())
+            .unwrap_or_default(),
         w_enc: f("Whisper_encoder.onnx"),
         w_dec: f("Whisper_decoder.onnx"),
         w_vocab: f("whisper_tokens.txt"),

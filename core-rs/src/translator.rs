@@ -7,6 +7,7 @@
 
 use crate::glossary::{Glossary, Term};
 use crate::phrases::{PhraseBook, ViPhrases};
+use crate::post::ne_digits;
 use crate::retry;
 use crate::text_util;
 use crate::word_table::WordTable;
@@ -469,7 +470,7 @@ impl Translator {
                 self.remember(&format!("{src}->{dst}"), &text, &out, to);
             }
             return TranslateOutcome {
-                text: out,
+                text: ne_digits::shown(to, &out).into_owned(),
                 input: text,
                 steps: "words".to_string(),
                 ..Default::default()
@@ -495,6 +496,8 @@ impl Translator {
             }
             res.issues.push_str("TERM_MISSING");
         }
+        // after the checks and the history, which keep the digits the model wrote
+        res.text = ne_digits::shown(to, &res.text).into_owned();
         res
     }
 
@@ -670,9 +673,13 @@ impl Translator {
                 let t = crate::prep::ja_model_input(answered.as_deref().unwrap_or(&text), None);
                 let t = match (self.rules.ja_input, dst_code) {
                     (false, _) => t,
-                    (true, "vi") => crate::rewrite::ja_model_input_vi(&t),
+                    (true, "vi") => {
+                        crate::rewrite::subject::alone_may(&crate::rewrite::ja_input_vi(&t))
+                    }
                     // 8時10分前 -> 7時50分, 〜てもらっていい？ -> 〜てもらえますか？
-                    (true, _) => crate::rewrite::ja_model_input_ne(&t),
+                    (true, _) => {
+                        crate::rewrite::subject::alone_may(&crate::rewrite::ja_input_ne(&t))
+                    }
                 };
                 if self.rules.subject && dst_code == "ne" {
                     use crate::rewrite::subject;
@@ -684,7 +691,7 @@ impl Translator {
                     t
                 }
             }
-            "vi" if self.rules.vi_input => crate::rewrite::vi_model_input(&text),
+            "vi" if self.rules.vi_input => crate::rewrite::vi_input(&text),
             "ne" => {
                 let q = match spoken_to {
                     Some((c, rest)) => {
@@ -1236,7 +1243,11 @@ impl Translator {
             dst_name: dst,
             valid,
         };
-        let r = crate::alternatives::find(&mut m, from, to, &read, shown, found);
+        let mut found = |mut c: crate::alternatives::Choice| {
+            c.text = ne_digits::shown(to, &c.text).into_owned();
+            found(c)
+        };
+        let r = crate::alternatives::find(&mut m, from, to, &read, shown, &mut found);
         self.plamo.borrow_mut().set_draw(None);
         r
     }
@@ -1295,8 +1306,9 @@ impl Translator {
         } else {
             a::Model::back(&mut m, &t)?
         };
-        let c = a::Choice { text: t, back };
+        let mut c = a::Choice { text: t, back };
         let kept = a::sense_kept(from, &text, &read, &c);
+        c.text = ne_digits::shown(to, &c.text).into_owned();
         Ok(Some((c, kept)))
     }
 
@@ -1310,8 +1322,8 @@ impl Translator {
                 let t = crate::prep::ja_model_input(&t, None);
                 let t = match (self.rules.ja_input, dst) {
                     (false, _) => t,
-                    (true, "vi") => r::ja_model_input_vi(&t),
-                    (true, _) => r::ja_model_input_ne(&t),
+                    (true, "vi") => r::subject::alone_may(&r::ja_input_vi(&t)),
+                    (true, _) => r::subject::alone_may(&r::ja_input_ne(&t)),
                 };
                 let t = match dst {
                     "ne" => crate::glossary::name_tablets(&t).unwrap_or(t),
@@ -1319,7 +1331,7 @@ impl Translator {
                 };
                 crate::check::numbers::large(text, &t)
             }
-            "vi" if self.rules.vi_input => r::vi_model_input(text),
+            "vi" if self.rules.vi_input => r::vi_input(text),
             "ne" => {
                 let mut t = crate::prep::ne_model_input(text);
                 for (on, rule) in [
@@ -1655,7 +1667,7 @@ impl Translator {
                         && shown != drafted
                         && drafted_at.is_none_or(|t| t.elapsed() >= DRAFT_EVERY)
                     {
-                        sink(shown);
+                        sink(&ne_digits::shown(dst_code, shown));
                         drafted = shown.to_string();
                         drafted_at = Some(Instant::now());
                     }

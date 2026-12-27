@@ -202,7 +202,7 @@ fn bench_cli(out: Option<std::path::PathBuf>) -> i32 {
         p_enc: p.p_enc.clone(),
         p_dec: p.p_dec.clone(),
         p_vocab: p.p_vocab.clone(),
-        vi_dir: p.vietnamese.clone().unwrap_or_default(),
+        vi_path: p.vietnamese.clone().unwrap_or_default(),
         w_enc: p.w_enc.clone().unwrap_or_default(),
         w_dec: p.w_dec.clone().unwrap_or_default(),
         w_vocab: p.w_vocab.clone().unwrap_or_default(),

@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator af313c80; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator 61a49daa; do not edit by hand.
 # from	to	pattern	translation ($1: the digits of group 1)	not when this is in the text
 ja	ne	(?<![0-9０-９〇一二三四五六七八九十百千.．第])九九(?![0-9０-９〇一二三四五六七八九十百千万億年月日時分度歳才%％パ.．点人個回番・]|です|でし|だった)	गुणन तालिका	
 ja	vi	(?<![0-9０-９〇一二三四五六七八九十百千.．第])九九(?![0-9０-９〇一二三四五六七八九十百千万億年月日時分度歳才%％パ.．点人個回番・]|です|でし|だった)	bảng cửu chương	
@@ -332,7 +332,7 @@ vi	ja	(?<!\p{L})(?:[Bb]ị )?(?:[Tt]rẹo|[Vv]ẹo|[Ss]ái) cổ(?!\p{L}| (?:tay
 vi	ja	(?<=(?:[Vv]ai|[Gg]áy|[Cc]ổ)(?: tôi| em| cháu| bác| bà| ông)? (?:bị |hơi )?)mỏi(?!\p{L})|(?<!\p{L})[Mm]ỏi(?= (?:vai|cổ|gáy)(?!\p{L}))	こる	
 vi	ja	(?<!\p{L})[Kk]ê lại gối(?!\p{L})	枕を直す	
 vi	ja	(?<!\p{L})[Kk]ê cao gối(?!\p{L})	枕を高くする	
-vi	ja	(?<!\p{L})[Bb]uông tay(?!\p{L})	手を離す	
+vi	ja	(?<!\p{L})[Bb]uông tay(?!\p{L}| vịn)	手を離す	
 vi	ja	(?<!\p{L})[Nn]hổ ra(?!\p{L})	吐き出す	
 vi	ja	(?<!\p{L})[Hh]âm lại(?!\p{L})	温め直す	
 vi	ja	(?<!\p{L})[Hh]âm(?: nóng(?!\p{L})|(?= (?:sữa|canh|cơm|cháo|súp|nước|trà|thức ăn|đồ ăn|hộp|bát|tô|nồi|cho)(?!\p{L})))	温める	
@@ -388,7 +388,7 @@ vi	ja	(?<!\p{L})(?:[Bb]ị )?[Tt]ức ngực(?!\p{L})	胸が苦しい
 vi	ja	(?<=(?:[Mm]ột|[Hh]ai|[Bb]a|[Bb]ốn|[Nn]ăm|[Mm]ấy|[Nn]ửa|[Cc]ả|[Nn]guyên|[0-9]) )vỉ(?!\p{L}| nướng)|(?<!\p{L})[Vv]ỉ(?= thuốc)	シート	
 vi	ja	(?<=(?:hơi|bị|thấy|hay|rất|sẽ|có) )xót(?!\p{L}| (?:xa|thương|lòng|ruột|của|tiền))	しみる	
 vi	ja	(?<!\p{L}|[Tt]huốc )[Nn]hỏ thuốc(?!\p{L}| (?:mắt|mũi|tai|hơn|nhất))	薬をさす	
-vi	ja	(?<!\p{L})[Đđ]i cầu(?!\p{L}| (?:nguyện|siêu|an|kinh|vượt|thang|xin|may|duyên|tài|lộc|cứu))	便が出る	
+vi	ja	(?<!\p{L})(?<!(?:[Bb]uồn|[Mm]ắc) )[Đđ]i cầu(?!\p{L}| (?:nguyện|siêu|an|kinh|vượt|thang|xin|may|duyên|tài|lộc|cứu))	便が出る	
 vi	ja	(?<!\p{L})[Đđ]i (?:đái|tè)(?!\p{L})	おしっこをする	
 vi	ja	(?<!\p{L})[Ứứ]ng (?:trước )?(?:tiền )?lương(?!\p{L})	給料を前借りする	
 vi	ja	(?<!\p{L})(?:[Bb]ị )?[Bb]ó bột(?!\p{L})	ギプス	
@@ -935,7 +935,7 @@ vi	ja	(?<!\p{L})[Đđ]ếm (?:đến|tới) (?:ba|3),? (?:thì|là|rồi)(?!\p{L
 vi	ja	(?<!\p{L})(?:[Đđ]i )?(?:[Tt]è|[Tt]iểu|[Đđ]ái) ra (?:giường|ga|nệm|đệm|chăn)(?!\p{L})	ベッドでおしっこをする	
 vi	ja	(?<!\p{L})(?:[Đđ]i )?(?:[Tt]è|[Tt]iểu|[Đđ]ái) ra (?:quần|tã|bỉm)(?!\p{L})	おしっこを漏らす	
 vi	ja	(?<!\p{L})(?:[Đđ]i )?(?:ngoài|cầu|tiêu|ị|ỉa) ra (?:quần|giường|tã|bỉm)(?!\p{L})	便を漏らす	
-vi	ja	(?<!\p{L}|bị )(?<!(?:[Đđ]ừng|[Đđ]ừng có) (?=đi ngoài (?:đó|đấy)(?!\p{L})))[Đđ]i ngoài(?! (?:ra|trời|đường|phố|sân|hành lang|hiên|vườn|ngõ|hẻm|cửa|cổng|chợ|ban công|công viên|bãi|biển|đồng|rừng|quán|nắng|mưa|gió|tuyết|chơi|dạo|hóng|hít|tập|mua|thăm|kia|(?:đó|đấy)(?![^.!?]*(?<!\p{L})(?:tã|bỉm)(?!\p{L})))(?!\p{L}))(?!\p{L})	便が出る	
+vi	ja	(?<!\p{L}|bị )(?<!(?:[Bb]uồn|[Mm]ắc) )(?<!(?:[Đđ]ừng|[Đđ]ừng có) (?=đi ngoài (?:đó|đấy)(?!\p{L})))[Đđ]i ngoài(?! (?:ra|trời|đường|phố|sân|hành lang|hiên|vườn|ngõ|hẻm|cửa|cổng|chợ|ban công|công viên|bãi|biển|đồng|rừng|quán|nắng|mưa|gió|tuyết|chơi|dạo|hóng|hít|tập|mua|thăm|kia|(?:đó|đấy)(?![^.!?]*(?<!\p{L})(?:tã|bỉm)(?!\p{L})))(?!\p{L}))(?!\p{L})	便が出る	
 vi	ja	(?<!\p{L})(?:rơi |bắn |dính )?vào mắt(?= rồi|\s*[.!?,]|\s*$)	目に入る	(?<!\p{L})(?:[Nn]hìn|[Nn]gó|[Ll]iếc|[Nn]hỏ|[Tt]ra|[Bb]ôi|[Tt]hoa|[Xx]ịt|[Cc]hườm|[Đđ]ắp|[Rr]ọi|[Cc]hiếu|[Ss]oi|[Đđ]ánh|[Đđ]ấm|[Cc]học|[Cc]ho thuốc)(?!\p{L})
 vi	ja	(?<=^|^\s|[.!?,] |ơi |[Dd]ạ |[Vv]âng |[Ừừ] )(?:(?:[Cc]ó )?(?:[Mm]ất )?)[Ll]âu (?:lắm )?không(?=(?: (?:ạ|à|nhé|nha|nhá|nhỉ|đấy|đó|mà|thôi|luôn|rồi|chị|anh|cô|chú|bác|em|cháu|con|bạn))*\s*(?:[.!?…,]|$))	時間がかかりますか	
 vi	ja	(?<=^|^\s|[.!?,] |ơi |[Dd]ạ |[Vv]âng |[Ừừ] )(?:[Đđ]ã )?[Ll]âu chưa(?=(?: (?:ạ|à|nhé|nha|nhá|nhỉ|đấy|đó|mà|thôi|luôn|rồi|chị|anh|cô|chú|bác|em|cháu|con|bạn))*\s*(?:[.!?…,]|$))	もう長いですか	

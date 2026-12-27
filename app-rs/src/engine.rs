@@ -251,7 +251,7 @@ pub fn init(p: &CorePaths, refine: bool) -> i32 {
         parakeet_dec_path: ptr(3),
         parakeet_vocab_path: ptr(4),
         nepali_path: ptr(5),
-        vietnamese_dir: ptr(9),
+        vietnamese_path: ptr(9),
         whisper_enc_path: ptr(6),
         whisper_dec_path: ptr(7),
         whisper_vocab_path: ptr(8),

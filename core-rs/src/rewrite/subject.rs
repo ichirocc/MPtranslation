@@ -28,6 +28,7 @@ struct Tables {
     of_others: Regex,
     of_something: Regex,
     asks_back: Regex,
+    round: Regex,
     sentence: Regex,
 }
 
@@ -54,6 +55,7 @@ static T: LazyLock<Tables> = LazyLock::new(|| {
         of_others: p("OF_OTHERS"),
         of_something: p("OF_SOMETHING"),
         asks_back: p("ASKS_BACK"),
+        round: p("ROUND"),
         sentence: j::p("(?<=[。！!？?])"),
     }
 });
@@ -131,25 +133,40 @@ fn says(s: &str, asked: bool) -> bool {
         || (asked && !j::is_match(&t.subject, s) && j::is_match(&t.does, s))
 }
 
-/// A round in a care home finds the resident asleep or awake: 巡視のときは眠っていました came out
-/// as "I was asleep" in Nepali and Vietnamese (public model, 2026-12-26; this app only). Not
+/// JaSubject.onARound: a round in a care home finds the resident asleep or awake. 巡視のときは眠って
+/// いました came out as "I was asleep" in Nepali and Vietnamese (public model, 2026-12-26). Not
 /// 巡視のあと寝ました nor 巡視中に寝てしまいました, which the staff say of themselves.
 pub fn on_a_round(ja: &str) -> String {
-    static ROUND: LazyLock<Regex> = LazyLock::new(|| {
-        j::p(concat!(
-            "(?<=^|[。！!？?])([^。！!？?]{0,12}(?:巡視|巡回|見回り|ラウンド)",
-            "(?:(?:の|した|に行った)?(?:とき|時|際)に?は?|では|したら|すると|に行くと|に行ったら))、?",
-            "([^。！!？?]{0,16}",
-            "(?:眠って(?:い|お|ら)|寝て(?:い|お|ら)|入眠(?:中|され|して)|良眠|起きて(?:い|お|ら)|目を覚まして|覚醒して|休まれて|お休み))"
-        ))
-    });
-    j::replace_all_with(&ROUND, ja, |c| {
+    j::replace_all_with(&T.round, ja, |c| {
         let (round, state) = (j::group(c, 1), j::group(c, 2));
         if j::is_match(&T.somebody, &format!("{round}{state}")) {
             return j::group(c, 0).to_string();
         }
         // 利用者さんは、見回りに行ったら was read as the resident going
         format!("{round}、利用者さんは{state}")
+    })
+}
+
+/// Who may do something alone is the resident (this app only): 一人で立ち上がる可能性があります, as
+/// `source_words` writes 〜かもしれません and 〜ないとは限りません, came out as "I can stand up alone" in
+/// Nepali and as "I" in Vietnamese (public model, 2026-12-27). Only at the head of a sentence that
+/// names nobody.
+pub fn alone_may(ja: &str) -> String {
+    static ALONE: LazyLock<Regex> = LazyLock::new(|| {
+        j::p(concat!(
+            "(?<=^|[。！!？?])((?:夜中|夜間|夜|朝|昼間|日中)?に?、?)",
+            "((?:一|1|１)人で[^。、！!？?]{1,14}可能性があ(?:る|り))"
+        ))
+    });
+    if !ja.contains("可能性があ") {
+        return ja.to_string();
+    }
+    j::replace_all_with(&ALONE, ja, |c| {
+        let (when, what) = (j::group(c, 1), j::group(c, 2));
+        if j::is_match(&T.somebody, what) {
+            return j::group(c, 0).to_string();
+        }
+        format!("{when}利用者さんが{what}")
     })
 }
 
