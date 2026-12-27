@@ -53,8 +53,9 @@ const WINDOW: usize = 60;
 const VOICE_RATIO: f32 = 2.0;
 /// A sound that does not stop is let go below this many times its quiet end.
 const LASTING_RATIO: f32 = 1.6;
-/// Never lower than this: a faint sound in a silent room is not a voice.
-const MIN_GATE: f32 = 0.006;
+/// Never lower than this (-54 dBFS): a faint sound in a silent room is not a voice. At 0.006 (-44 dBFS) half of
+/// the words of a soft voice at -44 dBFS were lost before recognition.
+const MIN_GATE: f32 = 0.002;
 /// A room louder than this is not trusted.
 const ROOM_MAX: f32 = 0.0915;
 /// Taken as the level of the room before anything has been heard.
@@ -165,8 +166,18 @@ mod tests {
         for _ in 0..20 {
             assert!(!heard(&mut g, 0.001));
         }
-        assert!(!heard(&mut g, 0.005));
-        assert!(heard(&mut g, 0.01));
+        assert!(!heard(&mut g, 0.0019));
+        assert!(heard(&mut g, 0.004));
+    }
+
+    #[test]
+    fn a_soft_voice_in_a_silent_room() {
+        let mut g = NoiseGate::default();
+        for _ in 0..20 {
+            assert!(!heard(&mut g, 0.0003));
+        }
+        assert!(!heard(&mut g, 0.0015));
+        assert!(heard(&mut g, 0.0032)); // -50 dBFS
     }
 
     #[test]
