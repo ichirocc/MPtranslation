@@ -4,6 +4,7 @@ use crate::overlay::{Picture, Seen};
 use crate::page::{self, Gray, Page, Read, Rules};
 use crate::paste::{self, Boxed};
 use crate::ppocr::Reader;
+use crate::signs;
 use crate::warp;
 use windows::core::{Result, HSTRING};
 use windows::Globalization::Language;
@@ -58,7 +59,16 @@ fn upright(engine: &OcrEngine, bytes: &[u8], fine: Option<&Reader>) -> Result<Se
     let plain = |r: &(Read, Picture)| page::compose(&r.0, &Rules::default()).text();
     let mut reads = vec![words(engine, bytes, 0)?];
     let mut texts = vec![plain(&reads[0])];
-    if !paste::reads_well(&texts[0]) {
+    let well = paste::reads_well(&texts[0]);
+    // a heading and a note can read well around a table that was left out
+    if !well || signs_left_out(&reads[0]) {
+        match month_of_signs(engine, bytes, &reads[0].1) {
+            Ok(Some(seen)) => return Ok(seen),
+            Ok(None) => {}
+            Err(e) => crate::settings::log(&format!("table of signs not read: {e}")),
+        }
+    }
+    if !well {
         for turn in 1..4 {
             // one direction that fails does not take away the others
             let r = words(engine, bytes, turn).unwrap_or_default();
@@ -72,6 +82,162 @@ fn upright(engine: &OcrEngine, bytes: &[u8], fine: Option<&Reader>) -> Result<Se
     let (page, picture) = page(engine, read, picture, fine)?;
     let picture = picture.levelled(page.tilt);
     Ok(Seen { page, picture })
+}
+
+fn signs_left_out((read, picture): &(Read, Picture)) -> bool {
+    let gray = picture.levelled(signs::slant(&picture.gray())).gray();
+    signs::find(&gray).is_some_and(|t| t.unread(read.lines.iter().flatten()))
+}
+
+/// A table of short signs (`signs`). One lying on its side or upside down has a grid too:
+/// there the ways to read a cell do not agree.
+fn month_of_signs(engine: &OcrEngine, bytes: &[u8], picture: &Picture) -> Result<Option<Seen>> {
+    let Some((seen, agreed)) = signs_of(engine, picture)? else {
+        return Ok(None);
+    };
+    if agreed >= 60 {
+        return Ok(Some(seen));
+    }
+    let mut best = (seen, agreed);
+    for turn in 1..4 {
+        let turned = words(engine, bytes, turn).and_then(|r| signs_of(engine, &r.1));
+        if let Ok(Some(other)) = turned {
+            if 2 * other.1 > 3 * best.1 {
+                best = other;
+            }
+        }
+    }
+    Ok((best.1 >= 40).then_some(best.0))
+}
+
+/// The table read cell by cell, and in how many of a hundred cells two readings agreed.
+fn signs_of(engine: &OcrEngine, picture: &Picture) -> Result<Option<(Seen, usize)>> {
+    let t0 = std::time::Instant::now();
+    let picture = picture.levelled(signs::slant(&picture.gray()));
+    let gray = picture.gray();
+    let Some(table) = signs::find(&gray) else {
+        return Ok(None);
+    };
+    let sheets = |w: &signs::Way| -> Result<[Gray; 2]> {
+        let size = table.font(w);
+        Ok([printed(w.words[0], size)?, printed(w.words[1], size)?])
+    };
+    let mut printed = Vec::new();
+    for w in &signs::WAYS {
+        printed.push(sheets(w)?);
+    }
+    let read = |c: &signs::Cell| -> Result<Vec<String>> {
+        let mut own: Vec<String> = Vec::new();
+        for (way, words) in signs::WAYS.iter().zip(&printed) {
+            // the third only where the first two differ
+            if own.len() == 2 && signs::plain(&own[0]) == signs::plain(&own[1]) {
+                break;
+            }
+            let (sheet, at) = table.sentence(c, way, words);
+            let read = recognize(engine, &bitmap(&open(&sheet.bmp())?, 1.0, 0)?)?;
+            let mut inside: Vec<&Boxed> = read
+                .lines
+                .iter()
+                .flatten()
+                .filter(|b| (at.0..at.1).contains(&(b.x + b.w / 2.0)))
+                .collect();
+            inside.sort_by(|a, b| a.x.total_cmp(&b.x));
+            own.push(inside.iter().map(|b| b.text.as_str()).collect());
+        }
+        Ok(own)
+    };
+    let agreed = |all: &[Vec<String>]| {
+        let same = |r: &&Vec<String>| r.len() == 2 && !signs::plain(&r[0]).is_empty();
+        100 * all.iter().filter(same).count() / all.len().max(1)
+    };
+    // a few cells from all over the table show whether it stands upright
+    let few = table.cells.iter().step_by(table.cells.len() / 24 + 1);
+    let few = agreed(&few.map(read).collect::<Result<Vec<_>>>()?);
+    if few < 30 {
+        let page = Page::default();
+        return Ok(Some((Seen { page, picture }, few)));
+    }
+    let readings = table.cells.iter().map(read).collect::<Result<Vec<_>>>()?;
+    let agreed = agreed(&readings);
+    let mut page = Page::default();
+    for (c, (text, doubt)) in table
+        .cells
+        .iter()
+        .zip(signs::settle(&table.cells, &readings))
+    {
+        page.add_cell(text, doubt, c);
+    }
+    // the heading above and the notes below
+    let (rest, _) = words(engine, &table.rest(&gray).bmp(), 0)?;
+    let rest = page::compose(&rest.levelled().0, &Rules::default());
+    if paste::reading_score(&rest.text()) > 0 {
+        page.around(rest, table.place.y);
+    }
+    crate::settings::log(&format!(
+        "table of signs: {} cells, {agreed}% agreed, {} ms",
+        table.cells.len(),
+        t0.elapsed().as_millis()
+    ));
+    Ok(Some((Seen { page, picture }, agreed)))
+}
+
+/// `words` in black on white, in a font of `size`.
+fn printed(words: &str, size: f32) -> Result<Gray> {
+    use windows::Win32::Foundation::{RECT, SIZE};
+    use windows::Win32::Graphics::Gdi::*;
+    let mut t: Vec<u16> = words.encode_utf16().collect();
+    let size = size.round() as i32;
+    unsafe {
+        let font = CreateFontW(
+            -size,
+            0,
+            0,
+            0,
+            400,
+            0,
+            0,
+            0,
+            SHIFTJIS_CHARSET,
+            OUT_DEFAULT_PRECIS,
+            CLIP_DEFAULT_PRECIS,
+            ANTIALIASED_QUALITY,
+            (VARIABLE_PITCH.0 | FF_SWISS.0) as u32,
+            windows::core::w!("MS Gothic"),
+        );
+        let screen = CreateCompatibleDC(None);
+        let old = SelectObject(screen, font.into());
+        let mut wide = SIZE::default();
+        let _ = GetTextExtentPoint32W(screen, &t, &mut wide);
+        SelectObject(screen, old);
+        let _ = DeleteDC(screen);
+        let (w, h) = (wide.cx.max(1) + 12, 2 * size);
+        let px = super::capture::Sheet::new(w, h).map(|mut sheet| {
+            sheet.pixels().fill(255);
+            let old = SelectObject(sheet.dc, font.into());
+            SetBkMode(sheet.dc, TRANSPARENT);
+            let mut rc = RECT {
+                left: 6,
+                top: 0,
+                right: w,
+                bottom: h,
+            };
+            DrawTextW(
+                sheet.dc,
+                &mut t,
+                &mut rc,
+                DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
+            );
+            SelectObject(sheet.dc, old);
+            sheet.pixels().to_vec()
+        });
+        let _ = DeleteObject(font.into());
+        Ok(Picture {
+            w: w as usize,
+            h: h as usize,
+            px: px?,
+        }
+        .gray())
+    }
 }
 
 /// The page of the picture turned by `turn` quarters, clockwise, and that picture.

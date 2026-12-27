@@ -124,6 +124,7 @@ jobs:
           echo "::notice::screen font $ui"
           python tests/pictures.py "$RUNNER_TEMP/pics" C:/Windows/Fonts/msgothic.ttc
           python tests/layouts.py "$RUNNER_TEMP/lay" C:/Windows/Fonts/msgothic.ttc "$ui"
+          python tests/shifts.py "$RUNNER_TEMP/lay" C:/Windows/Fonts/msgothic.ttc "$ui"
           export MAGI_PICTURES="$RUNNER_TEMP/pics" MAGI_LAYOUTS="$RUNNER_TEMP/lay"
           code=0
           cargo test --release --locked directions -- --ignored --nocapture > "$RUNNER_TEMP/out.txt" 2>&1 || code=$?
