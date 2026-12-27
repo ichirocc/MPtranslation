@@ -1148,7 +1148,10 @@ pub struct Decoder {
 
 impl Decoder {
     pub fn load(path: &str, team: &Team, kernel: Kernel) -> R<Decoder> {
-        let m = Model::open(path)?;
+        Self::from_model(&Model::open(path)?, team, kernel)
+    }
+
+    pub fn from_model(m: &Model, team: &Team, kernel: Kernel) -> R<Decoder> {
         let raw = m.raw("decoder.embedding.weight_quantized")?;
         let t = m.tensor("decoder.embedding.weight_quantized")?;
         let &[vocab, d] = t.dims.as_slice() else {
@@ -1173,13 +1176,13 @@ impl Decoder {
         if conv.len() != d * group * 2 || group == 0 || !d.is_multiple_of(group) {
             return Err("decoder.conv: dims".into());
         }
-        let (proj, _) = lin_by_bias(&m, team, kernel, "decoder_proj").or_else(|_| {
+        let (proj, _) = lin_by_bias(m, team, kernel, "decoder_proj").or_else(|_| {
             let n = m
                 .nodes
                 .iter()
                 .find(|n| n.op == "MatMulInteger")
                 .ok_or("decoder: no projection")?;
-            load_q(&m, team, kernel, &n.name).map(|w| (w, n.name.clone()))
+            load_q(m, team, kernel, &n.name).map(|w| (w, n.name.clone()))
         })?;
         if proj.k != d || proj.bias.is_none() {
             return Err("decoder_proj: sizes".into());
@@ -1231,8 +1234,11 @@ pub struct Joiner {
 
 impl Joiner {
     pub fn load(path: &str, team: &Team, kernel: Kernel) -> R<Joiner> {
-        let m = Model::open(path)?;
-        let (out, _) = lin_by_bias(&m, team, kernel, "output_linear")?;
+        Self::from_model(&Model::open(path)?, team, kernel)
+    }
+
+    pub fn from_model(m: &Model, team: &Team, kernel: Kernel) -> R<Joiner> {
+        let (out, _) = lin_by_bias(m, team, kernel, "output_linear")?;
         Ok(Joiner { vocab: out.n, out })
     }
 

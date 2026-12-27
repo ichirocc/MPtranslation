@@ -1,15 +1,17 @@
 //! Vietnamese speech recognition: VietASR 68M (zzasdf/viet_iter3_pseudo_label,
-//! Apache-2.0), a Zipformer2 transducer, the model the Android app uses for
-//! Vietnamese. Kaldi's log-mel features, the encoder (nn/zipformer.rs) and
-//! greedy decoding as sherpa-onnx does it: at every encoder frame the joiner
-//! scores the tokens given the last two written ones; blank and <unk> write
-//! nothing, any other token is written and the prediction moves on.
+//! Apache-2.0, trained further on medical talk), a Zipformer2 transducer, the
+//! model the Android app uses for Vietnamese. Kaldi's log-mel features, the
+//! encoder (nn/zipformer.rs) and greedy decoding as sherpa-onnx does it: at
+//! every encoder frame the joiner scores the tokens given the last two written
+//! ones; blank and <unk> write nothing, any other token is written and the
+//! prediction moves on.
 //!
 //! It writes no punctuation, numbers as words, and capitals only (the text is
 //! returned in small letters with a capital first letter).
 
 use crate::kaldi::{fft, Fbank};
 use crate::nn::qgemm::{Kernel, QAct};
+use crate::nn::zip::Zip;
 use crate::nn::zipformer::{Decoder, Encoder, Joiner};
 use crate::nn::{Cancel, Stop};
 use crate::team::Team;
@@ -31,8 +33,8 @@ const BLOCK: usize = 8;
 /// touched. (Same list and rule as the Android app.)
 const SOUND_WORDS: [&str; 7] = ["ừ", "à", "đây", "từ", "tức", "ơ", "ờ"];
 
-/// The model's four files in the models folder (the publisher's files,
-/// renamed when downloaded).
+/// The model's four files: in the archive (VietASR_v2.zip) or, for the version
+/// before it (the publisher's files), in the models folder.
 pub const ENCODER: &str = "VietASR_encoder.int8.onnx";
 pub const DECODER: &str = "VietASR_decoder.int8.onnx";
 pub const JOINER: &str = "VietASR_joiner.int8.onnx";
@@ -171,11 +173,30 @@ fn sentence_case(s: &str) -> String {
     }
 }
 
+/// The pieces of tokens.txt, whose lines are "piece number" in order.
+fn numbered(tokens: &str) -> Result<Vec<String>, String> {
+    let mut vocab = Vec::new();
+    for (i, line) in tokens.lines().enumerate() {
+        let (piece, id) = line
+            .rsplit_once(' ')
+            .ok_or_else(|| format!("line {} has no number", i + 1))?;
+        if id.trim().parse() != Ok(i) {
+            return Err(format!("line {} numbered {id}", i + 1));
+        }
+        vocab.push(piece.to_string());
+    }
+    Ok(vocab)
+}
+
 impl Vietnamese {
-    /// Loads the four files named [`FILE_NAMES`] from the folder `dir`.
-    pub fn load_dir(dir: &str, team: &Team, kernel: Kernel) -> Result<Vietnamese, String> {
+    /// Loads the four files named [`FILE_NAMES`] from `path`: the published
+    /// archive (without unpacking it) or a folder.
+    pub fn open(path: &str, team: &Team, kernel: Kernel) -> Result<Vietnamese, String> {
+        if !std::path::Path::new(path).is_dir() {
+            return Self::load_archive(path, team, kernel);
+        }
         let [e, d, j, t] = FILE_NAMES.map(|n| {
-            std::path::Path::new(dir)
+            std::path::Path::new(path)
                 .join(n)
                 .to_string_lossy()
                 .into_owned()
@@ -192,24 +213,41 @@ impl Vietnamese {
         )
     }
 
+    fn load_archive(path: &str, team: &Team, kernel: Kernel) -> Result<Vietnamese, String> {
+        let z = Zip::open(path)?;
+        let tokens = z.bytes(TOKENS)?;
+        let vocab = numbered(&String::from_utf8_lossy(&tokens))
+            .map_err(|e| format!("{path}: {TOKENS}: {e}"))?;
+        Self::whole(
+            Encoder::from_model(&z.model(ENCODER)?, team, kernel)?,
+            Decoder::from_model(&z.model(DECODER)?, team, kernel)?,
+            Joiner::from_model(&z.model(JOINER)?, team, kernel)?,
+            vocab,
+            kernel,
+        )
+    }
+
     pub fn load(f: &Files, team: &Team, kernel: Kernel) -> Result<Vietnamese, String> {
-        let tokens = std::fs::read_to_string(f.tokens).map_err(|e| format!("{}: {e}", f.tokens))?;
-        let mut vocab = Vec::new();
-        for (i, line) in tokens.lines().enumerate() {
-            let (piece, id) = line
-                .rsplit_once(' ')
-                .ok_or_else(|| format!("{}: line {} has no number", f.tokens, i + 1))?;
-            if id.trim().parse() != Ok(i) {
-                return Err(format!("{}: line {} numbered {id}", f.tokens, i + 1));
-            }
-            vocab.push(piece.to_string());
-        }
+        let vocab = std::fs::read_to_string(f.tokens)
+            .map_err(|e| e.to_string())
+            .and_then(|t| numbered(&t))
+            .map_err(|e| format!("{}: {e}", f.tokens))?;
         let enc =
             Encoder::load(f.encoder, team, kernel).map_err(|e| format!("{}: {e}", f.encoder))?;
         let dec =
             Decoder::load(f.decoder, team, kernel).map_err(|e| format!("{}: {e}", f.decoder))?;
         let join =
             Joiner::load(f.joiner, team, kernel).map_err(|e| format!("{}: {e}", f.joiner))?;
+        Self::whole(enc, dec, join, vocab, kernel)
+    }
+
+    fn whole(
+        enc: Encoder,
+        dec: Decoder,
+        join: Joiner,
+        vocab: Vec<String>,
+        kernel: Kernel,
+    ) -> Result<Vietnamese, String> {
         if enc.d != join.d()
             || dec.d != join.d()
             || join.vocab != vocab.len()
