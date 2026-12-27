@@ -18,7 +18,7 @@
 //! Japanese source); `care`, `neout` (Japanese source, Nepali).
 //! Rules shared with the Android app (crate::rewrite): `phr` (Japanese), `spell`, `punct`, `nenum`,
 //! `nereq` (Nepali), `viin` (Vietnamese), `count` (Japanese), `hint` (language from,
-//! to, text; its parts `fixed`, `names`, `words`), `neg` (Japanese, Nepali),
+//! to, text; `own` with fixed_terms_own.tsv; its parts `fixed`, `names`, `words`), `neg` (Japanese, Nepali),
 //! `keyja`, `usual`, `phrvi`, `back` (Japanese), `call`, `last`, `quote` (Nepali), `subj` (Japanese,
 //! question or "", then turns as Japanese TAB Nepali); compared by tools/android/Parity.java.
 //! Speech (crate::terms::heard): `heard` (Japanese, then the texts before it).
@@ -75,6 +75,12 @@ fn run(line: &str) -> String {
         "count" => rewrite::counting::to_ne(arg(1)).unwrap_or("-".to_string()),
         "hint" => {
             let t = rewrite::hints::fixed(arg(1), arg(2), arg(3), Vec::new());
+            let t = rewrite::names::add(arg(1), arg(2), arg(3), t);
+            terms(rewrite::hints::everyday(arg(1), arg(2), arg(3), t))
+        }
+        "own" => {
+            let t = rewrite::hints::fixed(arg(1), arg(2), arg(3), Vec::new());
+            let t = rewrite::hints::own(arg(1), arg(2), arg(3), t);
             let t = rewrite::names::add(arg(1), arg(2), arg(3), t);
             terms(rewrite::hints::everyday(arg(1), arg(2), arg(3), t))
         }

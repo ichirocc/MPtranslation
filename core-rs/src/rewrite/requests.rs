@@ -34,6 +34,9 @@ struct Ja {
     so_that_not: Regex,
     quit: Regex,
     wait: Regex,
+    not_but_do: Regex,
+    you_may_ne: Regex,
+    i_do: Regex,
     without: Regex,
     lock: Regex,
     decline: Regex,
@@ -75,6 +78,9 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
         so_that_not: p("SO_THAT_NOT"),
         quit: p("QUIT"),
         wait: p("WAIT"),
+        not_but_do: p("NOT_BUT_DO"),
+        you_may_ne: p("YOU_MAY_NE"),
+        i_do: p("I_DO"),
         without: p("WITHOUT"),
         lock: p("LOCK"),
         decline: p("DECLINE"),
@@ -205,6 +211,44 @@ fn polite(verb: &str) -> String {
     format!("{stem}{i_row}ます")
 }
 
+/// JaRequests.notButDo: 一人で立たず、呼んでください came out as "please stand alone, call me"; 〜ないで、
+/// is read right. Only before a request, and not 必ず, まず, 思わず. Before `ja`, which puts
+/// 立たないで、待って in its own order.
+pub fn not_but_do(ja: &str) -> String {
+    if ja.contains('ず') {
+        j::replace(&JA.not_but_do, ja, "ないで、", 0)
+    } else {
+        ja.to_string()
+    }
+}
+
+/// JaRequests.youMay: 〜てもいいです came out as "I can ..." or "can I ...?" in 17 of 30 sentences,
+/// 〜てもかまいません in one (先に帰って, which keeps いいですよ).
+fn you_may(ja: &str) -> String {
+    if !ja.contains("いい") {
+        return ja.to_string();
+    }
+    let r = &*JA;
+    ja.split_inclusive(['。', '！', '!', '？', '?', '\n'])
+        .map(|s| {
+            if j::is_match(&r.i_do, s) {
+                return s.to_string();
+            }
+            j::replace_all_with(&r.you_may_ne, s, |c| {
+                let before = &s[..c.get(0).map_or(0, |m| m.start())];
+                if before.ends_with("帰っても") || before.ends_with("帰って") {
+                    "いいですよ"
+                } else if before.ends_with('も') {
+                    "かまいません"
+                } else {
+                    "もかまいません"
+                }
+                .to_string()
+            })
+        })
+        .collect()
+}
+
 /// JaRequests.BIRDS: 六羽 came out as "six chicks"; right as 6羽の鳥, wrong as 六羽の鳥
 fn birds(ja: &str) -> String {
     if !ja.contains('羽') {
@@ -232,7 +276,7 @@ fn birds(ja: &str) -> String {
 /// 〜ないようにしてください, giving up a medicine ("do not swallow it").
 pub fn ja_for_ne(ja: &str) -> String {
     let r = &*JA;
-    let mut t = ja.to_string();
+    let mut t = you_may(ja);
     for (from, to) in &r.words {
         t = j::replace_java(from, &t, to, 0);
     }
@@ -371,7 +415,24 @@ pub fn ja(ja: &str) -> String {
     out
 }
 
+/// NeRequests.notWithout: रेलिङ नसमाती नहिँड्नुहोस् (do not walk without holding the handrail) came out
+/// as "do not step on the handrail"; रेलिङ समातेर मात्र हिँड्नुहोस् (only holding it) is read right.
+pub fn not_without(ne: &str) -> String {
+    if !ne.contains("नसमाती") && !ne.contains("नलगाई") {
+        return ne.to_string();
+    }
+    j::replace_all_with(&NE.not_without, ne, |c| {
+        let how = if c.get(1).is_some() {
+            "समातेर"
+        } else {
+            "लगाएर"
+        };
+        format!("{how} मात्र{}{}", j::group(c, 3), j::group(c, 4))
+    })
+}
+
 struct Ne {
+    not_without: Regex,
     asks: Regex,
     can: Regex,
     regret: Regex,
@@ -395,6 +456,7 @@ struct Ne {
 static NE: LazyLock<Ne> = LazyLock::new(|| {
     let p = |n: &str| tables::pattern(&format!("NeRequests.{n}"));
     Ne {
+        not_without: p("NOT_WITHOUT"),
         asks: p("ASKS"),
         can: p("CAN"),
         regret: p("REGRET"),
@@ -453,6 +515,7 @@ fn may(r: &Ne, s: &str) -> String {
 
 /// NeRequests.rewrite
 pub fn ne(ne: &str) -> String {
+    let ne = &*not_without(ne);
     if !["दिन", "दिए", "हुन्छ", "चाहियो", "भन्नु"]
         .iter()
         .any(|w| ne.contains(w))
