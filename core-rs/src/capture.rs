@@ -19,12 +19,16 @@ const RING_CAPACITY: usize = 1 << 20;
 /// Longest wait for the audio driver to open the microphone.
 const OPEN_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// Takes the utterance so far (`VadSink::so_far`).
+pub type SoFar = Box<dyn FnMut(&[f32]) + Send>;
+
 pub struct Callbacks {
     pub alloc_id: Box<dyn FnMut() -> i64 + Send>,
     pub on_end: Box<dyn FnMut(i64, usize) + Send>,
     pub on_chunk: Box<dyn FnMut(i64, Vec<f32>) + Send>,
     pub on_partial: Box<dyn FnMut(i64, Vec<f32>) + Send>,
     pub on_pause: Box<dyn FnMut(i64, u64, Vec<f32>) + Send>,
+    pub on_so_far: SoFar,
     pub on_error: Box<dyn FnMut(&str) + Send>,
 }
 
@@ -45,6 +49,9 @@ impl VadSink for Sink<'_> {
     }
     fn pause(&mut self, id: i64, pause: u64, pcm: Vec<f32>) {
         (self.0.on_pause)(id, pause, pcm)
+    }
+    fn so_far(&mut self, pcm: &[f32]) {
+        (self.0.on_so_far)(pcm)
     }
 }
 

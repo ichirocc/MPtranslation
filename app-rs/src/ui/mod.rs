@@ -509,6 +509,7 @@ impl App {
             tone: s.ja_tone,
             end_at_sentence: s.end_at_sentence,
             speaker_split: s.speaker_split,
+            noise: s.noise_reducer,
             voices: if self.voices_loading {
                 prefs::Hand::Coming
             } else if self.has_voices() {
@@ -1160,6 +1161,7 @@ impl App {
             ("end_at_sentence", s.end_at_sentence.to_string()),
             ("speaker_split", s.speaker_split.to_string()),
             ("words_by_sound", s.words_by_sound.to_string()),
+            ("noise_reducer", s.noise_reducer.to_string()),
         ])
     }
 
@@ -1260,6 +1262,10 @@ impl App {
     fn on_status(&mut self, st: &str) {
         if st == "ja_refined" {
             log("Japanese ASR candidate refined using 3-min context + acoustic score");
+            return;
+        }
+        if st.starts_with("noise_reducer:") {
+            log(st); // what was done and how fast, no text
             return;
         }
         if let Some(lang) = st.strip_prefix("model_released:") {
@@ -1377,10 +1383,11 @@ impl App {
         let refine = self.settings.ja_refine_enabled;
         let hearing = self.hearing();
         log(&format!(
-            "trials of the hearing: end at sentence {}, words by sound {}, voices {}",
+            "trials of the hearing: end at sentence {}, words by sound {}, voices {}, noise reducer {}",
             hearing.end_at_sentence,
             hearing.words_by_sound,
-            hearing.voices.is_some()
+            hearing.voices.is_some(),
+            hearing.noise_reducer
         ));
         std::thread::spawn(move || {
             engine::shutdown();
@@ -1940,6 +1947,7 @@ impl App {
             end_at_sentence: self.settings.end_at_sentence,
             words_by_sound: self.settings.words_by_sound,
             voices: models::voices(&dir).filter(|_| self.settings.speaker_split),
+            noise_reducer: self.settings.noise_reducer,
         }
     }
 
@@ -1948,6 +1956,11 @@ impl App {
         self.settings.save();
         engine::set_hearing(&self.hearing());
         self.show_prefs();
+    }
+
+    fn set_noise_reducer(&mut self, on: bool) {
+        self.settings.noise_reducer = on;
+        self.hearing_changed();
     }
 
     fn set_end_at_sentence(&mut self, on: bool) {
@@ -2736,6 +2749,7 @@ impl App {
         self.set_refine(new.ja_refine_enabled);
         self.set_word_table(new.word_table);
         self.set_tone(new.ja_tone);
+        self.set_noise_reducer(new.noise_reducer);
         self.set_end_at_sentence(new.end_at_sentence);
         self.set_speaker_split(new.speaker_split);
         self.set_words_by_sound(new.words_by_sound);

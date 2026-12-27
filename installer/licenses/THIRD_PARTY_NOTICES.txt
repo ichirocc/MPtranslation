@@ -58,6 +58,12 @@ Speaker_campplus_zh_en.onnx (tells voices apart; downloaded only when the user a
   License: Apache License 2.0 -> licenses/Apache-2.0.txt
   Changes: file name only.
 
+dpdfnet4.onnx (takes loud noise out before the Japanese recognition; built into magi_core)
+  Source: https://huggingface.co/Ceva-IP/DPDFNet (DPDFNet-4 by Ceva), ONNX file of
+          https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models
+  License: Apache License 2.0 -> licenses/Apache-2.0.txt
+  Changes: none.
+
 ========================================================================
 3. 画像の読み取り / Picture reading
 ========================================================================

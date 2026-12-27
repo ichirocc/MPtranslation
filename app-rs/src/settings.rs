@@ -23,6 +23,8 @@ pub struct Settings {
     pub end_at_sentence: bool,
     pub speaker_split: bool,
     pub words_by_sound: bool,
+    /// loud noise taken out before the Japanese recognition, in noisy places only (as the phone, magi.543)
+    pub noise_reducer: bool,
     pub target_lang: String,
     pub font_scale: f64,
     /// the LoRA used last, to be switched on again
@@ -57,6 +59,7 @@ impl Default for Settings {
             end_at_sentence: false,
             speaker_split: false,
             words_by_sound: false,
+            noise_reducer: true,
             target_lang: "ne".into(),
             font_scale: 1.25,
             lora_last: None,
