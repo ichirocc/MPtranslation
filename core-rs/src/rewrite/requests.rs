@@ -153,17 +153,29 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
                 ),
                 "$2、$1を$3くださいと頼んでください",
             ),
-            // 夜は…トイレが近かった: "the toilet was near"; said of the night or sleep only
+            // 呼んでもぼんやりしています: "restless" or "unconscious"; 呼んでも反応がはっきりしません is right
             (
-                j::p(r"((?:^|[。！!？?])[^。！!？?]{0,20}?(?:夜|眠|寝|最近|このところ)[^。！!？?]{0,20}?)トイレが近かった"),
+                j::p(r"(?<=(?:呼んでも|声をかけても|話しかけても)、?)(?:意識が)?ぼんやりしています"),
+                "反応がはっきりしません",
+            ),
+            (
+                j::p(r"(?<=(?:呼んでも|声をかけても|話しかけても)、?)(?:意識が)?ぼんやりしていました"),
+                "反応がはっきりしませんでした",
+            ),
+            // 足がむくんで、靴がはけなくなりました: "I could not put on"; 靴が入らなく is right
+            (j::p(r"(?<=むくんで、?|むくみで、?)靴がはけなく"), "靴が入らなく"),
+            // 夜は…トイレが近かった: "the toilet was near"; said of the night or sleep only, not of
+            // a room or seat (部屋はトイレが近い)
+            (
+                j::p(r"((?:^|[。！!？?])(?![^。！!？?]*(?:部屋|席|便利|場所|階|ベッドの位置))[^。！!？?]{0,20}?(?:夜|眠|寝|最近|このところ)[^。！!？?]{0,20}?)トイレが近かった"),
                 "$1何度もトイレに行きたくなった",
             ),
             (
-                j::p(r"((?:^|[。！!？?])[^。！!？?]{0,20}?(?:夜|眠|寝|最近|このところ)[^。！!？?]{0,20}?)トイレが近くて"),
+                j::p(r"((?:^|[。！!？?])(?![^。！!？?]*(?:部屋|席|便利|場所|階|ベッドの位置))[^。！!？?]{0,20}?(?:夜|眠|寝|最近|このところ)[^。！!？?]{0,20}?)トイレが近くて"),
                 "$1何度もトイレに行きたくなって",
             ),
             (
-                j::p(r"((?:^|[。！!？?])[^。！!？?]{0,20}?(?:夜|眠|寝|最近|このところ)[^。！!？?]{0,20}?)トイレが近い"),
+                j::p(r"((?:^|[。！!？?])(?![^。！!？?]*(?:部屋|席|便利|場所|階|ベッドの位置))[^。！!？?]{0,20}?(?:夜|眠|寝|最近|このところ)[^。！!？?]{0,20}?)トイレが近い"),
                 "$1何度もトイレに行きたくなる",
             ),
         ],
@@ -232,8 +244,43 @@ pub fn ja_for_vi(ja: &str) -> String {
         });
     }
     t = fell(&t);
+    t = doses_and_oxygen(&t);
     if t.contains("早く") || t.contains("気を") {
         t = j::replace(&r.warning, &t, "なかったら", 0);
+    }
+    t
+}
+
+/// JaRequests.forVietnamese, after `fell`: 坐薬は一回一個までです came out as "may be used once at
+/// most" (一回に一個だけ使います is one at a time); 目薬は右目だけで、左目にはささないでください came out
+/// reversed (右目だけです。 is read right); 酸素は二リットルで流しています as "every 2 litres" (the flow is
+/// 酸素の流量は毎分二リットルです).
+fn doses_and_oxygen(t: &str) -> String {
+    static P: LazyLock<[Regex; 4]> = LazyLock::new(|| {
+        let p = |n: &str| tables::pattern(&format!("JaRequests.{n}"));
+        [
+            p("ONE_EACH"),
+            p("ONLY_HERE"),
+            p("OXYGEN_NOW"),
+            p("OXYGEN_SET"),
+        ]
+    });
+    let [one_each, only_here, oxygen_now, oxygen_set] = &*P;
+    let mut t = t.to_string();
+    if t.contains("まで") {
+        t = j::replace_java(one_each, &t, "$1回に$2$3だけ使います", 0);
+    }
+    if t.contains("だけで、") {
+        t = j::replace(only_here, &t, "だけです。", 0);
+    }
+    if t.contains("酸素") {
+        t = j::replace_java(
+            oxygen_set,
+            &t,
+            "酸素の流量は毎分$1リットルにしてください",
+            0,
+        );
+        t = j::replace_java(oxygen_now, &t, "酸素の流量は毎分$1リットルです", 0);
     }
     t
 }
@@ -243,29 +290,44 @@ pub fn ja_for_vi(ja: &str) -> String {
 /// `subject::found_down` writes) it is the one in care. Only with a place in care (or a meal), not a
 /// fall told of oneself in everyday talk (職場で転倒しまして, 駅に行く途中で転んで).
 fn fell(t: &str) -> String {
-    static P: LazyLock<[Regex; 4]> = LazyLock::new(|| {
+    static P: LazyLock<[Regex; 7]> = LazyLock::new(|| {
         let p = |n: &str| tables::pattern(&format!("JaRequests.{n}"));
-        [p("FELL"), p("WHERE"), p("MEAL"), p("NAMED")]
+        [
+            p("FELL"),
+            p("WHERE"),
+            p("MEAL"),
+            p("NAMED"),
+            p("CARED"),
+            p("OWN_FALL"),
+            p("DAY_OFF"),
+        ]
     });
-    if !t.contains('転') && !t.contains("落ち") && !t.contains("手を") {
-        return t.to_string();
-    }
-    let [fell, place, meal, named] = &*P;
+    let [fell, place, meal, named, cared, own_fall, day_off] = &*P;
+    let off = j::is_match(day_off, t);
     let mut out = String::with_capacity(t.len() + 32);
     for s in t.split_inclusive(['。', '！', '!', '？', '?']) {
-        let Some(m) = fell.find(s).ok().flatten() else {
+        let fallen = fell.find(s).ok().flatten().filter(|m| {
+            let around = if m.as_str().starts_with('手') {
+                meal
+            } else {
+                place
+            };
+            j::is_match(around, s)
+        });
+        // the same with what is told of the one in care (夕食は半分食べました, お風呂に入らず)
+        let m = fallen.or_else(|| cared.find(s).ok().flatten());
+        // ますが、 joins two clauses, 自分で is how the one in care does it, うがい and 歯みがき
+        // have no subject
+        let bare = s
+            .replace("が、", "、")
+            .replace("自分で", "")
+            .replace("うがい", "")
+            .replace("みがき", "");
+        let Some(m) = m.filter(|_| !off && !j::is_match(own_fall, s) && !j::is_match(named, &bare))
+        else {
             out.push_str(s);
             continue;
         };
-        let around = if m.as_str().starts_with('手') {
-            meal
-        } else {
-            place
-        };
-        if j::is_match(named, s) || !j::is_match(around, s) {
-            out.push_str(s);
-            continue;
-        }
         let mut at = s[..m.start()]
             .rfind('、')
             .map_or(0, |i| i + '、'.len_utf8());

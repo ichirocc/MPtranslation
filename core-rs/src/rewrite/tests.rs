@@ -734,7 +734,7 @@ fn java_parity() {
             .collect();
         t.join("|")
     };
-    let mut n = 0;
+    let (mut n, mut bad) = (0, vec![]);
     for line in include_str!("java_parity.tsv").lines() {
         let c: Vec<&str> = line.split('\t').collect();
         let got = match c[0] {
@@ -751,8 +751,11 @@ fn java_parity() {
             "last" => ne_without_last(c[1]),
             "quote" => ne_quotes(c[1]),
             "phrne" => ja_input_ne(c[1]),
+            // all of JaNumberPhrases.forNepali, as the translator calls it (Parity kind phrne)
+            "whone" => subject::who(&bans::ne(&ja_input_ne(c[1]))),
             "withback" => subject::with_back(c[1]),
             "phrvi" => ja_input_vi(c[1]),
+            "whovi" => subject::who(&bans::vi(&ja_input_vi(c[1]))),
             "back" => subject::without_back(c[1]),
             "subj" => {
                 let turns: Vec<_> = c[3..c.len() - 1]
@@ -780,8 +783,16 @@ fn java_parity() {
             "declines" => crate::prep::declines(c[1]),
             k => panic!("unknown kind {k}"),
         };
-        assert_eq!(got, c[c.len() - 1], "{line}");
+        if got != c[c.len() - 1] {
+            bad.push(format!("{line}\n  rust: {got}"));
+        }
         n += 1;
     }
+    assert!(
+        bad.is_empty(),
+        "{} of {n} differ:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
     assert!(n > 500);
 }
