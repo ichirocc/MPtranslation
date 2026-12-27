@@ -1,6 +1,6 @@
 # Android 版（MagiTranslator）との同期
 
-最後の同期：2026-12-27、Android 版 `647ed2e2`（magi.547 まで、依頼 34・36・37 の言い回し・38）。`ViNormalizer` の数と年（magi.539・543）は PR 146、ネパール語の数字の形（`NeDigits`、magi.544）は依頼 35。その前は `af313c80`（magi.528）、`fad756d8`（magi.495、依頼 20・21）、`ed27fb47`（magi.486、依頼 18）、`48f902df`（magi.485、依頼 17）、`2d41d5e2`（magi.482）、`d6733d8b`（magi.480）、`9d60a8f3`（magi.477）、`746c41ad`（magi.473）、`8b5240d9`（magi.460）、`24bf82f3`（magi.456 と PR 162）、`ad64669d`（magi.454）、`ea963a57`（magi.441）、`4f3df1ee`（magi.440）、`39546333`（magi.393）。
+最後の同期：2026-12-27、Android 版 `e9d8e32a`（magi.549 まで、急変を知らせる言葉）。その前は `647ed2e2`（magi.547、依頼 34・36・37 の言い回し・38）。`ViNormalizer` の数と年（magi.539・543）は PR 146、ネパール語の数字の形（`NeDigits`、magi.544、依頼 35）は `core-rs/src/post/ne_digits.rs`（PR 151）。その前は `af313c80`（magi.528）、`fad756d8`（magi.495、依頼 20・21）、`ed27fb47`（magi.486、依頼 18）、`48f902df`（magi.485、依頼 17）、`2d41d5e2`（magi.482）、`d6733d8b`（magi.480）、`9d60a8f3`（magi.477）、`746c41ad`（magi.473）、`8b5240d9`（magi.460）、`24bf82f3`（magi.456 と PR 162）、`ad64669d`（magi.454）、`ea963a57`（magi.441）、`4f3df1ee`（magi.440）、`39546333`（magi.393）。
 
 日本語の聞き取りの用語の直し（PR 159・164）は、Android 版 magi.482（PR 180：片仮名の言葉の途中を用語にしない）と同じです。日本語の音声モデル（`Parakeet_ja_v5.zip`、2026-12-26）と、「臥位」のつく言葉・フットレストの直し（`asr_care_fix.tsv`）は、Android 版の PR と同時に入れます。`core-rs/src/terms/` は `rtranslator-native/src/` の `sound_repair.rs`・`sentence_repair.rs`・`my_words.rs`・`char_model.rs`・`sound_reader.rs`、`core/data/` の `asr_sentence_terms.bin`・`asr_sound_*`・`kanji_yomi.tsv` は `rtranslator-native/data/` の写しです。
 
