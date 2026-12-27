@@ -10,6 +10,7 @@
 //!
 //! The rule tables are in `rules/*.tsv`, written from the Android sources by
 //! tools/android/sync_rules.sh; only the code that applies them is ported by hand.
+pub mod bans;
 mod calls;
 mod capitals;
 pub mod counting;

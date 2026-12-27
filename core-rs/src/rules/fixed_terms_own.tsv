@@ -242,3 +242,9 @@ ne	ja	(?<!\p{L})नाडी(?= (?:पनि )?(?:छैन|चलेको छ�
 # 廊下で転びました came out as "fell on the woman's road", うずくまって as another word (public model, 2026-12-27)
 ja	ne	廊下(?=[でに])	कोरिडोर	
 ja	ne	うずくまって	खुम्चिएर बसेको	
+# bans that came out as "wake me up", "paper hands", "do not hurry", "do not brew medicine" (public model, 2026-12-27)
+ja	ne	素手	नाङ्गो हात	
+ja	vi	(?<=転んだら[^。]{0,14})起こさないで	đừng đỡ dậy	
+ja	vi	(?:脇|わき)を持って	nắm dưới nách	
+ja	vi	(?<=薬を)混ぜないで	đừng trộn	
+ja	vi	急かさないで|せかさないで	đừng hối thúc	
