@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * (see tools/android/sync_rules.sh). The tables are read by reflection, so nothing is copied by hand.
  */
 public final class DumpRules {
-    private static final String[] CLASSES = {"HintWords", "JaNumberPhrases", "JaRequests", "NeRequests", "NeNumberNormalizer", "NeSpelling", "NePunctuation",
+    private static final String[] CLASSES = {"SourceWords", "HintWords", "JaNumberPhrases", "JaRequests", "NeRequests", "NeNumberNormalizer", "NeSpelling", "NePunctuation",
             "NeStops", "NeCalls", "NeQuotes", "NeVerbHint", "NegRequest", "JaSubject", "PersonNames", "ViNormalizer", "ViRequests", "ViCapitals"};
 
     private static String esc(String s) { return s.replace("\t", "\\t").replace("\n", "\\n"); }
