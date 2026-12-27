@@ -4236,5 +4236,29 @@ own	ja	ne	点滴を止めてください。	点滴を止め=सलाइन र�
 own	ja	vi	点滴を止めてください。	点滴を止め=ngừng truyền dịch
 own	ja	ne	廊下で倒れていて、意識がありません。	廊下=कोरिडोर
 own	ja	vi	廊下で倒れていて、意識がありません。	意識がありません=bất tỉnh
-own	ja	ne	異物が気管に入った可能性があります。	に入った可能性=पसेको हुन सक्छ
+own	ja	ne	異物が気管に入った可能性があります。	気管に入った可能性=पसेको हुन सक्छ
 own	ja	vi	異物が気管に入った可能性があります。	
+own	ne	ja	इन्सुलिन लगाउन बिर्सेँ।	लगाउन=注射するの
+own	ne	ja	बिहानको इन्सुलिन लगाउन भुलेँ।	लगाउन=注射するの
+own	ne	ja	क्रिम लगाउन बिर्सेँ।	
+own	ne	ja	इन्सुलिन लगाएको छैन।	लगाएको=注射
+own	ne	ja	जुत्ता लगाएको छैन।	
+own	ne	ja	उहाँ लडिरहनुभएको थियो, मैले देखिनँ।	लडिरहनुभएको=倒れていました
+own	ne	ja	उहाँ भुइँमा लडिरहनुभएको छ।	लडिरहनुभएको=倒れています
+own	ne	ja	उहाँ छिमेकीसँग लडिरहनुभएको थियो।	
+own	ne	ja	उहाँ लड्दा म थिइनँ।	लड्दा=転んだとき
+own	ne	ja	युद्धमा लड्दा घाइते भए।	
+own	vi	ja	Lúc tôi vào thì bà đang nằm dưới sàn.	nằm dưới sàn=床に倒れて
+own	vi	ja	Con mèo nằm dưới đất.	
+own	vi	ja	Ông thích nằm dưới sàn ngủ.	
+own	vi	ja	Đừng để bà nằm dưới đất.	
+own	vi	ja	Cho bà uống nước có pha chất làm đặc nhé.	chất làm đặc=とろみ剤
+nereq	बिहानको औषधि अझै दिएको छैन।	बिहानको औषधि अझै खुवाएको छैन।
+nereq	डाक्टरले औषधि अझै दिएको छैन।	डाक्टरले औषधि अझै दिएको छैन।
+nereq	औषधि दिएको छैन।	औषधि दिएको छैन।
+viin	Tôi chưa cho bà uống thuốc buổi sáng.	Tôi vẫn chưa cho bà uống thuốc buổi sáng.
+viin	Chưa cho ông uống thuốc.	Vẫn chưa cho ông uống thuốc.
+viin	Tôi vẫn chưa cho bà ăn.	Tôi vẫn chưa cho bà ăn.
+viin	Bác sĩ chưa cho bà về.	Bác sĩ chưa cho bà về.
+own	ja	ne	吐いたものが気管に入った可能性があります。	気管に入った可能性=पसेको हुन सक्छ
+own	ja	ne	お風呂に入った可能性があります。	
