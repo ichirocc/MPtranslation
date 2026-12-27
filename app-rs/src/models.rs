@@ -449,7 +449,8 @@ const OLD_JAPANESE: [(&str, u64); 4] = [
     (P_VOCAB, 28_557),
 ];
 
-/// The four files of the earlier Vietnamese model, likewise.
+/// The four files of the earlier Vietnamese model. They stay when the archive is
+/// there: without the archive the app hears with them again (the way back).
 const OLD_VIETNAMESE: [(&str, u64); 4] = [
     ("VietASR_encoder.int8.onnx", 70_876_129),
     ("VietASR_decoder.int8.onnx", 1_308_690),
@@ -467,14 +468,7 @@ pub fn remove_obsolete(dir: &Path) -> Vec<String> {
             .iter()
             .any(|f| f.target == by && is_complete(&dir.join(by), f))
     };
-    let earlier = [
-        (JAPANESE, OLD_JAPANESE.as_slice()),
-        (VIETNAMESE, &OLD_VIETNAMESE),
-    ];
-    let old = earlier
-        .into_iter()
-        .filter(|&(by, _)| replaced(by))
-        .flat_map(|(_, files)| files);
+    let old = OLD_JAPANESE.iter().filter(|_| replaced(JAPANESE));
     let mut gone = Vec::new();
     for &(name, size) in OBSOLETE.iter().chain(old) {
         let p = dir.join(name);
@@ -498,6 +492,7 @@ pub fn downloaded(dir: &Path) -> Vec<PathBuf> {
     let made = MANIFEST.whisper_tokens.iter().map(|w| w.target.as_str());
     let names = MANIFEST.files.iter().map(|f| f.target.as_str()).chain(made);
     let mut all: Vec<PathBuf> = names
+        .chain(OLD_VIETNAMESE.iter().map(|(n, _)| *n))
         .flat_map(|n| [dir.join(n), dir.join(format!("{n}.part"))])
         .filter(|p| p.is_file())
         .collect();
@@ -747,11 +742,17 @@ mod tests {
         put(&format!("{VIETNAMESE}.part"), 20 << 20);
         assert!(remove_obsolete(&d).is_empty());
         put(VIETNAMESE, missing_files(&d, &[GROUP_ASR_VI])[0].size);
-        assert_eq!(remove_obsolete(&d), OLD_VIETNAMESE.map(|(n, _)| n));
+        assert!(remove_obsolete(&d).is_empty());
         let c = validate(&d, None, false);
         assert!(c.has_vietnamese && !c.old_vietnamese);
         assert!(c.paths.vietnamese.is_some_and(|p| p.ends_with(VIETNAMESE)));
         assert!(!c.has_whisper && c.paths.w_enc.is_none() && c.paths.w_vocab.is_none());
+        // the way back: without the archive, the earlier model again
+        fs::remove_file(d.join(VIETNAMESE)).unwrap();
+        let c = validate(&d, None, false);
+        assert!(c.old_vietnamese && c.paths.vietnamese.as_deref() == d.to_str());
+        let all = downloaded(&d);
+        assert!(OLD_VIETNAMESE.iter().all(|(n, _)| all.contains(&d.join(n))));
         let _ = fs::remove_dir_all(&d);
     }
 

@@ -26,6 +26,13 @@ const UNKNOWN: usize = 2;
 /// Encoder frames scored together while the prediction stays the same
 /// (each frame is quantized on its own, so this changes no number).
 const BLOCK: usize = 8;
+/// When the archive's model writes nothing, it is decoded once more with this
+/// taken off the score of "nothing" (blank), as in the Android app: trained to
+/// stay silent on sounds without a voice, it was silent on some short replies
+/// too. 190 pieces of two words cut from read speech, nothing written: the
+/// model before it 16, this one 42, decoded again 17. (For every part the
+/// scores would fall, and languages are told apart by them.)
+const BLANK_LESS: f32 = 1.5;
 /// What the model writes for a door, a fan or an alarm: one of these words
 /// alone for 69% of 1,487 sounds without a voice ("ừ" = yes for 61%), with a
 /// score as high as for speech. Such a lone word counts only when the sound
@@ -54,6 +61,8 @@ pub struct Vietnamese {
     dec: Decoder,
     join: Joiner,
     vocab: Vec<String>,
+    /// [`BLANK_LESS`], or 0 for the model before it
+    blank_less: f32,
     kernel: Kernel,
     pub fbank: Fbank,
 }
@@ -218,13 +227,15 @@ impl Vietnamese {
         let tokens = z.bytes(TOKENS)?;
         let vocab = numbered(&String::from_utf8_lossy(&tokens))
             .map_err(|e| format!("{path}: {TOKENS}: {e}"))?;
-        Self::whole(
+        let mut model = Self::whole(
             Encoder::from_model(&z.model(ENCODER)?, team, kernel)?,
             Decoder::from_model(&z.model(DECODER)?, team, kernel)?,
             Joiner::from_model(&z.model(JOINER)?, team, kernel)?,
             vocab,
             kernel,
-        )
+        )?;
+        model.blank_less = BLANK_LESS;
+        Ok(model)
     }
 
     pub fn load(f: &Files, team: &Team, kernel: Kernel) -> Result<Vietnamese, String> {
@@ -260,18 +271,22 @@ impl Vietnamese {
             dec,
             join,
             vocab,
+            blank_less: 0.0,
             kernel,
             fbank: Fbank::new(HIGH),
         })
     }
 
-    /// What is said in `pcm` (16 kHz, -1..1).
-    pub fn hear(&self, team: &Team, pcm: &[f32], cancel: Cancel) -> Result<Heard, Stop> {
-        let (feats, frames) = self.fbank.features(team, pcm);
-        if frames < LEAST_FRAMES {
-            return Ok(Heard::default());
-        }
-        let enc = self.enc.forward(team, &feats, cancel)?;
+    /// Greedy decoding of the encoder's frames with `less` taken off the score
+    /// of blank: the text as written, the sum of the log probabilities of its
+    /// tokens and their number.
+    fn decode(
+        &self,
+        team: &Team,
+        enc: &[f32],
+        less: f32,
+        cancel: Cancel,
+    ) -> Result<(String, f64, usize), Stop> {
         let d = self.enc.d;
         let nf = enc.len() / d;
         let mut last = [-1i64, BLANK as i64];
@@ -296,10 +311,10 @@ impl Vietnamese {
             let mut next = f + rows;
             for r in 0..rows {
                 let y = &scores[r * v..(r + 1) * v];
-                let mut k = 0;
-                for (i, &s) in y.iter().enumerate() {
-                    if s > y[k] {
-                        k = i;
+                let (mut k, mut top) = (BLANK, y[BLANK] - less);
+                for (i, &s) in y.iter().enumerate().skip(1) {
+                    if s > top {
+                        (k, top) = (i, s);
                     }
                 }
                 if k == BLANK || k == UNKNOWN {
@@ -318,6 +333,20 @@ impl Vietnamese {
                 break;
             }
             f = next;
+        }
+        Ok((text, sum, n))
+    }
+
+    /// What is said in `pcm` (16 kHz, -1..1).
+    pub fn hear(&self, team: &Team, pcm: &[f32], cancel: Cancel) -> Result<Heard, Stop> {
+        let (feats, frames) = self.fbank.features(team, pcm);
+        if frames < LEAST_FRAMES {
+            return Ok(Heard::default());
+        }
+        let enc = self.enc.forward(team, &feats, cancel)?;
+        let (mut text, mut sum, mut n) = self.decode(team, &enc, 0.0, cancel)?;
+        if n == 0 && self.blank_less > 0.0 {
+            (text, sum, n) = self.decode(team, &enc, self.blank_less, cancel)?;
         }
         let text = text.replace('\u{2581}', " ").trim().to_string();
         let mut heard = Heard {
