@@ -1,0 +1,10 @@
+ja	ne	吐いたもの|吐いた物|嘔吐物|吐物	बान्ता	
+ja	ne	疥癬|かいせん	लुतो	
+ja	vi	疥癬|かいせん	bệnh ghẻ	
+ja	vi	部屋を分けて	cho ở phòng riêng	
+ja	vi	袋を二重にして	bọc hai lớp túi	
+ja	vi	使ったおむつ|使用済みのおむつ	tã đã dùng	
+vi	ja	(?<!\p{L})thuốc tẩy(?!\p{L})	漂白剤	
+vi	ja	(?<=(?:[Đđ]ừng|[Kk]hông được) )(?:pha|trộn)(?= [^.]*với)	混ぜる	
+vi	ja	(?<!\p{L})phải cách ly(?!\p{L})	隔離しなければなりません	
+vi	ja	(?<!\p{L})(?:chạm|sờ|đụng) tay không vào(?!\p{L})	素手で触る	

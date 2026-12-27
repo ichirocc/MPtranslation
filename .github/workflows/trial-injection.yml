@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        rule: [none]
+        rule: [none, e]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
