@@ -26,7 +26,38 @@ static VI_DIALECT: LazyLock<Rules> = LazyLock::new(|| rules("vi-dialect"));
 static VI: LazyLock<Rules> = LazyLock::new(|| rules("vi"));
 
 pub fn ja(t: &str) -> String {
-    apply(&JA, t)
+    apply(&JA, &may_happen(t))
+}
+
+static NOT_SURELY_NOT: LazyLock<Regex> =
+    LazyLock::new(|| tables::pattern("SourceWords.NOT_SURELY_NOT"));
+
+/// 立ち上がらないとは限りません came out as "need not stand up": said with one negative less,
+/// 立ち上がる可能性があります
+fn may_happen(t: &str) -> String {
+    if !t.contains("ないとは限") {
+        return t.to_string();
+    }
+    j::replace_all_with(&NOT_SURELY_NOT, t, |c| {
+        let plain = if c.get(1).is_some() {
+            let not_form = j::group(c, 1);
+            "かがさたなばまわら"
+                .chars()
+                .zip("くぐすつぬぶむうる".chars())
+                .find(|(a, _)| not_form.starts_with(*a))
+                .map_or(String::new(), |(_, b)| b.to_string())
+        } else if c.get(2).is_some() {
+            "する".to_string()
+        } else {
+            "る".to_string()
+        };
+        let end = if j::group(c, 3) == "ない" {
+            "ある"
+        } else {
+            "あります"
+        };
+        format!("{plain}可能性が{end}")
+    })
 }
 
 pub fn ne(t: &str) -> String {
