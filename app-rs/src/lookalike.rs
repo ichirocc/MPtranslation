@@ -74,7 +74,7 @@ pub fn usual() -> Option<&'static CharModel> {
 /// The text with each such letter as its neighbours want it, and what of it is to be looked
 /// at (0かO).
 pub fn settle(t: &str) -> (String, Vec<String>) {
-    let (t, mut look) = signs(&oxygen(t));
+    let (t, mut look) = signs(&litres(&oxygen(t)));
     match &*USUAL {
         Some(m) => {
             let (t, more) = settle_with(m, &t);
@@ -178,6 +178,45 @@ fn signs(t: &str) -> (String, Vec<String>) {
         out.push(new);
     }
     (out, look)
+}
+
+/// 137 m し, 34 m 」, 107mⅠ: what a small l beside an m is read as; 137ml. (500m1 is left to
+/// `signs`, which marks it.)
+fn litres(t: &str) -> String {
+    let cs: Vec<char> = t.chars().collect();
+    let past = |mut i: usize| {
+        while cs.get(i) == Some(&' ') {
+            i += 1;
+        }
+        i
+    };
+    let mut out = String::new();
+    let mut i = 0;
+    while i < cs.len() {
+        out.push(cs[i]);
+        i += 1;
+        if !cs[i - 1].is_ascii_digit() {
+            continue;
+        }
+        let m = past(i);
+        let l = past(m + 1);
+        let next = cs.get(past(l + 1)).copied();
+        // 5m しか, 3m 1本, 1m 13
+        let more =
+            |c: char| c.is_alphanumeric() && !japanese_letter(c) || "本枚個つ人回".contains(c);
+        let ends = match cs.get(l) {
+            Some('1' | 'I' | 'Ⅰ' | '|' | 'l') => !next.is_some_and(more),
+            Some('し' | '」') => !next.is_none_or(|c| "かまたてなょゃゅん".contains(c)),
+            _ => false,
+        };
+        if cs.get(m) == Some(&'m') && ends {
+            out.push('m');
+            let one = matches!(cs[l], '1' | 'I' | '|');
+            out.push(if one { cs[l] } else { 'l' });
+            i = l + 1;
+        }
+    }
+    out
 }
 
 /// SpO2 98%, however its letters were spaced and its O was read: SpO 298% would be a wrong
@@ -338,6 +377,12 @@ mod tests {
             ("MRI、ICU、IVH", "MRI、ICU、IVH"),
             ("体温36.i℃、l0mg", "体温36.1℃、10mg"),
             ("500m1を2回、m1の表", "500mlを2回、m1の表"),
+            ("137 m し飲む、34 m 」のむ", "137ml飲む、34mlのむ"),
+            ("81 m 1飲む、107 mⅠ飲む", "81ml飲む、107ml飲む"),
+            (
+                "長さ5 mしか、3 m 1本、2 m しました",
+                "長さ5 mしか、3 m 1本、2 m しました",
+            ),
             ("96％から89%に", "96%から89%に"),
             ("顏を洗い髮をとかす、靜か", "顔を洗い髪をとかす、静か"),
             (
