@@ -562,6 +562,32 @@ fn vietnamese_years_and_weekdays() {
     assert!(own("Số phòng trống là năm.").is_empty());
 }
 
+/// "I can stand up alone" for a resident who may: who it is, unless somebody is named.
+#[test]
+fn who_may_act_alone() {
+    let ne = |t: &str| subject::alone_may(&ja_input_ne(t));
+    for (ja, want) in [
+        (
+            "一人で立ち上がらないとは限りません。",
+            "利用者さんが一人で立ち上がる可能性があります。",
+        ),
+        (
+            "夜中に一人で歩くかもしれないので、見ていてください。",
+            "夜中に利用者さんが一人で歩く可能性があるので、見ていてください。",
+        ),
+    ] {
+        assert_eq!(ne(ja), want);
+        assert_eq!(subject::alone_may(&ja_input_vi(ja)), want);
+    }
+    for ja in [
+        "私は一人で行くかもしれません。",
+        "田中さんが一人で歩くかもしれません。",
+        "また転ばないとは限りません。",
+    ] {
+        assert!(!ne(ja).contains("利用者さん"), "{}", ne(ja));
+    }
+}
+
 /// Outputs of the Android app's Java on the same lines (tools/android/Parity.java).
 #[test]
 fn java_parity() {
