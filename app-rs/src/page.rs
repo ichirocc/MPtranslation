@@ -1246,6 +1246,16 @@ pub fn broken_numbers(t: &str) -> Vec<String> {
         }
         at = end + 1;
     }
+    // 11:007: no minutes have three digits
+    let long = |i: usize| (i + 1..=i + 3).all(digit) && !digit(i + 4);
+    for i in (1..cs.len()).filter(|i| cs[*i] == ':' && digit(i - 1) && long(*i)) {
+        let from = i - cs[..i]
+            .iter()
+            .rev()
+            .take_while(|c| c.is_ascii_digit())
+            .count();
+        out.push(cs[from..i + 4].iter().collect());
+    }
     // 7月0 (7/10: no day is 0) and 5圓 (500: money is written 円)
     for (i, c) in cs.iter().enumerate() {
         let zero_day = *c == '月' && cs.get(i + 1) == Some(&'0') && !digit(i + 2);
@@ -2250,12 +2260,14 @@ mod tests {
         // amounts of a meal and of a drink
         assert_eq!(d("ごはん 7月0、お茶 5圓 ml"), "7月0|5圓");
         assert_eq!(d("18ヨ0"), "18ヨ0");
+        assert_eq!(d("10:00~11:007"), "11:007");
         for right in [
             "ごはん 7/10、お茶 500 ml",
             "10月01日",
             "12月10日",
             "500円",
             "1830",
+            "10:00~11:00",
         ] {
             assert_eq!(d(right), "", "{right}");
         }
