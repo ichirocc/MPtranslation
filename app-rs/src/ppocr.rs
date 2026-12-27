@@ -17,6 +17,11 @@ pub const SIGNS: &str = "PP-OCRv5_mobile_rec.yml";
 
 /// The kanji of Japanese (JIS): the network knows the Chinese forms too and would give 血压.
 const KANJI: &str = include_str!("kanji.txt");
+/// Kanji of JIS that Chinese prints and today's Japanese does not, each before its Japanese
+/// form: 麦畑 came out as 麦烟, 涼 as 凉. (冲, 游 and 杰 stand in names.)
+const TWINS: &str =
+    "乘乗价価儿児冰氷决決况況凉涼减減净浄凑湊册冊厂廠听聴并並广広弃棄收収效効无無烟畑\
+                     泪涙渊淵犹猶脉脈荐薦韵韻挂掛拂払拔抜拜拝盖蓋粮糧罐缶缺欠";
 /// Signs no output stands for: put in by their shape.
 const UNKNOWN: [&str; 2] = ["◎", "〓"];
 /// The height a line is read at.
@@ -60,6 +65,12 @@ fn signs(yml: &str) -> Vec<Option<String>> {
     };
     for s in out.iter_mut().flatten().filter(|s| number(s)) {
         *s = s.chars().map(narrow).collect();
+    }
+    let twins: Vec<char> = TWINS.chars().collect();
+    for s in out.iter_mut().flatten() {
+        if let Some(p) = twins.chunks(2).find(|p| s.chars().eq([p[0]])) {
+            *s = p[1].to_string();
+        }
     }
     out.extend(UNKNOWN.map(|s| Some(s.into())));
     out
@@ -376,7 +387,14 @@ impl Reader {
         let (long, high) = (strip.long(), strip.high());
         let mut letters = Vec::new();
         for (i, f) in found.iter().enumerate() {
-            let text = self.signs[f.2].clone().unwrap_or_default();
+            let mut text = self.signs[f.2].clone().unwrap_or_default();
+            // 烟 is 煙 after these
+            let before = i
+                .checked_sub(1)
+                .and_then(|b| self.signs[found[b].2].as_deref());
+            if text == "畑" && before.is_some_and(|b| "禁喫排噴".contains(b)) {
+                text = "煙".into();
+            }
             if text.trim().is_empty() {
                 continue;
             }
@@ -767,9 +785,12 @@ mod tests {
 
     #[test]
     fn signs_of_japanese_only() {
-        let s = signs("PostProcess:\n  character_dict:\n  - 圧\n  - 压\n  - ''''\n  - '0'\n  - あ\n  - 한\nx: 1\n");
+        let s = signs("PostProcess:\n  character_dict:\n  - 圧\n  - 压\n  - 畑\n  - 烟\n  - ''''\n  - '0'\n  - あ\n  - 한\nx: 1\n");
         let s: Vec<&str> = s.iter().map(|s| s.as_deref().unwrap_or("-")).collect();
-        assert_eq!(s, ["-", "圧", "-", "'", "0", "あ", "-", " ", "◎", "〓"]);
+        assert_eq!(
+            s,
+            ["-", "圧", "-", "畑", "畑", "'", "0", "あ", "-", " ", "◎", "〓"]
+        );
     }
 
     #[test]

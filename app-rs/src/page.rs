@@ -1206,7 +1206,11 @@ impl Laid {
 /// Numbers whose form looks broken, as read: a space inside (0. 25mg, 1 2 00), a point or a
 /// colon that stands off (7 .30). They are shown, never put right.
 pub fn broken_numbers(t: &str) -> Vec<String> {
-    if crate::paste::misread_time(t) {
+    // (O157 is a name)
+    let name = t
+        .trim_start()
+        .starts_with(|c: char| c.is_ascii_alphabetic());
+    if crate::paste::misread_time(t) || misread_number(t) && !name {
         return vec![t.trim().to_string()];
     }
     let cs: Vec<char> = t.chars().collect();
@@ -1241,6 +1245,28 @@ pub fn broken_numbers(t: &str) -> Vec<String> {
             out.push(cs[at..end].iter().collect());
         }
         at = end + 1;
+    }
+    // 11:007: no minutes have three digits
+    let long = |i: usize| (i + 1..=i + 3).all(digit) && !digit(i + 4);
+    for i in (1..cs.len()).filter(|i| cs[*i] == ':' && digit(i - 1) && long(*i)) {
+        let from = i - cs[..i]
+            .iter()
+            .rev()
+            .take_while(|c| c.is_ascii_digit())
+            .count();
+        out.push(cs[from..i + 4].iter().collect());
+    }
+    // 7月0 (7/10: no day is 0) and 5圓 (500: money is written 円)
+    for (i, c) in cs.iter().enumerate() {
+        let zero_day = *c == '月' && cs.get(i + 1) == Some(&'0') && !digit(i + 2);
+        let end = match c {
+            '月' if zero_day => i + 2,
+            '圓' | '囗' if i > 0 && digit(i - 1) => i + 1,
+            _ => continue,
+        };
+        let word = |c: &&char| c.is_alphanumeric();
+        let from = i - cs[..i].iter().rev().take(3).take_while(word).count();
+        out.push(cs[from..end].iter().collect());
     }
     let mut i = 0;
     while i < cs.len() {
@@ -2230,6 +2256,20 @@ mod tests {
             "",
         ] {
             assert_eq!(d(t), "", "{t}");
+        }
+        // amounts of a meal and of a drink
+        assert_eq!(d("ごはん 7月0、お茶 5圓 ml"), "7月0|5圓");
+        assert_eq!(d("18ヨ0"), "18ヨ0");
+        assert_eq!(d("10:00~11:007"), "11:007");
+        for right in [
+            "ごはん 7/10、お茶 500 ml",
+            "10月01日",
+            "12月10日",
+            "500円",
+            "1830",
+            "10:00~11:00",
+        ] {
+            assert_eq!(d(right), "", "{right}");
         }
     }
 
