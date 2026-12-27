@@ -4016,3 +4016,43 @@ viin	Bà sinh tháng ba năm một chín ba hai.	Bà sinh tháng 3 năm 1932.
 viin	Bà ở phòng ba, sinh năm một chín ba hai.	Bà ở phòng ba, sinh năm 1932.
 viin	Ông sinh ngày hai tháng mười một năm một chín bốn lăm.	Ông sinh ngày 2 tháng 11 năm 1945.
 viin	Một số người sinh năm một chín bốn mươi.	Một số người sinh năm 1940.
+own	ne	ja	सास फेरिरहनुभएको छैन।	सास फेरिरहनुभएको छैन=息をしていません
+nereq	सास फेरिरहनुभएको छैन।	सास फेरिरहनुभएको छैन।
+own	ne	ja	हजुरआमाले सास लिइरहनुभएको छैन।	सास लिइरहनुभएको छैन=息をしていません
+nereq	हजुरआमाले सास लिइरहनुभएको छैन।	हजुरआमाले सास लिइरहनुभएको छैन।
+own	ne	ja	सास राम्रोसँग फेरिरहनुभएको छैन।	
+nereq	सास राम्रोसँग फेरिरहनुभएको छैन।	सास राम्रोसँग फेरिरहनुभएको छैन।
+own	ne	ja	राम्ररी सास फेरिरहनुभएको छैन।	राम्ररी सास फेरिरहनुभएको छैन=息がうまくできていません
+nereq	राम्ररी सास फेरिरहनुभएको छैन।	राम्ररी सास फेरिरहनुभएको छैन।
+own	ne	ja	बोली लर्बरिएको छ।	बोली लर्बरिएको=ろれつが回らない
+nereq	बोली लर्बरिएको छ।	बोली लर्बरिएको छ।
+own	ne	ja	उहाँको बोली अचानक लर्बरिएको छ।	बोली अचानक लर्बरिएको=ろれつが回らない
+nereq	उहाँको बोली अचानक लर्बरिएको छ।	उहाँको बोली अचानक लर्बरिएको छ।
+own	ne	ja	बाजेको बोली लर्बरियो, मुख पनि बाङ्गियो।	बोली लर्बरियो=ろれつが回らない|मुख पनि बाङ्गियो=口が曲がる|बाजे=おじいさん
+nereq	बाजेको बोली लर्बरियो, मुख पनि बाङ्गियो।	बाजेको बोली लर्बरियो, मुख पनि बाङ्गियो।
+own	ne	ja	सास फेर्नुभएको छैन, नाडी पनि छैन।	सास फेर्नुभएको छैन=息をしていません|नाडी=脈
+nereq	सास फेर्नुभएको छैन, नाडी पनि छैन।	सास फेर्नुभएको छैन, नाडी पनि छैन।
+own	vi	ja	Em không bắt được mạch.	không bắt được mạch=脈が触れません
+viin	Em không bắt được mạch.	Em không bắt được mạch.
+own	vi	ja	Không sờ thấy mạch.	Không sờ thấy mạch=脈が触れません
+viin	Không sờ thấy mạch.	Không sờ thấy mạch.
+own	vi	ja	Đừng xê dịch bà.	xê dịch=動かす
+viin	Đừng xê dịch bà.	Đừng xê dịch bà.
+own	vi	ja	Đừng di chuyển bà.	di chuyển=動かす
+viin	Đừng di chuyển bà.	Đừng di chuyển bà.
+own	vi	ja	Đừng di chuyển xe.	
+viin	Đừng di chuyển xe.	Đừng di chuyển xe.
+own	vi	ja	Ông ngã rồi, đến nhanh lên!	đến nhanh lên=早く来てください
+viin	Ông ngã rồi, đến nhanh lên!	Ông ngã rồi, đến nhanh lên!
+own	vi	ja	Đến nhanh lên, ông bị hóc rồi!	bị hóc=のどに詰まった|Đến nhanh lên=早く来てください
+viin	Đến nhanh lên, ông bị hóc rồi!	Đến nhanh lên, ông bị hóc rồi!
+own	vi	ja	Anh ấy đến nhanh lên được không?	
+viin	Anh ấy đến nhanh lên được không?	Anh ấy đến nhanh lên được không?
+own	vi	ja	Có mỗi mình em, ai đến giúp với.	mỗi mình em=私一人だけ
+viin	Có mỗi mình em, ai đến giúp với.	Có mỗi mình em, ai đến giúp với.
+own	vi	ja	Bà co giật rồi, đến nhanh lên.	đến nhanh lên=早く来てください|co giật=けいれんを起こす
+viin	Bà co giật rồi, đến nhanh lên.	Bà co giật rồi, đến nhanh lên.
+own	vi	ja	Bảo con trai ông đến bệnh viện nhé.	con trai ông=息子さん
+viin	Bảo con trai ông đến bệnh viện nhé.	Hãy nói với con trai ông là đến bệnh viện nhé.
+own	vi	ja	Bà bảo con trai ông đến rồi.	con trai ông=息子さん
+viin	Bà bảo con trai ông đến rồi.	Bà bảo con trai ông đến rồi.
