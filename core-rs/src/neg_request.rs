@@ -275,6 +275,9 @@ fn plain(ja: &str, ne: &str) -> String {
     if let Some(t) = do_then_not(ja, end) {
         return t + stop;
     }
+    if let Some(t) = let_not(ja, end) {
+        return t + stop;
+    }
     let caps = NE_NOT_NOT.captures(end).ok().flatten();
     let Some((c, all, second)) = caps.as_ref().and_then(|c| Some((c, c.get(0)?, c.get(2)?))) else {
         return j::replace_java(&NE_NOT_NOUN, end, "$1$2न$3", 1) + stop;
@@ -335,6 +338,26 @@ static JA_GO_ON: LazyLock<Regex> =
     LazyLock::new(|| j::p("[てで](?:行か|いか|来|こ)ないで(?:ください|下さい|ね|よ)*$"));
 /// Something else is asked for first: 座って、触らないでください
 static JA_FIRST_DO: LazyLock<Regex> = LazyLock::new(|| j::p("[てで]、|ください.|下さい."));
+
+/// 傷に触らないでください -> चोटलाई छुन नदिनुहोस् (do not let it be touched) -> नछुनुहोस्, 食べさせないで ->
+/// खुवाउन नदिनुहोस् (do not let them feed) -> नखुवाउनुहोस्; and न written twice, ननखानुहोस्, which is
+/// no word (ननिस्कनुहोस् is one).
+fn let_not(ja: &str, end: &str) -> Option<String> {
+    static TOUCH: LazyLock<Regex> = LazyLock::new(|| j::p("触(?:ら|れ)ないで"));
+    static FEED: LazyLock<Regex> = LazyLock::new(|| j::p("(?:食べさせ|飲ませ)ないで"));
+    static NE_TOUCH: LazyLock<Regex> = LazyLock::new(|| j::p(r"(?<=^|\s)छुन नदिनुहोस्"));
+    static NE_FEED: LazyLock<Regex> = LazyLock::new(|| j::p(r"(?<=^|\s)खुवाउन नदिनुहोस्"));
+    static TWICE: LazyLock<Regex> =
+        LazyLock::new(|| j::p(r"(?<=^|\s)नन(?=(?:खा|खुवाउ|पिउ|पि|छु|जा|गर्|लगाउ|हटाउ|सुत्|उठ्|चढ्)नुहोस्)"));
+    let mut t = j::replace_java(&TWICE, end, "न", 1);
+    if j::is_match(&TOUCH, ja) {
+        t = j::replace_java(&NE_TOUCH, &t, "नछुनुहोस्", 1);
+    }
+    if j::is_match(&FEED, ja) {
+        t = j::replace_java(&NE_FEED, &t, "नखुवाउनुहोस्", 1);
+    }
+    (t != end).then_some(t)
+}
 
 /// निस्कनुहोस्, कृपया नगर्नुहोस् -> ननिस्कनुहोस्
 fn do_then_not(ja: &str, end: &str) -> Option<String> {
@@ -492,6 +515,33 @@ mod tests {
             )
             .as_deref(),
             Some("सिँढीबाट तल नओर्लनुहोस्।")
+        );
+        for (ja, ne, want) in [
+            (
+                "傷に触らないでください。",
+                "चोटलाई छुन नदिनुहोस्।",
+                "चोटलाई नछुनुहोस्।",
+            ),
+            (
+                "急いで食べさせないでください。",
+                "हतार-हतार खुवाउन नदिनुहोस्।",
+                "हतार-हतार नखुवाउनुहोस्।",
+            ),
+            (
+                "薬を飲まないでください。",
+                "औषधि ननखानुहोस्।",
+                "औषधि नखानुहोस्।",
+            ),
+        ] {
+            assert_eq!(r(ja, ne).as_deref(), Some(want));
+        }
+        assert_eq!(
+            r("子どもに触らせないでください。", "बच्चालाई छुन नदिनुहोस्।"),
+            None
+        );
+        assert_eq!(
+            r("ベッドから出ないでください。", "ओछ्यानबाट ननिस्कनुहोस्।"),
+            None
         );
         // two things are said, or nothing is forbidden twice
         assert_eq!(
