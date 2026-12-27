@@ -412,7 +412,10 @@ fn clause(part: &str, young: bool) -> Option<String> {
         // em ơi lấy giúp chị cái khăn: the elder one speaks
         let elder = help < last
             && is("LISTENER", l(help + 1))
-            && (young || younger(&low[..open].join(" ")).is_some());
+            && (young
+                || younger(&low[..open].join(" ")).is_some()
+                // lấy giúp chị cái khăn: chị is the one speaking
+                || (!who && !please && verb == from && matches!(l(help + 1), "chị" | "anh")));
         let me = help < last
             && (elder || is("SPEAKER", l(help + 1)))
             && !(help + 2 < size && (is("OTHER", l(help + 2)) || starts_upper(&w[help + 2])));

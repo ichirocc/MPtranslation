@@ -17,8 +17,8 @@ const COUNTS: &str = "(?! (?:mươi|mốt|lăm|nhăm|trăm|nghìn|ngàn|triệu|
 /// tablets are two; it came out as room 3022.
 static TOLD: LazyLock<Regex> = LazyLock::new(|| {
     j::p(&format!(
-        "(?i)(?<!\\p{{L}})((?:số (?:điện thoại|đt|phòng|máy|nhà|hồ sơ|thẻ|bảo hiểm|tài khoản)|mã số|phòng số)\
-         (?!\\p{{L}})[^.,!?;\\n]{{0,40}}? là(?: số)?:? )\
+        "(?i)(?<!\\p{{L}})((?:điện thoại|số (?:đt|phòng|máy|nhà|hồ sơ|thẻ|bảo hiểm|tài khoản)|mã số|phòng số)\
+         (?!\\p{{L}})[^.,!?;\\n]{{0,40}}? là(?: số)?:? |gọi [^.,!?;\\n0-9]{{0,30}}?(?<!\\p{{L}})số )\
          ({DIGIT}(?: {DIGIT}){{2,14}}+{COUNTS}(?:, {DIGIT}(?: {DIGIT}){{1,14}}+{COUNTS})*+)"
     ))
 });

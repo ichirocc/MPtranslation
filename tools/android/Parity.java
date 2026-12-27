@@ -39,6 +39,7 @@ public final class Parity {
                     b.append(b.length() == 0 ? "" : "|").append(t.source).append('=').append(t.target);
                 return b.toString();
             }
+            case "own": { StringBuilder b = new StringBuilder(); for (Glossary.Term t : FixedTerms.add(c[1], c[2], c[3], new ArrayList<>())) b.append(b.length() == 0 ? "" : "|").append(t.source).append("=").append(t.target); return b.toString(); }
             case "jarep": return String.valueOf(nie.translator.rtranslator.jane.ir.Traps.jaRepeats(c[1]));
             case "tone": return JaTone.fit(c[2], c[1], c[3]);
             case "dialect": return ShinshuDialect.toStandard(c[1]);

@@ -673,9 +673,9 @@ impl Translator {
                 let t = crate::prep::ja_model_input(answered.as_deref().unwrap_or(&text), None);
                 let t = match (self.rules.ja_input, dst_code) {
                     (false, _) => t,
-                    (true, "vi") => crate::rewrite::ja_model_input_vi(&t),
+                    (true, "vi") => crate::rewrite::ja_input_vi(&t),
                     // 8時10分前 -> 7時50分, 〜てもらっていい？ -> 〜てもらえますか？
-                    (true, _) => crate::rewrite::ja_model_input_ne(&t),
+                    (true, _) => crate::rewrite::ja_input_ne(&t),
                 };
                 if self.rules.subject && dst_code == "ne" {
                     use crate::rewrite::subject;
@@ -687,7 +687,7 @@ impl Translator {
                     t
                 }
             }
-            "vi" if self.rules.vi_input => crate::rewrite::vi_model_input(&text),
+            "vi" if self.rules.vi_input => crate::rewrite::vi_input(&text),
             "ne" => {
                 let q = match spoken_to {
                     Some((c, rest)) => {
@@ -1318,8 +1318,8 @@ impl Translator {
                 let t = crate::prep::ja_model_input(&t, None);
                 let t = match (self.rules.ja_input, dst) {
                     (false, _) => t,
-                    (true, "vi") => r::ja_model_input_vi(&t),
-                    (true, _) => r::ja_model_input_ne(&t),
+                    (true, "vi") => r::ja_input_vi(&t),
+                    (true, _) => r::ja_input_ne(&t),
                 };
                 let t = match dst {
                     "ne" => crate::glossary::name_tablets(&t).unwrap_or(t),
@@ -1327,7 +1327,7 @@ impl Translator {
                 };
                 crate::check::numbers::large(text, &t)
             }
-            "vi" if self.rules.vi_input => r::vi_model_input(text),
+            "vi" if self.rules.vi_input => r::vi_input(text),
             "ne" => {
                 let mut t = crate::prep::ne_model_input(text);
                 for (on, rule) in [

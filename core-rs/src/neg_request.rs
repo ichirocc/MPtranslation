@@ -8,6 +8,7 @@
 //! the forms of a lost or doubled negation that can be mended safely. The Android app
 //! has the same (jane.NegRequest).
 use crate::check::jregex as j;
+use crate::rewrite::tables;
 use fancy_regex::Regex;
 use std::sync::LazyLock;
 
@@ -90,6 +91,9 @@ static NE_PARTICLE_REQUEST: LazyLock<Regex> = LazyLock::new(|| {
 /// नपर्छ) are made the plain negative request too (`plain`). "You may" and "you need not" that
 /// came out as the opposite are put right (`free`).
 pub fn repair(ja: &str, ne: &str) -> Option<String> {
+    if let Some(within) = particles(ja, ne) {
+        return Some(repair(ja, &within).unwrap_or(within));
+    }
     if !ja_asks_not_to(ja) && !is_match(&JA_SO_AS_NOT, ja) {
         return free(ja, ne);
     }
@@ -119,6 +123,39 @@ pub fn repair(ja: &str, ne: &str) -> Option<String> {
     let (all, stem, end) = (caps.get(0)?, caps.get(1)?.as_str(), caps.get(2)?.as_str());
     let out = format!("{}न{stem}नुहोस्{end}", &ne[..all.start()]);
     (!lost(ja, &out)).then_some(out)
+}
+
+/// The same particle before the end: 一人で立たないで、呼んでください -> एक्लै उभिनुहोस् न, बोलाउनुहोस् (please
+/// stand up alone, call me). The ban had become a request.
+static NE_PARTICLE_WITHIN: LazyLock<Regex> =
+    LazyLock::new(|| tables::pattern("NegRequest.NE_PARTICLE_WITHIN"));
+/// The ban comes first (座って、触らないで: the particle may be on the first request).
+static JA_NOT_BUT_DO: LazyLock<Regex> =
+    LazyLock::new(|| tables::pattern("NegRequest.JA_NOT_BUT_DO"));
+
+/// Sentence by sentence, when both have as many; None when there is nothing to change.
+fn particles(ja: &str, ne: &str) -> Option<String> {
+    let (j, n) = (sentences(ja), sentences(ne));
+    if j.len() != n.len() {
+        return None;
+    }
+    let mut b = String::with_capacity(ne.len() + 8);
+    for (said, s) in j.iter().zip(&n) {
+        if ne_asks_not_to(s) || crate::check::ne::has_negation(s) {
+            b.push_str(s);
+        } else if ja_asks_not_to(said) {
+            if n.len() > 1 {
+                b.push_str(&j::replace_java(&NE_PARTICLE_REQUEST, s, "न$1नुहोस्$2", 1));
+            } else {
+                b.push_str(s);
+            }
+        } else if j::is_match(&JA_NOT_BUT_DO, &crate::rewrite::not_but_do(said)) {
+            b.push_str(&j::replace_java(&NE_PARTICLE_WITHIN, s, "न$1नुहोस्", 1));
+        } else {
+            b.push_str(s);
+        }
+    }
+    (b != ne).then_some(b)
 }
 
 /// The request closes the sentence: what the last Nepali verb answers to (not
