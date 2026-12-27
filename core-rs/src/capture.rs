@@ -59,6 +59,9 @@ impl VadSink for Sink<'_> {
 pub struct Capture {
     stop: Option<Arc<AtomicBool>>,
     thread: Option<JoinHandle<()>>,
+    /// how many channels the microphone gives (mixed into one), and at what rate; 0 before it is open
+    pub channels: usize,
+    pub rate: u32,
 }
 
 impl Capture {
@@ -66,7 +69,7 @@ impl Capture {
     pub fn start(&mut self, vad: Vad, mut cbs: Callbacks) -> bool {
         self.stop();
         let stop = Arc::new(AtomicBool::new(false));
-        let (ready_tx, ready_rx) = mpsc::sync_channel::<bool>(1);
+        let (ready_tx, ready_rx) = mpsc::sync_channel::<Option<(usize, u32)>>(1);
         let stop_t = stop.clone();
         let handle = std::thread::Builder::new()
             .name("magi-capture".into())
@@ -74,24 +77,25 @@ impl Capture {
                 let (producer, consumer) = ring::ring(RING_CAPACITY);
                 let lost = Arc::new(AtomicBool::new(false));
                 let opened = device::open(producer, lost.clone());
-                let Ok((stream, rate)) = opened else {
-                    let _ = ready_tx.send(false);
+                let Ok((stream, rate, ch)) = opened else {
+                    let _ = ready_tx.send(None);
                     return;
                 };
                 crate::runtime::mark_worker(crate::runtime::Worker::Capture);
-                let _ = ready_tx.send(true);
+                let _ = ready_tx.send(Some((ch, rate)));
                 // `stream` stays alive (and keeps capturing) until this closure returns.
                 let _stream = stream;
                 run(consumer, rate, &stop_t, &lost, vad, &mut cbs);
             });
         let Ok(handle) = handle else { return false };
         match ready_rx.recv_timeout(OPEN_TIMEOUT) {
-            Ok(true) => {
+            Ok(Some((ch, rate))) => {
                 self.stop = Some(stop);
                 self.thread = Some(handle);
+                (self.channels, self.rate) = (ch, rate);
                 true
             }
-            Ok(false) | Err(mpsc::RecvTimeoutError::Disconnected) => {
+            Ok(None) | Err(mpsc::RecvTimeoutError::Disconnected) => {
                 let _ = handle.join();
                 false
             }
@@ -196,7 +200,10 @@ mod device {
     use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
     use cpal::{ErrorKind, Sample, SampleFormat, SizedSample};
 
-    pub fn open(producer: Producer, lost: Arc<AtomicBool>) -> Result<(cpal::Stream, u32), ()> {
+    pub fn open(
+        producer: Producer,
+        lost: Arc<AtomicBool>,
+    ) -> Result<(cpal::Stream, u32, usize), ()> {
         let host = cpal::default_host();
         let dev = host.default_input_device().ok_or(())?;
         let sup = dev.default_input_config().map_err(|_| ())?;
@@ -213,7 +220,7 @@ mod device {
             _ => Err(()),
         }?;
         stream.play().map_err(|_| ())?;
-        Ok((stream, rate))
+        Ok((stream, rate, ch))
     }
 
     fn build<T>(
@@ -254,7 +261,7 @@ mod device {
     use super::*;
     /// Microphone capture is only built for Windows.
     pub struct NoStream;
-    pub fn open(_producer: Producer, _lost: Arc<AtomicBool>) -> Result<(NoStream, u32), ()> {
+    pub fn open(_producer: Producer, _lost: Arc<AtomicBool>) -> Result<(NoStream, u32, usize), ()> {
         Err(())
     }
 }

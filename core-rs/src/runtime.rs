@@ -931,9 +931,14 @@ impl Runtime {
             Some(sound) => cap.play(sound, vad, cbs),
             None => cap.start(vad, cbs),
         };
+        let mic = (cap.channels, cap.rate);
         // The host is told only after the capture lock is released: a status
         // callback may call magi_stop_listening, which takes that lock.
         drop(cap);
+        if ok && mic.0 > 0 {
+            // whether this PC could tell where a voice comes from (two microphones or more)
+            self.notify_status(&format!("mic: {} channels, {} Hz", mic.0, mic.1));
+        }
         if !ok {
             self.is_listening.store(false, Ordering::SeqCst);
             self.set_active_pair("", "");

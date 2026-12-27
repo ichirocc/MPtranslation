@@ -26,6 +26,18 @@ const PIECE: usize = 1600;
 const NOISY_DB: f64 = 25.0;
 /// The loudest pieces lose more than this when the noise is taken out: there was no voice.
 const NO_VOICE_DB: f64 = -20.0;
+/// PC only: a loud voice that broke up (samples at the top) loses so much to the network that it reads as no
+/// voice (14 of 100 such clips, measured 12-27 by the speech thread): heard as it came. The speech thread's line
+/// is 1% of the samples at 0.99 or more; 0.97 here, because the sound has been through the high-pass filter and
+/// the resampler, which take a little off the flat tops.
+const BROKEN: f32 = 0.97;
+const BROKEN_SHARE: f64 = 0.01;
+
+/// Whether a loud voice broke up at the top of the microphone's range.
+pub fn broken(x: &[f32]) -> bool {
+    let top = x.iter().filter(|v| v.abs() >= BROKEN).count();
+    top as f64 >= BROKEN_SHARE * x.len() as f64 && top > 0
+}
 /// Start values of the network's running averages, from the file's metadata: (first, last, how many).
 const START: [(f32, f32, usize); 2] = [(-60.0, -90.0, 32), (1e-3, 1e-4, 96)];
 
@@ -377,7 +389,7 @@ impl Ear {
 
     /// The recording so far, while the person speaks. False: this phone is too slow for it.
     pub fn feed(&mut self, pcm: &[f32]) -> Result<bool, String> {
-        if pcm.len() < HOP || !noisy(pcm) {
+        if pcm.len() < HOP || !noisy(pcm) || broken(pcm) {
             return Ok(true);
         }
         let mut s = self.stream(pcm);
@@ -389,7 +401,7 @@ impl Ear {
 
     /// What the recognizer should hear of the whole recording; the raw sound when the rest would take too long.
     pub fn heard(&mut self, pcm: &[f32]) -> Result<Heard, String> {
-        if pcm.len() < HOP || !noisy(pcm) {
+        if pcm.len() < HOP || !noisy(pcm) || broken(pcm) {
             return Ok(Heard::Raw);
         }
         let mut s = self.stream(pcm);
@@ -465,6 +477,22 @@ mod tests {
                     }
             })
             .collect()
+    }
+
+    #[test]
+    fn a_voice_that_broke_up_is_found_after_the_filter() {
+        // a loud tone clipped at the top, then the capture's high-pass filter
+        let mut hp = crate::room::HighPass::new(16000);
+        let x: Vec<f32> = (0..16000)
+            .map(|i| hp.process(((i as f32 * 0.05).sin() * 3.0).clamp(-1.0, 1.0)))
+            .collect();
+        assert!(broken(&x));
+        let mut hp = crate::room::HighPass::new(16000);
+        let loud: Vec<f32> = (0..16000)
+            .map(|i| hp.process((i as f32 * 0.05).sin() * 0.9))
+            .collect();
+        assert!(!broken(&loud));
+        assert!(!broken(&[]));
     }
 
     #[test]
