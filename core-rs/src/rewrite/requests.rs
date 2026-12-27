@@ -123,6 +123,49 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
                 j::p(r"(?<=^|[。、！!？?]|[はも])触らないよ(?=[。、！!]|ね|$)"),
                 "触りませんよ",
             ),
+            // which bag is for when: 薬は白い袋が朝、青い袋が夜です came out as "medicine morning blue
+            // grinding night", the white bag left out (magi.563, fix_1 in the app's form)
+            (
+                j::p(
+                    r"(?<=^|[。！!？?])(?:お?薬|くすり)は、?([^。、！!？?はが]{1,6}(?:袋|箱|包))が([^。、！!？?はが]{1,8})、([^。、！!？?はが]{1,6}(?:袋|箱|包))が",
+                ),
+                "$1の薬は$2、$3の薬は",
+            ),
+            // うがい薬は飲み込まないで、吐き出してください: "do not take it off" (न on the second verb)
+            (
+                j::p(r"(?<=(?:飲み込ま|のみこま|飲ま)(?:ないで|ずに)、?)吐き出して"),
+                "口から出して",
+            ),
+            // 歩く練習は1日2回、十分ずつ: "enough", the minutes lost. Not 十分間に合う
+            (
+                j::p(r"(?<![0-9０-９一二三四五六七八九十百千])十分(?=ずつ|おき|ごと|以内|程度|間(?!に合))"),
+                "10分",
+            ),
+            // 息を吸うたびに: "in the hand" in 4 of 4 sentences
+            (
+                j::p(r"(?<=息を(?:吸|す|吐|は)う|息をする|呼吸する)たびに"),
+                "とき",
+            ),
+            // お薬手帳を、ご家族に持ってきてもらってください: "bring it to the family"
+            (
+                j::p(
+                    r"(?<=^|[。！!？?])([^。、！!？?]{1,12})[をは]、?((?:ご家族|家族|娘さん|息子さん|奥さん|ご主人|旦那さん|お嫁さん|お孫さん)に)、?(持ってきて|持って来て|届けて|用意して)もらってください",
+                ),
+                "$2、$1を$3くださいと頼んでください",
+            ),
+            // 夜は…トイレが近かった: "the toilet was near"; said of the night or sleep only
+            (
+                j::p(r"((?:^|[。！!？?])[^。！!？?]{0,20}?(?:夜|眠|寝|最近|このところ)[^。！!？?]{0,20}?)トイレが近かった"),
+                "$1何度もトイレに行きたくなった",
+            ),
+            (
+                j::p(r"((?:^|[。！!？?])[^。！!？?]{0,20}?(?:夜|眠|寝|最近|このところ)[^。！!？?]{0,20}?)トイレが近くて"),
+                "$1何度もトイレに行きたくなって",
+            ),
+            (
+                j::p(r"((?:^|[。！!？?])[^。！!？?]{0,20}?(?:夜|眠|寝|最近|このところ)[^。！!？?]{0,20}?)トイレが近い"),
+                "$1何度もトイレに行きたくなる",
+            ),
         ],
         birds: p("BIRDS"),
     }
@@ -188,10 +231,52 @@ pub fn ja_for_vi(ja: &str) -> String {
             format!("大丈夫です、私は{how}{}", polite(verb))
         });
     }
+    t = fell(&t);
     if t.contains("早く") || t.contains("気を") {
         t = j::replace(&r.warning, &t, "なかったら", 0);
     }
     t
+}
+
+/// JaRequests.fell: 廊下で転んで、膝を擦りむきました / 夜中にベッドから落ちていました / 昼ご飯は手をつけて
+/// いません with nobody named came out as "Tôi" (I fell, I did not eat); with 利用者さんが (as
+/// `subject::found_down` writes) it is the one in care. Only with a place in care (or a meal), not a
+/// fall told of oneself in everyday talk (職場で転倒しまして, 駅に行く途中で転んで).
+fn fell(t: &str) -> String {
+    static P: LazyLock<[Regex; 4]> = LazyLock::new(|| {
+        let p = |n: &str| tables::pattern(&format!("JaRequests.{n}"));
+        [p("FELL"), p("WHERE"), p("MEAL"), p("NAMED")]
+    });
+    if !t.contains('転') && !t.contains("落ち") && !t.contains("手を") {
+        return t.to_string();
+    }
+    let [fell, place, meal, named] = &*P;
+    let mut out = String::with_capacity(t.len() + 32);
+    for s in t.split_inclusive(['。', '！', '!', '？', '?']) {
+        let Some(m) = fell.find(s).ok().flatten() else {
+            out.push_str(s);
+            continue;
+        };
+        let around = if m.as_str().starts_with('手') {
+            meal
+        } else {
+            place
+        };
+        if j::is_match(named, s) || !j::is_match(around, s) {
+            out.push_str(s);
+            continue;
+        }
+        let mut at = s[..m.start()]
+            .rfind('、')
+            .map_or(0, |i| i + '、'.len_utf8());
+        while let Some(c) = s[at..].chars().next().filter(|c| c.is_whitespace()) {
+            at += c.len_utf8();
+        }
+        out.push_str(&s[..at]);
+        out.push_str("利用者さんが");
+        out.push_str(&s[at..]);
+    }
+    out
 }
 
 /// The verbs of DECLINE with ます: 立つ -> 立ちます, 食べる -> 食べます.
@@ -313,7 +398,7 @@ pub fn ja_for_ne(ja: &str) -> String {
             format!("{own}{}飲むのをやめ", j::group(c, 2))
         });
     }
-    t
+    super::subject::takes_medicine(&t)
 }
 
 /// 立たないで待っていてください was read as "stand and wait": two requests, 待っていてください。

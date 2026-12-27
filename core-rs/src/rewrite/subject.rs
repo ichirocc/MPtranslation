@@ -200,6 +200,26 @@ pub fn found_down(ja: &str) -> String {
     })
 }
 
+/// Who takes the medicine is the resident: 血をさらさらにする薬を飲んでいるので、ぶつけないように and
+/// ワーファリンを飲んでいるので、納豆は食べられません came out as "I take" in Nepali (fix_1, 2026-12-28).
+/// Only at the head of a sentence that names nobody (JaSubject.takesMedicine).
+pub fn takes_medicine(ja: &str) -> String {
+    static TAKES: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.TAKES"));
+    if !ja.contains('を')
+        || !(ja.contains("飲んで") || ja.contains("のんで") || ja.contains("服用"))
+    {
+        return ja.to_string();
+    }
+    j::replace_all_with(&TAKES, ja, |c| {
+        let what = j::group(c, 1);
+        if j::is_match(&T.somebody, what) {
+            j::group(c, 0).to_string()
+        } else {
+            format!("利用者さんは{what}")
+        }
+    })
+}
+
 /// `ja` without the question back at its end (元気です。あなたは？), which the model read as
 /// "where are you?": it translates the rest, and `AND_YOU` is written after its answer.
 pub fn without_back(ja: &str) -> String {
