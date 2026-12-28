@@ -1,0 +1,24 @@
+# 音声認識（Whisper）に先に見せる言葉: 種類 TAB 言葉。NameHints が読む。
+# name = いつも見せる名前（設定の「名前」のあと）/ care, place = 直前の話に出てきたときだけ見せる言葉。care が先、上から順
+name	ビクラム
+care	利用者さん
+care	介護
+care	移乗
+care	排泄
+care	食事介助
+care	入浴
+care	臥床
+care	体位変換
+care	褥瘡
+care	口腔ケア
+care	服薬
+place	長野県
+place	松本
+place	安曇野
+place	諏訪
+place	伊那
+place	佐久
+place	茅野
+place	上田
+place	飯田
+place	小諸

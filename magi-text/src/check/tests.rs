@@ -510,3 +510,13 @@ fn insulin_is_not_given_by_mouth() {
         assert_eq!(traps::care_word_swapped(ja, ne), swapped, "{ne}");
     }
 }
+
+#[test]
+fn spaces_as_android_reads_them() {
+    use super::jregex as j;
+    assert_eq!(j::split_spaces("a  b "), ["a", "b"]);
+    assert_eq!(j::split_spaces("\u{a0}a\u{3000}b"), ["", "a", "b"]);
+    assert_eq!(j::split_spaces(""), [""]);
+    assert!(j::split_spaces(" ").is_empty());
+    assert!(j::is_match(&j::p(r"^\d\s\S$"), "८\u{3000}x"));
+}

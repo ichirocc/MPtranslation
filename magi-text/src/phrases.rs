@@ -8,7 +8,9 @@
 //! are not read back for ne -> ja, and a Nepali sentence with two different
 //! Japanese readings is not used for ne -> ja either.
 use crate::check::jregex::{self as j, p};
+use crate::in_use::InUse;
 use fancy_regex::Regex;
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 
@@ -19,7 +21,17 @@ const BUILTIN: &str = include_str!("phrases/builtin.tsv");
 const OWN: &str = include_str!("phrases/own.tsv");
 /// The built-in Japanese -> Vietnamese phrases: the Android app's
 /// assets/jane/phrases_ja_vi.tsv.
-const BUILTIN_VI: &str = include_str!("phrases/builtin_ja_vi.tsv");
+pub(crate) static BUILTIN_VI: InUse<Cow<'static, str>> =
+    InUse::new(|| include_str!("phrases/builtin_ja_vi.tsv").into());
+
+/// `PhraseBook::builtin`; the app's user can change the built-in phrases.
+pub(crate) static BOOK: InUse<Arc<PhraseBook>> = InUse::new(|| read_book(BUILTIN));
+
+pub(crate) fn read_book(builtin: &str) -> Arc<PhraseBook> {
+    let (builtin, _) = PhraseBook::from_text(builtin);
+    let (own, _) = PhraseBook::from_text(OWN);
+    Arc::new(own.with_fallback(Arc::new(builtin)))
+}
 
 fn len16(s: &str) -> usize {
     s.encode_utf16().count()
@@ -211,6 +223,10 @@ pub struct PhraseBook {
 }
 
 impl PhraseBook {
+    pub fn fallback(&self) -> Option<&PhraseBook> {
+        self.fallback.as_deref()
+    }
+
     /// The book asked for sentences this one has no entry for.
     pub fn with_fallback(mut self, f: Arc<PhraseBook>) -> Self {
         self.fallback = Some(f);
@@ -224,7 +240,7 @@ impl PhraseBook {
 
     /// `example`: false for the whole sentence only (一緒です = the same here), not an example for
     /// similar ones (息子と一緒です).
-    fn add_line(
+    pub(crate) fn add_line(
         &mut self,
         ja: &str,
         ne: &str,
@@ -368,12 +384,7 @@ impl PhraseBook {
 
     /// The built-in phrases with MPtranslation's own lines asked first.
     pub fn builtin() -> Arc<PhraseBook> {
-        static BOOK: LazyLock<Arc<PhraseBook>> = LazyLock::new(|| {
-            let (builtin, _) = PhraseBook::from_text(BUILTIN);
-            let (own, _) = PhraseBook::from_text(OWN);
-            Arc::new(own.with_fallback(Arc::new(builtin)))
-        });
-        BOOK.clone()
+        BOOK.get().as_ref().clone()
     }
 }
 
@@ -671,13 +682,13 @@ impl ViPhrases {
 
     /// The built-in phrases.
     pub fn builtin() -> ViPhrases {
-        ViPhrases::load(BUILTIN_VI)
+        ViPhrases::load(&BUILTIN_VI.get())
     }
 
     /// The user's phrases, then the built-in ones for the sentences the user's do
     /// not have.
     pub fn with_builtin(mut self) -> ViPhrases {
-        self.add(BUILTIN_VI, false);
+        self.add(&BUILTIN_VI.get(), false);
         self
     }
 

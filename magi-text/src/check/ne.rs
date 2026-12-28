@@ -276,7 +276,9 @@ pub fn analyze(raw: &str) -> LanguageIr {
         (Modality::Conjecture, &*CONJECTURE),
         (Modality::Permission, &*PERMISSION),
     ] {
-        if j::is_match(r, &ne) {
+        // the commonest words of a request first: the whole pattern is slow
+        let asked = m == Modality::Request && ["नुहोस्", "दिनु"].iter().any(|w| ne.contains(w));
+        if asked || j::is_match(r, &ne) {
             ir.modality_cover.insert(m);
         }
     }

@@ -10,6 +10,7 @@ import java.util.List;
 public final class Parity {
     private static String run(String line) {
         String[] c = line.split("\t", -1);
+        if (c[0].startsWith("app:")) return escaped(app(c[0].substring(4), java.util.Arrays.copyOfRange(c, 1, c.length)));
         switch (c[0]) {
             case "phr": return JaNumberPhrases.apply(c[1]);
             case "nenum": return NeNumberNormalizer.normalize(c[1]);
@@ -30,6 +31,13 @@ public final class Parity {
                 return JaSubject.add(c[1], c[2].isEmpty() ? null : c[2], turns);
             }
             case "usual": return PhraseBook.phraseKey(c[1]);
+            case "heard": return nie.translator.rtranslator.voice_translation.neural_networks.voice.JaCareAsrFix.fix(c[1]);
+            case "names": {
+                String fixed = nie.translator.rtranslator.voice_translation.neural_networks.voice.NameHints.fix(c[1],
+                        nie.translator.rtranslator.voice_translation.neural_networks.voice.NameHints.withDefaults(c[2]));
+                return fixed + "|" + nie.translator.rtranslator.voice_translation.neural_networks.voice.NameHints.promptText(c[2], c[1], java.util.Arrays.asList(c[3].split("/")));
+            }
+            case "context": return nie.translator.rtranslator.voice_translation.neural_networks.voice.JaCareAsrFix.fixWithContext(c[1], c[2]);
             case "declines": return JaAnswer.declines(c[1]);
             case "count": return orDash(CountingNumbers.toNe(c[1]));
             case "neg": return orDash(NegRequest.repair(c[1], c[2]));
@@ -40,6 +48,11 @@ public final class Parity {
                 return b.toString();
             }
             case "own": { StringBuilder b = new StringBuilder(); for (Glossary.Term t : FixedTerms.add(c[1], c[2], c[3], new ArrayList<>())) b.append(b.length() == 0 ? "" : "|").append(t.source).append("=").append(t.target); return b.toString(); }
+            case "surname": return JapaneseSurnames.toKatakana(c[1], null) + "|" + PlamoTranslator.withSurnames(c[1], new ArrayList<>()).stream()
+                    .map(x -> x.source + "=" + x.target).collect(java.util.stream.Collectors.joining("|"));
+            case "kana": return orDash(KanaDevanagari.transliterate(c[1]));
+            case "terms": return terms(c[1], c[2], c[3]);
+            case "book": return orDash(c[1].equals("ne") ? Books.B.phrases.lookupNeJa(c[3]) : c[2].equals("vi") ? Books.B.vi.lookupJaVi(c[3]) : Books.B.phrases.lookupJaNe(c[3]));
             case "jarep": return String.valueOf(nie.translator.rtranslator.jane.ir.Traps.jaRepeats(c[1]));
             case "tone": return JaTone.fit(c[2], c[1], c[3]);
             case "dialect": return ShinshuDialect.toStandard(c[1]);
@@ -51,6 +64,41 @@ public final class Parity {
         }
     }
 
+    /** the glossaries and phrases as Translator loads them, without the user's own files; read after the overlay is set */
+    private static final class Books {
+        static final Books B = new Books();
+        final Glossary glossary = new Glossary();
+        final PhraseBook phrases = new PhraseBook();
+        final List<String[]> jaVi = new ArrayList<>();
+        final ViPhrases vi;
+
+        Books() {
+            try {
+                UserDictionary.apply(UserDictionary.parse(open(DictOverlay.TERMS_JA_NE)), glossary, null);
+                UserDictionary.apply(UserDictionary.parse(open(DictOverlay.TERMS_NE_JA)), glossary, null);
+                for (UserDictionary.Entry e : UserDictionary.parse(open(DictOverlay.TERMS_EXTRA_NE_JA)).entries) glossary.putUserReverseIfAbsent(e.source, e.target);
+                UserDictionary.apply(UserDictionary.parse(open(DictOverlay.PHRASES_JA_NE)), null, phrases);
+                vi = ViPhrases.load(open(DictOverlay.PHRASES_JA_VI));
+                for (String l : new java.io.BufferedReader(open(DictOverlay.TERMS_JA_VI)).lines().toArray(String[]::new)) {
+                    String[] f = l.split("\t");
+                    if (!l.startsWith("#") && f.length >= 2 && !f[0].trim().isEmpty() && !f[1].trim().isEmpty()) jaVi.add(new String[]{f[0].trim(), f[1].trim()});
+                }
+            } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        }
+    }
+
+    private static java.io.Reader open(DictOverlay.Dict d) throws java.io.IOException {
+        return DictOverlay.open(d.id, Parity.class.getResourceAsStream("/" + d.path));
+    }
+
+    /** in one order: ja -> vi is in the table's here, in the sentence's in Rust */
+    private static String terms(String src, String tgt, String text) {
+        List<Glossary.Term> t = src.equals("ne") ? Books.B.glossary.termsNeJa(text, 24)
+                : tgt.equals("vi") ? Glossary.longestHints(text, Books.B.jaVi) : Books.B.glossary.termsJaNe(text, null, 24);
+        return t.stream().sorted(java.util.Comparator.comparing((Glossary.Term x) -> x.source)).map(x -> x.source + "=" + x.target)
+                .collect(java.util.stream.Collectors.joining("|"));
+    }
+
     private static String issues(List<TranslationValidator.Issue> v) {
         StringBuilder b = new StringBuilder();
         for (TranslationValidator.Issue i : v) b.append(i).append(';');
@@ -59,10 +107,59 @@ public final class Parity {
 
     private static String orDash(String s) { return s == null ? "-" : s; }
 
+    /**
+     * The app's MagiText kinds (the rules the trial switches rustText / rustTextCompare send to the Rust), with the fields
+     * and the output in the same form as MagiText.pick gives them to magi_text::parity::run.
+     */
+    private static String app(String kind, String[] f) {
+        switch (kind) {
+            case "care_ne": return CareRegister.fix(f[0], f[1]);
+            case "idioms": return JaIdioms.rewrite(f[0]);
+            case "hindi": return JaIdioms.hindiToNe(f[0]);
+            case "particles": return JaIdioms.neParticles(f[0], f[1]);
+            case "day": return AddedDay.without(f[1], f[0]);
+            case "dialect": return ShinshuDialect.toStandard(f[0]);
+            case "clarify": return JaAnswer.clarify(f[0], f[1]);
+            case "pieces": return orDash(NePieces.lost(f[0], f[1]));
+            case "pieces_in": return NePieces.forModel(f[0]);
+            case "pieces_out": return NePieces.unnamed(f[0], f[1]);
+            case "person": { JaPerson.Person p = JaPerson.of(f[0]); return p == null ? "-" : p.name(); }
+            case "finish_ja": return JaNeTranslator.finishJa(f[0], f[1]);
+            case "finish_ne": return JaNeTranslator.finishNe(f[0], f[1]);
+            case "tone": return JaTone.fit(f[1], f[2], f[0]);
+            case "norm": return JaNormalizer.normalize(f[0]);
+            case "modern": return JaNormalizer.modernize(f[0]);
+            case "deliberative": return PlamoTranslator.deliberative(f[0]);
+            case "not_without": return NeRequests.notWithout(f[0]);
+            case "check_ne": return checked(TranslationValidator.validateJaToNe(f[0], f[1], new ArrayList<>()));
+            case "check_ja": return checked(TranslationValidator.validateNeToJa(f[0], f[1]));
+            default: return "?";
+        }
+    }
+
+    /** as TranslationValidator.check writes the issues for the Rust */
+    private static String checked(List<TranslationValidator.Issue> v) {
+        StringBuilder b = new StringBuilder();
+        for (TranslationValidator.Issue i : v) b.append(i.kind).append('\t').append(i.hard ? "1" : "").append('\t').append(i.detail == null ? "" : "+" + i.detail).append('\n');
+        return b.toString();
+    }
+
+    /** one line: a line break and a tab of the output written as \\n and \\t */
+    private static String escaped(String s) { return s == null ? "null" : s.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t"); }
+
+    /** in, out[, a files dir with user_dict/overlay, where to write the dictionaries with those changes in them] */
     public static void main(String[] a) throws Exception {
-        List<String> out = new ArrayList<>();
-        for (String l : new String(Files.readAllBytes(Paths.get(a[0])), StandardCharsets.UTF_8).split("\n"))
-            if (!l.isEmpty()) out.add(l + "\t" + run(l));
+        if (a.length > 3) {
+            DictOverlay.init(new java.io.File(a[2]));
+            for (DictOverlay.Dict d : new DictOverlay.Dict[]{DictOverlay.ASR_CARE_FIX, DictOverlay.HINT_WORDS, DictOverlay.NAME_KANJI, DictOverlay.PLACE_KANJI, DictOverlay.NAME_FIX,
+                    DictOverlay.ASR_HINT_WORDS, DictOverlay.PERSON_NAMES, DictOverlay.SURNAMES, DictOverlay.GIVEN_NAMES,
+                    DictOverlay.TERMS_JA_NE, DictOverlay.TERMS_NE_JA, DictOverlay.TERMS_JA_VI, DictOverlay.TERMS_EXTRA_NE_JA, DictOverlay.PHRASES_JA_NE, DictOverlay.PHRASES_JA_VI})
+                try (java.io.BufferedReader r = new java.io.BufferedReader(open(d))) {
+                    Files.write(Paths.get(a[3], d.id + ".tsv"), r.lines().collect(java.util.stream.Collectors.toList()), StandardCharsets.UTF_8);
+                }
+        }
+        List<String> out = java.util.Arrays.stream(new String(Files.readAllBytes(Paths.get(a[0])), StandardCharsets.UTF_8).split("\n")).parallel()
+                .filter(l -> !l.isEmpty()).map(l -> l + "\t" + run(l)).collect(java.util.stream.Collectors.toList());
         Files.write(Paths.get(a[1]), out, StandardCharsets.UTF_8);
     }
 }

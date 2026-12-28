@@ -161,10 +161,12 @@ fn figure(w: &str) -> Option<i64> {
     (w.len() == 1 && starts_with_digit(w)).then(|| w.parse().ok())?
 }
 
-/// Character.isLetterOrDigit
+/// Character.isLetterOrDigit of one UTF-16 unit: a character outside the BMP is two units, neither a letter
 fn letter_or_digit(c: char) -> bool {
     static R: LazyLock<Regex> = LazyLock::new(|| j::p(r"[\p{L}\p{Nd}]"));
-    if c.is_ascii() {
+    if c > '\u{FFFF}' {
+        false
+    } else if c.is_ascii() {
         c.is_ascii_alphanumeric()
     } else {
         j::is_match(&R, c.encode_utf8(&mut [0; 4]))

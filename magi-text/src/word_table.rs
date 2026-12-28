@@ -12,6 +12,7 @@ use crate::check::jregex as j;
 use crate::glossary::{without_note, Term};
 use crate::rewrite::hints::nepali_word;
 use std::collections::HashSet;
+use std::sync::{Arc, PoisonError, RwLock};
 
 pub const FILE: &str = "my_words.tsv";
 /// Rows whose Japanese the recognition favours, as on the phone.
@@ -78,6 +79,28 @@ impl Row {
             _ => "",
         }
     }
+}
+
+/// The app's table (UserGlossary.rows), given whole by MagiTerms.java, and its stamp there
+static GIVEN: RwLock<Option<(String, Arc<WordTable>)>> = RwLock::new(None);
+
+/// `text`: the stamp, then the rows as in the file.
+pub(crate) fn give(id: &str, text: Option<&str>) -> bool {
+    if id != "given_my_words" {
+        return false;
+    }
+    let table = text.map(|t| {
+        let (stamp, rows) = t.split_once('\n').unwrap_or((t, ""));
+        (stamp.to_string(), Arc::new(WordTable::parse([rows])))
+    });
+    *GIVEN.write().unwrap_or_else(PoisonError::into_inner) = table;
+    true
+}
+
+/// None: the table with this stamp is not here (any more).
+pub(crate) fn given(stamp: &str) -> Option<Arc<WordTable>> {
+    let now = GIVEN.read().unwrap_or_else(PoisonError::into_inner);
+    now.as_ref().filter(|g| g.0 == stamp).map(|g| g.1.clone())
 }
 
 #[derive(Default, Clone)]

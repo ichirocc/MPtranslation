@@ -1,5 +1,4 @@
 #!jane phrases ja-vi
-# MPtranslation: MagiTranslator の app/src/main/assets/jane/phrases_ja_vi.tsv から（2026-12-19 オーナーの了承で入れた）。
 # magi.207: whole-sentence Japanese -> Vietnamese phrases (Ken's 1000-phrase table, 12-08). A sentence that is one of
 # these (after the same normalization as the ja-ne phrase book) is answered at once, before Gemini Nano / HY-MT.
 # The first rendering where the table gives two; notes in parentheses dropped. Format: japanese<TAB>vietnamese
@@ -1128,3 +1127,8 @@ Wi-Fiはありますか	Ở đây có Wi-Fi không?
 いやだなあ	Chán thật đấy
 嫌ですねえ	Chán thật nhỉ
 いやですねえ	Chán thật nhỉ
+日時	Ngày giờ
+月日	Ngày tháng
+お名前	Họ tên
+担当	Người phụ trách
+居室	Phòng ở

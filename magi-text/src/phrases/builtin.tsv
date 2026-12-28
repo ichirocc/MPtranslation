@@ -1,6 +1,4 @@
 #!jane phrases
-# MPtranslation: MagiTranslator の app/src/main/assets/jane/phrases_builtin.tsv をそのまま使う（外部の資料による
-# 節 magi.207・magi.256 も、2026-12-19 オーナーの了承で入れた）。
 # Built-in phrases: sentences the bundled models translated wrongly in the medical test set.
 # A hit is used as the translation (PLaMo) or as a ranked candidate (Madlad); the user's own
 # dictionary is asked first. Format: japanese<TAB>nepali[<TAB>ja>ne|ne>ja]
@@ -1771,3 +1769,6 @@ Pトイレはポータブルトイレのことです	"पी टोइरे" �
 そうなんですよ	हो नि	ja>ne=
 そうなんです	हो नि	ja>ne=
 そうなんですよね	हो नि	ja>ne=
+# headings of a record table, alone in their cell (CONSULT 11): the models write "archivist" or "recorder" (a machine), and "reporter" (of a newspaper)
+記録者	रेकर्ड गर्ने व्यक्ति	ja>ne=
+報告者	रिपोर्ट गर्ने व्यक्ति	ja>ne=
