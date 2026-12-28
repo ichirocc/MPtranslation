@@ -1,51 +1,39 @@
-ne	ja	बेहोस हुनुभयो भने तुरुन्त १९ मा फोन गर्नुहोस्।
-ne	ja	ज्वरो ३८ डिग्रीभन्दा माथि भयो भने मात्र यो औषधि दिनुहोस्।
-ne	ja	ज्वरो छैन भने यो औषधि नदिनुहोस्।
-ne	ja	औषधि दिनु हुन्छ कि हुँदैन?
-ne	ja	यो औषधि अहिले दिएर हुन्छ?
-ne	ja	उहाँलाई पानी दिन मिल्छ?
-ne	ja	उहाँलाई पानी दिनु हुँदैन।
-ne	ja	प्रेसर कम भएकाले यो औषधि दिनु हुँदैन।
-ne	ja	खाना खाएपछि मात्र औषधि दिनुहोस्।
-ne	ja	उहाँले औषधि खानुभयो कि खानुभएन थाहा छैन।
-ne	ja	औषधि दिएँ कि दिइनँ सम्झना छैन।
-ne	ja	दोहोरो औषधि नपरोस्, एक पटक जाँच गर्नुहोस्।
-ne	ja	उहाँलाई एक्लै उठ्न नदिनुहोस्।
-ne	ja	उहाँलाई एक्लै शौचालय जान दिनु हुँदैन।
-ne	ja	उठाउँदा पिठ्युँमा दुख्यो भने रोक्नुहोस्।
-ne	ja	उहाँ हिँड्न सक्नुहुन्छ तर एक्लै होइन।
-ne	ja	बेडको रेलिङ नझार्नुहोस्।
-ne	ja	व्हीलचेयरको ब्रेक नलगाई उहाँलाई नउठाउनुहोस्।
-ne	ja	खाना खाँदा खोकी लाग्यो भने खुवाउन रोक्नुहोस्।
-ne	ja	नर्सले भन्नुभन्दा अगाडि केही नखुवाउनुहोस्।
-ne	ja	डाक्टर नआएसम्म उहाँलाई नचलाउनुहोस्।
-ne	ja	उहाँलाई एलर्जी भएकाले अण्डा नदिनुहोला।
-ne	ja	आज नुहाउन मिल्दैन, ज्वरो छ।
-ne	ja	छाला रातो भएको छ, नर्सलाई देखाऊँ?
-ne	ja	इन्सुलिन दिनुअघि खाना खानुभयो कि भएन हेर्नुहोस्।
-vi	ja	Nếu bà bất tỉnh thì gọi 119 ngay nhé.
-vi	ja	Chỉ cho uống thuốc này khi sốt trên 38 độ.
-vi	ja	Không sốt thì đừng cho uống thuốc này.
-vi	ja	Cho ông uống thuốc này bây giờ được không?
-vi	ja	Có được cho bà uống nước không?
-vi	ja	Không được cho bà uống nước.
-vi	ja	Huyết áp thấp nên không được cho uống thuốc này.
-vi	ja	Ăn xong mới cho uống thuốc nhé.
-vi	ja	Tôi không biết ông đã uống thuốc hay chưa.
-vi	ja	Tôi không nhớ là đã cho bà uống thuốc hay chưa.
-vi	ja	Coi chừng cho uống thuốc hai lần đó.
-vi	ja	Đừng để ông tự đứng dậy.
-vi	ja	Không được để bà đi vệ sinh một mình.
-vi	ja	Nếu bà đau lưng khi đỡ dậy thì dừng lại.
-vi	ja	Ông đi được nhưng không được đi một mình.
-vi	ja	Đừng hạ thanh chắn giường xuống.
-vi	ja	Chưa khóa bánh xe lăn thì đừng đỡ ông dậy.
-vi	ja	Nếu bà ho khi ăn thì ngừng đút ngay.
-vi	ja	Y tá chưa cho phép thì đừng cho ăn gì.
-vi	ja	Đừng di chuyển ông cho đến khi bác sĩ đến.
-vi	ja	Bà bị dị ứng nên đừng cho ăn trứng.
-vi	ja	Hôm nay bà không tắm được vì đang sốt.
-vi	ja	Da bà bị đỏ, có cần báo y tá không?
-vi	ja	Trước khi tiêm insulin, xem ông đã ăn chưa nhé.
-vi	ja	Suýt nữa thì tôi cho nhầm thuốc.
-vi	ja	Suýt nữa thì bà ngã.
+ne	ja	यो औषधि अहिले दिन मिल्छ?
+ne	ja	उहाँलाई पानी दिएर हुन्छ?
+ne	ja	उहाँलाई उठाएर हुन्छ?
+ne	ja	उहाँलाई उठाउन मिल्छ?
+ne	ja	औषधि दिन मिल्छ कि मिल्दैन?
+ne	ja	उहाँलाई नुहाइदिनु हुन्छ कि हुँदैन?
+ne	ja	उहाँलाई नुहाइदिन मिल्छ कि मिल्दैन?
+ne	ja	उठाउँदा पिठ्युँमा दुख्यो भने उठाउन बन्द गर्नुहोस्।
+ne	ja	उठाउँदा पिठ्युँमा दुख्यो भने, त्यहीँ रोक्नुहोस्।
+ne	ja	उठाउँदा पिठ्युँ दुख्यो भने उठाउन रोक्नुहोस्।
+ne	ja	व्हीलचेयरको ब्रेक लगाएपछि मात्र उहाँलाई उठाउनुहोस्।
+ne	ja	व्हीलचेयरको ब्रेक लगाउनुअघि उहाँलाई नउठाउनुहोस्।
+ne	ja	व्हीलचेयरको ब्रेक नलगाएसम्म उहाँलाई नउठाउनुहोस्।
+ne	ja	नर्सले नभनेसम्म केही नखुवाउनुहोस्।
+ne	ja	नर्सले भन्नुअघि केही नखुवाउनुहोस्।
+ne	ja	डाक्टरले भन्नुभन्दा अगाडि औषधि नदिनुहोस्।
+ne	ja	उहाँ हिँड्न सक्नुहुन्छ तर एक्लै सक्नुहुन्न।
+ne	ja	उहाँ हिँड्न सक्नुहुन्छ, तर एक्लै हिँड्न सक्नुहुन्न।
+ne	ja	उहाँ खान सक्नुहुन्छ तर एक्लै होइन।
+vi	ja	Sau khi ăn xong mới cho uống thuốc nhé.
+vi	ja	Sau khi ăn xong thì mới cho uống thuốc nhé.
+vi	ja	Chỉ cho uống thuốc sau khi ăn xong nhé.
+vi	ja	Đo huyết áp xong mới cho uống thuốc.
+vi	ja	Chỉ cho uống thuốc sau khi đo huyết áp xong.
+vi	ja	Khóa bánh xe xong mới đỡ bà dậy nhé.
+vi	ja	Chỉ đỡ bà dậy sau khi khóa bánh xe xong nhé.
+vi	ja	Bà ăn xong mới uống thuốc.
+vi	ja	Cẩn thận đừng cho uống thuốc hai lần.
+vi	ja	Cẩn thận kẻo cho uống thuốc hai lần.
+vi	ja	Coi chừng bà ngã đó.
+vi	ja	Coi chừng cho nhầm thuốc đó.
+vi	ja	Cẩn thận đừng cho nhầm thuốc.
+vi	ja	Tôi không biết ông ấy đã uống thuốc hay chưa.
+vi	ja	Không biết bà đã ăn hay chưa.
+vi	ja	Hôm nay bà không được tắm vì đang sốt.
+vi	ja	Hôm nay bà không thể tắm vì đang sốt.
+vi	ja	Hôm nay bà không tắm được, đang sốt.
+vi	ja	Ông đi lại được nhưng không được đi một mình.
+vi	ja	Ông đi bộ được nhưng không được đi một mình.
