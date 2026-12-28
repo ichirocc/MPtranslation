@@ -20,6 +20,7 @@ mod settings;
 mod signs;
 #[cfg(windows)]
 mod ui;
+mod update;
 mod warp;
 mod words;
 
@@ -63,8 +64,24 @@ fn main() {
         }
         return;
     }
-    std::panic::set_hook(Box::new(|p| settings::log(&format!("panic: {p}"))));
+    // the place only: a panic's text can hold part of a conversation (same as the phone app)
+    std::panic::set_hook(Box::new(|p| {
+        let at = p
+            .location()
+            .map_or_else(|| "?".to_string(), |l| format!("{}:{}", l.file(), l.line()));
+        settings::log(&format!("panic at {at}"))
+    }));
     let code = ui::run(smoke);
+    if !smoke {
+        // the setup does not start while this lock is held
+        if let Ok(h) = _mutex {
+            unsafe {
+                let _ = windows::Win32::System::Threading::ReleaseMutex(h);
+                let _ = windows::Win32::Foundation::CloseHandle(h);
+            }
+        }
+        update::install_if_ready(settings::Settings::load().auto_update);
+    }
     std::process::exit(code);
 }
 

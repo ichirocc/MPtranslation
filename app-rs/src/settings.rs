@@ -43,6 +43,8 @@ pub struct Settings {
     /// where the window was: left, top, right, bottom in pixels, and whether it filled the screen
     pub window: Option<[i32; 4]>,
     pub window_full: bool,
+    /// new versions from GitHub, looked for once a day and installed after closing (update.rs)
+    pub auto_update: bool,
     #[serde(skip)]
     pub model_dir_fallback_used: bool,
 }
@@ -72,6 +74,7 @@ impl Default for Settings {
             tray_told: false,
             window: None,
             window_full: false,
+            auto_update: true,
             model_dir_fallback_used: false,
         }
     }
