@@ -15,7 +15,7 @@ fn main() {
         p_enc: ja.clone(),
         p_dec: ja.clone(),
         p_vocab: ja,
-        vi_path: Some(f("VietASR_v2.zip"))
+        vi_path: Some(f("VietASR_v3.zip"))
             .filter(|p| std::path::Path::new(p).is_file())
             .unwrap_or_default(),
         w_enc: f("Whisper_encoder.onnx"),
