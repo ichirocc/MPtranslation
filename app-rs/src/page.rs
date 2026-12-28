@@ -238,25 +238,41 @@ impl Page {
             };
             out.extend(std::iter::repeat_n('\t', tabs));
             let t = translated.get(i).and_then(Option::as_ref);
-            out.push_str(t.unwrap_or(&f.text));
+            // the paragraphs of a long cell stay in its column
+            let column = format!("\n{}", "\t".repeat(f.cell.map_or(0, |c| c.1)));
+            out.push_str(&t.unwrap_or(&f.text).replace('\n', &column));
             before = f.cell;
         }
         out
     }
 
     /// What became of each frame, from the cells of `text` one after the other
-    /// (`paste::Job::cells`): None where nothing was translated.
-    pub fn by_frame(&self, cells: &[Option<String>]) -> Vec<Option<String>> {
-        let mut cells = cells.iter();
-        let one = |f: &Frame| {
-            let n = f.text.split(['\n', '\t']).filter(|t| !t.trim().is_empty());
-            let own: Vec<_> = cells.by_ref().take(n.count()).cloned().collect();
-            own.into_iter()
-                .collect::<Option<Vec<_>>>()
-                .map(|v| v.join("\n"))
-                .filter(|t| !t.is_empty())
+    /// (`paste::Job::cells`): None where nothing was translated. `kept`: the cells that stay as
+    /// they are (`paste::Job::kept`): a line of numbers does not leave its whole frame untranslated.
+    pub fn by_frame(&self, cells: &[Option<String>], kept: &[bool]) -> Vec<Option<String>> {
+        (0..self.frames.len())
+            .map(|i| {
+                let own = self.cells_of(i);
+                let kept = kept.get(own.clone()).unwrap_or(&[]);
+                self.of_frame(i, cells.get(own).unwrap_or(&[]), kept)
+            })
+            .collect()
+    }
+
+    /// The same for the frame `i` alone, from its own cells.
+    pub fn of_frame(&self, i: usize, cells: &[Option<String>], kept: &[bool]) -> Option<String> {
+        if cells.iter().all(Option::is_none) {
+            return None;
+        }
+        let lines = self.frames.get(i)?.text.split(['\n', '\t']);
+        let lines = lines.map(str::trim).filter(|t| !t.is_empty());
+        let one = |(k, line): (usize, &str)| {
+            let stays = || kept.get(k) == Some(&true);
+            let t = cells.get(k)?.clone();
+            t.or_else(|| stays().then(|| line.to_string()))
         };
-        self.frames.iter().map(one).collect()
+        let all: Vec<String> = lines.enumerate().map(one).collect::<Option<_>>()?;
+        Some(all.join("\n")).filter(|t| !t.is_empty())
     }
 
     /// Letters of one shape (ロ and 口, O and 0) as their neighbours want them.
@@ -333,8 +349,9 @@ impl Page {
                 .lines()
                 .map(|l| l.replace('\t', " ").trim().to_string());
             let lines: Vec<String> = lines.filter(|l| !l.is_empty()).collect();
-            // a cell is one line of the table
-            f.text = lines.join(if f.cell.is_some() { " " } else { "\n" });
+            // a cell is one line of the table, but for a long one
+            let one_line = f.cell.is_some() && !f.text.contains('\n');
+            f.text = lines.join(if one_line { " " } else { "\n" });
             f.doubt = broken_numbers(&f.text);
         }
     }
@@ -830,9 +847,15 @@ impl Rules {
         // a name beside several rows: only the line under the last of them runs on
         let before = run_on(&self.across, 0, left, 1, &side);
         let after = run_on(&self.across, right + 1, g.w, 1, &side);
-        // a line that is the only one its way makes a table only if all of them go through the whole picture
-        let cross = self.across.len().min(self.down.len()) < 2;
-        if cross && !(above && below && before && after) {
+        // A line that is the only one its way makes a table only if all of them go through the
+        // whole picture; beside two lines the other way it may end at the last of them (a part
+        // of a screen with some paper beside the table).
+        let whole = match (self.across.len(), self.down.len()) {
+            (1, 2..) => above && below && (before || after),
+            (1, _) | (_, 1) => above && below && before && after,
+            _ => true,
+        };
+        if !whole {
             return self;
         }
         if above {
@@ -908,6 +931,9 @@ fn between(lines: &[f32], v: f32) -> Option<usize> {
 
 // ---------------- the page ----------------
 
+/// A cell with so many printed lines is a text with paragraphs.
+const LONG_CELL: usize = 5;
+
 /// Reading order and frames of horizontal writing.
 pub fn compose(read: &Read, rules: &Rules) -> Page {
     let (lines, in_picture) = read.level();
@@ -980,9 +1006,15 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
             .filter(|p| p.0 == Some(c))
             .map(|p| p.1.clone())
             .collect();
-        b = rows(b, &[]).into_iter().flatten().collect();
-        // one line in the copied table; a sentence that was only wrapped has no space
-        let t = paste::text_of(&b).replace('\n', " ");
+        let lines = rows(b, &[]);
+        let long = lines.len() >= LONG_CELL;
+        b = lines.into_iter().flatten().collect();
+        // one line in the copied table; a sentence that was only wrapped has no space. A long
+        // cell keeps its paragraphs: in one line a heading ran into the sentence after it
+        let mut t = paste::text_of(&b);
+        if !long {
+            t = t.replace('\n', " ");
+        }
         page.push(&b, t, Some(c));
     }
     free_text(&mut page, below, &[]);
@@ -2125,6 +2157,72 @@ mod tests {
         // the table ends at its last line
         (101..h).for_each(|y| g.px[y * w + 60] = 255);
         assert_eq!(rules(&g).closed(&g, 16.0).across, [20.0, 100.0]);
+    }
+
+    #[test]
+    fn a_table_cut_out_with_paper_beside_it() {
+        // two rows, the time and the note; the lines end at the right edge of the table
+        let (w, h) = (300, 200);
+        let mut g = Gray {
+            w,
+            h,
+            px: vec![255; w * h],
+        };
+        g.px[60 * w..60 * w + 281].fill(0);
+        for x in [70, 280] {
+            (0..h).for_each(|y| g.px[y * w + x] = 0);
+        }
+        let closed = rules(&g).closed(&g, 12.0);
+        assert_eq!(closed.across, [0.0, 60.0, 200.0]);
+        assert_eq!(closed.down, [0.0, 70.0, 280.0]);
+        // a long cell is one frame with its paragraphs, a line of numbers among them
+        let b = |t: &str, x: f32, y: f32, w: f32| Boxed {
+            text: t.into(),
+            x,
+            y,
+            w,
+            h: 12.0,
+        };
+        let lines = [
+            ("現在の様子について", 100.0),
+            (
+                "以前よりゆっくり歩かれる場面が増えているのでつえを使用",
+                200.0,
+            ),
+            ("していただくことが多くなっている。", 120.0),
+            ("780cc", 40.0),
+            ("飲み物について", 80.0),
+        ];
+        let mut all = vec![vec![b("11:45", 10.0, 70.0, 40.0)]];
+        let note = lines.iter().enumerate();
+        all.extend(note.map(|(i, (t, w))| vec![b(t, 75.0, 70.0 + 20.0 * i as f32, *w)]));
+        let read = Read {
+            lines: all,
+            angle: 0.0,
+            w: w as f32,
+            h: h as f32,
+        };
+        let page = compose(&read, &closed);
+        assert_eq!(page.frames.len(), 2, "{page:?}");
+        let note = "現在の様子について\n以前よりゆっくり歩かれる場面が増えているのでつえを使用していただくことが多くなっている。\n780cc\n飲み物について";
+        assert_eq!(page.frames[1].text, note);
+        assert_eq!(
+            page.text(),
+            format!("11:45\t{}", note.replace('\n', "\n\t"))
+        );
+        let mut job = paste::Job::new(&page.text(), "ja", "ne");
+        while job.current().is_some() {
+            job.done("क");
+        }
+        let shown = page.by_frame(&job.cells(), &job.kept());
+        assert_eq!(shown, [None, Some("क\nक\n780cc\nक".to_string())]);
+        // one that could not be translated leaves the whole cell as it was
+        let mut job = paste::Job::new(&page.text(), "ja", "ne");
+        job.done("");
+        while job.current().is_some() {
+            job.done("क");
+        }
+        assert_eq!(page.by_frame(&job.cells(), &job.kept()), [None, None]);
     }
 
     #[test]

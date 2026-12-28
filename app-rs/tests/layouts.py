@@ -203,6 +203,10 @@ for space in (1, 3):
     im, truth = records.cut(records.PART, False, space)
     save(f"record_part{space}", im, 90, [truth])
     save(f"record_part{space}_150", records.scale(im, 1.5), 92, [truth])
+# a long cell with marked lines
+im, truth = records.long()
+save("record_long", im, 90, [truth])
+save("record_long_150", records.scale(im, 1.5), 90, [truth])
 # letters further apart than the lines: a part of the first and all of the second are taken for vertical writing
 im, truth = records.cut(records.PART, False, 5, 12, 13)
 save("record_part_upright", im, 55, [truth])

@@ -391,6 +391,16 @@ impl Job {
         out
     }
 
+    /// The cells with nothing to translate in them (numbers, names): they stay as they are.
+    pub fn kept(&self) -> Vec<bool> {
+        let n = self.pieces.last().map_or(0, |p| p.cell + 1);
+        let mut out = vec![true; n];
+        for p in &self.pieces {
+            out[p.cell] &= p.copy && p.fixed.is_none();
+        }
+        out
+    }
+
     /// The sentence translated last (copied ones do not count).
     fn last_translated(&self) -> Option<usize> {
         self.pieces[..self.at].iter().rposition(|p| !p.copy)
