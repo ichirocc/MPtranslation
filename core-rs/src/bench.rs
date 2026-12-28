@@ -457,31 +457,41 @@ pub fn run(p: &BenchPaths, say: &mut dyn FnMut(&str)) -> String {
             }
             // the old split: each part has its half and keeps it
             let old = *t == half && half != cores;
-            crate::team::set_sharing(!old);
-            let (asr_sec, (sec, n)) = std::thread::scope(|s| {
-                let h = s.spawn(|| {
-                    let t0 = Instant::now();
-                    for _ in 0..3 {
-                        e.transcribe_ex(&pcm, "ja", false, &[]);
-                    }
-                    t0.elapsed().as_secs_f64() / 3.0
+            // the new split a second time, the hearing counting double (team::set_hearing_first)
+            for first in [false, true] {
+                if first && old {
+                    continue;
+                }
+                crate::team::set_sharing(!old);
+                crate::team::set_hearing_first(first);
+                let (asr_sec, (sec, n)) = std::thread::scope(|s| {
+                    let h = s.spawn(|| {
+                        let t0 = Instant::now();
+                        for _ in 0..3 {
+                            e.transcribe_ex(&pcm, "ja", false, &[]);
+                        }
+                        t0.elapsed().as_secs_f64() / 3.0
+                    });
+                    let (_, sec, n) = translate_all(m);
+                    (h.join().unwrap_or(0.0), (sec, n))
                 });
-                let (_, sec, n) = translate_all(m);
-                (h.join().unwrap_or(0.0), (sec, n))
-            });
-            crate::team::set_sharing(true);
-            let how = if old {
-                format!("前の分け方（聞き取り {t}・翻訳 {t} に固定）")
-            } else {
-                format!("新しい分け方（どちらも {t}、同時なら分け合う）")
-            };
-            put(
-                &format!(
-                    "  {how}: 翻訳 1 語 {:.1} ms、日本語 1 回 {asr_sec:.2} 秒",
-                    sec * 1000.0 / n.max(1) as f64
-                ),
-                &mut report,
-            );
+                crate::team::set_sharing(true);
+                crate::team::set_hearing_first(false);
+                let how = if old {
+                    format!("前の分け方（聞き取り {t}・翻訳 {t} に固定）")
+                } else if first {
+                    "聞き取りを多めに（同時なら聞き取り 2：翻訳 1）".to_string()
+                } else {
+                    format!("新しい分け方（どちらも {t}、同時なら分け合う）")
+                };
+                put(
+                    &format!(
+                        "  {how}: 翻訳 1 語 {:.1} ms、日本語 1 回 {asr_sec:.2} 秒",
+                        sec * 1000.0 / n.max(1) as f64
+                    ),
+                    &mut report,
+                );
+            }
         }
         put("", &mut report);
     }
