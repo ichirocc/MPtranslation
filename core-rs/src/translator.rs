@@ -1593,7 +1593,6 @@ impl Translator {
             let mut l = self.plamo.borrow_mut();
             l.select(&slot_key(src, dst_code, with_hist));
             l.set_vocab(Some(dst_code));
-            l.reset_sampler();
         }
         let mut start = if with_hist { 0 } else { hist.len() };
         let mut ex = ex;

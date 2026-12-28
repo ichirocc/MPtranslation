@@ -19,7 +19,6 @@ fn main() {
         let ids: Vec<i32> = c[3].split(' ').map(|x| x.parse().expect("id")).collect();
         let end = ids.iter().rposition(|&t| t == msg).expect("a prompt") + 1;
         p.clear();
-        p.reset_sampler();
         p.set_vocab(Some(c[1]));
         let t0 = Instant::now();
         p.prefill(&ids[..end]).expect("prefill");
