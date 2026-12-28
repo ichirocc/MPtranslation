@@ -254,6 +254,44 @@ impl Picture {
         a
     }
 
+    /// The print of an area made paper. A ruled line that runs through it stays: a stroke
+    /// along a row longer than `long`.
+    fn wipe(&mut self, a: Area, paper: [u8; 4], long: usize) {
+        let one = |x: usize, y: usize| Area {
+            l: x,
+            t: y,
+            r: x + 1,
+            b: y + 1,
+        };
+        for y in a.t..a.b {
+            let dark = |x: usize| self.marks(one(a.l + x, y), paper) > 0;
+            let rules = crate::page::runs(a.r - a.l, dark);
+            let mut from = a.l;
+            for (l, r) in rules.into_iter().filter(|r| r.1 - r.0 >= long) {
+                let (l, r) = (a.l + l, a.l + r);
+                self.fill(
+                    Area {
+                        l: from,
+                        t: y,
+                        r: l,
+                        b: y + 1,
+                    },
+                    paper,
+                );
+                from = r + 1;
+            }
+            self.fill(
+                Area {
+                    l: from,
+                    t: y,
+                    r: a.r,
+                    b: y + 1,
+                },
+                paper,
+            );
+        }
+    }
+
     fn fill(&mut self, a: Area, c: [u8; 4]) {
         for y in a.t..a.b {
             for x in a.l..a.r {
@@ -384,8 +422,23 @@ pub fn compose(
             let around = picture.grown(a, [1; 4], |_| true);
             let paper = picture.paper(around);
             // over the edges of the letters, not over a ruled line
-            let all = picture.grown(a, [edge; 4], |s| 2 * picture.marks(s, paper) < size_of(s));
-            bare.fill(all, paper);
+            let clear = |s: Area| 2 * picture.marks(s, paper) < size_of(s);
+            let mut all = picture.grown(a, [edge; 4], clear);
+            if !vertical {
+                // The reader's box can leave out the first or last letter beside a ruled line.
+                // A line runs on above and below, the stroke of a letter does not.
+                let rule = |s: Area| {
+                    let whole = Area {
+                        t: s.t.saturating_sub(high / 2),
+                        b: (s.b + high / 2).min(picture.h),
+                        ..s
+                    };
+                    10 * picture.marks(whole, paper) >= 9 * size_of(whole)
+                };
+                let own = |s: Area| !rule(s) && !taken.iter().any(|(k, t)| *k != i && cross(*t, s));
+                all = picture.grown(all, [high, high, 0, 0], own);
+            }
+            bare.wipe(all, paper, 3 * high);
         }
         // as high as the print was, unless that leaves the room
         let mid = if vertical {
@@ -557,6 +610,25 @@ mod tests {
         // one size for the second column, set by its longest cell
         assert_eq!(p[0].size, p[2].size);
         assert!(p[2].size < 25.0);
+    }
+
+    #[test]
+    fn letters_beside_a_rule_go_and_the_rule_stays() {
+        let mut s = Scene::new(300, 80);
+        s.paint(40, 0, 2, 80, DARK);
+        s.paint(0, 21, 300, 1, DARK);
+        // the reader's box begins at the third stroke and reaches over the rule above
+        s.print(46, 24, 120, 20, None, DARK);
+        for b in s.1.frames.iter_mut().flat_map(|f| f.parts.iter_mut()) {
+            (b.x, b.y, b.w, b.h) = (58.0, 20.0, 96.0, 24.0);
+        }
+        let (bare, p) = s.compose(&["a word"]);
+        assert!(!p[0].cut);
+        for x in 43..175 {
+            assert_eq!(bare.at(x, 35), [250, 250, 250, 0], "{x}");
+            assert_eq!(bare.at(x, 21), DARK, "{x}");
+        }
+        assert_eq!(bare.at(40, 35), DARK);
     }
 
     #[test]

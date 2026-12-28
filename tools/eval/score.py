@@ -52,6 +52,13 @@ def main():
             )
     for s, modes in runs.items():
         for mode, rows in sorted(modes.items()):
+            hard_rows = [r for r in rows if r[5].strip()]
+            if hard_rows:
+                print(f"\n### {s} ({mode}): every hard issue ({len(hard_rows)})\n")
+                for r in hard_rows:
+                    print(f"- {r[2]}\n  - {r[4]} ({r[5]}; {r[7]})\n  - reference: {r[3]}")
+    for s, modes in runs.items():
+        for mode, rows in sorted(modes.items()):
             lost_rows = [r for r in rows if lost(r[2], r[4])]
             if lost_rows:
                 print(f"\n### {s} ({mode}): every request lost ({len(lost_rows)})\n")

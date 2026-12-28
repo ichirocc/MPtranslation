@@ -697,9 +697,9 @@ impl App {
         }
         let (w, h) = (rc.right as f32 / k, rc.bottom as f32 / k);
         let px = |v: f32| (v * k).round() as i32;
-        let mv = |hw: HWND, x: f32, y: f32, cx: f32, cy: f32| unsafe {
+        let mv = |hw: HWND, x: f32, y: f32, cx: f32, cy: f32| {
             let (l, t) = (px(x), px(y));
-            let _ = MoveWindow(hw, l, t, px(x + cx) - l, px(y + cy) - t, true);
+            theme::put(hw, l, t, px(x + cx) - l, px(y + cy) - t);
         };
         let wants = |h: HWND, kind: Kind| theme::wants(kind, &get_text(h));
         // the top: the languages on the left, two quiet buttons on the right
@@ -4407,6 +4407,21 @@ mod tests {
         );
     }
 
+    /// The window looks as it does when all of it is drawn anew: no pieces of buttons that were
+    /// moved.
+    fn clean(hwnd: HWND, name: &str) {
+        let anew = format!("{name}_anew");
+        shoot(hwnd, name);
+        unsafe {
+            let all = RDW_INVALIDATE | RDW_ALLCHILDREN;
+            let _ = RedrawWindow(Some(hwnd), None, None, all);
+        }
+        shoot(hwnd, &anew);
+        let to = PathBuf::from(std::env::var("MAGI_SCREENS").unwrap());
+        let file = |n: &str| std::fs::read(to.join(format!("{n}.bmp"))).unwrap();
+        assert!(file(name) == file(&anew), "{name}");
+    }
+
     fn size(hwnd: HWND, w: f32, h: f32) {
         let k = theme::scale(hwnd);
         unsafe {
@@ -4735,6 +4750,13 @@ mod tests {
         size(hwnd, 700.0, 760.0);
         shoot(hwnd, "1_empty");
         apart(hwnd);
+        // pulled larger and smaller quickly
+        for by in [12.0, 30.0, 55.0, 25.0, 40.0] {
+            size(hwnd, 700.0 + by, 760.0 - by);
+            settle(12);
+        }
+        clean(hwnd, "23_pulled");
+        size(hwnd, 700.0, 760.0);
         with_app(|a| {
             a.engine_ready = true;
             a.set_controls_enabled(true);
@@ -4889,7 +4911,15 @@ mod tests {
         })
         .unwrap();
         prefs::show(hwnd, state);
-        shoot(prefs::window().unwrap(), "6_settings");
+        let set = prefs::window().unwrap();
+        shoot(set, "6_settings");
+        // a wheel turned quickly leaves no pieces of the buttons behind
+        for by in [-120i16, -120, 120, -120, -120] {
+            let turn = WPARAM((by as u16 as usize) << 16);
+            unsafe { SendMessageW(set, WM_MOUSEWHEEL, Some(turn), None) };
+            settle(12);
+        }
+        clean(set, "21_settings_wheel");
         prefs::to_end();
         shoot(prefs::window().unwrap(), "15_settings_end");
         words::show(hwnd);

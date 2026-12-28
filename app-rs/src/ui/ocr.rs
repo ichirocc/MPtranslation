@@ -250,6 +250,9 @@ fn page(
     if !read.is_vertical() {
         return level(engine, &read, &picture, fine);
     }
+    if let Some(p) = not_upright(engine, &read, &picture)? {
+        return level(engine, &p, &picture, fine);
+    }
     let gray = picture.gray();
     let flat = page::compose(&read, &page::rules(&gray));
     let Some(laid) = page::lay_down(&gray) else {
@@ -264,6 +267,27 @@ fn page(
     // the score does not see the order, which is what the laid page puts right
     let good = as_good(&stood.text(), &flat.text());
     Ok((if good { stood } else { flat }, picture))
+}
+
+/// A table that was taken for vertical writing, as its letters stand further apart than its
+/// lines: read line by line, if that makes plainly more usual Japanese.
+fn not_upright(engine: &OcrEngine, read: &Read, picture: &Picture) -> Result<Option<Read>> {
+    // the letters themselves: a line stands upright here
+    let h = read.word_height();
+    if h < 4.0 {
+        return Ok(None);
+    }
+    let clear = clear_print(picture, h);
+    let rules = page::rules(&clear).closed(&clear, h);
+    let limit = OcrEngine::MaxImageDimension()?;
+    let k = paste::reading_scale(clear.w as u32, clear.h as u32, limit, Some(h));
+    let Some(new) = lines_apart(engine, &clear, &rules, h, k)? else {
+        return Ok(None);
+    };
+    let text = |r: &Read| page::compose(r, &rules).text();
+    let used = page::stands_level(&text(&new), &text(read));
+    crate::settings::log(&format!("vertical or a table, read as a table: {used}"));
+    Ok(used.then_some(new))
 }
 
 /// Horizontal writing. Coloured bands, shadow and white print on a dark ground make the reader
@@ -337,7 +361,7 @@ fn gaps(
     if let Some((new, leaning)) = fine.and_then(|f| second(f, &read, &picture)) {
         other = Some((std::mem::replace(&mut read, new), leaning));
     }
-    let h = read.letter_height();
+    let h = read.level_height();
     let clear = clear_print(&picture, h);
     // the lines of a notebook run through the letters: without them it reads better
     let bare = warp::without_lines(&clear, read.word_height());
@@ -348,7 +372,7 @@ fn gaps(
             score(new) > score(old) && digits(new) >= digits(old)
         });
     }
-    let rules = page::rules(&clear);
+    let rules = page::rules(&clear).closed(&clear, h);
     let compose = |read: &Read| {
         let mut p = page::compose(read, &rules);
         if let Some((windows, leaning)) = &other {
@@ -372,6 +396,14 @@ fn gaps(
         if let Some(other) = &ruled {
             let n = page.better_cells(other, &rules);
             crate::settings::log(&format!("table read without its rules: {n} cells taken"));
+        }
+        match lines_apart(engine, &clear, &rules, h, k) {
+            Ok(Some(r)) => {
+                let n = page.better_cells(&compose(&r), &rules);
+                crate::settings::log(&format!("table read line by line: {n} cells taken"));
+            }
+            Ok(None) => {}
+            Err(e) => crate::settings::log(&format!("table not read line by line: {e}")),
         }
         if let Err(e) = as_numbers(&picture.gray(), page) {
             crate::settings::log(&format!("numbers not read again: {e}"));
@@ -408,15 +440,31 @@ fn without_rules(
     h: f32,
     k: f64,
 ) -> Result<Option<Read>> {
-    let grid = rules.across.len() >= 2
-        && rules.down.len() >= 2
-        && rules.across.len() + rules.down.len() >= 5;
-    if !grid {
+    if !rules.is_grid() {
         return Ok(None);
     }
     let bare = page::without_rules(clear, rules, h);
     let again = recognize(engine, &bitmap(&open(&bare.bmp())?, k, 0)?)?.shrunk(k as f32);
     Ok(Some(again.levelled().0))
+}
+
+/// The same with its lines of print laid far apart (`page::Apart`).
+fn lines_apart(
+    engine: &OcrEngine,
+    clear: &Gray,
+    rules: &Rules,
+    h: f32,
+    k: f64,
+) -> Result<Option<Read>> {
+    let bare = page::without_rules(clear, rules, h);
+    let Some(sheet) = page::Apart::new(&bare, rules, h) else {
+        return Ok(None);
+    };
+    // the sheet can be longer than the picture
+    let limit = OcrEngine::MaxImageDimension()? as f64;
+    let k = k.min(limit / sheet.page.w.max(sheet.page.h) as f64);
+    let read = recognize(engine, &bitmap(&open(&sheet.page.bmp())?, k, 0)?)?.shrunk(k as f32);
+    Ok(Some(sheet.back(read.levelled().0, clear)))
 }
 
 /// Cells that are a time or a number with a letter among the digits (1 1 :圓, 圓4417): the

@@ -44,7 +44,6 @@ fn main() {
             .map(|x| x.parse().unwrap())
             .collect();
         p.clear();
-        p.reset_sampler();
         let t0 = std::time::Instant::now();
         p.decode(&toks).unwrap();
         let pre = t0.elapsed();

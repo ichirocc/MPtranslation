@@ -36,6 +36,7 @@ const ID_LOG: i32 = 361;
 const ID_TEXTS: i32 = 362;
 const ID_DAYS: i32 = 363;
 const ID_FOLDER: i32 = 364;
+const ID_GIVE: i32 = 365;
 const ID_WORDS: i32 = 371;
 const ID_DEL_LOG: i32 = 381;
 const ID_DEL_WORDS: i32 = 382;
@@ -202,6 +203,7 @@ impl View {
             ),
             ID_DAYS => (Kind::Menu, format!("{}日たったら", s.log.days), true),
             ID_FOLDER => (Kind::Soft, "開く".into(), true),
+            ID_GIVE => (Kind::Soft, "書き出す".into(), true),
             ID_WORDS => (Kind::Soft, "開く".into(), true),
             ID_DEL_LOG => (Kind::Soft, "消す".into(), true),
             ID_DEL_WORDS => (Kind::Soft, "消す".into(), s.words > 0),
@@ -251,9 +253,8 @@ impl View {
             n => format!("{n}件"),
         };
         let version = {
-            let own = crate::update::own_build();
-            let now = if own > 0 {
-                format!("今は {} (b{own})", env!("CARGO_PKG_VERSION"))
+            let now = if crate::update::own_build() > 0 {
+                format!("今は {}", own_version())
             } else {
                 format!(
                     "今は {}（手で作った版は自動では替わりません）",
@@ -343,7 +344,11 @@ impl View {
                     item("このパソコンに記録を残す", "外へは送りません", &[ID_LOG]),
                     item("聞き取った文と訳した文も残す", "", &[ID_TEXTS]),
                     item("古い記録を消す", "", &[ID_DAYS]),
-                    item("記録のフォルダ", "", &[ID_FOLDER]),
+                    item(
+                        "記録のフォルダ",
+                        &crate::logfile::state(),
+                        &[ID_GIVE, ID_FOLDER],
+                    ),
                 ],
             ),
             (
@@ -429,7 +434,7 @@ impl View {
                 if let Some((_, r, _)) = at {
                     let px = |v: f32| (v * k).round() as i32;
                     let (x, y) = (px(r.left), px(r.top));
-                    let _ = MoveWindow(*h, x, y, px(r.right) - x, px(r.bottom) - y, true);
+                    theme::put(*h, x, y, px(r.right) - x, px(r.bottom) - y);
                 }
                 let _ = ShowWindow(*h, if at.is_some() { SW_SHOW } else { SW_HIDE });
             }
@@ -597,7 +602,7 @@ fn create(owner: HWND, state: State) -> Result<HWND> {
             .chain([ID_REFINE, ID_TONE, ID_OVER_KEY, ID_OVER])
             .chain([ID_NOISE, ID_AT_SENTENCE, ID_SPEAKERS, ID_BY_SOUND])
             .chain([ID_WORDS, ID_MODEL, ID_LORA_PICK, ID_LORA_ON])
-            .chain([ID_HAND, ID_LOG, ID_TEXTS, ID_DAYS, ID_FOLDER])
+            .chain([ID_HAND, ID_LOG, ID_TEXTS, ID_DAYS, ID_GIVE, ID_FOLDER])
             .chain([ID_DEL_LOG, ID_DEL_WORDS, ID_RESET, ID_DEL_MODELS])
             .chain([ID_UPDATE]);
         for id in ids {
@@ -712,6 +717,30 @@ fn delete(hwnd: HWND, id: i32, s: &State) {
     }
 }
 
+fn own_version() -> String {
+    let own = crate::update::own_build();
+    format!("{} (b{own})", env!("CARGO_PKG_VERSION"))
+}
+
+/// The log as one file, where the user wants it.
+fn give_log(hwnd: HWND) {
+    let day = crate::settings::now_string();
+    let name = HSTRING::from(format!(
+        "magi-log-{}.txt",
+        day.split(' ').next().unwrap_or("")
+    ));
+    let kind = (w!("テキスト ファイル (*.txt)"), w!("*.txt"));
+    let to = super::picture::save_as(hwnd, kind, w!("txt"), PCWSTR(name.as_ptr()));
+    let Some(to) = to else { return };
+    match std::fs::write(&to, crate::settings::log_report(&own_version())) {
+        Ok(()) => say("書き出しました。話した文や訳が入っています。渡す相手に気をつけてください"),
+        Err(e) => {
+            crate::settings::log(&format!("log not written out: {e}"));
+            say("書き出せませんでした。ほかの場所を選んでください");
+        }
+    }
+}
+
 fn command(hwnd: HWND, id: i32) {
     let Some(s) = with_view(|v| v.state.clone()) else {
         return;
@@ -767,7 +796,7 @@ fn command(hwnd: HWND, id: i32) {
         ID_FOLDER => {
             let dir = crate::settings::log_dir();
             let _ = std::fs::create_dir_all(&dir);
-            unsafe {
+            let opened = unsafe {
                 windows::Win32::UI::Shell::ShellExecuteW(
                     Some(hwnd),
                     w!("open"),
@@ -775,9 +804,18 @@ fn command(hwnd: HWND, id: i32) {
                     None,
                     None,
                     SW_SHOWNORMAL,
-                );
+                )
+            };
+            // above 32: it was opened
+            if opened.0 as isize <= 32 {
+                crate::settings::log(&format!(
+                    "folder of the log not opened: {}",
+                    opened.0 as isize
+                ));
+                say("フォルダを開けませんでした。「書き出す」を使ってください");
             }
         }
+        ID_GIVE => give_log(hwnd),
         ID_WORDS => {
             if let Some(owner) = super::with_app(|a| a.hwnd) {
                 super::words::show(owner);
