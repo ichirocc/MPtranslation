@@ -564,7 +564,7 @@ impl Read {
 }
 
 /// The places with print that `read` does not have: ink of the height of a line, longer than
-/// one or two letters, that is no ruled line and no photo. `g`: evened print, dark on white.
+/// one or two letters unless it ends the sentence of the line above, that is no ruled line and no photo. `g`: evened print, dark on white.
 pub fn unread(g: &Gray, read: &Read) -> Vec<Boxed> {
     /// more than this is a photo or a pattern, not print
     const MANY: usize = 40;
@@ -610,6 +610,7 @@ pub fn unread(g: &Gray, read: &Read) -> Vec<Boxed> {
     }
     let on = |i: usize| 10 * count[i] >= q * q;
     let mut seen = vec![false; cw * ch];
+    let lines: Vec<Boxed> = read.lines.iter().map(|l| around(l)).collect();
     let mut out = Vec::new();
     for from in 0..cw * ch {
         if seen[from] || !on(from) {
@@ -641,7 +642,19 @@ pub fn unread(g: &Gray, read: &Read) -> Vec<Boxed> {
             h: ((b + 1 - t) * q) as f32,
         };
         let full = all as f32 / (place.w * place.h);
-        if (0.5 * h..2.3 * h).contains(&place.h) && place.w > 1.6 * h && (0.06..0.6).contains(&full)
+        // the last letters of a wrapped sentence, under the beginning of its line
+        let wrapped = || {
+            place.w > 0.6 * h
+                && lines.iter().any(|l| {
+                    let down = mid_y(&place) - (l.y + l.h);
+                    l.w > 8.0 * h
+                        && (l.x - 2.5 * h..l.x + 0.6 * h).contains(&place.x)
+                        && (0.0..1.3 * h).contains(&down)
+                })
+        };
+        if (0.5 * h..2.3 * h).contains(&place.h)
+            && (0.06..0.6).contains(&full)
+            && (place.w > 1.6 * h || wrapped())
         {
             out.push(place);
         }
@@ -768,6 +781,63 @@ pub fn rules(g: &Gray) -> Rules {
 }
 
 impl Rules {
+    /// A table cut out of a screen ends in the middle of its cells: where its lines run on to
+    /// the edge of the picture, that edge closes the cells. `g`: evened print.
+    pub fn closed(mut self, g: &Gray, letter: f32) -> Rules {
+        let ends = |v: &[f32]| Some((*v.first()? as usize, *v.last()? as usize));
+        let (Some((top, bottom)), Some((left, right))) = (ends(&self.across), ends(&self.down))
+        else {
+            return self;
+        };
+        if self.is_notebook(letter) {
+            return self;
+        }
+        // `at`: the place of (along the line, beside it) on the picture
+        let run_on = |lines: &[f32], from: usize, to: usize, at: &dyn Fn(usize, usize) -> u8| {
+            let along = |l: &&f32| {
+                let l = **l as usize;
+                let dark = |&i: &usize| (l.saturating_sub(2)..l + 3).any(|l| at(i, l) < 170);
+                10 * (from..to).filter(dark).count() >= 9 * (to - from)
+            };
+            // one line of a table with only one that way, else two
+            to > from
+                && (to - from) as f32 > 0.8 * letter
+                && lines.iter().filter(along).count() >= lines.len().min(2)
+        };
+        let get = |x: usize, y: usize| match x < g.w && y < g.h {
+            true => g.px[y * g.w + x],
+            false => 255,
+        };
+        let (up, side) = (|i, l| get(l, i), |i, l| get(i, l));
+        let above = run_on(&self.down, 0, top, &up);
+        let below = run_on(&self.down, bottom + 1, g.h, &up);
+        let before = run_on(&self.across, 0, left, &side);
+        let after = run_on(&self.across, right + 1, g.w, &side);
+        // a line that is the only one its way makes a table only if all of them go through the whole picture
+        let cross = self.across.len().min(self.down.len()) < 2;
+        if cross && !(above && below && before && after) {
+            return self;
+        }
+        if above {
+            self.across.insert(0, 0.0);
+        }
+        if below {
+            self.across.push(g.h as f32);
+        }
+        if before {
+            self.down.insert(0, 0.0);
+        }
+        if after {
+            self.down.push(g.w as f32);
+        }
+        self
+    }
+
+    /// Lines both ways, enough for cells.
+    pub fn is_grid(&self) -> bool {
+        self.across.len() >= 2 && self.down.len() >= 2 && self.across.len() + self.down.len() >= 5
+    }
+
     /// The first line of a table can be missing, where a photo from the side leaves it slanted:
     /// words left of the others in most of the rows are a column all the same.
     fn with_first_column(&self, lines: &[Vec<Boxed>]) -> Rules {
@@ -832,9 +902,7 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
     };
     let whole = rules.with_first_column(&lines);
     let rules = &whole;
-    let grid = rules.across.len() >= 2
-        && rules.down.len() >= 2
-        && rules.across.len() + rules.down.len() >= 5;
+    let grid = rules.is_grid();
     let cell_of = |b: &Boxed| -> Option<(usize, usize)> {
         let c = grid.then(|| {
             (
@@ -1409,6 +1477,117 @@ impl Gray {
     }
 }
 
+/// The lines of print in the cells of a table, laid far apart on a sheet of their own. In an
+/// old program the lines stand closer than the letters: the reader takes them for vertical
+/// writing, mixes them up, or loses the letters beside a rule.
+pub struct Apart {
+    pub page: Gray,
+    /// each line: its left and its top in the picture
+    lines: Vec<(usize, usize)>,
+    /// from the top of one to the top of the next
+    pitch: usize,
+}
+
+impl Apart {
+    const MARGIN: usize = 24;
+
+    /// `bare`: evened print without the rules; `letter`: its height. None where the cells hold
+    /// no line, or more than a page.
+    pub fn new(bare: &Gray, rules: &Rules, letter: f32) -> Option<Apart> {
+        const MANY: usize = 120;
+        if !rules.is_grid() || letter < 4.0 {
+            return None;
+        }
+        // (left, right, top, bottom), the last ones not included
+        let mut strips: Vec<[usize; 4]> = Vec::new();
+        for r in rules.across.windows(2) {
+            for c in rules.down.windows(2) {
+                let (l, r0) = (c[0].ceil() as usize, (c[1] as usize).min(bare.w));
+                let (t, b) = (r[0].ceil() as usize, (r[1] as usize).min(bare.h));
+                let dark = |y: usize| (l..r0).filter(|&x| bare.px[y * bare.w + x] < 128).count();
+                let ink: Vec<usize> = (t..b).map(dark).collect();
+                let own = lines_of(&ink, letter);
+                strips.extend(own.into_iter().map(|(a, z)| [l, r0, t + a, t + z]));
+            }
+        }
+        if strips.is_empty() || strips.len() > MANY {
+            return None;
+        }
+        let pitch = (2.6 * letter).ceil() as usize;
+        let wide = strips.iter().map(|s| s[1] - s[0]).max()?;
+        let (w, h) = (
+            wide + 2 * Self::MARGIN,
+            strips.len() * pitch + 2 * Self::MARGIN,
+        );
+        let mut page = Gray {
+            w,
+            h,
+            px: vec![255; w * h],
+        };
+        let mut lines = Vec::new();
+        for (i, [l, r, t, b]) in strips.into_iter().enumerate() {
+            for y in t..b.min(t + pitch) {
+                let to = (Self::MARGIN + i * pitch + y - t) * w + Self::MARGIN;
+                page.px[to..to + r - l].copy_from_slice(&bare.px[y * bare.w + l..y * bare.w + r]);
+            }
+            lines.push((l, t));
+        }
+        Some(Apart { page, lines, pitch })
+    }
+
+    /// What was read of `page`, at its places in the picture `g`.
+    pub fn back(&self, read: Read, g: &Gray) -> Read {
+        let mut lines = vec![Vec::new(); self.lines.len()];
+        for mut b in read.lines.into_iter().flatten() {
+            let y = mid_y(&b) - Self::MARGIN as f32 + 0.3 * self.pitch as f32;
+            let i = (y.max(0.0) as usize / self.pitch).min(self.lines.len() - 1);
+            let (l, t) = self.lines[i];
+            b.x += l as f32 - Self::MARGIN as f32;
+            b.y += t as f32 - (Self::MARGIN + i * self.pitch) as f32;
+            lines[i].push(b);
+        }
+        for l in &mut lines {
+            l.sort_by(|a, b| a.x.total_cmp(&b.x));
+        }
+        lines.retain(|l| !l.is_empty());
+        Read {
+            lines,
+            angle: 0.0,
+            w: g.w as f32,
+            h: g.h as f32,
+        }
+    }
+}
+
+/// The lines of print in a cell, from the ink in each of its rows: (first, last + 1).
+fn lines_of(ink: &[usize], letter: f32) -> Vec<(usize, usize)> {
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    for (a, b) in runs(ink.len(), |y| ink[y] > 0) {
+        let b = b + 1;
+        match out.last_mut() {
+            // the dots over a letter, the stroke under it
+            Some(l) if (b - l.0) as f32 <= 1.15 * letter => l.1 = b,
+            _ => out.push((a, b)),
+        }
+    }
+    // lines that touch are parted where the least ink is, a letter from the last cut
+    let mut cut = Vec::new();
+    for (mut a, b) in out {
+        while (b - a) as f32 > 1.6 * letter {
+            let from = a + (0.8 * letter) as usize;
+            let to = (a + (1.35 * letter) as usize).min(b - 1);
+            let Some(y) = (from..=to).min_by_key(|&y| ink[y]) else {
+                break;
+            };
+            cut.push((a, y));
+            a = y;
+        }
+        cut.push((a, b));
+    }
+    cut.retain(|l| (l.1 - l.0) as f32 > 0.25 * letter);
+    cut
+}
+
 /// How usual the text is, per character (natural logarithm): two readings of one cell are
 /// told apart by it. Without the statistics, by the plain score.
 fn usual_per_char(t: &str) -> f32 {
@@ -1427,7 +1606,8 @@ fn digits(t: &str) -> usize {
     t.chars().filter(char::is_ascii_digit).count()
 }
 
-/// The reading `new` of a cell is better than `old`: plainly more usual Japanese, with no
+/// The reading `new` of a cell is better than `old`: plainly more usual Japanese, or as usual
+/// and longer, with no
 /// fewer numbers and not much shorter (a reading that leaves a line out is not better).
 pub fn better_cell(new: &str, old: &str) -> bool {
     /// how much more usual per character (natural logarithm): about one letter in five
@@ -1440,9 +1620,12 @@ pub fn better_cell(new: &str, old: &str) -> bool {
     if old.is_empty() {
         return paste::reading_score(new) > 0;
     }
+    let (more, was) = (usual_per_char(new), usual_per_char(old));
+    // letters the first reading lost beside a rule are there, and it is no less usual
+    let whole = letters(new) > letters(old) && more >= was;
     10 * letters(new) >= 8 * letters(old)
         && digits(new) >= digits(old)
-        && usual_per_char(new) > usual_per_char(old) + MORE
+        && (more > was + MORE || whole)
 }
 
 impl Page {
@@ -1854,6 +2037,141 @@ mod tests {
         assert!(!better_cell("体温は高い", "体温は3ア.5"));
         assert!(better_cell("見本 花子", ""));
         assert!(!better_cell("", "見本 花子"));
+        // letters lost beside a rule, and the end of the sentence
+        let whole = "声がある。うっすら赤くなっており職員に見てもらう。";
+        assert!(better_cell(whole, "声があっ赤くなおり職員に見ても"));
+        assert!(!better_cell("声があっ赤くなおり職員に見ても", whole));
+    }
+
+    #[test]
+    fn a_table_cut_out_in_the_middle_of_a_row() {
+        let (w, h) = (300, 200);
+        let mut g = Gray {
+            w,
+            h,
+            px: vec![255; w * h],
+        };
+        for y in [20, 100] {
+            g.px[y * w..(y + 1) * w].fill(0);
+        }
+        for x in [60, 150] {
+            (20..h).for_each(|y| g.px[y * w + x] = 0);
+        }
+        let found = rules(&g);
+        assert_eq!(found.across, [20.0, 100.0]);
+        let closed = found.clone().closed(&g, 16.0);
+        // the lines do not run up to the top: what stands there is a heading
+        assert_eq!(closed.across, [20.0, 100.0, 200.0]);
+        let b = |t: &str, x: f32, y: f32| Boxed {
+            text: t.into(),
+            x,
+            y,
+            w: 100.0,
+            h: 16.0,
+        };
+        let read = Read {
+            lines: vec![
+                vec![b("体操を行う", 155.0, 30.0)],
+                vec![b("体操のあと靴の中が", 155.0, 105.0)],
+                vec![b("狭いと連絡あり", 155.0, 125.0)],
+            ],
+            angle: 0.0,
+            w: w as f32,
+            h: h as f32,
+        };
+        let whole = Rules {
+            down: vec![60.0, 150.0, 290.0],
+            ..closed
+        };
+        let page = compose(&read, &whole);
+        assert_eq!(page.frames.len(), 2, "{page:?}");
+        assert_eq!(page.frames[1].cell, Some((1, 1)));
+        // the table ends at its last line
+        (101..h).for_each(|y| g.px[y * w + 60] = 255);
+        assert_eq!(rules(&g).closed(&g, 16.0).across, [20.0, 100.0]);
+    }
+
+    #[test]
+    fn the_lines_of_a_cell_are_laid_apart() {
+        // one line each way, through the whole picture; three lines of print, a dot between
+        let (w, h) = (200, 80);
+        let mut g = Gray {
+            w,
+            h,
+            px: vec![255; w * h],
+        };
+        let mut fill = |x: usize, y: usize, n: usize, high: usize| {
+            (y..y + high).for_each(|y| g.px[y * w + x..y * w + x + n].fill(0));
+        };
+        fill(0, 30, 200, 1);
+        fill(50, 0, 1, 80);
+        for (x, y) in [(5, 5), (55, 5), (55, 35), (55, 51), (55, 67)] {
+            (0..2).for_each(|k| fill(x + 14 * k, y, 10, 12));
+        }
+        fill(100, 51, 2, 16); // two lines touch
+        let rules = rules(&g).closed(&g, 12.0);
+        assert_eq!(rules.across, [0.0, 30.0, 80.0]);
+        assert_eq!(rules.down, [0.0, 50.0, 200.0]);
+        let bare = without_rules(&g, &rules, 12.0);
+        let a = Apart::new(&bare, &rules, 12.0).unwrap();
+        assert_eq!(a.lines.len(), 5, "{:?}", a.lines);
+        let read = |i: usize| Boxed {
+            text: i.to_string(),
+            x: 24.0,
+            y: (24 + i * a.pitch) as f32,
+            w: 10.0,
+            h: 12.0,
+        };
+        let one = Read {
+            lines: vec![(0..5).rev().map(read).collect()],
+            ..Default::default()
+        };
+        let back = a.back(one, &g);
+        let at: Vec<(&str, f32, f32)> = back
+            .lines
+            .iter()
+            .map(|l| (l[0].text.as_str(), l[0].x, l[0].y))
+            .collect();
+        assert_eq!(at[0], ("0", 0.0, 5.0));
+        assert_eq!(at[2], ("2", 50.0, 35.0));
+        assert_eq!(at[3], ("3", 50.0, 51.0));
+        assert!((62.0..=67.0).contains(&at[4].2), "{at:?}");
+    }
+
+    #[test]
+    fn the_last_letters_of_a_sentence_are_not_left_out() {
+        let (w, h) = (400, 120);
+        let mut g = Gray {
+            w,
+            h,
+            px: vec![255; w * h],
+        };
+        let mut letter = |x: usize, y: usize| {
+            for k in [0, 8, 16] {
+                g.px[(y + k) * w + x..(y + k) * w + x + 18].fill(0);
+                g.px[(y + k + 1) * w + x..(y + k + 1) * w + x + 18].fill(0);
+            }
+            (y..y + 18).for_each(|y| g.px[y * w + x + 8] = 0);
+        };
+        (0..12).for_each(|k| letter(20 + 22 * k, 20));
+        letter(20, 50);
+        letter(300, 90); // a sign by itself
+        let one = |k: usize| Boxed {
+            text: "字".into(),
+            x: 20.0 + 22.0 * k as f32,
+            y: 20.0,
+            w: 18.0,
+            h: 18.0,
+        };
+        let read = Read {
+            lines: vec![(0..12).map(one).collect()],
+            angle: 0.0,
+            w: w as f32,
+            h: h as f32,
+        };
+        let gaps = unread(&g, &read);
+        assert_eq!(gaps.len(), 1, "{gaps:?}");
+        assert!(gaps[0].x < 25.0 && (45.0..55.0).contains(&gaps[0].y));
     }
 
     #[test]
