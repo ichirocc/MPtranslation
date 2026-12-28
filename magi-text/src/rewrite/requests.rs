@@ -361,7 +361,11 @@ fn fell(t: &str) -> String {
         let mut at = s[..m.start()]
             .rfind('、')
             .map_or(0, |i| i + '、'.len_utf8());
-        while let Some(c) = s[at..].chars().next().filter(|c| c.is_whitespace()) {
+        while let Some(c) = s[at..]
+            .chars()
+            .next()
+            .filter(|c| crate::retry::java_is_whitespace(*c))
+        {
             at += c.len_utf8();
         }
         out.push_str(&s[..at]);
