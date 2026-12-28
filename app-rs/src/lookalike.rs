@@ -407,7 +407,7 @@ mod tests {
     /// Text of the app itself with every such letter read as another one of its shape.
     #[test]
     fn restores_what_was_mixed_up() {
-        let all = include_str!("../../core-rs/src/phrases/builtin.tsv");
+        let all = include_str!("../../magi-text/src/phrases/builtin.tsv");
         let (mut n, mut right) = (0, 0);
         for l in all.lines().filter(|l| !l.starts_with('#')) {
             let ja = |t: &&str| t.contains(|c| ('ぁ'..='ん').contains(&c));
