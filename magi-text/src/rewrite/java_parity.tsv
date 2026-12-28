@@ -44,7 +44,6 @@ viin	Hết tã rồi, lấy ở đâu ạ?	Hết tã rồi, lấy ở đâu ạ?
 own	vi	ja	Hết tã rồi, lấy ở đâu ạ?	Hết=もうない
 viin	Lúc ăn ông bị sặc hai lần.	Lúc ăn ông bị sặc hai lần.
 own	vi	ja	Lúc ăn ông bị sặc hai lần.	bị sặc=むせる
-viin	Cho bà ăn từ từ kẻo sặc.	Cho bà ăn từ từ kẻo sặc.
 own	vi	ja	Cho bà ăn từ từ kẻo sặc.	sặc=むせる
 viin	Căn phòng sặc mùi thuốc lá.	Căn phòng sặc mùi thuốc lá.
 own	vi	ja	Căn phòng sặc mùi thuốc lá.	
@@ -5039,8 +5038,6 @@ phrne	朝の薬と夜の薬を間違えて飲ませてしまいました。	朝�
 phrvi	朝の薬と夜の薬を間違えて飲ませてしまいました。	朝の薬と夜の薬を逆に飲ませてしまいました。
 phrne	朝の薬と夜の薬を間違えて渡してしまいました。	朝の薬と夜の薬を、間違えて渡してしまいました。
 phrvi	朝の薬と夜の薬を間違えて渡してしまいました。	朝の薬と夜の薬を、間違えて渡してしまいました。
-phrne	薬を間違えて飲ませてしまいました。	間違った薬を飲ませてしまいました。
-phrvi	薬を間違えて飲ませてしまいました。	間違った薬を飲ませてしまいました。
 phrne	明日は手術なので、田中さんに水を飲ませないでください。	明日は田中さんの手術なので、田中さんに水を飲ませないでください。
 phrvi	明日は手術なので、田中さんに水を飲ませないでください。	明日は田中さんの手術なので、田中さんに水を飲ませないでください。
 phrne	明日は検査なので、佐藤さんは朝から禁食にしてください。	明日は佐藤さんの検査なので、朝から佐藤さんに何も食べさせないでください。
@@ -5410,9 +5407,17 @@ nereq	अर्को मान्छेको औषधि दिनुहो�
 nereq	औषधि दिन बिर्सेँ।	औषधि खुवाउन बिर्सेँ।
 viin	Cho bà uống thuốc sau khi ăn.	Hãy cho bà uống thuốc sau khi ăn.
 viin	Cho ông uống 5 mg thuốc nhé.	Hãy cho ông uống 5 mg thuốc nhé.
-viin	Có được cho uống thuốc này không?	Có được cho người bệnh uống thuốc này không?
-viin	Bây giờ cho uống thuốc được chưa?	Bây giờ cho người bệnh uống thuốc được chưa?
+viin	Có được cho uống thuốc này không?	Cho người bệnh uống thuốc này được không?
+viin	Bây giờ cho uống thuốc được chưa?	Bây giờ cho người bệnh uống thuốc được không?
 viin	Cho bà uống thuốc rồi.	Cho bà uống thuốc rồi.
 viin	Cho bà uống thuốc sáng nay.	Cho bà uống thuốc sáng nay.
 viin	Cho bà uống thuốc này được không?	Cho bà uống thuốc này được không?
 viin	Em cho bà uống thuốc sau khi ăn.	Em cho bà uống thuốc sau khi ăn.
+viin	Cho bà ăn từ từ kẻo sặc.	Hãy cho bà ăn từ từ để không bị sặc.
+viin	Cho uống thuốc này được không?	Cho người bệnh uống thuốc này được không?
+nereq	अर्को बिरामीको औषधि दिएछु।	अर्को बिरामीको औषधि गल्तीले खुवाएछु।
+viin	Đừng cho uống nhanh kẻo ông bị sặc.	Đừng cho uống nhanh để ông không bị sặc.
+viin	Khóa xe lăn lại kẻo trượt.	Khóa xe lăn lại để không bị trượt.
+viin	Cẩn thận kẻo trượt.	Cẩn thận kẻo trượt.
+viin	Đỡ bà kẻo ngã.	Đỡ bà kẻo ngã.
+viin	Bà ăn từ từ kẻo sặc.	Bà ăn từ từ để không bị sặc.

@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator a5e23256; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator 06278d4a; do not edit by hand.
 # language	pattern	replacement
 ja	(?<=禁食|絶食)でお願い(?:し|いたし|致し)ます	にしてください
 ja	(?<=^|[、。！？!?\s])((?:[\p{IsHan}\p{IsKatakana}ー]{1,8}|\p{IsHiragana}{2,6})(?:さん|さま|様|くん|君|ちゃん))は((?:(?!さん|さま|様|くん|君|ちゃん)[^。！？!?]){0,16}?)(?:禁食|絶食)にして(?:おいて)?(?=ください|下さい|、)	$2$1に何も食べさせないで
@@ -308,6 +308,7 @@ ne	(?<=(?<![\u0900-\u0963\u0966-\u097F\u200D])(?:मेरो|हाम्रो
 ne	(?<=[,;]\s?)मगर(?=\s)(?!\s+(?:समुदाय|जाति|जनजाति|भाषा|परिवार|थर|संस्कृति|दाइ|दाजु|भाइ|दिदी|बहिनी|सर|जी|हो|हुन्))	तर
 ne	(?<=(?<![\u0900-\u0963\u0966-\u097F\u200D])(?:ओछ्यान|बेड|तन्ना|भुइँ|भुईं|बाटो|जमिन|डसना)\s)सम्म(?=\s+(?:पार|बनाउ|गर))	समतल
 vi	(?i)(?<=^|[.!?\n]\s?)cho ((?:ông cụ|bà cụ|ông|bà|cụ|bệnh nhân|người bệnh) (?:uống|ăn|nằm|ngồi|nghỉ|thở|súc miệng)(?![\p{L}\p{M}]))(?![^.!?\n]*(?<!\p{L})(?:đã|rồi|chưa|xong|hết|được|với|mà|thì|nên|là|vừa|mới|(?:sáng|trưa|chiều|tối) nay|hôm qua|hồi|lúc nãy)(?![\p{L}\p{M}]))(?=[^.!?\n]*(?:[.!\n]|$))	hãy cho $1
+vi	(?i)(?<!(?:cẩn thận|coi chừng),? )(?<!\p{L})kẻo (?:lại )?(?:((?:ông cụ|bà cụ|ông|bà|cụ|bệnh nhân|người bệnh) )(?:lại )?)?(?:bị )?(sặc|nghẹn|hóc|trượt)(?=\s*(?:[.!…]|$))	để $1không bị $2
 vi	(?i)(?<=^|[.!?,\n]\s?|(?<!\p{L})ơi,?\s)có được cho (?:người bệnh |bệnh nhân )?(uống (?:thuốc|viên)(?: [^.!?\n]{0,30})?) không(?=(?: ạ)?\?)	cho người bệnh $1 được không
 vi	(?i)(?<=^|[.!?,\n]\s?|(?<!\p{L})ơi,?\s)((?:bây giờ |giờ )?)cho (uống (?:thuốc|viên)(?: [^.!?\n]{0,30})?) được (?:không|chưa)(?=(?: ạ)?\?)	$1cho người bệnh $2 được không
 vi	(?i)(?<=^|[.!?,\n]\s?|(?<!\p{L})ơi,?\s)(chị|anh|cô|chú|bác|bạn|mọi người) ((?:đến|tới|qua|sang)(?: đây)? (?:giúp|phụ) (?:em|tôi|cháu|con|mình) (?:với|đi|nhé|nha)(?![\p{L}\p{M}]))	$1 hãy $2
