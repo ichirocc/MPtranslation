@@ -189,7 +189,7 @@ pub fn to_show(ja: &str) -> Vec<String> {
 /// PlamoTranslator.fragmentJa: a piece cut after a particle; it is translated, but not kept in the conversation.
 pub fn fragment(ja: &str) -> bool {
     let t = j::trim(ja);
-    let mark = |c: char| "。．.、，,".contains(c) || matches!(c, ' ' | '\t'..='\r');
+    let mark = |c: char| "。．.、，,".contains(c) || j::space(c);
     let t = t.trim_end_matches(mark);
     let whole = ["こんにちは", "こんばんは", "では"];
     !whole.iter().any(|w| t.ends_with(w))
@@ -237,9 +237,17 @@ pub fn over(text: &str, lang: &str) -> bool {
     let table = &ENDS[at];
     let t = j::nfc(text).to_lowercase();
     let t = j::trim(t.trim_end_matches(|c| " 　、。，．,.！？!?।…・\"'」』)）".contains(c)));
-    let blank = |c: char| matches!(c, ' ' | '\t'..='\r');
-    let words: Vec<&str> = t.split(blank).filter(|w| !w.is_empty()).collect();
-    let t = words.join(if lang == "ja" { "" } else { " " });
+    let mut joined = String::new();
+    let mut gap = false;
+    for c in t.chars() {
+        if !j::space(c) {
+            joined.push(c);
+        } else if lang != "ja" && !gap {
+            joined.push(' ');
+        }
+        gap = j::space(c);
+    }
+    let t = joined;
     if t.is_empty() {
         return false;
     }
@@ -319,6 +327,7 @@ mod tests {
         assert_eq!(to_show(a).len(), 2);
         assert_eq!(to_show("はい。いいえ。"), ["はい。いいえ。"]);
         assert!(fragment("以上の。") && !fragment("こんにちは。") && !fragment("行くの？"));
+        assert!(fragment("痛いですが\u{3000}"));
     }
 
     #[test]
