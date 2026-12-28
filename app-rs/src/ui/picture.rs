@@ -506,9 +506,9 @@ impl View {
     fn place(&mut self) {
         let k = self.scale();
         let px = |v: f32| (v * k).round() as i32;
-        let mv = |h: HWND, r: D2D_RECT_F| unsafe {
+        let mv = |h: HWND, r: D2D_RECT_F| {
             let (x, y) = (px(r.left), px(r.top));
-            let _ = MoveWindow(h, x, y, px(r.right) - x, px(r.bottom) - y, true);
+            theme::put(h, x, y, px(r.right) - x, px(r.bottom) - y);
         };
         let quiet = |h: HWND| theme::wants(Kind::Quiet, &super::get_text(h));
         let (w, _) = self.size();
@@ -1430,7 +1430,7 @@ mod tests {
     #[ignore = "needs Windows with the Japanese reader"]
     fn drawn() {
         let to = std::path::PathBuf::from(std::env::var("MAGI_DRAWN").unwrap());
-        for name in ["table", "screen", "columns", "vertical"] {
+        for name in ["table", "screen", "columns", "vertical", "record_cut_150"] {
             let dir = std::env::var("MAGI_LAYOUTS").unwrap();
             let bytes = std::fs::read(format!("{dir}/{name}.png")).unwrap();
             let seen = super::super::ocr::read(&bytes, None).unwrap();

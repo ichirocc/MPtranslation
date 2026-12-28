@@ -421,7 +421,7 @@ impl View {
             let mv = |b: HWND, x: f32| {
                 let own = theme::wants(Kind::Quiet, &super::get_text(b));
                 let top = PAD + self.room + 4.0;
-                let _ = MoveWindow(b, px(x), px(top), px(own), px(34.0), true);
+                theme::put(b, px(x), px(top), px(own), px(34.0));
                 own
             };
             let mut x = PAD - 8.0;

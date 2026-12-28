@@ -273,9 +273,7 @@ impl View {
         let put = |win: HWND, r: D2D_RECT_F| {
             let px = |v: f32| (v * k).round() as i32;
             let (x, y) = (px(r.left), px(r.top));
-            unsafe {
-                let _ = MoveWindow(win, x, y, px(r.right) - x, px(r.bottom) - y, true);
-            }
+            theme::put(win, x, y, px(r.right) - x, px(r.bottom) - y);
         };
         let which = theme::wants(Kind::Menu, LISTS[self.which].title);
         put(self.menu, theme::rect(PAD, 16.0, which, 34.0));

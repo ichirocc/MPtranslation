@@ -179,6 +179,56 @@ def case():
     return im, "\n".join(truth)
 
 
+CUT = [
+    ["見本　花子", "07:15", "主食：10/10、副食：10/10、飲み物：180、汁：10/10\n食事の手伝いを行い、全部召し上がる。食後、残りの麦茶を出したが、いらないと言われたため、無理に勧めず片付ける。", False],
+    ["", "17:45", "主食：10/10、副食：10/10、飲み物：100、汁：10/10\nご家族が来られ、一緒に写真を見て過ごされる。\n水分100cc\n780cc", False],
+    ["例田　一子", "09:40", "ベテラン職員と体操を行う。\nベッドからソファーへ移動する時から「右の靴がきつい」の話が聞かれる。\nその後も何度か「靴がきつい。」「きついんだ。」の声がある。うっすら赤くなっており体操のあと担当の職員に見てもらう。", False],
+    ["", "10:30", "体操のあと、靴の中が狭いと連絡あり確認する。右の靴（内側の縫い目あたりから）が少し縮んでいる。破れ・汚れはないが歩くとずれる。新しい靴を頼む。\n様子を見ていただき、足が赤くなるなどの変化があった場合は連絡していただく。", True],
+]
+
+
+PART = [
+    ["", "10:00", "昨日ご家族より「眼鏡を置いた場所を忘れてしまうから名前を書く紙がほしい」と話があったとのことで、小さい名札をお渡しし、ご家族に書いていただくこととする。訪ねた時に名札を確認してください。", False],
+    ["", "14:30", "現在眼鏡が緩くなっており、読書中も眼鏡がずれてきてしまうとのこと。\n棚に余っていたひもを試しに使用していただく。\n「今はこんなものがあるんだね。使ってみます」とのことで使い方をお伝えし使用していただく。\n午後の体操でも使用していた。読書の時の見守りお願いします。", False],
+]
+
+
+def cut(rows=CUT, names=True, space=1, size=15, pitch=16):
+    """A part of such a screen cut out with the mouse: the last row has no line below it, and the text stands
+    right beside the lines on both sides. `names`: with the column of the names. `space`: between the letters;
+    from 2 on they stand further apart than the lines do, and a reader takes them for vertical writing."""
+    chars = 27
+    wide = [128 if names else 0, 82, (size + space) * chars + 6]
+    f = ImageFont.truetype(path_, size)
+    cells = [wrap(c, chars) for _, _, c, _ in rows]
+    tall = [pitch * len(c) + 1 for c in cells]
+    im = Image.new("RGB", (sum(wide) + 6, sum(tall) + 2), (245, 246, 248))
+    d = ImageDraw.Draw(im)
+    d.fontmode = "1"
+
+    def t(x, y, s, fill="black"):
+        for c in s:
+            d.text((x, y), c, font=f, fill=fill)
+            x += f.getlength(c) + space
+
+    y, tops, truth = 1, [], []
+    for (name, time, note, red), c, h in zip(rows, cells, tall):
+        if names:
+            t(3, y + 1, name)
+        t(wide[0] + 16, y + 1, time)
+        for i, l in enumerate(c):
+            t(sum(wide[:2]) + 2, y + 1 + i * pitch, l, (210, 60, 60) if red else "black")
+        truth.append("\t".join(x for x in (name if names else "", time, note.replace("\n", "")) if x))
+        tops.append((y - 1, 0 if name else wide[0]))
+        y += h
+    # cut out inside the first row: no line above it
+    for top, left in tops if names else tops[1:]:
+        d.line([(left, top), (im.width, top)], fill=(40, 40, 90))
+    for x in (wide[0], sum(wide[:2]), sum(wide) + 2) if names else (wide[1],):
+        d.line([(x, 0), (x, im.height)], fill=(40, 40, 90))
+    return im, "\n".join(truth)
+
+
 def scale(im, k):
     """the screen shown enlarged by the program and captured again"""
     return im.resize((int(im.width * k), int(im.height * k)), Image.BILINEAR)
