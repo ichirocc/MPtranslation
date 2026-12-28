@@ -63,7 +63,13 @@ fn main() {
         }
         return;
     }
-    std::panic::set_hook(Box::new(|p| settings::log(&format!("panic: {p}"))));
+    // the place only: a panic's text can hold part of a conversation (same as the phone app)
+    std::panic::set_hook(Box::new(|p| {
+        let at = p
+            .location()
+            .map_or_else(|| "?".to_string(), |l| format!("{}:{}", l.file(), l.line()));
+        settings::log(&format!("panic at {at}"))
+    }));
     let code = ui::run(smoke);
     std::process::exit(code);
 }
