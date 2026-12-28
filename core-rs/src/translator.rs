@@ -12,7 +12,7 @@ use crate::retry;
 use crate::text_util;
 use crate::word_table::WordTable;
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -201,6 +201,8 @@ pub struct Translator {
     /// the model (RefCell: generation needs it mutably while history is borrowed)
     plamo: RefCell<crate::plamo::Plamo>,
     history: HashMap<String, Vec<HistTurn>>,
+    /// directions whose oldest turn went and whose new prompt start `warm` has not computed yet
+    cold: HashSet<String>,
     /// more translations wait: this one goes without the earlier turns, to catch up (the phone app's rule)
     rush: bool,
     /// Short Vietnamese phrases (ja <-> vi)
@@ -279,6 +281,7 @@ impl Translator {
         let mut t = Translator {
             plamo: RefCell::new(p),
             history: HashMap::new(),
+            cold: HashSet::new(),
             rush: false,
             phrasebook: phrasebook(),
             phrases: PhraseBook::builtin(),
@@ -412,6 +415,7 @@ impl Translator {
             return false;
         }
         self.history.clear();
+        self.cold.clear();
         self.last_question = None;
         true
     }
@@ -441,6 +445,7 @@ impl Translator {
 
     pub fn clear_history(&mut self) {
         self.history.clear();
+        self.cold.clear();
         self.last_question = None;
         self.plamo.get_mut().clear();
     }
@@ -524,13 +529,13 @@ impl Translator {
         }
         let hist = self.history.entry(pair.to_string()).or_default();
         prune(hist, now);
-        hist.push(HistTurn {
+        let turn = HistTurn {
             input: input.to_string(),
             output: out.to_string(),
             ts: now,
-        });
-        if hist.len() > MAX_HISTORY {
-            hist.remove(0);
+        };
+        if keep_turn(hist, turn) {
+            self.cold.insert(pair.to_string());
         }
     }
 
@@ -673,6 +678,9 @@ impl Translator {
             if self.rush {
                 Vec::new()
             } else {
+                if self.cold.remove(&pair) {
+                    only_last(h);
+                }
                 h.clone()
             }
         };
@@ -1144,14 +1152,14 @@ impl Translator {
         if valid() {
             // what was said, as the Android app keeps it (the model may have read it
             // written out or rephrased)
-            let h = self.history.entry(pair).or_default();
-            h.push(HistTurn {
+            let h = self.history.entry(pair.clone()).or_default();
+            let turn = HistTurn {
                 input: said,
                 output: best.out,
                 ts: Instant::now(),
-            });
-            if h.len() > MAX_HISTORY {
-                h.remove(0);
+            };
+            if keep_turn(h, turn) {
+                self.cold.insert(pair);
             }
         }
         res.err = err;
@@ -1536,6 +1544,9 @@ impl Translator {
                     next,
                 };
             }
+            if r.is_ok() {
+                self.cold.remove(&pair);
+            }
         }
         Warmed {
             finished: true,
@@ -1834,6 +1845,24 @@ fn prune(hist: &mut Vec<HistTurn>, now: Instant) {
     hist.retain(|h| now.duration_since(h.ts) <= HISTORY_TTL);
 }
 
+/// Keeps a turn, the latest MAX_HISTORY of them. true: the oldest one went, so the next
+/// prompt has another start and nothing computed for it.
+fn keep_turn(hist: &mut Vec<HistTurn>, turn: HistTurn) -> bool {
+    hist.push(turn);
+    let over = hist.len() > MAX_HISTORY;
+    if over {
+        hist.remove(0);
+    }
+    over
+}
+
+/// Sentence after sentence (a pasted text, quick talk) leaves no time for `warm`: with the
+/// oldest turn going every time, every sentence computed the whole history again (1 to 2 s
+/// on a laptop). Only the last turn stays then, and the next sentences add theirs to it.
+fn only_last(hist: &mut Vec<HistTurn>) {
+    hist.drain(..hist.len().saturating_sub(1));
+}
+
 /// ISO code for PFML3; anything unexpected falls back to Japanese.
 fn lang_code(c: &str) -> &'static str {
     match c {
@@ -1880,6 +1909,29 @@ fn phrasebook() -> HashMap<&'static str, HashMap<&'static str, &'static str>> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_text_of_many_sentences_seldom_computes_its_history_again() {
+        use super::{keep_turn, only_last, HistTurn, MAX_HISTORY};
+        let turn = |i: usize| HistTurn {
+            input: i.to_string(),
+            output: String::new(),
+            ts: std::time::Instant::now(),
+        };
+        let (mut h, mut cold, mut again) = (Vec::new(), false, 0);
+        for i in 0..30 {
+            if std::mem::take(&mut cold) {
+                only_last(&mut h);
+                again += 1;
+                assert_eq!(h.len(), 1);
+                assert_eq!(h[0].input, (i - 1).to_string());
+            }
+            cold = keep_turn(&mut h, turn(i));
+            assert!(h.len() <= MAX_HISTORY);
+        }
+        assert_eq!(again, 9); // of 30; each time one turn, not three
+        only_last(&mut Vec::new());
+    }
+
     #[test]
     fn the_time_limit_follows_the_length() {
         let s = |n: usize| super::time_limit(&"あ".repeat(n)).as_secs();

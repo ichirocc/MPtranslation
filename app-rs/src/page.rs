@@ -238,25 +238,41 @@ impl Page {
             };
             out.extend(std::iter::repeat_n('\t', tabs));
             let t = translated.get(i).and_then(Option::as_ref);
-            out.push_str(t.unwrap_or(&f.text));
+            // the paragraphs of a long cell stay in its column
+            let column = format!("\n{}", "\t".repeat(f.cell.map_or(0, |c| c.1)));
+            out.push_str(&t.unwrap_or(&f.text).replace('\n', &column));
             before = f.cell;
         }
         out
     }
 
     /// What became of each frame, from the cells of `text` one after the other
-    /// (`paste::Job::cells`): None where nothing was translated.
-    pub fn by_frame(&self, cells: &[Option<String>]) -> Vec<Option<String>> {
-        let mut cells = cells.iter();
-        let one = |f: &Frame| {
-            let n = f.text.split(['\n', '\t']).filter(|t| !t.trim().is_empty());
-            let own: Vec<_> = cells.by_ref().take(n.count()).cloned().collect();
-            own.into_iter()
-                .collect::<Option<Vec<_>>>()
-                .map(|v| v.join("\n"))
-                .filter(|t| !t.is_empty())
+    /// (`paste::Job::cells`): None where nothing was translated. `kept`: the cells that stay as
+    /// they are (`paste::Job::kept`): a line of numbers does not leave its whole frame untranslated.
+    pub fn by_frame(&self, cells: &[Option<String>], kept: &[bool]) -> Vec<Option<String>> {
+        (0..self.frames.len())
+            .map(|i| {
+                let own = self.cells_of(i);
+                let kept = kept.get(own.clone()).unwrap_or(&[]);
+                self.of_frame(i, cells.get(own).unwrap_or(&[]), kept)
+            })
+            .collect()
+    }
+
+    /// The same for the frame `i` alone, from its own cells.
+    pub fn of_frame(&self, i: usize, cells: &[Option<String>], kept: &[bool]) -> Option<String> {
+        if cells.iter().all(Option::is_none) {
+            return None;
+        }
+        let lines = self.frames.get(i)?.text.split(['\n', '\t']);
+        let lines = lines.map(str::trim).filter(|t| !t.is_empty());
+        let one = |(k, line): (usize, &str)| {
+            let stays = || kept.get(k) == Some(&true);
+            let t = cells.get(k)?.clone();
+            t.or_else(|| stays().then(|| line.to_string()))
         };
-        self.frames.iter().map(one).collect()
+        let all: Vec<String> = lines.enumerate().map(one).collect::<Option<_>>()?;
+        Some(all.join("\n")).filter(|t| !t.is_empty())
     }
 
     /// Letters of one shape (ロ and 口, O and 0) as their neighbours want them.
@@ -333,8 +349,9 @@ impl Page {
                 .lines()
                 .map(|l| l.replace('\t', " ").trim().to_string());
             let lines: Vec<String> = lines.filter(|l| !l.is_empty()).collect();
-            // a cell is one line of the table
-            f.text = lines.join(if f.cell.is_some() { " " } else { "\n" });
+            // a cell is one line of the table, but for a long one
+            let one_line = f.cell.is_some() && !f.text.contains('\n');
+            f.text = lines.join(if one_line { " " } else { "\n" });
             f.doubt = broken_numbers(&f.text);
         }
     }
@@ -476,15 +493,31 @@ impl Read {
         median(lines.map(high).collect())
     }
 
+    /// How many of the lines with more than one word stand upright, and how many there are.
+    fn upright(&self) -> (usize, usize) {
+        let long = self.lines.iter().filter(|l| l.len() > 1).map(|l| around(l));
+        let tall = long.clone().filter(|b| b.h > 2.0 * b.w).count();
+        (tall, long.count())
+    }
+
     /// Most lines stand upright: vertical writing.
     pub fn is_vertical(&self) -> bool {
-        let long = |l: &&Vec<Boxed>| l.len() > 1;
-        let n = self.lines.iter().filter(long).count();
-        let tall = |l: &&Vec<Boxed>| {
-            let b = around(l);
-            l.len() > 1 && b.h > 2.0 * b.w
+        let (tall, n) = self.upright();
+        2 * tall > n
+    }
+
+    /// The height of the print in a picture that stands level. Where a part of it was taken
+    /// for vertical writing, the height of a line says nothing: by the room one letter takes.
+    pub fn level_height(&self) -> f32 {
+        let lines = self.letter_height();
+        if self.upright().0 < 2 {
+            return lines;
+        }
+        let room = |b: &Boxed| {
+            let n = b.text.chars().filter(|c| !c.is_whitespace()).count();
+            (n > 0).then(|| (b.w * b.h / n as f32).sqrt())
         };
-        n > 0 && 2 * self.lines.iter().filter(tall).count() > n
+        median(self.lines.iter().flatten().filter_map(room).collect()).min(lines)
     }
 
     /// The places divided by `k` (the picture was read enlarged).
@@ -564,7 +597,7 @@ impl Read {
 }
 
 /// The places with print that `read` does not have: ink of the height of a line, longer than
-/// one or two letters, that is no ruled line and no photo. `g`: evened print, dark on white.
+/// one or two letters unless it ends the sentence of the line above, that is no ruled line and no photo. `g`: evened print, dark on white.
 pub fn unread(g: &Gray, read: &Read) -> Vec<Boxed> {
     /// more than this is a photo or a pattern, not print
     const MANY: usize = 40;
@@ -610,6 +643,7 @@ pub fn unread(g: &Gray, read: &Read) -> Vec<Boxed> {
     }
     let on = |i: usize| 10 * count[i] >= q * q;
     let mut seen = vec![false; cw * ch];
+    let lines: Vec<Boxed> = read.lines.iter().map(|l| around(l)).collect();
     let mut out = Vec::new();
     for from in 0..cw * ch {
         if seen[from] || !on(from) {
@@ -641,7 +675,19 @@ pub fn unread(g: &Gray, read: &Read) -> Vec<Boxed> {
             h: ((b + 1 - t) * q) as f32,
         };
         let full = all as f32 / (place.w * place.h);
-        if (0.5 * h..2.3 * h).contains(&place.h) && place.w > 1.6 * h && (0.06..0.6).contains(&full)
+        // the last letters of a wrapped sentence, under the beginning of its line
+        let wrapped = || {
+            place.w > 0.6 * h
+                && lines.iter().any(|l| {
+                    let down = mid_y(&place) - (l.y + l.h);
+                    l.w > 8.0 * h
+                        && (l.x - 2.5 * h..l.x + 0.6 * h).contains(&place.x)
+                        && (0.0..1.3 * h).contains(&down)
+                })
+        };
+        if (0.5 * h..2.3 * h).contains(&place.h)
+            && (0.06..0.6).contains(&full)
+            && (place.w > 1.6 * h || wrapped())
         {
             out.push(place);
         }
@@ -768,6 +814,70 @@ pub fn rules(g: &Gray) -> Rules {
 }
 
 impl Rules {
+    /// A table cut out of a screen ends in the middle of its cells: where its lines run on to
+    /// the edge of the picture, that edge closes the cells. `g`: evened print.
+    pub fn closed(mut self, g: &Gray, letter: f32) -> Rules {
+        let ends = |v: &[f32]| Some((*v.first()? as usize, *v.last()? as usize));
+        let (Some((top, bottom)), Some((left, right))) = (ends(&self.across), ends(&self.down))
+        else {
+            return self;
+        };
+        if self.is_notebook(letter) {
+            return self;
+        }
+        // `at`: the place of (along the line, beside it) on the picture
+        type At<'a> = &'a dyn Fn(usize, usize) -> u8;
+        let run_on = |lines: &[f32], from: usize, to: usize, least: usize, at: At| {
+            let along = |l: &&f32| {
+                let l = **l as usize;
+                let dark = |&i: &usize| (l.saturating_sub(2)..l + 3).any(|l| at(i, l) < 170);
+                10 * (from..to).filter(dark).count() >= 9 * (to - from)
+            };
+            to > from
+                && (to - from) as f32 > 0.8 * letter
+                && lines.iter().filter(along).count() >= lines.len().min(least)
+        };
+        let get = |x: usize, y: usize| match x < g.w && y < g.h {
+            true => g.px[y * g.w + x],
+            false => 255,
+        };
+        let (up, side) = (|i, l| get(l, i), |i, l| get(i, l));
+        let above = run_on(&self.down, 0, top, 2, &up);
+        let below = run_on(&self.down, bottom + 1, g.h, 2, &up);
+        // a name beside several rows: only the line under the last of them runs on
+        let before = run_on(&self.across, 0, left, 1, &side);
+        let after = run_on(&self.across, right + 1, g.w, 1, &side);
+        // A line that is the only one its way makes a table only if all of them go through the
+        // whole picture; beside two lines the other way it may end at the last of them (a part
+        // of a screen with some paper beside the table).
+        let whole = match (self.across.len(), self.down.len()) {
+            (1, 2..) => above && below && (before || after),
+            (1, _) | (_, 1) => above && below && before && after,
+            _ => true,
+        };
+        if !whole {
+            return self;
+        }
+        if above {
+            self.across.insert(0, 0.0);
+        }
+        if below {
+            self.across.push(g.h as f32);
+        }
+        if before {
+            self.down.insert(0, 0.0);
+        }
+        if after {
+            self.down.push(g.w as f32);
+        }
+        self
+    }
+
+    /// Lines both ways, enough for cells.
+    pub fn is_grid(&self) -> bool {
+        self.across.len() >= 2 && self.down.len() >= 2 && self.across.len() + self.down.len() >= 5
+    }
+
     /// The first line of a table can be missing, where a photo from the side leaves it slanted:
     /// words left of the others in most of the rows are a column all the same.
     fn with_first_column(&self, lines: &[Vec<Boxed>]) -> Rules {
@@ -821,6 +931,9 @@ fn between(lines: &[f32], v: f32) -> Option<usize> {
 
 // ---------------- the page ----------------
 
+/// A cell with so many printed lines is a text with paragraphs.
+const LONG_CELL: usize = 5;
+
 /// Reading order and frames of horizontal writing.
 pub fn compose(read: &Read, rules: &Rules) -> Page {
     let (lines, in_picture) = read.level();
@@ -832,9 +945,7 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
     };
     let whole = rules.with_first_column(&lines);
     let rules = &whole;
-    let grid = rules.across.len() >= 2
-        && rules.down.len() >= 2
-        && rules.across.len() + rules.down.len() >= 5;
+    let grid = rules.is_grid();
     let cell_of = |b: &Boxed| -> Option<(usize, usize)> {
         let c = grid.then(|| {
             (
@@ -895,9 +1006,15 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
             .filter(|p| p.0 == Some(c))
             .map(|p| p.1.clone())
             .collect();
-        b = rows(b, &[]).into_iter().flatten().collect();
-        // one line in the copied table; a sentence that was only wrapped has no space
-        let t = paste::text_of(&b).replace('\n', " ");
+        let lines = rows(b, &[]);
+        let long = lines.len() >= LONG_CELL;
+        b = lines.into_iter().flatten().collect();
+        // one line in the copied table; a sentence that was only wrapped has no space. A long
+        // cell keeps its paragraphs: in one line a heading ran into the sentence after it
+        let mut t = paste::text_of(&b);
+        if !long {
+            t = t.replace('\n', " ");
+        }
         page.push(&b, t, Some(c));
     }
     free_text(&mut page, below, &[]);
@@ -1409,6 +1526,117 @@ impl Gray {
     }
 }
 
+/// The lines of print in the cells of a table, laid far apart on a sheet of their own. In an
+/// old program the lines stand closer than the letters: the reader takes them for vertical
+/// writing, mixes them up, or loses the letters beside a rule.
+pub struct Apart {
+    pub page: Gray,
+    /// each line: its left and its top in the picture
+    lines: Vec<(usize, usize)>,
+    /// from the top of one to the top of the next
+    pitch: usize,
+}
+
+impl Apart {
+    const MARGIN: usize = 24;
+
+    /// `bare`: evened print without the rules; `letter`: its height. None where the cells hold
+    /// no line, or more than a page.
+    pub fn new(bare: &Gray, rules: &Rules, letter: f32) -> Option<Apart> {
+        const MANY: usize = 120;
+        if !rules.is_grid() || letter < 4.0 {
+            return None;
+        }
+        // (left, right, top, bottom), the last ones not included
+        let mut strips: Vec<[usize; 4]> = Vec::new();
+        for r in rules.across.windows(2) {
+            for c in rules.down.windows(2) {
+                let (l, r0) = (c[0].ceil() as usize, (c[1] as usize).min(bare.w));
+                let (t, b) = (r[0].ceil() as usize, (r[1] as usize).min(bare.h));
+                let dark = |y: usize| (l..r0).filter(|&x| bare.px[y * bare.w + x] < 128).count();
+                let ink: Vec<usize> = (t..b).map(dark).collect();
+                let own = lines_of(&ink, letter);
+                strips.extend(own.into_iter().map(|(a, z)| [l, r0, t + a, t + z]));
+            }
+        }
+        if strips.is_empty() || strips.len() > MANY {
+            return None;
+        }
+        let pitch = (2.6 * letter).ceil() as usize;
+        let wide = strips.iter().map(|s| s[1] - s[0]).max()?;
+        let (w, h) = (
+            wide + 2 * Self::MARGIN,
+            strips.len() * pitch + 2 * Self::MARGIN,
+        );
+        let mut page = Gray {
+            w,
+            h,
+            px: vec![255; w * h],
+        };
+        let mut lines = Vec::new();
+        for (i, [l, r, t, b]) in strips.into_iter().enumerate() {
+            for y in t..b.min(t + pitch) {
+                let to = (Self::MARGIN + i * pitch + y - t) * w + Self::MARGIN;
+                page.px[to..to + r - l].copy_from_slice(&bare.px[y * bare.w + l..y * bare.w + r]);
+            }
+            lines.push((l, t));
+        }
+        Some(Apart { page, lines, pitch })
+    }
+
+    /// What was read of `page`, at its places in the picture `g`.
+    pub fn back(&self, read: Read, g: &Gray) -> Read {
+        let mut lines = vec![Vec::new(); self.lines.len()];
+        for mut b in read.lines.into_iter().flatten() {
+            let y = mid_y(&b) - Self::MARGIN as f32 + 0.3 * self.pitch as f32;
+            let i = (y.max(0.0) as usize / self.pitch).min(self.lines.len() - 1);
+            let (l, t) = self.lines[i];
+            b.x += l as f32 - Self::MARGIN as f32;
+            b.y += t as f32 - (Self::MARGIN + i * self.pitch) as f32;
+            lines[i].push(b);
+        }
+        for l in &mut lines {
+            l.sort_by(|a, b| a.x.total_cmp(&b.x));
+        }
+        lines.retain(|l| !l.is_empty());
+        Read {
+            lines,
+            angle: 0.0,
+            w: g.w as f32,
+            h: g.h as f32,
+        }
+    }
+}
+
+/// The lines of print in a cell, from the ink in each of its rows: (first, last + 1).
+fn lines_of(ink: &[usize], letter: f32) -> Vec<(usize, usize)> {
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    for (a, b) in runs(ink.len(), |y| ink[y] > 0) {
+        let b = b + 1;
+        match out.last_mut() {
+            // the dots over a letter, the stroke under it
+            Some(l) if (b - l.0) as f32 <= 1.15 * letter => l.1 = b,
+            _ => out.push((a, b)),
+        }
+    }
+    // lines that touch are parted where the least ink is, a letter from the last cut
+    let mut cut = Vec::new();
+    for (mut a, b) in out {
+        while (b - a) as f32 > 1.6 * letter {
+            let from = a + (0.8 * letter) as usize;
+            let to = (a + (1.35 * letter) as usize).min(b - 1);
+            let Some(y) = (from..=to).min_by_key(|&y| ink[y]) else {
+                break;
+            };
+            cut.push((a, y));
+            a = y;
+        }
+        cut.push((a, b));
+    }
+    cut.retain(|l| (l.1 - l.0) as f32 > 0.25 * letter);
+    cut
+}
+
 /// How usual the text is, per character (natural logarithm): two readings of one cell are
 /// told apart by it. Without the statistics, by the plain score.
 fn usual_per_char(t: &str) -> f32 {
@@ -1427,22 +1655,43 @@ fn digits(t: &str) -> usize {
     t.chars().filter(char::is_ascii_digit).count()
 }
 
-/// The reading `new` of a cell is better than `old`: plainly more usual Japanese, with no
+/// How much more usual per character (natural logarithm) a better reading is: about one letter
+/// in five taken for a likelier one.
+const MORE: f32 = 0.3;
+
+/// `level`: a page read line by line; `upright`: the same taken for vertical writing. The level
+/// reading is right when it is plainly more usual Japanese and leaves no lines out. A digit or
+/// two may be missing: read upright, a stroke passes for a 1, and what was not read is read
+/// again afterwards.
+pub fn stands_level(level: &str, upright: &str) -> bool {
+    10 * letters(level) >= 8 * letters(upright)
+        && digits(level) + 2 >= digits(upright)
+        && usual_per_char(level) > usual_per_char(upright) + MORE
+}
+
+/// The reading `new` of a cell is better than `old`: plainly more usual Japanese, or as usual
+/// and longer, with no
 /// fewer numbers and not much shorter (a reading that leaves a line out is not better).
 pub fn better_cell(new: &str, old: &str) -> bool {
-    /// how much more usual per character (natural logarithm): about one letter in five
-    /// taken for a likelier one
-    const MORE: f32 = 0.3;
     let (new, old) = (new.trim(), old.trim());
-    if new.is_empty() || new == old {
+    // the ends of a rule, read as strokes beside the text
+    let bare = |t: &str| t.trim_matches(|c| "ー一-－|｜ ".contains(c)).to_string();
+    if new.is_empty() || bare(new) == bare(old) {
         return false;
     }
     if old.is_empty() {
         return paste::reading_score(new) > 0;
     }
+    let (more, was) = (usual_per_char(new), usual_per_char(old));
+    // letters the first reading lost beside a rule are there, and it is no less usual
+    let signs = |t: &str| {
+        let sign = |c: &char| !c.is_whitespace() && !"ー一-－|｜・.,、。".contains(*c);
+        t.chars().filter(sign).count()
+    };
+    let whole = signs(old) >= 8 && signs(new) > signs(old) && more >= was;
     10 * letters(new) >= 8 * letters(old)
         && digits(new) >= digits(old)
-        && usual_per_char(new) > usual_per_char(old) + MORE
+        && (more > was + MORE || whole)
 }
 
 impl Page {
@@ -1854,6 +2103,209 @@ mod tests {
         assert!(!better_cell("体温は高い", "体温は3ア.5"));
         assert!(better_cell("見本 花子", ""));
         assert!(!better_cell("", "見本 花子"));
+        // letters lost beside a rule, and the end of the sentence
+        let whole = "声がある。うっすら赤くなっており職員に見てもらう。";
+        assert!(better_cell(whole, "声があっ赤くなおり職員に見ても"));
+        assert!(!better_cell("声があっ赤くなおり職員に見ても", whole));
+        // the ends of a rule are no letters
+        assert!(!better_cell("一入浴", "入浴") && !better_cell("ー検温ー", "検温"));
+    }
+
+    #[test]
+    fn a_table_cut_out_in_the_middle_of_a_row() {
+        let (w, h) = (300, 200);
+        let mut g = Gray {
+            w,
+            h,
+            px: vec![255; w * h],
+        };
+        for y in [20, 100] {
+            g.px[y * w..(y + 1) * w].fill(0);
+        }
+        for x in [60, 150] {
+            (20..h).for_each(|y| g.px[y * w + x] = 0);
+        }
+        let found = rules(&g);
+        assert_eq!(found.across, [20.0, 100.0]);
+        let closed = found.clone().closed(&g, 16.0);
+        // the lines do not run up to the top: what stands there is a heading
+        assert_eq!(closed.across, [20.0, 100.0, 200.0]);
+        let b = |t: &str, x: f32, y: f32| Boxed {
+            text: t.into(),
+            x,
+            y,
+            w: 100.0,
+            h: 16.0,
+        };
+        let read = Read {
+            lines: vec![
+                vec![b("体操を行う", 155.0, 30.0)],
+                vec![b("体操のあと靴の中が", 155.0, 105.0)],
+                vec![b("狭いと連絡あり", 155.0, 125.0)],
+            ],
+            angle: 0.0,
+            w: w as f32,
+            h: h as f32,
+        };
+        let whole = Rules {
+            down: vec![60.0, 150.0, 290.0],
+            ..closed
+        };
+        let page = compose(&read, &whole);
+        assert_eq!(page.frames.len(), 2, "{page:?}");
+        assert_eq!(page.frames[1].cell, Some((1, 1)));
+        // the table ends at its last line
+        (101..h).for_each(|y| g.px[y * w + 60] = 255);
+        assert_eq!(rules(&g).closed(&g, 16.0).across, [20.0, 100.0]);
+    }
+
+    #[test]
+    fn a_table_cut_out_with_paper_beside_it() {
+        // two rows, the time and the note; the lines end at the right edge of the table
+        let (w, h) = (300, 200);
+        let mut g = Gray {
+            w,
+            h,
+            px: vec![255; w * h],
+        };
+        g.px[60 * w..60 * w + 281].fill(0);
+        for x in [70, 280] {
+            (0..h).for_each(|y| g.px[y * w + x] = 0);
+        }
+        let closed = rules(&g).closed(&g, 12.0);
+        assert_eq!(closed.across, [0.0, 60.0, 200.0]);
+        assert_eq!(closed.down, [0.0, 70.0, 280.0]);
+        // a long cell is one frame with its paragraphs, a line of numbers among them
+        let b = |t: &str, x: f32, y: f32, w: f32| Boxed {
+            text: t.into(),
+            x,
+            y,
+            w,
+            h: 12.0,
+        };
+        let lines = [
+            ("現在の様子について", 100.0),
+            (
+                "以前よりゆっくり歩かれる場面が増えているのでつえを使用",
+                200.0,
+            ),
+            ("していただくことが多くなっている。", 120.0),
+            ("780cc", 40.0),
+            ("飲み物について", 80.0),
+        ];
+        let mut all = vec![vec![b("11:45", 10.0, 70.0, 40.0)]];
+        let note = lines.iter().enumerate();
+        all.extend(note.map(|(i, (t, w))| vec![b(t, 75.0, 70.0 + 20.0 * i as f32, *w)]));
+        let read = Read {
+            lines: all,
+            angle: 0.0,
+            w: w as f32,
+            h: h as f32,
+        };
+        let page = compose(&read, &closed);
+        assert_eq!(page.frames.len(), 2, "{page:?}");
+        let note = "現在の様子について\n以前よりゆっくり歩かれる場面が増えているのでつえを使用していただくことが多くなっている。\n780cc\n飲み物について";
+        assert_eq!(page.frames[1].text, note);
+        assert_eq!(
+            page.text(),
+            format!("11:45\t{}", note.replace('\n', "\n\t"))
+        );
+        let mut job = paste::Job::new(&page.text(), "ja", "ne");
+        while job.current().is_some() {
+            job.done("क");
+        }
+        let shown = page.by_frame(&job.cells(), &job.kept());
+        assert_eq!(shown, [None, Some("क\nक\n780cc\nक".to_string())]);
+        // one that could not be translated leaves the whole cell as it was
+        let mut job = paste::Job::new(&page.text(), "ja", "ne");
+        job.done("");
+        while job.current().is_some() {
+            job.done("क");
+        }
+        assert_eq!(page.by_frame(&job.cells(), &job.kept()), [None, None]);
+    }
+
+    #[test]
+    fn the_lines_of_a_cell_are_laid_apart() {
+        // one line each way, through the whole picture; three lines of print, a dot between
+        let (w, h) = (200, 80);
+        let mut g = Gray {
+            w,
+            h,
+            px: vec![255; w * h],
+        };
+        let mut fill = |x: usize, y: usize, n: usize, high: usize| {
+            (y..y + high).for_each(|y| g.px[y * w + x..y * w + x + n].fill(0));
+        };
+        fill(0, 30, 200, 1);
+        fill(50, 0, 1, 80);
+        for (x, y) in [(5, 5), (55, 5), (55, 35), (55, 51), (55, 67)] {
+            (0..2).for_each(|k| fill(x + 14 * k, y, 10, 12));
+        }
+        fill(100, 51, 2, 16); // two lines touch
+        let rules = rules(&g).closed(&g, 12.0);
+        assert_eq!(rules.across, [0.0, 30.0, 80.0]);
+        assert_eq!(rules.down, [0.0, 50.0, 200.0]);
+        let bare = without_rules(&g, &rules, 12.0);
+        let a = Apart::new(&bare, &rules, 12.0).unwrap();
+        assert_eq!(a.lines.len(), 5, "{:?}", a.lines);
+        let read = |i: usize| Boxed {
+            text: i.to_string(),
+            x: 24.0,
+            y: (24 + i * a.pitch) as f32,
+            w: 10.0,
+            h: 12.0,
+        };
+        let one = Read {
+            lines: vec![(0..5).rev().map(read).collect()],
+            ..Default::default()
+        };
+        let back = a.back(one, &g);
+        let at: Vec<(&str, f32, f32)> = back
+            .lines
+            .iter()
+            .map(|l| (l[0].text.as_str(), l[0].x, l[0].y))
+            .collect();
+        assert_eq!(at[0], ("0", 0.0, 5.0));
+        assert_eq!(at[2], ("2", 50.0, 35.0));
+        assert_eq!(at[3], ("3", 50.0, 51.0));
+        assert!((62.0..=67.0).contains(&at[4].2), "{at:?}");
+    }
+
+    #[test]
+    fn the_last_letters_of_a_sentence_are_not_left_out() {
+        let (w, h) = (400, 120);
+        let mut g = Gray {
+            w,
+            h,
+            px: vec![255; w * h],
+        };
+        let mut letter = |x: usize, y: usize| {
+            for k in [0, 8, 16] {
+                g.px[(y + k) * w + x..(y + k) * w + x + 18].fill(0);
+                g.px[(y + k + 1) * w + x..(y + k + 1) * w + x + 18].fill(0);
+            }
+            (y..y + 18).for_each(|y| g.px[y * w + x + 8] = 0);
+        };
+        (0..12).for_each(|k| letter(20 + 22 * k, 20));
+        letter(20, 50);
+        letter(300, 90); // a sign by itself
+        let one = |k: usize| Boxed {
+            text: "字".into(),
+            x: 20.0 + 22.0 * k as f32,
+            y: 20.0,
+            w: 18.0,
+            h: 18.0,
+        };
+        let read = Read {
+            lines: vec![(0..12).map(one).collect()],
+            angle: 0.0,
+            w: w as f32,
+            h: h as f32,
+        };
+        let gaps = unread(&g, &read);
+        assert_eq!(gaps.len(), 1, "{gaps:?}");
+        assert!(gaps[0].x < 25.0 && (45.0..55.0).contains(&gaps[0].y));
     }
 
     #[test]
@@ -2432,5 +2884,33 @@ mod tests {
             }
         }
         assert!(bad.is_empty(), "{bad:?}");
+    }
+
+    #[test]
+    fn a_table_taken_for_vertical_writing() {
+        let level = "昨日ご家族より眼鏡を置いた場所を忘れてしまうと話があったとのこと";
+        let upright = "よは1し話い置がて所とくしる前をに昨をお名現う棚使午す日書渡札土と";
+        assert!(stands_level(level, upright));
+        assert!(!stands_level(upright, level));
+        assert!(!stands_level("昨日ご家族より", upright)); // lines left out
+        let b = |t: &str, x: f32, y: f32, w: f32, h: f32| Boxed {
+            text: t.into(),
+            x,
+            y,
+            w,
+            h,
+        };
+        let row = |y: f32| vec![b("昨日", 0.0, y, 26.0, 12.0), b("は", 30.0, y, 12.0, 12.0)];
+        let column = |x: f32| vec![b("在眼", x, 40.0, 12.0, 26.0), b("と", x, 70.0, 12.0, 12.0)];
+        let mut r = Read {
+            lines: vec![row(0.0), row(14.0)],
+            angle: 0.0,
+            w: 200.0,
+            h: 100.0,
+        };
+        assert_eq!(r.level_height(), r.letter_height());
+        r.lines.extend([column(60.0), column(80.0), column(100.0)]);
+        assert!(r.letter_height() > 40.0);
+        assert!((11.0..14.0).contains(&r.level_height()));
     }
 }

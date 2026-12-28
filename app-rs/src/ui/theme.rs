@@ -575,6 +575,16 @@ pub fn button(parent: HWND, id: i32, t: &str, look: Look) -> HWND {
     }
 }
 
+/// A button or box to its place. It is drawn anew there, not moved with what it shows: places
+/// change faster than buttons are drawn, and pieces of their neighbours were moved with them.
+pub fn put(h: HWND, x: i32, y: i32, w: i32, high: i32) {
+    unsafe {
+        let how = SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS;
+        let _ = SetWindowPos(h, None, x, y, w, high, how);
+        let _ = InvalidateRect(Some(h), None, false);
+    }
+}
+
 /// Another look, and another text when it says something else.
 pub fn change(h: HWND, kind: Kind, icon: Option<char>, t: &str) {
     LOOKS.with(|l| {

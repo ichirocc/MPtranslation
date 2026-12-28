@@ -99,6 +99,28 @@ pub fn log_dir() -> PathBuf {
     app_data_dir().join("logs")
 }
 
+/// What the user hands on when something goes wrong: the version, the settings, whether the log
+/// can be written, and the log. The folder of the Windows user is named after a person: not shown.
+pub fn log_report(version: &str) -> String {
+    let settings = serde_json::to_string_pretty(&Settings::load()).unwrap_or_default();
+    let t = format!(
+        "MagiTranslator for Windows {version}\n{}\n{}\n\n=== 設定 ===\n{settings}\n\n{}",
+        now_string(),
+        crate::logfile::state(),
+        crate::logfile::all(&log_dir(), 4 << 20)
+    );
+    match std::env::var("USERPROFILE") {
+        Ok(home) if home.len() > 3 => without_home(&t, &home),
+        _ => t,
+    }
+}
+
+fn without_home(t: &str, home: &str) -> String {
+    // as it stands in the settings file, too
+    t.replace(&home.replace('\\', "\\\\"), "%USERPROFILE%")
+        .replace(home, "%USERPROFILE%")
+}
+
 /// Deletes the logs of every day and the ones of earlier versions; how many are left.
 pub fn delete_logs() -> usize {
     let _g = FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -251,6 +273,13 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_name_of_the_windows_user_is_not_handed_on() {
+        let t = r#"C:\Users\hanako\m "ModelDir": "C:\\Users\\hanako\\m""#;
+        let want = r#"%USERPROFILE%\m "ModelDir": "%USERPROFILE%\\m""#;
+        assert_eq!(without_home(t, r"C:\Users\hanako"), want);
+    }
 
     #[test]
     fn reads_csharp_file_and_fixes_bad_values() {

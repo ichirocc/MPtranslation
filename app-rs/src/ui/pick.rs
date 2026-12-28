@@ -183,9 +183,7 @@ impl View {
         let put = |win: HWND, r: D2D_RECT_F| {
             let px = |v: f32| (v * k).round() as i32;
             let (x, y) = (px(r.left), px(r.top));
-            unsafe {
-                let _ = MoveWindow(win, x, y, px(r.right) - x, px(r.bottom) - y, true);
-            }
+            theme::put(win, x, y, px(r.right) - x, px(r.bottom) - y);
         };
         for (win, r) in self.boxes.iter().zip(Self::frames(w)) {
             let (wide, high) = (r.right - r.left, r.bottom - r.top);
