@@ -618,6 +618,8 @@ pub fn not_without(ne: &str) -> String {
     j::replace_all_with(&NE.not_without, ne, |c| {
         let how = if c.get(1).is_some() {
             "समातेर"
+        } else if j::group(c, 3).contains("लाई") {
+            "लगाएपछि"
         } else {
             "लगाएर"
         };
