@@ -41,6 +41,7 @@ const ID_DEL_LOG: i32 = 381;
 const ID_DEL_WORDS: i32 = 382;
 const ID_RESET: i32 = 383;
 const ID_DEL_MODELS: i32 = 384;
+const ID_UPDATE: i32 = 391;
 
 pub const SIZES: [(&str, f64); 4] = [("小", 1.0), ("中", 1.25), ("大", 1.5), ("特大", 1.75)];
 const LOOKS: [(&str, &str); 3] = [("自動", "auto"), ("明るい", "light"), ("暗い", "dark")];
@@ -61,6 +62,8 @@ pub struct State {
     pub look: String,
     pub over: bool,
     pub over_key: usize,
+    /// new versions from GitHub (update.rs)
+    pub auto_update: bool,
     pub refine: bool,
     pub tone: bool,
     /// the trials of the hearing (engine::Hearing)
@@ -134,6 +137,11 @@ impl View {
             ID_TONE => (
                 Kind::Switch(s.tone),
                 on_off(s.tone, "日本語の訳に口調を引き継ぐ"),
+                true,
+            ),
+            ID_UPDATE => (
+                Kind::Switch(s.auto_update),
+                on_off(s.auto_update, "新しい版を自動で入れる"),
                 true,
             ),
             ID_NOISE => (
@@ -242,6 +250,21 @@ impl View {
             0 => "利用者の名前、薬、決まった文など".into(),
             n => format!("{n}件"),
         };
+        let version = {
+            let own = crate::update::own_build();
+            let now = if own > 0 {
+                format!("今は {} (b{own})", env!("CARGO_PKG_VERSION"))
+            } else {
+                format!(
+                    "今は {}（手で作った版は自動では替わりません）",
+                    env!("CARGO_PKG_VERSION")
+                )
+            };
+            match crate::update::ready() {
+                Some((b, _)) => format!("{now}。b{b} を用意しました。閉じると入ります"),
+                None => format!("{now}。1日1回確かめ、閉じたときに入れます"),
+            }
+        };
         let models = match s.models {
             0 => "ありません".into(),
             n => format!(
@@ -322,6 +345,10 @@ impl View {
                     item("古い記録を消す", "", &[ID_DAYS]),
                     item("記録のフォルダ", "", &[ID_FOLDER]),
                 ],
+            ),
+            (
+                "版",
+                vec![item("新しい版を自動で入れる", &version, &[ID_UPDATE])],
             ),
             (
                 "データを消す",
@@ -571,7 +598,8 @@ fn create(owner: HWND, state: State) -> Result<HWND> {
             .chain([ID_NOISE, ID_AT_SENTENCE, ID_SPEAKERS, ID_BY_SOUND])
             .chain([ID_WORDS, ID_MODEL, ID_LORA_PICK, ID_LORA_ON])
             .chain([ID_HAND, ID_LOG, ID_TEXTS, ID_DAYS, ID_FOLDER])
-            .chain([ID_DEL_LOG, ID_DEL_WORDS, ID_RESET, ID_DEL_MODELS]);
+            .chain([ID_DEL_LOG, ID_DEL_WORDS, ID_RESET, ID_DEL_MODELS])
+            .chain([ID_UPDATE]);
         for id in ids {
             let (kind, t, _) = v.face(id);
             let look = Look {
@@ -696,6 +724,7 @@ fn command(hwnd: HWND, id: i32) {
         ID_VI => drop(super::with_app(|a| a.set_partner("vi"))),
         ID_TONE => drop(super::with_app(|a| a.set_tone(!s.tone))),
         ID_NOISE => drop(super::with_app(|a| a.set_noise_reducer(!s.noise))),
+        ID_UPDATE => drop(super::with_app(|a| a.set_auto_update(!s.auto_update))),
         ID_AT_SENTENCE => {
             super::with_app(|a| a.set_end_at_sentence(!s.end_at_sentence));
         }

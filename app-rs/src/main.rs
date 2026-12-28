@@ -20,6 +20,7 @@ mod settings;
 mod signs;
 #[cfg(windows)]
 mod ui;
+mod update;
 mod warp;
 mod words;
 
@@ -71,6 +72,16 @@ fn main() {
         settings::log(&format!("panic at {at}"))
     }));
     let code = ui::run(smoke);
+    if !smoke {
+        // the setup does not start while this lock is held
+        if let Ok(h) = _mutex {
+            unsafe {
+                let _ = windows::Win32::System::Threading::ReleaseMutex(h);
+                let _ = windows::Win32::Foundation::CloseHandle(h);
+            }
+        }
+        update::install_if_ready(settings::Settings::load().auto_update);
+    }
     std::process::exit(code);
 }
 

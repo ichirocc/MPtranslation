@@ -23,6 +23,13 @@ fn main() {
     let short = commit.get(..7).unwrap_or("local");
     println!("cargo:rustc-env=MAGI_COMMIT={short}");
     println!("cargo:rerun-if-env-changed=GITHUB_SHA");
+    // the build's number for the updates (update.rs): the workflow's run number, 0 elsewhere
+    let build: u64 = std::env::var("MAGI_BUILD")
+        .ok()
+        .and_then(|s| s.trim().parse().ok())
+        .unwrap_or(0);
+    println!("cargo:rustc-env=MAGI_BUILD={build}");
+    println!("cargo:rerun-if-env-changed=MAGI_BUILD");
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=app.rc");
     println!("cargo:rerun-if-changed=magi.ico");

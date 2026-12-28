@@ -150,6 +150,8 @@ pub struct App {
     /// the settings last written into the log (log_times)
     logged_set_up: String,
     download_cancel: Option<Arc<AtomicBool>>,
+    /// the daily look for a new version runs (update.rs)
+    update_started: bool,
     /// The user chose Whisper for Nepali rather than downloading the Nepali
     /// model: not asked again until the next start.
     keep_whisper_for_ne: bool,
@@ -504,6 +506,7 @@ impl App {
             font: s.font_scale,
             look: s.look.clone(),
             over: s.over_apps,
+            auto_update: s.auto_update,
             over_key: s.over_key,
             refine: s.ja_refine_enabled,
             tone: s.ja_tone,
@@ -1433,9 +1436,15 @@ impl App {
                 "OK no models bundled"
             });
             self.close();
-        } else if ready {
-            unsafe {
-                let _ = SetFocus(Some(self.c.input));
+        } else {
+            if !self.update_started {
+                self.update_started = true;
+                crate::update::start();
+            }
+            if ready {
+                unsafe {
+                    let _ = SetFocus(Some(self.c.input));
+                }
             }
         }
     }
@@ -2806,6 +2815,12 @@ impl App {
             }
             engine::post(Event::ModelsDeleted(left));
         });
+    }
+
+    fn set_auto_update(&mut self, on: bool) {
+        self.settings.auto_update = on;
+        self.settings.save();
+        self.show_prefs();
     }
 
     fn set_tone(&mut self, on: bool) {
@@ -4268,6 +4283,7 @@ fn create(smoke: bool) -> Option<HWND> {
             offer_japanese: false,
             offer_vietnamese: false,
             download_cancel: None,
+            update_started: false,
             init_dir: PathBuf::new(),
             init_check: None,
             smoke,

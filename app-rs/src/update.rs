@@ -1,0 +1,314 @@
+//! New versions from GitHub (the user's card, 2026-12-28: "付ける（モデルなしを公開）").
+//!
+//! Every build of main publishes its setup WITHOUT models (and without any LoRA) as a
+//! release `pc-bN`, with `update.json` beside it: the build number N, the setup's file
+//! name, size and SHA-256. Once a day the app reads that file of the newest release; a
+//! higher number than its own is downloaded to %LOCALAPPDATA%\MagiTranslator\update and
+//! checked, and it is installed silently after the app has been closed (never while it is
+//! used, never while Windows shuts down). Models stay where they are; the app fetches a
+//! model the new version needs at its next start, as it does now.
+//!
+//! A build without a number (one made on a developer's PC: 0) never updates itself.
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+/// the newest release's description; GitHub redirects to it
+pub const URL: &str =
+    "https://github.com/ichirocc/MPtranslation/releases/latest/download/update.json";
+/// how long between two looks
+pub const EVERY_SECS: u64 = 24 * 3600;
+/// a setup without models is about 50 MB; anything far larger is not ours
+const MAX_BYTES: u64 = 400 << 20;
+
+/// This build's number (the workflow's run number), 0 when built elsewhere.
+pub fn own_build() -> u64 {
+    env!("MAGI_BUILD").parse().unwrap_or(0)
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Offer {
+    pub build: u64,
+    /// the setup's name in the release
+    pub file: String,
+    pub size: u64,
+    pub sha256: String,
+}
+
+impl Offer {
+    /// Read from update.json; None for anything odd.
+    pub fn parse(text: &str) -> Option<Offer> {
+        let o: Offer = serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()?;
+        let name_ok = !o.file.is_empty()
+            && o.file.ends_with(".exe")
+            && o.file
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+            && !o.file.starts_with('.');
+        let sha_ok = o.sha256.len() == 64 && o.sha256.chars().all(|c| c.is_ascii_hexdigit());
+        (o.build > 0 && name_ok && sha_ok && o.size > 0 && o.size <= MAX_BYTES).then_some(o)
+    }
+
+    /// Worth taking: newer than this build, and this build has a number at all.
+    pub fn newer_than(&self, own: u64) -> bool {
+        own > 0 && self.build > own
+    }
+
+    pub fn url(&self) -> String {
+        format!(
+            "https://github.com/ichirocc/MPtranslation/releases/download/pc-b{}/{}",
+            self.build, self.file
+        )
+    }
+}
+
+/// Time for another look: never looked, a day has passed, or the clock went back.
+pub fn due(last: u64, now: u64) -> bool {
+    last == 0 || now < last || now - last >= EVERY_SECS
+}
+
+pub fn dir() -> PathBuf {
+    crate::settings::app_data_dir().join("update")
+}
+
+/// What was downloaded and checked: (build, setup) of `ready.json` in `dir`.
+pub fn ready_in(dir: &Path, own: u64) -> Option<(u64, PathBuf)> {
+    let o = Offer::parse(&std::fs::read_to_string(dir.join("ready.json")).ok()?)?;
+    let p = dir.join(&o.file);
+    let size = std::fs::metadata(&p).ok()?.len();
+    (o.newer_than(own) && size == o.size).then_some((o.build, p))
+}
+
+pub fn ready() -> Option<(u64, PathBuf)> {
+    ready_in(&dir(), own_build())
+}
+
+/// Leaves only what `keep` names (and the time of the last look).
+fn tidy(dir: &Path, keep: Option<&str>) {
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for e in rd.flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        if name != "last_check" && Some(name.as_str()) != keep && name != "ready.json" {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+/// One look, when it is time. Logs what it did; never asks anything.
+pub fn look_once(cancel: &std::sync::atomic::AtomicBool) {
+    let own = own_build();
+    if own == 0 {
+        return;
+    }
+    let d = dir();
+    let _ = std::fs::create_dir_all(&d);
+    let stamp = d.join("last_check");
+    let last = std::fs::read_to_string(&stamp)
+        .ok()
+        .and_then(|s| s.trim().parse().ok())
+        .unwrap_or(0);
+    let now = now_secs();
+    if !due(last, now) {
+        return;
+    }
+    let _ = std::fs::write(&stamp, now.to_string());
+    match fetch_offer(cancel) {
+        Ok(Some(o)) if o.newer_than(own) => {
+            if ready_in(&d, own).is_some_and(|(b, _)| b == o.build) {
+                return;
+            }
+            tidy(&d, None);
+            let _ = std::fs::remove_file(d.join("ready.json"));
+            match fetch_setup(&o, &d, cancel) {
+                Ok(()) => {
+                    let _ = std::fs::write(
+                        d.join("ready.json"),
+                        serde_json::to_string(&o).unwrap_or_default(),
+                    );
+                    crate::settings::log(&format!(
+                        "update: build {} ready (this is {own}); installed after closing",
+                        o.build
+                    ));
+                }
+                Err(e) => {
+                    tidy(&d, None);
+                    crate::settings::log(&format!("update: build {} not taken: {e}", o.build));
+                }
+            }
+        }
+        Ok(_) => {
+            // nothing newer: an older download is of no use
+            if ready_in(&d, own).is_none() {
+                tidy(&d, None);
+                let _ = std::fs::remove_file(d.join("ready.json"));
+            }
+        }
+        Err(e) => crate::settings::log(&format!("update: look failed: {e}")),
+    }
+}
+
+fn read_all(
+    url: &str,
+    limit: u64,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> Result<Vec<u8>, String> {
+    use std::io::Read;
+    let r = crate::net::get(url, 0, cancel).map_err(|e| match e {
+        crate::net::NetError::Cancelled => "cancelled".to_string(),
+        crate::net::NetError::Failed(s) => s,
+    })?;
+    let mut b = Vec::new();
+    r.take(limit + 1)
+        .read_to_end(&mut b)
+        .map_err(|e| e.to_string())?;
+    if b.len() as u64 > limit {
+        return Err("too large".into());
+    }
+    Ok(b)
+}
+
+/// The newest release's offer; Ok(None) when it has none (a release made by hand).
+fn fetch_offer(cancel: &std::sync::atomic::AtomicBool) -> Result<Option<Offer>, String> {
+    match read_all(URL, 64 << 10, cancel) {
+        Ok(b) => Ok(Offer::parse(&String::from_utf8_lossy(&b))),
+        Err(e) if e.contains("HTTP 404") => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+fn fetch_setup(o: &Offer, d: &Path, cancel: &std::sync::atomic::AtomicBool) -> Result<(), String> {
+    use sha2::{Digest, Sha256};
+    let b = read_all(&o.url(), o.size, cancel)?;
+    if b.len() as u64 != o.size {
+        return Err(format!("size {} instead of {}", b.len(), o.size));
+    }
+    let h: String = Sha256::digest(&b)
+        .iter()
+        .map(|x| format!("{x:02x}"))
+        .collect();
+    if !h.eq_ignore_ascii_case(&o.sha256) {
+        return Err("sha256 differs".into());
+    }
+    let tmp = d.join(format!("{}.part", o.file));
+    std::fs::write(&tmp, &b).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, d.join(&o.file)).map_err(|e| e.to_string())
+}
+
+/// Looks now and then, for as long as the app runs; the switch is read from the settings each time.
+pub fn start() {
+    use std::sync::atomic::AtomicBool;
+    if own_build() == 0 {
+        return;
+    }
+    std::thread::spawn(move || {
+        let cancel = AtomicBool::new(false);
+        // not while the models are being loaded
+        std::thread::sleep(std::time::Duration::from_secs(120));
+        loop {
+            if crate::settings::Settings::load().auto_update {
+                look_once(&cancel);
+            }
+            std::thread::sleep(std::time::Duration::from_secs(3600));
+        }
+    });
+}
+
+/// After the window is gone and the one-instance lock is let go: the downloaded setup,
+/// silently. Not while Windows shuts down or the user signs out.
+#[cfg(windows)]
+pub fn install_if_ready(on: bool) {
+    use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_SHUTTINGDOWN};
+    if !on || unsafe { GetSystemMetrics(SM_SHUTTINGDOWN) } != 0 {
+        return;
+    }
+    let Some((build, setup)) = ready() else {
+        return;
+    };
+    crate::settings::log(&format!("update: installing build {build}"));
+    // the same folder and the same way (for this user / for all) as before: Inno Setup keeps
+    // them; an installation for all users asks Windows once (UAC)
+    let r = std::process::Command::new(&setup)
+        .args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-"])
+        .spawn();
+    if let Err(e) = r {
+        crate::settings::log(&format!("update: could not start the setup: {e}"));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn json(build: u64, file: &str, size: u64, sha: &str) -> String {
+        format!(r#"{{"build":{build},"file":"{file}","size":{size},"sha256":"{sha}"}}"#)
+    }
+    const SHA: &str = "28ac4d1d00000000000000000000000000000000000000000000000000005e1c";
+
+    #[test]
+    fn an_offer_is_read_only_when_everything_fits() {
+        let o = Offer::parse(&json(
+            130,
+            "MagiTranslator-Update-b130.exe",
+            49_000_000,
+            SHA,
+        ))
+        .unwrap();
+        assert_eq!(o.build, 130);
+        assert!(o.url().ends_with("/pc-b130/MagiTranslator-Update-b130.exe"));
+        // a path, another kind of file, a short hash, nothing, too large, no number
+        for bad in [
+            json(130, "..\\x.exe", 1, SHA),
+            json(130, "a/b.exe", 1, SHA),
+            json(130, "setup.msi", 1, SHA),
+            json(130, "s.exe", 1, "abc"),
+            json(130, "s.exe", 0, SHA),
+            json(130, "s.exe", 2 << 30, SHA),
+            json(0, "s.exe", 1, SHA),
+            "<html>".into(),
+        ] {
+            assert!(Offer::parse(&bad).is_none(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn only_a_newer_build_is_taken_and_never_by_a_build_without_number() {
+        let o = Offer::parse(&json(130, "s.exe", 1, SHA)).unwrap();
+        assert!(o.newer_than(129));
+        assert!(!o.newer_than(130));
+        assert!(!o.newer_than(131));
+        assert!(!o.newer_than(0));
+    }
+
+    #[test]
+    fn once_a_day() {
+        assert!(due(0, 1000));
+        assert!(!due(1000, 1000 + EVERY_SECS - 1));
+        assert!(due(1000, 1000 + EVERY_SECS));
+        assert!(due(1000, 999)); // the clock went back
+    }
+
+    #[test]
+    fn a_ready_setup_must_be_whole_and_newer() {
+        let d = std::env::temp_dir().join(format!("magi_update_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("ready.json"), json(130, "s.exe", 3, SHA)).unwrap();
+        assert!(ready_in(&d, 129).is_none()); // no file yet
+        std::fs::write(d.join("s.exe"), b"ab").unwrap();
+        assert!(ready_in(&d, 129).is_none()); // cut short
+        std::fs::write(d.join("s.exe"), b"abc").unwrap();
+        assert_eq!(ready_in(&d, 129).map(|r| r.0), Some(130));
+        assert!(ready_in(&d, 130).is_none()); // already this build
+        std::fs::write(d.join("old.exe"), b"x").unwrap();
+        tidy(&d, Some("s.exe"));
+        assert!(!d.join("old.exe").exists() && d.join("s.exe").exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+}
