@@ -40,7 +40,7 @@ const BLANK_LESS: f32 = 1.5;
 /// touched. (Same list and rule as the Android app.)
 const SOUND_WORDS: [&str; 7] = ["ừ", "à", "đây", "từ", "tức", "ơ", "ờ"];
 
-/// The model's four files: in the archive (VietASR_v2.zip) or, for the version
+/// The model's four files: in the archive (VietASR_v3.zip) or, for the version
 /// before it (the publisher's files), in the models folder.
 pub const ENCODER: &str = "VietASR_encoder.int8.onnx";
 pub const DECODER: &str = "VietASR_decoder.int8.onnx";

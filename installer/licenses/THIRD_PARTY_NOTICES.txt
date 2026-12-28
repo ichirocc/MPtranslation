@@ -41,11 +41,11 @@ Parakeet_ne_v2.zip (Nepali)
   Changes: trained further on care words, numbers and everyday speech in
            https://github.com/ichirocc/ColabMagi (release parakeet-ne-v2).
 
-VietASR_v2.zip (Vietnamese)
+VietASR_v3.zip (Vietnamese; VietASR_v2.zip, kept from earlier versions, is the same model trained less)
   Source: https://huggingface.co/zzasdf/viet_iter3_pseudo_label (VietASR, Zipformer transducer)
   License: Apache License 2.0 -> licenses/Apache-2.0.txt
-  Changes: trained further on medical talk, converted to 8-bit ONNX and packed in one ZIP in
-           https://github.com/ichirocc/ColabMagi (release vietasr-v2). The training data are
+  Changes: trained further on medical talk and on talk with human subtitles, converted to 8-bit
+           ONNX and packed in one ZIP in https://github.com/ichirocc/ColabMagi (releases vietasr-v3, vietasr-v2). The training data are
            listed in the ZIP (VietASR/NOTICE.txt).
 
 Whisper_encoder.onnx, Whisper_decoder.onnx, whisper_vocab.json, whisper_added_tokens.json (only when present)

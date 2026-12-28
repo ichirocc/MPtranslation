@@ -31,10 +31,10 @@
     {
       "group": "asr-vi",
       "required": false,
-      "target": "VietASR_v2.zip",
-      "url": "https://github.com/ichirocc/ColabMagi/releases/download/vietasr-v2/VietASR_v2.zip",
-      "size": 56247012,
-      "sha256": "18bd53e70e0149fa5d1e31e255b8f7b9faf502bf32664008d3431132bef470fd",
+      "target": "VietASR_v3.zip",
+      "url": "https://github.com/ichirocc/ColabMagi/releases/download/vietasr-v3/VietASR_v3.zip",
+      "size": 56254047,
+      "sha256": "28ac4d1d3e99d487ba145a4fbe794dadf64f35371597c064c1df2e1d8c3a5e1c",
       "license": "Apache-2.0 (zzasdf/viet_iter3_pseudo_label, VietASR, trained further in ichirocc/ColabMagi)"
     },
     {
