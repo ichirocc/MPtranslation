@@ -282,6 +282,9 @@ pub fn validate_ja_to_ne(src: &str, out: &str, required: &[String]) -> Vec<Issue
 /// 12月 is डिसेम्बर in Nepali, with no numeral: the month numbers of the source
 /// whose month name the translation writes count as kept (12月5日 -> डिसेम्बर ५).
 fn with_months<'a>(ja: &str, ne: &str, ne_numbers: &'a [String]) -> std::borrow::Cow<'a, [String]> {
+    if !ja.contains('月') {
+        return std::borrow::Cow::Borrowed(ne_numbers);
+    }
     let digits = numbers::to_digits(ja);
     let mut out: Option<Vec<String>> = None;
     for c in JA_MONTH.captures_iter(digits.as_str()).flatten() {

@@ -1,12 +1,14 @@
 //! java.util.regex patterns with the same meaning in Rust (port of MagiCheck's JRegex).
 //!
 //! The pattern strings are copied from the Java sources unchanged; only what
-//! differs is rewritten: Java's `\d`, `\s`, `\S`, `\D` are ASCII-only, and
-//! Java's `$` also matches before a final line break.
+//! differs is rewritten, as the app's Java runs on Android (ICU): `\d` is every
+//! script's digit and `\s` every Unicode space (desktop Java reads both as ASCII),
+//! and `$` also matches before a final line break.
 use fancy_regex::{Captures, Regex};
 use std::sync::Mutex;
 
-const SPACE: &str = r"\x20\t\n\x0B\x0C\r";
+/// Android's `\s`, \p{White_Space}
+const SPACE: &str = r"\t\n\x0B\x0C\r\x20\x{85}\x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}";
 
 /// The patterns that could not be read (none, says the test `every_pattern_compiles`).
 static REFUSED: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -19,6 +21,25 @@ pub fn p(java: &str) -> Regex {
 
 pub fn read(java: &str) -> Result<Regex, String> {
     Regex::new(&convert(java)?).map_err(|e| e.to_string())
+}
+
+/// One character of Android's `\s` (SPACE)
+pub fn space(c: char) -> bool {
+    matches!(c, '\t'..='\r' | ' ' | '\u{85}' | '\u{A0}' | '\u{1680}' | '\u{2000}'..='\u{200A}')
+        || matches!(
+            c,
+            '\u{2028}' | '\u{2029}' | '\u{202F}' | '\u{205F}' | '\u{3000}'
+        )
+}
+
+/// Java's `s.split("\\s+")` on Android: a space at the start gives an empty first word (trim() leaves a
+/// no-break space), none at the end
+pub fn split_spaces(s: &str) -> Vec<&str> {
+    let mut w: Vec<&str> = s.split(space).filter(|w| !w.is_empty()).collect();
+    if s.is_empty() || s.starts_with(space) && !w.is_empty() {
+        w.insert(0, "");
+    }
+    w
 }
 
 fn never(java: &str, why: &str) -> Regex {
@@ -44,7 +65,7 @@ fn convert(java: &str) -> Result<String, String> {
         if c == '\\' {
             if let Some(n) = it.next() {
                 match n {
-                    'd' => sb.push_str(if in_class { "0-9" } else { "[0-9]" }),
+                    'd' => sb.push_str(r"\p{Nd}"),
                     's' => {
                         if in_class {
                             sb.push_str(SPACE)
@@ -58,7 +79,7 @@ fn convert(java: &str) -> Result<String, String> {
                         if in_class {
                             return Err("\\D in a class".to_string());
                         }
-                        sb.push_str("[^0-9]")
+                        sb.push_str(r"\P{Nd}")
                     }
                     'S' => {
                         if in_class {
@@ -80,6 +101,21 @@ fn convert(java: &str) -> Result<String, String> {
                         // \p{IsHan} (Java: script or binary property) -> \p{Han}
                         it.next();
                         let name: String = it.by_ref().take_while(|&c| c != '}').collect();
+                        // a Unicode block (In...): only the two the rules use
+                        let block = match name.as_str() {
+                            "InHiragana" => Some(r"\x{3040}-\x{309F}"),
+                            "InKatakana" => Some(r"\x{30A0}-\x{30FF}"),
+                            _ => None,
+                        };
+                        if let Some(block) = block {
+                            match (in_class, n) {
+                                (true, 'p') => sb.push_str(block),
+                                (true, _) => return Err(format!("\\P{{{name}}} in a class")),
+                                (false, 'p') => sb.push_str(&format!("[{block}]")),
+                                (false, _) => sb.push_str(&format!("[^{block}]")),
+                            }
+                            continue;
+                        }
                         sb.push('\\');
                         sb.push(n);
                         sb.push('{');
@@ -133,12 +169,148 @@ fn convert(java: &str) -> Result<String, String> {
     Ok(sb)
 }
 
+/// Where one of many patterns may be found: one look at a text for each few of them, without what stands beside them
+/// (lookarounds), so that most texts need no look for each pattern alone.
+pub struct Near(Vec<Option<Regex>>);
+
+/// as many patterns as are looked for together
+pub const TOGETHER: usize = 12;
+
+impl Near {
+    pub fn new<'a>(java: impl IntoIterator<Item = &'a str>) -> Near {
+        let java: Vec<&str> = java.into_iter().collect();
+        let any = |some: &[&str]| {
+            let loose = some.iter().map(|p| loose(&convert(p).ok()?));
+            let loose: Vec<String> = loose.collect::<Option<_>>()?;
+            Regex::new(&loose.join("|")).ok()
+        };
+        Near(java.chunks(TOGETHER).map(any).collect())
+    }
+
+    /// Whether a pattern of the `n`-th few may match in `s`; false: none of them does.
+    pub fn may(&self, n: usize, s: &str) -> bool {
+        let Some(any) = &self.0[n] else { return true };
+        any.is_match(s).unwrap_or(true)
+    }
+
+    /// `rows`, one for each pattern, without those that surely do not match in `s`.
+    pub fn of<'a, T>(&'a self, rows: &'a [T], s: &'a str) -> impl Iterator<Item = &'a T> {
+        let some = rows.chunks(TOGETHER).enumerate();
+        some.filter(|(n, _)| self.may(*n, s)).flat_map(|(_, r)| r)
+    }
+
+    /// `rows` on the text one after another, each on what the one before it left.
+    pub fn fold<T>(&self, rows: &[T], s: &str, f: impl Fn(&T, String) -> String) -> String {
+        let mut s = s.to_string();
+        for (n, some) in rows.chunks(TOGETHER).enumerate() {
+            if self.may(n, &s) {
+                s = some.iter().fold(s, |s, r| f(r, s));
+            }
+        }
+        s
+    }
+}
+
+/// A pattern that matches wherever `rust` (as `convert` gives it) does, and in more places: no lookarounds, nothing
+/// possessive or atomic, no groups to keep. None: it says a group again.
+fn loose(rust: &str) -> Option<String> {
+    let c: Vec<char> = rust.chars().collect();
+    let starts = |i: usize, with: &str| c[i..].iter().take(with.len()).copied().eq(with.chars());
+    let mut out = String::from("(?:");
+    let (mut i, mut class) = (0, false);
+    // the groups left out around this place, with their depth
+    let (mut depth, mut skip) = (0, None);
+    // the last sign says how often, so that a plus after it makes that possessive
+    let mut times = false;
+    while i < c.len() {
+        let mut one = c[i].to_string();
+        let mut len = 1;
+        if c[i] == '\\' {
+            let n = *c.get(i + 1)?;
+            if !class && (n.is_ascii_digit() || n == 'k') {
+                return None;
+            }
+            one.push(n);
+            len = 2;
+            if c.get(i + 2) == Some(&'{') {
+                // \p{L}, \x{3042}
+                len += c[i + 2..].iter().position(|c| *c == '}')? + 1;
+                one.extend(&c[i + 2..i + len]);
+            }
+        } else if class {
+            class = c[i] != ']';
+        } else if c[i] == '[' {
+            class = true;
+            // a bracket that comes first is one of the class
+            for first in ['^', ']'] {
+                if c.get(i + len) == Some(&first) {
+                    one.push(first);
+                    len += 1;
+                }
+            }
+        } else if c[i] == '(' {
+            depth += 1;
+            let look = ["(?=", "(?!", "(?<=", "(?<!"].iter().any(|l| starts(i, l));
+            if look {
+                skip = skip.or(Some(depth));
+            } else if starts(i, "(?>") {
+                (one, len) = ("(?:".to_string(), 3);
+            } else if starts(i, "(?<") || starts(i, "(?P<") {
+                let name = c[i..].iter().position(|c| *c == '>')?;
+                (one, len) = ("(?:".to_string(), name + 1);
+            } else if !starts(i, "(?") {
+                one = "(?:".to_string();
+            }
+        } else if c[i] == ')' {
+            if skip == Some(depth) {
+                skip = None;
+                one.clear();
+            }
+            depth -= 1;
+        } else if c[i] == '+' && times {
+            one.clear();
+        } else if c[i] == '{' {
+            len = c[i..].iter().position(|c| *c == '}')? + 1;
+            one = c[i..i + len].iter().collect();
+        }
+        times = !class && "*+?{".contains(c[i]);
+        if skip.is_none() {
+            out += &one;
+        }
+        i += len;
+    }
+    Some(out + ")")
+}
+
+#[test]
+fn a_loose_pattern_finds_more() {
+    for (java, want) in [
+        ("(?<![a-z])(ab)++(?!c(d))e?", "(?:(?:ab)+e?)"),
+        (r"(?i)x\++(?>y|z)*+", r"(?:(?i)x\++(?:y|z)*)"),
+        ("[(?=]a(?<n>b)", "(?:[(?=]a(?:b))"),
+        (r"\p{L}+x{2,3}+", r"(?:\p{L}+x{2,3})"),
+        ("a(?!(?<!b)c)d", "(?:ad)"),
+        ("[^](]+(?=[)])", "(?:[^](]+)"),
+    ] {
+        assert_eq!(loose(&convert(java).unwrap()).unwrap(), want);
+    }
+    assert!(loose(r"(a)\1").is_none());
+    let rows = [("(?<!x)a", "b"), (r"(b)\1", "c"), ("(unreadable", "-")];
+    let near = Near::new(rows.iter().map(|r| r.0));
+    let all = |s: &str| near.fold(&rows, s, |r, s| replace_java(&p(r.0), &s, r.1, 0));
+    assert_eq!((all("ab"), all("xa")), ("c".to_string(), "xa".to_string()));
+}
+
 #[test]
 fn java_only_syntax() {
     assert!(is_match(&p(r"^(?:\Qके.सी.\E|x)$"), "के.सी."));
     assert!(!is_match(&p(r"^(?:\Qके.सी.\E|x)$"), "केxसीx"));
     assert!(is_match(&p("a(?= b)?(?= c)"), "a c"));
     assert!(is_match(&p(r"^a[\s\S]*b$"), "a\n b"));
+    assert!(is_match(
+        &p(r"^[\p{InHiragana}x]\p{InKatakana}\P{InKatakana}$"),
+        "あーん"
+    ));
 }
 
 /// One bad row of a table: that row finds nothing, those beside it still do.

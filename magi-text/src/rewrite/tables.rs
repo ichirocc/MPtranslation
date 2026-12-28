@@ -18,7 +18,7 @@ static BY_NAME: LazyLock<HashMap<&'static str, (&'static str, &'static str)>> =
     });
 
 /// The rows of a rule file: no comments, no empty lines.
-pub fn lines(text: &'static str) -> impl Iterator<Item = &'static str> {
+pub fn lines(text: &str) -> impl Iterator<Item = &str> {
     text.lines()
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
 }

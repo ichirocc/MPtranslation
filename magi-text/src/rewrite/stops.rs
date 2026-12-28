@@ -85,11 +85,9 @@ pub fn split(ne: &str) -> Vec<String> {
     all
 }
 
-/// Splits at Java's `\s+`.
+/// Java's `s.trim().split("\\s+")`.
 pub fn words(s: &str) -> Vec<&str> {
-    s.split([' ', '\t', '\n', '\u{B}', '\u{C}', '\r'])
-        .filter(|w| !w.is_empty())
-        .collect()
+    j::split_spaces(j::trim(s))
 }
 
 /// Does a sentence that began at `from` end with word `i`?

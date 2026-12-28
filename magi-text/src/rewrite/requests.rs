@@ -419,11 +419,28 @@ fn birds(ja: &str) -> String {
     })
 }
 
+/// ドアの前には立たないようにして: "do not become one who may stand"; 薬を机の上に置いたままにしないで: "do not
+/// let them put it" (public model, 2026-12-28).
+fn in_front_and_left_out(ja: &str) -> String {
+    static P: LazyLock<[Regex; 2]> = LazyLock::new(|| {
+        ["NOT_IN_FRONT", "LEFT_OUT"].map(|n| tables::pattern(&format!("JaRequests.{n}")))
+    });
+    let [not_in_front, left_out] = &*P;
+    let mut t = ja.to_string();
+    if t.contains("立たないようにして") {
+        t = j::replace(not_in_front, &t, "前に立たないで", 0);
+    }
+    if t.contains("置いたままにしないで") {
+        t = j::replace_java(left_out, &t, "$1出しっぱなしにしないで", 0);
+    }
+    t
+}
+
 /// JaRequests.forNepali: what is left open or shut (閉めたままに was read as "not closed"),
 /// 〜ないようにしてください, giving up a medicine ("do not swallow it").
 pub fn ja_for_ne(ja: &str) -> String {
     let r = &*JA;
-    let mut t = you_may(ja);
+    let mut t = in_front_and_left_out(&you_may(ja));
     for (from, to) in &r.words {
         t = j::replace_java(from, &t, to, 0);
     }

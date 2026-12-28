@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator ad44256a; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator 0d7cb19f; do not edit by hand.
 # language	pattern	replacement
 ja	(?<=^|[。、！!？?\s])(尿|お小水)は(?=[^。、！!？?]{0,12}[0-9０-９〇一二三四五六七八九十百千]{1,8}(?:ミリ|ml|mL|cc|㏄|リットル)[^。、！!？?]{0,8}出(?:ました|ています|た|て))	$1が
 ja	((?:さん|さま|様|家族|職員|妻|夫|母|父|娘|息子|姉|妹|兄|弟|嫁|孫))に((?:ご飯|食事|お昼|朝食|昼食|夕食|おやつ)を)?食べさせてもらって(?=い(?:ます|ました|る|た)|ます|ました|る|た)	$1が$2食べさせてくれて

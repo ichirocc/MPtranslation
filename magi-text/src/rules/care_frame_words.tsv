@@ -1,0 +1,52 @@
+# CareFrameFix の「〜さんを X に Y して」の枠の語。列: 種類<TAB>語<TAB>読み。コードには書かず、ここに足す。
+# place=場所の枠 / act=動作の枠 / read=枠に来うる誤認識・近い正しい語の読み（読み辞書がないため）/ valid=正しい語として残す（読み不要）
+place	居室	きょしつ
+place	トイレ	といれ
+place	食堂	しょくどう
+place	浴室	よくしつ
+place	ベッド	べっど
+place	車椅子	くるまいす
+place	ホール	ほーる
+place	リビング	りびんぐ
+place	お風呂	おふろ
+place	洗面所	せんめんじょ
+place	部屋	へや
+place	玄関	げんかん
+place	ストレッチャー	すとれっちゃー
+act	お連れ	おつれ
+act	誘導	ゆうどう
+act	移乗	いじょう
+act	介助	かいじょ
+act	案内	あんない
+act	お送り	おおくり
+read	教室	きょうしつ
+read	今日室	きょうしつ
+read	京室	きょうしつ
+read	去室	きょしつ
+read	遅れ	おくれ
+read	お追入れ	おおいれ
+read	お釣れ	おつれ
+read	お疲れ	おつかれ
+read	お入れ	おいれ
+read	お通し	おとおし
+read	お戻し	おもどし
+read	お越し	おこし
+read	移動	いどう
+read	運動	うんどう
+read	病室	びょうしつ
+read	温室	おんしつ
+read	和室	わしつ
+read	寝室	しんしつ
+read	私室	ししつ
+valid	お入れ	
+valid	病室	
+valid	和室	
+valid	温室	
+valid	寝室	
+valid	私室	
+valid	浴室	
+valid	運動	
+valid	お通し	
+valid	お戻し	
+valid	お越し	
+valid	移動	

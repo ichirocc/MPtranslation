@@ -2,7 +2,7 @@
 //! know: the Android app's JaNumberPhrases, JaRequests, NeRequests, SourceWords,
 //! NeSpelling, NePunctuation, NeStops, NeCalls, NeQuotes, NeNumberNormalizer, ViDialect,
 //! ViCapitals, ViNormalizer, ViRequests, JaSubject, CountingNumbers, FixedTerms, PersonNames,
-//! NeVerbHint, HintSkip and HintWords (package jane).
+//! NeVerbHint, HintSkip, HintWords, JapaneseSurnames and KanaDevanagari (package jane).
 //!
 //! What the model reads is written anew with the same meaning (8時10分前 -> 7時50分, सत्तरी
 //! -> 70, thứ ba -> thứ Ba); the screen and the history keep what was said. Words are
@@ -15,6 +15,7 @@ mod calls;
 mod capitals;
 pub mod counting;
 pub mod hints;
+pub mod kana_devanagari;
 pub mod names;
 mod ne_numbers;
 mod ne_spelling;
@@ -25,6 +26,7 @@ pub mod requests;
 pub(crate) mod source_words;
 mod stops;
 pub mod subject;
+pub mod surnames;
 pub mod tables;
 mod verb_hint;
 mod vi_numbers;

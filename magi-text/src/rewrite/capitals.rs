@@ -6,20 +6,22 @@ use crate::check::jregex as j;
 use fancy_regex::Regex;
 use std::sync::LazyLock;
 
-static RULES: LazyLock<Vec<Regex>> = LazyLock::new(|| {
-    let p = |n: &str| tables::pattern(&format!("ViCapitals.{n}"));
-    let mut v: Vec<Regex> = ["PLACES", "CONTINENTS", "PLACES_AFTER", "HUE", "COUNTRY"]
+static RULES: LazyLock<(Vec<Regex>, j::Near)> = LazyLock::new(|| {
+    let p = |n: &str| tables::text(&format!("ViCapitals.{n}"));
+    let mut v: Vec<&str> = ["PLACES", "CONTINENTS", "PLACES_AFTER", "HUE", "COUNTRY"]
         .into_iter()
         .map(p)
         .collect();
-    v.extend(tables::list("ViCapitals.names").into_iter().map(j::p));
+    v.extend(tables::list("ViCapitals.names"));
     v.push(p("OWN_NAME"));
-    v
+    let near = j::Near::new(v.iter().copied());
+    (v.into_iter().map(j::p).collect(), near)
 });
 
 /// `t` with the capitals of its names and places.
 pub fn restore(t: &str) -> String {
-    RULES.iter().fold(t.to_string(), |t, r| capitals(r, &t))
+    let (rules, near) = &*RULES;
+    near.fold(rules, t, |r, t| capitals(r, &t))
 }
 
 /// A capital for every word of what `r` finds, or of its group "name".

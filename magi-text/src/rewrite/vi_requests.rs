@@ -78,8 +78,8 @@ fn capital(s: &str) -> String {
 
 /// Splits at Java's `\s+`.
 fn split(body: &str) -> Vec<String> {
-    body.split([' ', '\t', '\n', '\u{B}', '\u{C}', '\r'])
-        .filter(|w| !w.is_empty())
+    j::split_spaces(body)
+        .into_iter()
         .map(str::to_string)
         .collect()
 }

@@ -58,12 +58,5 @@ pub fn modernize(ja: &str) -> String {
 }
 
 fn apply(rules: &crate::rewrite::Rules, ja: &str) -> String {
-    let mut t = ja.to_string();
-    for (r, to) in rules.iter() {
-        // most rules find nothing: the text is copied only when one does
-        if j::is_match(r, &t) {
-            t = j::replace_java(r, &t, to, 0);
-        }
-    }
-    t
+    rules.fold(ja, |r, t, to| j::replace_java(r, t, to, 0))
 }

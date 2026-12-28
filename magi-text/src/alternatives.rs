@@ -216,7 +216,7 @@ fn numbers(s: &str) -> Vec<String> {
 
 /// between Japanese and Nepali by the checks of the ordinary translation; Vietnamese: every
 /// number of the source is there
-fn numbers_kept(read: &str, t: &str, src: &str, tgt: &str) -> bool {
+pub(crate) fn numbers_kept(read: &str, t: &str, src: &str, tgt: &str) -> bool {
     if src == "vi" || tgt == "vi" {
         let mut there = numbers(t);
         return numbers(read).iter().all(|n| {
@@ -234,7 +234,7 @@ fn numbers_kept(read: &str, t: &str, src: &str, tgt: &str) -> bool {
 
 /// the numbers of the shown translation in another order (130 trên 80, 80 trên 130): the
 /// Japanese may hide it
-fn reordered(t: &str, shown: &str) -> bool {
+pub(crate) fn reordered(t: &str, shown: &str) -> bool {
     let (mut a, mut b) = (numbers(t), numbers(shown));
     if a == b {
         return false;
@@ -253,7 +253,7 @@ static YOU: LazyLock<Regex> = LazyLock::new(|| p("(?:あなた|君)"));
 
 /// Japanese leaves out who does it: a wording that says "I" where neither the source nor the
 /// shown translation does
-fn newly_i(t: &str, shown: &str, read: &str) -> bool {
+pub(crate) fn newly_i(t: &str, shown: &str, read: &str) -> bool {
     static THERE: LazyLock<Regex> =
         LazyLock::new(|| p("(?:^|[ ,])(?:म|मैले|मलाई|मेरो|tôi)(?=[ ,.?!।]|$)"));
     let there = |s: &str| has(&THERE, &s.to_lowercase());
@@ -261,7 +261,7 @@ fn newly_i(t: &str, shown: &str, read: &str) -> bool {
 }
 
 /// says the same as one of `right`, and names no other person as the doer than any of them
-fn agrees(ja: &str, right: &[String]) -> bool {
+pub(crate) fn agrees(ja: &str, right: &[String]) -> bool {
     let me = who(ja);
     let other = |r: &String| {
         let o = who(r);

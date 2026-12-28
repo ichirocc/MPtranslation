@@ -14,7 +14,7 @@ fn every_pattern_compiles() {
         "ne-person",
         "vi-person",
     ] {
-        assert!(!rules(lang).is_empty(), "{lang}");
+        assert!(source_words::rows(lang).next().is_some(), "{lang}");
     }
     for l in tables::lines(include_str!("../rules/tables.tsv")) {
         if let [name, "p", _] = l.split('\t').collect::<Vec<_>>()[..] {
@@ -727,64 +727,12 @@ fn bans_the_model_misread() {
 /// Outputs of the Android app's Java on the same lines (tools/android/Parity.java).
 #[test]
 fn java_parity() {
-    let terms = |t: Vec<Term>| {
-        let t: Vec<String> = t
-            .iter()
-            .map(|t| format!("{}={}", t.source, t.target))
-            .collect();
-        t.join("|")
-    };
     let (mut n, mut bad) = (0, vec![]);
     for line in include_str!("java_parity.tsv").lines() {
         let c: Vec<&str> = line.split('\t').collect();
-        let got = match c[0] {
-            "phr" => ja_input(c[1]),
-            "spell" => ne_spelling(c[1]),
-            "punct" => ne_punctuation(c[1]),
-            "nenum" => ne_numbers(c[1]),
-            "nereq" => ne_input(c[1]),
-            "viin" => vi_input(c[1]),
-            "call" => {
-                let (call, rest) = ne_call(c[1]);
-                format!("{call}|{rest}")
-            }
-            "last" => ne_without_last(c[1]),
-            "quote" => ne_quotes(c[1]),
-            "phrne" => ja_input_ne(c[1]),
-            // all of JaNumberPhrases.forNepali, as the translator calls it (Parity kind phrne)
-            "whone" => subject::who(&bans::ne(&ja_input_ne(c[1]))),
-            "withback" => subject::with_back(c[1]),
-            "phrvi" => ja_input_vi(c[1]),
-            "whovi" => subject::who(&bans::vi(&ja_input_vi(c[1]))),
-            "back" => subject::without_back(c[1]),
-            "subj" => {
-                let turns: Vec<_> = c[3..c.len() - 1]
-                    .as_chunks::<2>()
-                    .0
-                    .iter()
-                    .map(|p| (p[0], p[1]))
-                    .collect();
-                subject::add(c[1], Some(c[2]).filter(|q| !q.is_empty()), &turns)
-            }
-            "usual" => crate::phrases::phrase_key(c[1]),
-            "count" => counting::to_ne(c[1]).unwrap_or("-".to_string()),
-            "neg" => crate::neg_request::repair(c[1], c[2]).unwrap_or("-".to_string()),
-            "hint" => terms(hints::everyday(
-                c[1],
-                c[2],
-                c[3],
-                names::add(c[1], c[2], c[3], hints::fixed(c[1], c[2], c[3], vec![])),
-            )),
-            // with fixed_terms_own.tsv
-            "own" => {
-                let t = hints::fixed(c[1], c[2], c[3], vec![]);
-                let t = hints::own(c[1], c[2], c[3], t);
-                let t = names::add(c[1], c[2], c[3], t);
-                terms(hints::everyday(c[1], c[2], c[3], t))
-            }
-            "declines" => crate::prep::declines(c[1]),
-            k => panic!("unknown kind {k}"),
-        };
+        // the fields between the kind and the Java's output
+        let got = crate::parity::run(c[0], &c[1..c.len() - 1])
+            .unwrap_or_else(|| panic!("unknown kind {}", c[0]));
         if got != c[c.len() - 1] {
             bad.push(format!("{line}\n  rust: {got}"));
         }
@@ -797,4 +745,124 @@ fn java_parity() {
         bad.join("\n")
     );
     assert!(n > 500);
+}
+
+/// FixedExpressionsTest.givenTo
+#[test]
+fn who_is_given_the_medicine() {
+    for (ja, want) in [
+        (
+            "薬を飲ませてください。",
+            "利用者さんに薬を飲ませてください。",
+        ),
+        (
+            "食後に薬を飲ませてください。",
+            "食後に利用者さんに薬を飲ませてください。",
+        ),
+        (
+            "寝る前に薬を2錠飲ませてください。",
+            "寝る前に利用者さんに薬を2錠飲ませてください。",
+        ),
+        (
+            "この薬は、食事の前に飲ませてください。",
+            "この薬は、食事の前に利用者さんに飲ませてください。",
+        ),
+        (
+            "薬は必ず水で飲ませてください。",
+            "薬は必ず水で利用者さんに飲ませてください。",
+        ),
+        (
+            "1時間後に昼の薬を飲ませてください。",
+            "1時間後に利用者さんに昼の薬を飲ませてください。",
+        ),
+        (
+            "わかりました。薬を飲ませましたか。",
+            "わかりました。利用者さんに薬を飲ませましたか。",
+        ),
+        (
+            "とろみをつけてから飲ませてください。",
+            "とろみをつけてから利用者さんに飲ませてください。",
+        ),
+        (
+            "体を起こしてから食べさせてください。",
+            "利用者さんの体を起こしてから食べさせてください。",
+        ),
+        (
+            "熱が38度を超えたら、解熱剤を飲ませてください。",
+            "熱が38度を超えたら、利用者さんに解熱剤を飲ませてください。",
+        ),
+        (
+            "目薬をさしてあげてください。",
+            "利用者さんに目薬をさしてあげてください。",
+        ),
+        (
+            "薬を飲んだか確認してください。",
+            "利用者さんが薬を飲んだか確認してください。",
+        ),
+        (
+            "昼の薬を飲んだかどうか聞いてください。",
+            "利用者さんが昼の薬を飲んだかどうか聞いてください。",
+        ),
+    ] {
+        assert_eq!(subject::given_to(ja), want);
+    }
+    for ja in [
+        "田中さんに薬を飲ませてください。",
+        "薬は田中さんに飲ませてください。",
+        "患者に薬を飲ませてください。",
+        "子どもに薬を飲ませてください。",
+        "犬に薬を飲ませてください。",
+        "私に薬を飲ませてください。",
+        "水を飲ませてください。",
+        "もっとゆっくり食べさせてください。",
+        "おかゆを食べさせてください。",
+        "痛み止めを飲ませてください。",
+        "まだ薬を飲ませないでください。",
+        "薬を飲んだかどうか分かりません。",
+        "薬を飲んだか確認しますね。",
+        "田中さんが薬を飲んだか確認してください。",
+        "田中さんは、薬を飲んだか確認してください。",
+        "電気をつけてあげてください。",
+        "薬を塗ってください。",
+        "自分で薬を飲んだか確認してください。",
+    ] {
+        assert_eq!(subject::given_to(ja), ja);
+    }
+}
+
+#[test]
+fn a_character_outside_the_bmp_is_no_letter_of_a_word() {
+    // Java's Character.isLetterOrDigit(char) sees its two halves: mới𠮷 is mới (the fashion), not another word
+    assert_eq!(vi_input("Chiều mốt mới𠮷."), "Chiều mốt mới𠮷.");
+    assert_eq!(vi_input("Chiều mốt mời."), "Chiều ngày mốt mời.");
+}
+
+/// Where a pattern matches, the look for a few of them together finds something too.
+#[test]
+fn near_misses_no_match() {
+    let texts: Vec<Vec<&str>> = tables::lines(include_str!("java_parity.tsv"))
+        .map(|l| l.split('\t').skip(1).collect())
+        .collect();
+    let texts: Vec<&str> = texts.into_iter().flatten().collect();
+    let mut found = 0;
+    for lang in [
+        "ja",
+        "ne",
+        "vi",
+        "vi-dialect",
+        "ja-dialect",
+        "ja-modern",
+        "ne-spelling",
+    ] {
+        for (pattern, _) in source_words::rows(lang) {
+            let (r, near) = (j::p(pattern), j::Near::new([pattern]));
+            for t in &texts {
+                if j::is_match(&r, t) {
+                    assert!(near.may(0, t), "{pattern}\n{t}");
+                    found += 1;
+                }
+            }
+        }
+    }
+    assert!(found > 100, "{found}");
 }
