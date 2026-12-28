@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator c70ba819; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator 0f4e4b71; do not edit by hand.
 # from	to	pattern	translation ($1: the digits of group 1)	not when this is in the text
 ja	ne	(?<![0-9０-９〇一二三四五六七八九十百千.．第])九九(?![0-9０-９〇一二三四五六七八九十百千万億年月日時分度歳才%％パ.．点人個回番・]|です|でし|だった)	गुणन तालिका	
 ja	vi	(?<![0-9０-９〇一二三四五六七八九十百千.．第])九九(?![0-9０-９〇一二三四五六七八九十百千万億年月日時分度歳才%％パ.．点人個回番・]|です|でし|だった)	bảng cửu chương	
@@ -811,7 +811,7 @@ ja	vi	(?<![のたてだぐ\p{IsHan}])(?:あとで|後で)(?=、?[^。、すし])
 ja	vi	目薬を(?:さ|差|点)(?=[しすせさそ])	nhỏ thuốc mắt	
 ja	vi	目薬(?!を(?:さ|差|点)[しすせさそ])	thuốc nhỏ mắt	
 ja	vi	(?<=[とがはも])しみ(?=ます|る|て)	xót	汗|雨|味|水が|胸|心|歯|冷たい|食べ|飲
-ja	vi	(?<!\p{IsHan})脈(?=[がは](?:とても|少し|ちょっと|かなり|だいぶ|すごく)?(?:弱|強|速|早|遅|あり|な|乱|止))	mạch đập	
+ja	vi	(?<!\p{IsHan})脈(?=[がはも](?:とても|少し|ちょっと|かなり|だいぶ|すごく)?(?:弱|強|速|早|遅|あり|な|乱|止))	mạch đập	
 ja	vi	泡を(?:吹|ふ)(?=[いきくか])	sùi bọt mép	
 ja	vi	(?<!相)手を(?:はさ|挟)(?=[まみんむ])(?!んで(?:くだ|下|お))	kẹp tay	
 ja	vi	袖(?=(?:を)通)	tay áo	
