@@ -19,6 +19,7 @@ struct Ja {
     together: Regex,
     warning: Regex,
     bathe: Regex,
+    kind: Regex,
     feed: Regex,
     may_take_off: Regex,
     stop_it: Regex,
@@ -66,6 +67,7 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
         together: p("TOGETHER"),
         warning: p("WARNING"),
         bathe: p("BATHE"),
+        kind: p("KIND"),
         feed: p("FEED"),
         may_take_off: p("MAY_TAKE_OFF"),
         stop_it: p("STOP_IT"),
@@ -243,7 +245,17 @@ pub fn ja_for_vi(ja: &str) -> String {
         t = j::replace(&r.bathe, &t, "をお風呂に入れてください", 0);
         t = j::replace(&r.feed, &t, "の食事介助をお願い", 0);
     }
-    // KIND (テーブル拭きを手伝ってくださる -> ご本人が…) is left out: docs/android_sync.md
+    if t.contains("くださ") {
+        // テーブル拭きを手伝ってくださる: the resident does it for us
+        t = j::replace_all_with(&r.kind, &t, |c| {
+            let did = if j::group(c, 2) == "る" {
+                "くれます"
+            } else {
+                "くれました"
+            };
+            format!("ご本人が{}{did}", j::group(c, 1))
+        });
+    }
     if t.contains("いい") || t.contains("大丈夫") {
         // いい、自分でやるで (no thanks, I do it myself) came out as "do it for yourself"
         t = j::replace_all_with(&r.decline, &t, |c| {

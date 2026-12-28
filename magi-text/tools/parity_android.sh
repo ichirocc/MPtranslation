@@ -35,7 +35,7 @@ done
 "$here/../target/release/examples/parity" "$work/in.tsv" "$out/rust.tsv" 2> /dev/null
 echo "$(wc -l < "$work/in.tsv") lines"
 diff "$out/android.tsv" "$out/rust.tsv" > "$out/diff.txt" || true
-grep '^[<>]' "$out/diff.txt" | grep -v '^. terms	ja	vi	.*錠' | grep -v 'phrvi.*[てで]くださ\(る\|った\)。\?	' > "$out/left.txt" || true
+grep '^[<>]' "$out/diff.txt" | grep -v '^. terms	ja	vi	.*錠' > "$out/left.txt" || true
 echo "$(grep -c '^<' "$out/left.txt" || true) lines differ"
 cut -f1 "$out/left.txt" | sort | uniq -c
 [ ! -s "$out/left.txt" ]

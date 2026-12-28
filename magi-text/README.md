@@ -11,8 +11,8 @@ negation checks. Pure Rust (fancy-regex, unicode-normalization).
 - `use_table` gives a rule, name, glossary or phrase table as the user changed it in the app's settings
   (`DictOverlay`). Not here yet: the tables of `NameHints`.
 - `tools/parity.sh` puts every text of the repository (about half a million lines) through both sides
-  and fails on a difference; `JaRequests.KIND` is left out of the Rust on purpose,
-  and 錠=viên (ja -> vi, 2錠) is in the Rust only.
+  and fails on a difference; 錠=viên (ja -> vi, 2錠) is in the Rust's built-in glossary only
+  (the lists the app gives through `given_terms` have it for Nepali, as the Java).
 - The app's Java runs on Android, whose regular expressions are ICU's: `\d` and `\s` take every script's digits and
   every Unicode space (desktop Java: ASCII), a look-behind sees a whole UTF-16 pair. `src/check/jregex.rs` reads the
   patterns as Android does. `tools/parity_android.sh` (workflow `magi-text-android.yml`) runs Parity.java on an Android

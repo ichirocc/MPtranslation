@@ -4957,3 +4957,28 @@ phrne	まだ十分間にあいます。	まだ余裕で間にあいます。
 phrvi	まだ十分間に合います。	まだ余裕で間に合います。
 phrne	まだ十分間に合います。	まだ余裕で間に合います。
 phrvi	二十分間に合わせて作ります。	二十分間に合わせて作ります。
+nereq	औषधि दिन बाँकी छ।	औषधि अझै खुवाएको छैन।
+nereq	बेलुकाको औषधि खान बाँकी छ।	बेलुकाको औषधि अझै खानुभएको छैन।
+nereq	इन्सुलिन १० युनिट दिनुपर्नेमा २० युनिट दिएँ।	इन्सुलिन १० युनिट दिनुपर्ने थियो, तर २० युनिट दिएँ।
+nereq	पानी बाक्लो नबनाई दिएँछु।	बाक्लो नबनाई पानी दिएँछु।
+nereq	अक्सिजन ८८ मा झर्यो।	अक्सिजन ८८ सम्म घट्यो।
+nereq	मैले औषधि खान बाँकी छ।	मैले औषधि खान बाँकी छ।
+nereq	औषधि दुई दिनको बाँकी छ।	औषधि दुई दिनको बाँकी छ।
+nereq	भाडा दिन बाँकी छ।	भाडा दिन बाँकी छ।
+nereq	पात झर्यो।	पात झर्यो।
+nereq	पानी बाक्लो बनाएर दिनुहोस्।	पानी बाक्लो बनाएर दिनुहोस्।
+viin	Huyết áp của ông tụt xuống 80 trên 50.	Huyết áp của ông giảm còn 80/50.
+viin	Huyết áp tụt xuống 90/60.	Huyết áp giảm còn 90/60.
+viin	Huyết áp giảm xuống chín mươi trên sáu mươi.	Huyết áp giảm còn 90/60.
+viin	Đụng vào là bà kêu đau.	Khi chạm vào thì bà nói là bị đau.
+viin	Chạm vào chân là ông kêu đau.	Khi chạm vào chân thì ông nói là bị đau.
+viin	Bà kêu đau đầu dữ dội.	Bà nói là bị đau đầu dữ dội.
+viin	Sợ là ông nuốt mất răng giả rồi.	Có lẽ ông đã nuốt răng giả rồi.
+viin	Sợ là bà ngã rồi.	Có lẽ bà đã ngã rồi.
+viin	Tay phải của ông không cử động được.	Tay phải của ông ấy không cử động được.
+viin	Tay phải của ông có cử động được không?	Tay phải của ông có cử động được không?
+viin	Sợ là bà sẽ ngã.	Sợ là bà sẽ ngã.
+viin	Bà kêu tôi lại.	Bà gọi tôi lại.
+viin	Ông xuống 80 cân rồi.	Ông xuống 80 kg rồi.
+viin	Đừng chạm vào ông.	Đừng chạm vào ông.
+viin	Tay phải của ông ấy không cử động được.	Tay phải của ông ấy không cử động được.
