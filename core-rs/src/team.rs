@@ -32,6 +32,8 @@ const GRACE: Duration = Duration::from_millis(5);
 struct Pool {
     busy: [AtomicU64; SLOTS],
     taken: [AtomicBool; SLOTS],
+    /// how much of the cores a team gets while others work too (HEARING_FIRST)
+    weight: [AtomicUsize; SLOTS],
 }
 
 impl Pool {
@@ -39,6 +41,7 @@ impl Pool {
         Pool {
             busy: [const { AtomicU64::new(0) }; SLOTS],
             taken: [const { AtomicBool::new(false) }; SLOTS],
+            weight: [const { AtomicUsize::new(1) }; SLOTS],
         }
     }
 
@@ -50,12 +53,14 @@ impl Pool {
         })
     }
 
-    /// Teams other than `me` that are working now.
-    fn others_busy(&self, me: Option<usize>) -> usize {
+    /// Teams other than `me` that are working now, and the sum of their weights.
+    fn others_busy(&self, me: Option<usize>) -> (usize, usize) {
         let now = now_ns();
         (0..SLOTS)
             .filter(|&j| Some(j) != me && self.busy[j].load(Ordering::Relaxed) > now)
-            .count()
+            .fold((0, 0), |(n, w), j| {
+                (n + 1, w + self.weight[j].load(Ordering::Relaxed))
+            })
     }
 }
 
@@ -64,6 +69,15 @@ static ALL: Pool = Pool::new();
 /// Off: every step uses all of its team's threads (the old fixed split,
 /// for the speed check's comparison).
 static SHARING: AtomicBool = AtomicBool::new(true);
+
+/// On: while teams share, the cores go by the teams' weights (the hearing 2, the translation 1: the phone app's
+/// "hearing first", its pool.rs WEIGHT) instead of evenly. Off until it has been measured on a PC (the speed check
+/// prints both).
+static HEARING_FIRST: AtomicBool = AtomicBool::new(false);
+
+pub fn set_hearing_first(on: bool) {
+    HEARING_FIRST.store(on, Ordering::SeqCst);
+}
 
 /// Turns the sharing of cores between teams on or off (speed comparisons).
 pub fn set_sharing(on: bool) {
@@ -139,6 +153,8 @@ impl Team {
             pool,
             slot: pool.take_slot(),
         };
+        // a slot may have been another team's before
+        t.set_weight(1);
         for i in 1..n.clamp(1, 255) {
             let s = t.shared.clone();
             let h = std::thread::Builder::new()
@@ -160,7 +176,25 @@ impl Team {
         if t == 1 || !SHARING.load(Ordering::Relaxed) {
             return t;
         }
-        (t / (self.pool.others_busy(self.slot) + 1)).max(1)
+        let (others, their_weight) = self.pool.others_busy(self.slot);
+        if others == 0 {
+            return t;
+        }
+        if !HEARING_FIRST.load(Ordering::Relaxed) {
+            return (t / (others + 1)).max(1);
+        }
+        let mine = self
+            .slot
+            .map_or(1, |i| self.pool.weight[i].load(Ordering::Relaxed));
+        // rounded: 4 threads, 2 against 1 -> 3 and 1
+        ((2 * t * mine + mine + their_weight) / (2 * (mine + their_weight))).clamp(1, t)
+    }
+
+    /// This team's weight while cores are shared by weight (1 unless set).
+    pub fn set_weight(&self, w: usize) {
+        if let Some(i) = self.slot {
+            self.pool.weight[i].store(w.max(1), Ordering::Relaxed);
+        }
     }
 
     /// Runs `f(i)` once on every thread that takes part in this step (i = 0
@@ -372,6 +406,40 @@ mod tests {
             n.fetch_add(1, Ordering::Relaxed);
         });
         assert_eq!(n.load(Ordering::Relaxed), 4);
+    }
+
+    #[test]
+    fn by_weight_the_hearing_gets_more() {
+        static POOL: Pool = Pool::new();
+        let a = Team::in_pool(4, "test-wa", &POOL).unwrap();
+        let b = Team::in_pool(4, "test-wb", &POOL).unwrap();
+        a.set_weight(2);
+        std::thread::sleep(GRACE * 2);
+        let count = |t: &Team| {
+            let n = AtomicUsize::new(0);
+            t.run(&|_| {
+                n.fetch_add(1, Ordering::Relaxed);
+            });
+            n.load(Ordering::Relaxed)
+        };
+        // the switch is the program's; equal weights give 4 threads the same halves, so tests beside this one
+        // count as before
+        set_hearing_first(true);
+        let (wa, wb) = (AtomicUsize::new(0), AtomicUsize::new(0));
+        b.run(&|i| {
+            if i == 0 {
+                wa.store(count(&a), Ordering::Relaxed);
+            }
+        });
+        std::thread::sleep(GRACE * 2);
+        a.run(&|i| {
+            if i == 0 {
+                wb.store(count(&b), Ordering::Relaxed);
+            }
+        });
+        set_hearing_first(false);
+        let (wa, wb) = (wa.load(Ordering::Relaxed), wb.load(Ordering::Relaxed));
+        assert_eq!((wa, wb), (3, 1));
     }
 
     #[test]

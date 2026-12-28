@@ -13,6 +13,8 @@
 //! follows it and never a name in kanji (方の is not 交野), a word in hiragana takes the place of the same reading in kanji
 //! (木漏れ日 for こもれび, SPELLED) or in katakana after another word (ホームスズラン); in the sounds, は, へ and を also
 //! count as said (ケイは寮 for 恵和寮) and a pause written inside a name is passed over (sound_repair.rs, `mixed`).
+//! A title after a given name counts too for the very sound (尾野花子さん written 小野花子さん), unless the piece is in
+//! hiragana or a given name in kana starts with a particle (はなこ is taken for は + なこ).
 
 use super::sound_repair::{Fix, SoundTerms, CUE, LAMBDA, SAME, STRONG, THETA, VERY_NEAR};
 
@@ -38,8 +40,12 @@ const SHORT: usize = 4;
 const LONGEST: f32 = 8.0;
 /// sounds of a word in hiragana, at least, to be put back in place of the same reading in kanji
 const SPELLED: usize = 7;
-/// readings in names that the dictionary of characters does not have (渡辺)
-const IN_NAMES: [(char, &str); 3] = [('辺', "なべ"), ('邊', "なべ"), ('邉', "なべ")];
+/// a given name between a family name and its title (小野花子さん): kanji up to GIVEN, or kana up to GIVEN + 1, not
+/// starting with a particle
+const GIVEN: usize = 3;
+
+/// readings in names that the dictionary of characters does not have (渡辺, 熊谷)
+const IN_NAMES: [(char, &str); 4] = [('辺', "なべ"), ('邊', "なべ"), ('邉', "なべ"), ('谷', "や")];
 
 pub struct MyWords(SoundTerms);
 
@@ -59,6 +65,35 @@ fn kana(s: &str, katakana: bool) -> String {
             _ => c,
         })
         .collect()
+}
+
+/// whether a title follows `to`, right after it (Some(true)) or, after a piece not in hiragana, after a given name
+/// (Some(false))
+fn titled(text: &[(char, usize)], to: usize, given: bool) -> Option<bool> {
+    let after: Vec<char> = text[to..].iter().take(GIVEN + 1 + 2).map(|x| x.0).collect();
+    let title_at = |i: usize| {
+        TITLES
+            .iter()
+            .any(|t| after[i..].iter().collect::<String>().starts_with(t))
+    };
+    let kanji = after
+        .iter()
+        .take_while(|&&c| is_kanji(c))
+        .count()
+        .min(GIVEN);
+    let kana = after
+        .iter()
+        .take_while(|&&c| is_hiragana(c) || ('ァ'..='ヺ').contains(&c))
+        .count()
+        .min(GIVEN + 1);
+    let particle = after.first().is_some_and(|&c| BEFORE.contains(c));
+    if title_at(0) {
+        Some(true)
+    } else if given && ((1..=kanji).any(title_at) || !particle && (2..=kana).any(title_at)) {
+        Some(false)
+    } else {
+        None
+    }
 }
 
 /// whether the hiragana at `from..to` stands as a word of its own; えんどう豆 is no 遠藤
@@ -124,11 +159,10 @@ impl MyWords {
             .candidates(lp, nv, len, text, |_| THETA - SAME - CUE.max(LONGEST), None)
         {
             let word = &self.0.terms[c.term];
-            let (piece, after): (Vec<char>, String) = (
-                text[c.from..c.to].iter().map(|x| x.0).collect(),
-                text[c.to..].iter().take(3).map(|x| x.0).collect(),
-            );
-            let titled = TITLES.iter().any(|t| after.starts_with(t));
+            let piece: Vec<char> = text[c.from..c.to].iter().map(|x| x.0).collect();
+            // after a given name only the very sound: 遠野景子さん is somebody else than 河野景子さん
+            let titled = titled(text, c.to, !piece.iter().all(|&c| is_hiragana(c)))
+                .is_some_and(|right| right || c.distance == 0.0);
             let name = word.word.chars().all(is_kanji)
                 && word.word.chars().count() <= NAME
                 && word.sound.len() <= NAME_SOUNDS;
@@ -341,6 +375,35 @@ mod tests {
                 12.0
             ),
             "東海林さんが"
+        );
+    }
+
+    /// a family name with its given name before the title: the title still counts, not after a particle or hiragana
+    #[test]
+    fn a_title_after_the_given_name() {
+        let row = "尾野\tおの\n";
+        assert_eq!(
+            after(row, "小野\n", "小野花子さんが", 0, "尾野", 6.0),
+            "尾野花子さんが"
+        );
+        assert_eq!(
+            after(row, "小野\n", "小野さちこさんが", 0, "尾野", 6.0),
+            "尾野さちこさんが"
+        );
+        assert_eq!(
+            after(row, "小野\n", "小野とさちこさんが", 0, "尾野", 6.0),
+            "小野とさちこさんが"
+        );
+        assert_eq!(
+            after(
+                "東海林\tしょうじ\n",
+                "庄司\n",
+                "庄司花子さんが",
+                0,
+                "東海林",
+                12.0
+            ),
+            "庄司花子さんが"
         );
     }
 

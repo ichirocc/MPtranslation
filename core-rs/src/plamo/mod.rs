@@ -146,7 +146,7 @@ pub struct Plamo {
     logits: Vec<f32>,
     row: usize,
     recent: std::collections::VecDeque<i32>,
-    /// None: drafts on or off by measured speed; Some: forced (tests, A/B)
+    /// Some: forced (off unless asked for, see `load`); None: on or off by measured speed
     pub drafts: Option<bool>,
     pub draft_stats: DraftStats,
     /// vocabulary projections limited to one script, by language
@@ -163,11 +163,13 @@ impl Plamo {
         let tok = tokenizer::Tokenizer::from_gguf(&g)?;
         let model = model::Model::load(g, threads)?;
         let slot = Slot::new(model.new_cache(n_ctx));
-        // MAGI_PLAMO_DRAFT=0 / 1 forces drafts off / on (speed comparisons)
+        // Drafts are off: checking them cost more than they saved wherever it was measured (x86 AVX2, 4 threads:
+        // 16.9 ms a token without, 20.7 with; the phone's ARM likewise, magi.588). The tokens are the same either
+        // way. MAGI_PLAMO_DRAFT=1 forces them on, =auto lets the measured speed of each slot decide.
         let drafts = match std::env::var("MAGI_PLAMO_DRAFT").as_deref() {
-            Ok("0") => Some(false),
             Ok("1") => Some(true),
-            _ => None,
+            Ok("auto") => None,
+            _ => Some(false),
         };
         Ok(Plamo {
             model,

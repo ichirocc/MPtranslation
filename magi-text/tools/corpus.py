@@ -1,0 +1,138 @@
+"""The lines for tools/parity.sh: every Japanese, Nepali and Vietnamese text of the repository (the strings of the
+Java tests, the training and test sets, the rule tables), once for each entry point that takes such a text."""
+import glob
+import json
+import re
+import sys
+
+JA = ("phr", "phrne", "phrvi", "withback", "usual", "declines", "count", "heard", "surname")
+NE = ("nenum", "spell", "punct", "nereq", "call", "last", "quote")
+# what was said before, for the rules that need a word of it
+EARLIER = "ベッドから車椅子へ移乗します。食事の介助と、入浴と排泄の介助をします。体位交換の時間です。"
+# the names a user registered, in every form the setting takes, and terms of the dictionaries
+SETTING = "古田=フルタ/フルッタ／ウルタ、伊藤＝イトウ,大月=お薬さん 加藤=カトウ・山田さん、鈴木=スズキ/すず、=ア、佐久間=ッー/ーーー"
+TERMS = "松本/松本市/口腔ケア/車椅子/血圧/服薬/入浴介助/入浴/着替え/x"
+
+
+def texts():
+    found = set()
+
+    def add(text):
+        for part in re.split(r"[\t\n]", text):
+            part = part.strip()
+            if 1 < len(part) < 400 and "\r" not in part and "\\" not in part:
+                found.add(part)
+
+    def walk(node):
+        if isinstance(node, str):
+            add(node)
+        elif isinstance(node, (dict, list)):
+            for n in node.values() if isinstance(node, dict) else node:
+                walk(n)
+
+    for path in glob.glob("app/src/test/java/**/*.java", recursive=True):
+        for m in re.finditer(r'"((?:[^"\\\n]|\\.)*)"', open(path, encoding="utf-8").read()):
+            add(m[1])
+    for path in glob.glob("tools/**/*.tsv", recursive=True) + glob.glob("app/src/main/resources/jane/*.tsv"):
+        add(open(path, encoding="utf-8", errors="ignore").read())
+    for path in glob.glob("tools/**/*.jsonl", recursive=True):
+        for line in open(path, encoding="utf-8"):
+            if line.strip():
+                walk(json.loads(line))
+    # every surname, alone, after another kanji and with a given name
+    names = {}
+    for table in ("surnames", "given_names"):
+        rows = open(f"app/src/main/resources/jane/{table}.txt", encoding="utf-8").read().split("\n")
+        names[table] = [r.split("=") for r in rows if "=" in r and not r.startswith("#")]
+    given = names["given_names"]
+    for i, (kanji, kana) in enumerate(names["surnames"]):
+        first = given[i % len(given)]
+        add(f"{kanji}さんと大{kanji}様、{kanji}{first[0]}さん")
+        add(f"{kana}・{first[1]}")
+    for kanji, kana in given:
+        add(f"{kanji}ちゃんは{kana}です")
+    # every reading the recognizer's names are found by: katakana, hiragana, a mark too many, inside another word
+    for table in ("name_kanji", "place_kanji"):
+        for row in open(f"app/src/main/resources/jane/{table}.tsv", encoding="utf-8").read().split("\n"):
+            if "\t" in row and not row.startswith("#"):
+                kana, kanji = row.split("\t")[:2]
+                hira = "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in kana)
+                add(f"{kana}さん、{hira}様と{kana}主任、{kana[:2]}ー{kana[2:]}先生。{kana[:1]}ッ{kana[1:]}くん、お{hira}さん")
+                add(f"{kana}へ、{hira}に。{kana}市と{hira}")
+                add(f"{kanji}産年をお待たせ、{kanji}産ね")
+    for name in ("いどう", "ふるだ", "ウルダ", "カドー", "すすき", "スッズキ", "かどう", "ーー", "お薬"):
+        add(f"{name}さんは{name}、{name}先生")
+    return sorted(found)
+
+
+def lines(text):
+    if re.search("[ぁ-んァ-ヶ一-龥]", text):
+        yield from (f"{kind}\t{text}" for kind in JA)
+        yield f"names\t{text}\t{SETTING}\t{TERMS}"
+        yield f"context\t{text}\t{EARLIER}"
+        for word in set(re.findall("[ァ-ヺー・]{2,}", text)):
+            yield f"kana\t{word}"
+        for kind in ("own", "terms", "book"):
+            yield f"{kind}\tja\tne\t{text}"
+        for kind in ("own", "terms", "book"):
+            yield f"{kind}\tja\tvi\t{text}"
+    elif re.search("[\u0900-\u097f]", text):
+        yield from (f"{kind}\t{text}" for kind in NE)
+        for kind in ("own", "terms", "book"):
+            yield f"{kind}\tne\tja\t{text}"
+    elif re.search("[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9áàéèíìóòúùýãõũĩ]", text):
+        yield f"viin\t{text}"
+        yield f"own\tvi\tja\t{text}"
+
+
+# the app's MagiText kinds (Parity.java "app:"): one text, or a text and its translation
+APP_JA = ("idioms", "dialect", "norm", "modern", "person")
+APP_NE = ("hindi", "pieces_in", "deliberative", "not_without")
+MSG = re.compile(r"<\|plamo:val\|>(ja|ne|vi)<\|plamo:msg\|>([^<]*)<\|plamo:tag\|>output<\|plamo:key\|>lang<\|plamo:val\|>(ja|ne|vi)")
+
+
+def pairs():
+    """(ja, ne) of the training sets and the checks' own pairs"""
+    found = set()
+    for path in glob.glob("tools/**/*.jsonl", recursive=True):
+        for line in open(path, encoding="utf-8"):
+            row = json.loads(line) if line.strip() else {}
+            m = MSG.search(str(row.get("prompt", "")))
+            target = str(row.get("target", "")).split("<|plamo:tag|>")[0].strip()
+            if m and target and "\t" not in target and "\n" not in target and "\t" not in m[2]:
+                if (m[1], m[3]) == ("ja", "ne"):
+                    found.add((m[2].strip(), target))
+                elif (m[1], m[3]) == ("ne", "ja"):
+                    found.add((target, m[2].strip()))
+    for line in open("magi-text/src/check/java_parity.tsv", encoding="utf-8"):
+        f = line.rstrip("\n").split("\t")
+        if len(f) >= 3 and f[0] in ("ja-ne", "ne-ja"):
+            found.add((f[1], f[2]) if f[0] == "ja-ne" else (f[2], f[1]))
+    return sorted(found)
+
+
+def app_lines(text):
+    if re.search("[ぁ-んァ-ヶ一-龥]", text):
+        yield from (f"app:{kind}\t{text}" for kind in APP_JA)
+    elif re.search("[\u0900-\u097f]", text):
+        yield from (f"app:{kind}\t{text}" for kind in APP_NE)
+
+
+def pair_lines(ja, ne):
+    yield f"app:check_ne\t{ja}\t{ne}"
+    yield f"app:check_ja\t{ne}\t{ja}"
+    yield f"app:care_ne\t{ja}\t{ne}"
+    yield f"app:particles\t{ja}\t{ne}"
+    yield f"app:day\t{ja}\t{ne}"
+    yield f"app:pieces\t{ne}\t{ja}"
+    yield f"app:pieces_out\t{ne}\t{ja}"
+    yield f"app:finish_ja\t{ja}\t{ne}"
+    yield f"app:finish_ne\t{ne}\t{ja}"
+    yield f"app:tone\t{ja}\t{ne}\tne"
+    yield f"app:clarify\t{ja}\t{ja}"
+
+
+with open(sys.argv[1], "w", encoding="utf-8") as out:
+    out.writelines(line + "\n" for text in texts() for line in lines(text))
+    out.writelines(line + "\n" for text in texts() for line in app_lines(text))
+    out.writelines(line + "\n" for ja, ne in pairs() for line in pair_lines(ja, ne))

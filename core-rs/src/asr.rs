@@ -541,7 +541,11 @@ impl AsrEngine {
         *lock(&self.lexicon) = refine::default_lexicon();
         m.threads = threads.clamp(1, 8);
         match Team::new(m.threads, "magi-asr") {
-            Ok(t) => m.team = Some(t),
+            Ok(t) => {
+                // counts double while cores are shared by weight (team::set_hearing_first)
+                t.set_weight(2);
+                m.team = Some(t)
+            }
             Err(_) => return false,
         }
         m.japanese_paths = [p_enc, p_dec, p_vocab].map(str::to_string);

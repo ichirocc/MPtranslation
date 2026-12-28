@@ -1,0 +1,73 @@
+# The Rust code under the checks the release build leaves out (as the phone's rust-strict, MagiTranslator Issue 338):
+# a release build wraps integer overflow silently and has no debug assertions, and memory and thread errors inside
+# `unsafe` (the audio ring, the thread team, the matrix kernels, the C# callbacks) show up as wrong text or a crash,
+# not as a failed test. Each job runs the existing tests under one more check. x86 Linux: the same code as Windows x64.
+name: rust-strict
+on:
+  push:
+    branches: [main]
+    paths: ['core-rs/**', 'app-rs/**', 'magi-text/**', '.github/workflows/rust-strict.yml']
+  pull_request:
+    paths: ['core-rs/**', 'app-rs/**', 'magi-text/**', '.github/workflows/rust-strict.yml']
+  workflow_dispatch:
+concurrency:
+  group: rust-strict-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_PROFILE_RELEASE_LTO: "false"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+jobs:
+  # overflow and debug assertions on, the release optimisations kept (the debug build is too slow for the model tests)
+  overflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RUSTFLAGS: -C overflow-checks=on -C debug-assertions=on
+    steps:
+      - uses: actions/checkout@v4
+      - name: core-rs
+        working-directory: core-rs
+        run: cargo test --release --locked
+      - name: app-rs
+        working-directory: app-rs
+        run: cargo test --release --locked
+
+  # AddressSanitizer: reads and writes outside a block, use after free, in our code and in std (built with it)
+  asan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      RUSTFLAGS: -Zsanitizer=address
+      RUSTDOCFLAGS: -Zsanitizer=address
+      ASAN_OPTIONS: detect_leaks=0
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install nightly --profile minimal -c rust-src
+      - run: sudo sysctl -w vm.mmap_rnd_bits=28   # room for the sanitizer's shadow memory on recent kernels
+      - working-directory: core-rs
+        run: cargo +nightly test -Zbuild-std --target x86_64-unknown-linux-gnu --release --lib --tests
+
+  # ThreadSanitizer: data races in the thread team (team.rs), the audio ring (ring.rs) and the runtime's threads
+  tsan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      RUSTFLAGS: -Zsanitizer=thread
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install nightly --profile minimal -c rust-src
+      - run: sudo sysctl -w vm.mmap_rnd_bits=28   # TSan's fixed memory layout needs it on recent kernels
+      - working-directory: core-rs
+        run: cargo +nightly test -Zbuild-std --target x86_64-unknown-linux-gnu --release --lib
+
+  # Miri: the rules of `unsafe` itself (aliasing, data races, uninitialised reads) on the audio ring and the thread
+  # team, the lock-free code every recording and every model step goes through
+  miri:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install nightly --profile minimal -c miri,rust-src
+      - working-directory: core-rs
+        run: "cargo +nightly miri test --lib -- ring:: team::"
