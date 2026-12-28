@@ -762,7 +762,7 @@ fn java_parity() {
                     .as_chunks::<2>()
                     .0
                     .iter()
-                    .map(|&[a, b]| (a, b))
+                    .map(|p| (p[0], p[1]))
                     .collect();
                 subject::add(c[1], Some(c[2]).filter(|q| !q.is_empty()), &turns)
             }
