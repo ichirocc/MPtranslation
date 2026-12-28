@@ -31,7 +31,8 @@ pub fn repair(src: &str, out: &str, small: bool) -> Option<String> {
     (super::hard_count(&after) == 0).then_some(fixed)
 }
 
-fn replaced(out: &str, issues: &[Issue], small: bool) -> Option<String> {
+/// NumberRepair.repair: `out` with its one wrong number as it was said, not checked again.
+pub fn replaced(out: &str, issues: &[Issue], small: bool) -> Option<String> {
     let of = |k: Kind| issues.iter().filter(move |i| i.kind == k);
     let (mut lost, mut added) = (of(Kind::NUMBER_LOST), of(Kind::NUMBER_ADDED));
     let (gone, new) = (lost.next()?, added.next()?);

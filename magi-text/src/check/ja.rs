@@ -80,6 +80,10 @@ static SENTENCE_END: LazyLock<Regex> = LazyLock::new(|| p("(?<=[。！!？?])"))
 
 pub fn has_negation(ja: &str) -> bool {
     let t = j::nfkc(ja);
+    // every word of NEG has one of these, and nothing is added below
+    if !t.contains(['な', 'せ', 'ず', 'ぬ']) {
+        return false;
+    }
     let t = j::replace(&NOT_NEGATION, &t, "", 0);
     let t = j::replace_all_with(&CONFIRM_QUESTION, &t, |c| j::group(c, 1).to_string());
     j::is_match(&NEG, &t)
@@ -149,7 +153,11 @@ pub fn analyze(raw: &str) -> LanguageIr {
     ir.negated = has_negation(raw);
     ir.question = j::is_match(&QUESTION, j::trim(&ja));
     ir.numbers = numbers::of(raw);
-    ir.numbers_normalized = numbers::of(&numbers::to_digits(raw));
+    let digits = numbers::to_digits(raw);
+    ir.numbers_normalized = match digits == raw {
+        true => ir.numbers.clone(),
+        false => numbers::of(&digits),
+    };
     ir.degenerate_repeat = j::is_match(&KATAKANA_REPEAT, raw);
     ir
 }

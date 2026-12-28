@@ -307,3 +307,14 @@ ja	vi	使ったおむつ|使用済みのおむつ	tã đã dùng
 vi	ja	(?<!\p{L})thuốc tẩy(?!\p{L})	漂白剤	
 vi	ja	(?<=(?:[Đđ]ừng|[Kk]hông được) )(?:pha|trộn)(?= thuốc tẩy[^.]* với)	混ぜる	
 vi	ja	(?<!\p{L})phải cách ly(?!\p{L})	隔離しなければなりません	
+# 窒息 came out as "is breathing" (सास फेरिरहनुभएको), "must be" in Nepali; a feeding tube, a urinary catheter and the blood sugar as 食道, 窓, 尿道, 砂糖; 2026-12-28
+ja	ne	窒息(?=し(?:て|た|まし))	सास अड्किएको	
+ja	ne	窒息(?!し(?:て|た|まし))	सास अड्कने	
+ja	vi	口に物(?=を入れ)	bất cứ thứ gì vào miệng	
+ne	ja	नलीबाट खाना	管から栄養	
+ne	ja	(?<=उहाँको )चिनीको मात्रा|चिनीको मात्रा(?=\s*(?:[०-९0-9]{2,3}\s*(?:छ|थियो|भयो)|(?:धेरै |निकै )?(?:बढे|घटे)))	血糖値	चिया|कफी
+ne	ja	पिसाबको नली	尿の管	
+vi	ja	(?<!\p{L})thuốc chống đông(?: máu)?(?!\p{L})	血液をサラサラにする薬	
+vi	ja	(?<!\p{L})[Mm]ôi (?:(?:bà|ông|bác|cụ) )?(?:bị )?tím(?: tái)?(?!\p{L})	唇が紫色	
+vi	ja	(?<!\p{L})[Mm]iếng dán(?!\p{L}| (?:hạ sốt|làm mát|giữ nhiệt|sưởi|tường))	貼り薬	
+vi	ja	(?<=(?:[Ll]úc|[Kk]hi) )đỡ (?:(?:ông|bác|cụ) )?dậy(?!\p{L})	起こす	

@@ -29,10 +29,7 @@ static S: LazyLock<Spelling> = LazyLock::new(|| {
     let ending = tables::text("NeSpelling.ENDING");
     Spelling {
         sentence: rules("ne-spelling"),
-        rules: tables::pairs("NeSpelling.RULES")
-            .into_iter()
-            .map(|(r, with)| (j::p(r), with))
-            .collect(),
+        rules: Rules::new(tables::pairs("NeSpelling.RULES")),
         table: tables::lines(TABLE)
             .filter_map(|l| {
                 let c: Vec<&str> = l.split('\t').collect();
@@ -55,10 +52,9 @@ fn joiner(c: char) -> bool {
 /// The sentence with the usual spelling.
 pub fn usual(ne: &str) -> String {
     let nfc = j::nfc(ne);
-    let mut t = nfc.clone();
-    for (r, with) in &S.sentence {
-        t = j::replace_java(r, &t, with, 0);
-    }
+    let t = S
+        .sentence
+        .fold(&nfc, |r, t, with| j::replace_java(r, t, with, 0));
     let out = j::replace_all_with(&S.word, &t, |c| {
         let w = j::group(c, 0);
         let start = c.get(0).map_or(0, |m| m.start());
@@ -91,10 +87,9 @@ fn is_name(t: &str, start: usize, w: &str) -> bool {
 
 fn word(w: &str) -> String {
     let bare: String = w.chars().filter(|&c| !joiner(c)).collect();
-    let mut x = bare.clone();
-    for (r, with) in &S.rules {
-        x = j::replace_java(r, &x, with, 0);
-    }
+    let x = S
+        .rules
+        .fold(&bare, |r, x, with| j::replace_java(r, x, with, 0));
     if let Some((usual, _)) = S.table.get(x.as_str()) {
         return usual.to_string();
     }

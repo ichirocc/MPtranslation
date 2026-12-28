@@ -8,15 +8,35 @@ use std::sync::LazyLock;
 
 const RULES: &str = include_str!("../rules/source_words.tsv");
 
-pub type Rules = Vec<(Regex, &'static str)>;
+/// Patterns and what is written for them, one after another.
+pub struct Rules {
+    rows: Vec<(Regex, &'static str)>,
+    near: j::Near,
+}
+
+impl Rules {
+    pub fn new(rows: Vec<(&'static str, &'static str)>) -> Rules {
+        Rules {
+            near: j::Near::new(rows.iter().map(|r| r.0)),
+            rows: rows.iter().map(|(from, to)| (j::p(from), *to)).collect(),
+        }
+    }
+
+    pub fn fold(&self, t: &str, f: impl Fn(&Regex, &str, &str) -> String) -> String {
+        self.near.fold(&self.rows, t, |(r, to), t| f(r, &t, to))
+    }
+}
 
 pub fn rules(lang: &str) -> Rules {
-    tables::lines(RULES)
-        .filter_map(|l| {
-            let c: Vec<&str> = l.split('\t').collect();
-            (c[0] == lang).then(|| (j::p(c[1]), c[2]))
-        })
-        .collect()
+    Rules::new(rows(lang).collect())
+}
+
+/// The patterns as written, to put other words into them.
+pub fn rows(lang: &str) -> impl Iterator<Item = (&'static str, &'static str)> + '_ {
+    tables::lines(RULES).filter_map(move |l| {
+        let c: Vec<&'static str> = l.split('\t').collect();
+        (c[0] == lang).then(|| (c[1], c[2]))
+    })
 }
 
 static JA: LazyLock<Rules> = LazyLock::new(|| rules("ja"));
@@ -69,9 +89,7 @@ pub fn vi(t: &str) -> String {
 }
 
 fn apply(rules: &Rules, t: &str) -> String {
-    rules
-        .iter()
-        .fold(t.to_string(), |t, (r, with)| anew(r, &t, with))
+    rules.fold(t, anew)
 }
 
 fn first(s: &str, f: impl Fn(char) -> String) -> String {

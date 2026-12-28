@@ -1,6 +1,6 @@
 //! Number extraction (jane.text.Numbers) and kanji numerals (jane.text.KanjiNumber).
 use super::jregex::{self as j, group, p};
-use fancy_regex::Regex;
+use fancy_regex::{Captures, Regex};
 use std::sync::LazyLock;
 
 static NUMBER: LazyLock<Regex> =
@@ -82,45 +82,71 @@ pub fn of(s: &str) -> Vec<String> {
             }
         })
         .collect();
-    let ascii = j::replace(&NAME_DIGITS, &ascii, " ", 0);
-    let a = j::replace(&THOUSANDS, &ascii, "", 0);
+    // the patterns below are slow, and most sentences have nothing for them
+    let ascii = match ascii.contains(['1', '2']) && ascii.contains(['O', 'o', 'C', 'c']) {
+        true => j::replace(&NAME_DIGITS, &ascii, " ", 0),
+        false => ascii,
+    };
+    let a = match ascii.contains(',') {
+        true => j::replace(&THOUSANDS, &ascii, "", 0),
+        false => ascii,
+    };
+    let a = match a.contains(|c| ('\u{0900}'..='\u{097F}').contains(&c)) {
+        true => nepali_words(&a),
+        false => a,
+    };
+    NUMBER
+        .find_iter(&a)
+        .flatten()
+        .map(|m| LEADING_ZEROS.replace(m.as_str(), "$1").into_owned())
+        .collect()
+}
+
+/// Number words, ordinals, minus signs and scales of a Nepali text as digits
+fn nepali_words(a: &str) -> String {
     // दुईवटा दुईवटा, एक-एक (= 2個ずつ, 一つずつ): one number
-    let a = j::replace_all_with(&NE_REPEATED, &a, |c| group(c, 1).to_string());
+    let words = NE_WORDS.iter().any(|(w, _)| a.contains(w));
+    let a = match words {
+        true => j::replace_all_with(&NE_REPEATED, a, |c| group(c, 1).to_string()),
+        false => a.to_string(),
+    };
     // दोस्रो वर्ष = 2年目, दोस्रो तला = 2階
-    let a = j::replace_all_with(&NE_ORDINAL, &a, |c| {
-        match group(c, 1) {
+    let ordinal = |c: &Captures<str>| {
+        let n = match group(c, 1) {
             "दोस्रो" => "2",
             "तेस्रो" => "3",
             _ => "4",
-        }
-        .to_string()
-    });
-    let a = j::replace_all_with(&NE_NUMBER_WORD, &a, |c| {
-        let w = group(c, 1);
-        NE_WORDS
-            .iter()
-            .find(|(k, _)| *k == w)
-            .map(|(_, v)| v.to_string())
-            .unwrap_or_default()
-    });
+        };
+        n.to_string()
+    };
+    let a = match a.contains("स्रो") || a.contains("चौथो") {
+        true => j::replace_all_with(&NE_ORDINAL, &a, ordinal),
+        false => a,
+    };
+    let number = |c: &Captures<str>| {
+        let word = NE_WORDS.iter().find(|(w, _)| *w == group(c, 1));
+        word.map(|(_, n)| n.to_string()).unwrap_or_default()
+    };
+    let a = match words {
+        true => j::replace_all_with(&NE_NUMBER_WORD, &a, number),
+        false => a,
+    };
+    if !a.contains(|c: char| c.is_ascii_digit()) {
+        return a;
+    }
     // माइनस पाँच = -5 (the number word is a digit now)
     let a = j::replace(&NE_MINUS, &a, " -", 0);
     // साढे दुई बजे = 2時半 (2:30)
     let a = j::replace_all_with(&NE_HALF_PAST, &a, |c| format!("{} 30 ", group(c, 1)));
     let a = j::replace_all_with(&NE_SCALES, &a, |c| scales(group(c, 0)));
-    let a = j::replace_all_with(&NE_MULTIPLIED, &a, |c| {
+    j::replace_all_with(&NE_MULTIPLIED, &a, |c| {
         let d = group(c, 1);
         // up to 12 digits before the point are multiplied; a longer run stays as written
         if d.split('.').next().unwrap_or("").len() > 12 {
             return c.get(0).unwrap().as_str().to_string();
         }
         shift_point(d, zeros_of(group(c, 2)))
-    });
-    NUMBER
-        .find_iter(&a)
-        .flatten()
-        .map(|m| LEADING_ZEROS.replace(m.as_str(), "$1").into_owned())
-        .collect()
+    })
 }
 
 /// The zeros of a scale word: २१.५ मिलियन = 21500000 (magi.511).
@@ -297,6 +323,9 @@ pub fn to_digits(text: &str) -> String {
 /// minutes, ३७ डिग्री २ मिनेट), 8割 -> 80%. 半年 stays (6か月 made आधा वर्ष look like a lost 6).
 fn same_value(t: &str) -> String {
     let t = TEMP_BU.replace_all(t, "${1}.${2}度").into_owned();
+    if !t.contains('割') {
+        return t;
+    }
     let t = j::replace_all_with(&WARI_RANGE, &t, |c| {
         let n = |i| group(c, i).parse::<u32>().unwrap_or(0);
         let (a, b) = (n(1), n(4));

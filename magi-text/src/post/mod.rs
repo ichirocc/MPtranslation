@@ -20,9 +20,9 @@ mod tests;
 
 // ---------------------------------------------------------------- Japanese
 
-/// Java's `\s` (ASCII white space).
+/// Java's `\s` as Android reads it.
 fn is_space(c: char) -> bool {
-    matches!(c, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r')
+    j::space(c)
 }
 
 /// JaNeTranslator.finishJa: no spaces (one stays between two Latin letters or

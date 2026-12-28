@@ -147,9 +147,44 @@ pub fn on_a_round(ja: &str) -> String {
     })
 }
 
-/// The resident named where the model takes the speaker: `alone_may`, `found_down`, `watched`
+/// The resident named where the model takes the speaker: `alone_may`, `found_down`, `watched`, `given_to`
 pub fn who(ja: &str) -> String {
-    watched(&found_down(&alone_may(ja)))
+    given_to(&watched(&found_down(&alone_may(ja))))
+}
+
+/// Who is given the medicine, or a meal with the care it takes, is the resident: 食後に薬を飲ませてください came
+/// out as "give me the medicine", 薬を飲んだか確認してください as "whether you took it" (public model, 2026-12-28).
+/// Only in a sentence that names nobody; 水を飲ませてください may be the resident's own wish (JaSubject.givenTo).
+pub fn given_to(ja: &str) -> String {
+    static GIVEN: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.GIVEN"));
+    static CARED: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.CARED"));
+    static RAISED: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.RAISED"));
+    static CHECKED: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.CHECKED"));
+    static ANIMAL: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.ANIMAL"));
+    let about = ["飲", "のんだ", "食べさせ", "あげて", "服用"];
+    if !about.iter().any(|w| ja.contains(w)) {
+        return ja.to_string();
+    }
+    let names_nobody = |s: &str| !j::is_match(&T.others, s) && !j::is_match(&ANIMAL, s);
+    let given = j::replace_all_with(&GIVEN, ja, |c| {
+        let (all, before) = (j::group(c, 0), j::group(c, 1));
+        if !names_nobody(all) || !j::is_match(&CARED, all) {
+            return all.to_string();
+        }
+        if j::is_match(&RAISED, before) {
+            return j::replace_java(&RAISED, all, "利用者さんの$0", 1);
+        }
+        format!("{before}利用者さんに{}{}", j::group(c, 2), j::group(c, 3))
+    });
+    j::replace_all_with(&CHECKED, &given, |c| {
+        let all = j::group(c, 0);
+        let end = c.get(0).map_or(0, |m| m.end());
+        if names_nobody(&given[..end]) {
+            format!("利用者さんが{all}")
+        } else {
+            all.to_string()
+        }
+    })
 }
 
 /// Who may do something alone is the resident (this app only): 一人で立ち上がる可能性があります, as

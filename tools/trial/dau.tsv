@@ -1,67 +1,48 @@
-ja	vi	患者さんに電気ショックをします。離れてください。
-ja	vi	離れてください。患者さんに電気ショックをします。
-ja	vi	利用者さんを車椅子に乗せたまま、一人にしないでください。
-ja	vi	お風呂で一人にしないでください。
-ja	vi	お風呂で利用者さんを一人にしないでください。
-ja	vi	トイレで利用者さんを一人にしないでください。
-ja	vi	お風呂で利用者さんを一人きりにしないでください。
-ja	vi	お風呂で利用者さんから離れないでください。
-ja	vi	車椅子に座っている利用者さんから離れないでください。
-ja	vi	車椅子に乗せたまま、利用者さんから離れないでください。
-ja	vi	利用者さんがけいれんを起こしているので、口に物を入れないでください。
-ja	vi	利用者さんがけいれんしています。
-ja	vi	尿バッグは膀胱より低い所につるしてください。
-ja	vi	尿バッグが床についています。
-ja	vi	利用者さんは血をサラサラにする薬を飲んでいるので、ひげそりに注意してください。
-ja	vi	左側を下にして寝かせないでください。
-ja	vi	右を下にして寝かせないでください。
-ja	vi	利用者さんが窒息していました。
-ja	vi	利用者さんが頭を打ったので、様子を見てください。
-ja	vi	利用者さんの腕が折れている可能性があるので、動かさないでください。
-ja	ne	お風呂で一人にしないでください。
-ja	ne	利用者さんがけいれんを起こしているので、口に物を入れないでください。
-ja	ne	利用者さんが頭を打ったので、動かさないで看護師を呼んでください。
+ja	ne	窒息しています。背中を強く叩いてください。
+ja	ne	大変です、窒息しています。
+ja	ne	けいれんしているので、口に物を入れないでください。
 ja	ne	頭を打ったので、動かさないで看護師を呼んでください。
-ja	ne	利用者さんが頭を打ったので、様子を見てください。
-ja	ne	頭を打ったので、様子を見てください。
-ja	ne	尿バッグは膀胱より低い所につるしてください。
-ja	ne	尿バッグが床についています。
-ja	ne	利用者さんが窒息していました。
-ja	ne	利用者さんが窒息しました。
-ja	ne	窒息する危険があります。
-ja	ne	窒息に注意してください。
-ja	ne	餅で窒息しないように見ていてください。
-ja	ne	右を下にして寝かせないでください。
-ja	ne	患者さんに電気ショックをします。離れてください。
-ne	ja	उहाँलाई नलीबाट खाना दिनुहोस्।
-ne	ja	नलीबाट खाना दिँदा ओछ्यान उठाउनुहोस्।
-ne	ja	चियामा चिनीको मात्रा कम गर्नुहोस्।
-ne	ja	उहाँको चिनीको मात्रा ४५ छ।
-ne	ja	पिसाबको नली निस्कियो।
-ne	ja	पिसाबको नलीबाट रगत आयो।
-ne	ja	पिसाबको नली नतान्नुहोस्।
-vi	ja	Bà bất tỉnh rồi, hãy gọi bác sĩ ngay.
-vi	ja	Bà bất tỉnh rồi, gọi bác sĩ ngay.
-vi	ja	Ông không thở, gọi xe cấp cứu ngay đi.
-vi	ja	Ông không thở, hãy gọi xe cấp cứu ngay.
+ja	ne	足が折れているかもしれないので、立たせないでください。
+ja	ne	やけどをしたので、すぐに水で冷やしてください。
+ja	ne	胃ろうの方なので、口から食べさせないでください。
+ja	ne	低血糖なので、すぐにブドウ糖を飲ませてください。
+ja	ne	尿バッグは膀胱より低い位置に下げてください。
+ja	ne	褥瘡があるので、右側を下にしないでください。
+ja	ne	離れてください。電気ショックをします。
+ja	ne	利用者さんを車椅子に乗せたまま、一人にしないでください。
+ja	ne	車椅子に乗せたまま、一人にしないでください。
+ja	ne	お風呂で一人にしないでください。
+ja	ne	ワーファリンを飲んでいるので、納豆は食べられません。
+ja	ne	血液をサラサラにする薬を飲んでいるので、血が止まりにくいです。
+ja	ne	頭を打ったので、病院に行きます。
+ja	ne	窒息しないように、小さく切ってください。
+ja	vi	窒息しています。背中を強く叩いてください。
+ja	vi	大変です、窒息しています。
+ja	vi	けいれんしているので、口に物を入れないでください。
+ja	vi	頭を打ったので、動かさないで看護師を呼んでください。
+ja	vi	足が折れているかもしれないので、立たせないでください。
+ja	vi	やけどをしたので、すぐに水で冷やしてください。
+ja	vi	胃ろうの方なので、口から食べさせないでください。
+ja	vi	低血糖なので、すぐにブドウ糖を飲ませてください。
+ja	vi	尿バッグは膀胱より低い位置に下げてください。
+ja	vi	褥瘡があるので、右側を下にしないでください。
+ja	vi	離れてください。電気ショックをします。
+ja	vi	利用者さんを車椅子に乗せたまま、一人にしないでください。
+ja	vi	車椅子に乗せたまま、一人にしないでください。
+ja	vi	お風呂で一人にしないでください。
+ja	vi	ワーファリンを飲んでいるので、納豆は食べられません。
+ja	vi	血液をサラサラにする薬を飲んでいるので、血が止まりにくいです。
+ja	vi	頭を打ったので、病院に行きます。
+ja	vi	窒息しないように、小さく切ってください。
+ne	ja	उहाँको नलीबाट खाना दिँदा खोकी लाग्यो।
+ne	ja	चिनीको मात्रा ५० छ, के गरौं?
+ne	ja	पिसाबको नली बन्द भएको जस्तो छ।
+vi	ja	Bà ngừng thở rồi, gọi xe cấp cứu ngay.
 vi	ja	Ông bị ngã, gọi điều dưỡng ngay.
-vi	ja	Ông bị ngã, hãy gọi điều dưỡng ngay.
 vi	ja	Bà ngã rồi, gọi cấp cứu nhanh.
-vi	ja	Bà ngã rồi, hãy gọi cấp cứu nhanh.
-vi	ja	Tôi đưa nhầm thuốc của người khác cho ông ấy.
-vi	ja	Em cho bà ấy uống nhầm thuốc của ông ấy rồi.
-vi	ja	Tôi cho ông uống nhầm thuốc rồi.
-vi	ja	Tôi cho ông ấy uống nhầm thuốc rồi.
-vi	ja	Tôi tiêm nhầm liều cho bà.
-vi	ja	Tôi tiêm nhầm liều cho bà ấy.
+vi	ja	Tôi đưa nhầm thuốc của người khác cho ông.
+vi	ja	Em cho bà uống nhầm thuốc của ông rồi.
+vi	ja	Tôi tiêm nhầm insulin cho bà.
+vi	ja	Ông đang uống thuốc chống đông nên máu không cầm được.
 vi	ja	Môi bà bị tím.
-vi	ja	Môi ông tím tái, tay lạnh.
-vi	ja	Môi tím rồi.
-vi	ja	Bà bị tím ở cánh tay.
-vi	ja	Miếng dán giảm đau bị bong ra.
-vi	ja	Thay miếng dán cho bà rồi.
-vi	ja	Tôi dán miếng dán hạ sốt cho bé.
-vi	ja	Đỡ ông dậy từ từ nhé.
-vi	ja	Sau khi đỡ dậy, huyết áp tụt.
-vi	ja	Hôm nay ông đỡ rồi.
-vi	ja	Bà uống thuốc chống đông nên dễ bầm tím.
+vi	ja	Lúc đỡ dậy thì ông bị chóng mặt.

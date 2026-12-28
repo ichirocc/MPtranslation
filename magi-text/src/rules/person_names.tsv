@@ -1,0 +1,518 @@
+# Given names and surnames of Nepali and Vietnamese people and their Japanese spelling (PersonNames.java). Written by Claude, UNVERIFIED by a native speaker.
+# kind (ne = given name, ne-family = surname, vi = given name, vi-family = surname, only from Japanese), spellings separated by |, katakana, "word" = an ordinary word as well
+# vi-word = words that begin like a name (Quân đội = army): no name there
+ne	राम	ラム
+ne	श्याम	シャム
+ne	हरि|हरी	ハリ
+ne	कृष्ण|कृष्णा	クリシュナ
+ne	गोपाल	ゴパル
+ne	गोविन्द|गोविन्दा	ゴビンダ
+ne	विष्णु|बिष्णु	ビシュヌ
+ne	शिव|सिव	シバ
+ne	शंकर|शङ्कर	シャンカル
+ne	नारायण	ナラヤン
+ne	गणेश|गनेश	ガネシュ
+ne	महेश	マヘシュ
+ne	दिनेश	ディネシュ
+ne	रमेश	ラメシュ
+ne	सुरेश|सुरेस	スレシュ
+ne	राजेश	ラジェシュ
+ne	नरेश	ナレシュ
+ne	मुकेश	ムケシュ
+ne	राकेश	ラケシュ
+ne	लोकेश	ロケシュ
+ne	योगेश	ヨゲシュ
+ne	उमेश	ウメシュ
+ne	रुपेश	ルペシュ
+ne	प्रकाश|प्रकास	プラカシュ	word
+ne	विकास|बिकास|बिकाश|विकाश	ビカス	word
+ne	सन्तोष|सन्तोस|संतोष	サントシュ	word
+ne	दीपक|दिपक	ディパク
+ne	विनोद|बिनोद	ビノド
+ne	विमल|बिमल	ビマル
+ne	कमल	カマル	word
+ne	किरण	キラン	word
+ne	अनिल	アニル
+ne	सुनिल|सुनील	スニル
+ne	नवीन|नबिन|नविन	ナビン	word
+ne	रविन|रबिन	ラビン
+ne	रवि|रबि	ラビ
+ne	रोशन	ロシャン
+ne	सागर	サガル	word
+ne	सुमन	スマン
+ne	सुजन	スジャン	word
+ne	मिलन	ミラン	word
+ne	मनोज	マノジ
+ne	अमित	アミト
+ne	अशोक	アショク
+ne	प्रेम	プレム	word
+ne	ज्ञान	ギャン	word
+ne	धर्म	ダルマ	word
+ne	टेक	テク	word
+ne	वीर|बिर|बीर	ビル	word
+ne	बुद्ध|बुद्द	ブッダ	word
+ne	लाल	ラル	word
+ne	पूर्ण|पुर्ण	プルナ	word
+ne	उदय	ウダヤ	word
+ne	उज्ज्वल|उज्वल	ウッジュワル	word
+ne	निर्मल	ニルマル	word
+ne	निरञ्जन	ニランジャン
+ne	वसन्त|बसन्त	バサンタ	word
+ne	हेमन्त	ヘマンタ	word
+ne	शिशिर	シシル	word
+ne	सन्देश|सन्देस|संदेश	サンデシュ	word
+ne	अभिषेक	アビシェク	word
+ne	सन्दीप|सन्दिप|संदीप	サンディプ
+ne	प्रदीप|प्रदिप	プラディプ
+ne	प्रभात	プラバト	word
+ne	विवेक|बिबेक|विबेक	ビベク	word
+ne	विपिन|बिपिन	ビピン
+ne	समीर|समिर	サミル	word
+ne	सुदीप|सुदिप	スディプ
+ne	सुरज|सूरज	スラジ	word
+ne	आकाश|आकास	アカシュ	word
+ne	पवन	パワン	word
+ne	जीवन|जिवन|जिबन|जीबन	ジバン	word
+ne	संगम|सङ्गम	サンガム	word
+ne	सरोज	サロジ
+ne	अर्जुन	アルジュン
+ne	भीम|भिम	ビム
+ne	युवराज	ユバラジ	word
+ne	विशाल|बिशाल	ビシャル	word
+ne	विजय|बिजय	ビジャイ	word
+ne	अजय	アジャイ
+ne	सञ्जय|संजय	サンジャイ
+ne	सञ्जीव|संजीव|सन्जिब	サンジブ
+ne	राजीव|राजिव|राजिब	ラジブ
+ne	राजन	ラジャン
+ne	राजु|राजू	ラジュ
+ne	राज	ラジ	word
+ne	रोहित	ロヒト
+ne	रोहन	ロハン
+ne	राहुल	ラフル
+ne	निशान	ニシャン	word
+ne	निश्चल	ニスチャル	word
+ne	ईश्वर|इश्वर	イシュワル	word
+ne	केशव	ケシャブ
+ne	माधव	マダブ
+ne	मोहन	モハン
+ne	लक्ष्मण	ラクシュマン
+ne	भरत	バラト
+ne	इन्द्र	インドラ
+ne	सूर्य|सुर्य	スリヤ	word
+ne	देवेन्द्र	デベンドラ
+ne	सुरेन्द्र	スレンドラ
+ne	महेन्द्र	マヘンドラ
+ne	वीरेन्द्र|बिरेन्द्र	ビレンドラ
+ne	राजेन्द्र	ラジェンドラ
+ne	नरेन्द्र	ナレンドラ
+ne	ज्ञानेन्द्र	ギャネンドラ
+ne	उपेन्द्र	ウペンドラ
+ne	जितेन्द्र	ジテンドラ
+ne	धर्मेन्द्र	ダルメンドラ
+ne	पासाङ	パサン
+ne	दावा	ダワ	word
+ne	पेम्बा	ペンバ
+ne	मिङ्मा|मिंगमा	ミンマ
+ne	ल्हाक्पा	ラクパ
+ne	फुर्बा	プルバ
+ne	निमा	ニマ
+ne	टाशी|टासी	タシ
+ne	तेन्जिङ|तेन्जिन	テンジン
+ne	सोनाम	ソナム
+ne	कर्मा	カルマ
+ne	दोर्जे	ドルジェ
+ne	छिरिङ	ツェリン
+ne	प्रवेश|प्रवेस	プラベシュ	word
+ne	प्रविण|प्रवीण|प्रबिन|प्रविन	プラビン
+ne	सुभाष|सुवास|सुवाष	スバス
+ne	सुदर्शन	スダルシャン
+ne	सुशील|सुशिल|सुसिल	スシル
+ne	अनुप	アヌプ
+ne	अर्पण	アルパン	word
+ne	अविनाश|अबिनाश	アビナシュ
+ne	विश्व|बिश्व	ビシュワ	word
+ne	नेत्र	ネトラ	word
+ne	तिलक	ティラク	word
+ne	पदम	パダム
+ne	ओम	オム
+ne	दिल	ディル	word
+ne	मान	マン	word
+ne	धन	ダン	word
+ne	बाबुराम	バブラム
+ne	सीता	シタ
+ne	सिता	シタ	word
+ne	गीता|गिता	ギタ
+ne	रीता|रिता	リタ
+ne	मीना|मिना	ミナ
+ne	वीणा|बिना|बिणा	ビナ	word
+ne	लीला|लिला	リラ	word
+ne	शीला|शिला	シラ	word
+ne	माया	マヤ	word
+ne	लक्ष्मी|लक्ष्मि	ラクシュミ
+ne	सरस्वती	サラスワティ
+ne	पार्वती|पार्बती	パルバティ
+ne	दुर्गा	ドゥルガ
+ne	कविता|कबिता	カビタ	word
+ne	सविता|सबिता	サビタ
+ne	सुनीता|सुनिता	スニタ
+ne	अनिता|अनीता	アニタ
+ne	विनिता|बिनिता	ビニタ
+ne	नम्रता	ナムラタ	word
+ne	कल्पना	カルパナ	word
+ne	सपना	サパナ	word
+ne	भावना	バワナ	word
+ne	साधना	サダナ	word
+ne	आराधना	アラダナ	word
+ne	प्रार्थना	プラルタナ	word
+ne	सम्झना	サムジャナ	word
+ne	शान्ति|सान्ति|शान्ती	シャンティ	word
+ne	शोभा|सोभा	ショバ	word
+ne	उषा|ऊषा	ウシャ
+ne	निशा|निसा	ニシャ
+ne	सन्ध्या	サンディヤ	word
+ne	ज्योति|ज्योती	ジョティ	word
+ne	दीपा|दिपा	ディパ
+ne	रोशनी|रोशनि	ロシャニ	word
+ne	आशा|आसा	アシャ	word
+ne	पूजा|पुजा	プジャ	word
+ne	मुना	ムナ	word
+ne	मनीषा|मनिषा|मनिसा	マニシャ
+ne	सिर्जना|सृजना	シルジャナ	word
+ne	सुष्मा|सुस्मा	スシュマ
+ne	सुस्मिता|सुष्मिता	ススミタ
+ne	शर्मिला|सर्मिला	シャルミラ
+ne	उर्मिला	ウルミラ
+ne	पवित्रा|पबित्रा	パビトラ	word
+ne	गंगा|गङ्गा	ガンガ
+ne	यमुना|जमुना	ジャムナ
+ne	पूर्णिमा|पुर्णिमा	プルニマ	word
+ne	संगीता|संगिता|सङ्गीता	サンギタ
+ne	विमला|बिमला	ビマラ
+ne	निर्मला	ニルマラ
+ne	कमला	カマラ
+ne	सरिता	サリタ
+ne	अनिशा|अनिसा	アニシャ
+ne	आकृति	アクリティ	word
+ne	प्रकृति	プラクリティ	word
+ne	प्रतीक्षा|प्रतिक्षा	プラティクシャ	word
+ne	समीक्षा|समिक्षा	サミクシャ	word
+ne	प्रशंसा|प्रसंसा	プラシャンサ	word
+ne	करिश्मा|करिस्मा	カリシュマ	word
+ne	रमा	ラマ
+ne	राधा	ラダ
+ne	रेखा	レカ	word
+ne	रेणु|रेनु	レヌ
+ne	रेश्मा	レシュマ
+ne	रीना|रिना	リナ
+ne	रोजी	ロジー	word
+ne	रुविना|रुबिना	ルビナ
+ne	सबिना|सविना	サビナ
+ne	सरु	サル
+ne	सानु	サヌ	word
+ne	स्मृति	スムリティ	word
+ne	स्नेहा	スネハ
+ne	सुजाता	スジャタ
+ne	सुप्रिया	スプリヤ
+ne	स्वस्तिका	スワスティカ	word
+ne	तुलसी	トゥルシ	word
+ne	उमा	ウマ
+ne	यशोदा	ヤショダ
+ne	वर्षा|बर्षा	バルシャ	word
+ne	भगवती	バガワティ
+ne	बिन्दु|विन्दु	ビンドゥ	word
+ne	देवी|देबी	デビ	word
+ne	गोमा	ゴマ
+ne	हीरा|हिरा	ヒラ	word
+ne	इन्दिरा	インディラ
+ne	जानुका	ジャヌカ
+ne	कोपिला	コピラ	word
+ne	मन्दिरा	マンディラ
+ne	ममता	ママタ	word
+ne	मेनुका	メヌカ
+ne	नवीना|नबिना	ナビナ
+ne	प्रमिला	プラミラ
+ne	प्रतिमा	プラティマ	word
+ne	पुष्पा|पुस्पा	プシュパ
+ne	रचना	ラチャナ	word
+ne	राधिका	ラディカ
+ne	रञ्जना	ランジャナ
+ne	तारा	タラ	word
+ne	चन्द्रा	チャンドラ
+ne	भूमिका|भुमिका	ブミカ	word
+ne	प्रगति|प्रगती	プラガティ	word
+ne	शीतल|शितल|सितल	シタル	word
+ne	सुनैना	スナイナ
+ne	सोनी	ソニ
+ne	दिक्षा|दीक्षा	ディクシャ	word
+ne	एलिना	エリナ
+ne	अलिना	アリナ
+ne	अञ्जली|अञ्जलि	アンジャリ	word
+ne	अस्मिता	アスミタ
+ne	इशा|ईशा	イシャ
+ne	जुना|जूना	ジュナ
+ne	मञ्जु|मन्जु	マンジュ
+ne	सुधा	スダ
+ne	लता	ラタ	word
+ne-family	श्रेष्ठ|श्रेस्ठ	シュレスタ	word
+ne-family	गुरुङ|गुरूङ|गुरुंग	グルン
+ne-family	थापा	タパ
+ne-family	लिम्बू|लिम्बु	リンブー
+ne-family	तामाङ|तामांग	タマン
+ne-family	मगर	マガル
+ne-family	शर्मा|सर्मा	シャルマ
+ne-family	अधिकारी	アディカリ	word
+ne-family	भट्टराई	バッタライ
+ne-family	पौडेल|पौड्याल|पौडयाल	ポウデル
+ne-family	कार्की|कार्कि	カルキ
+ne-family	बस्नेत|बस्न्यात	バスネット
+ne-family	खत्री|खत्रि	カトリ
+ne-family	शाही	シャヒ	word
+ne-family	राई	ライ	word
+ne-family	लामा	ラマ	word
+ne-family	शेर्पा	シェルパ	word
+ne-family	न्यौपाने|नेउपाने	ネウパネ
+ne-family	रिजाल	リジャル
+ne-family	महर्जन	マハルジャン
+ne-family	शाक्य	シャキャ
+ne-family	परियार	パリヤル
+ne-family	चौधरी	チョウダリ
+ne-family	यादव	ヤダブ
+ne-family	आचार्य	アチャリャ	word
+ne-family	अर्याल	アリヤル
+ne-family	भण्डारी|भन्डारी	バンダリ
+ne-family	विष्ट|बिष्ट	ビスタ
+ne-family	बुढाथोकी|बुडाथोकी	ブダトキ
+ne-family	क्षेत्री|छेत्री	チェトリ	word
+ne-family	दाहाल	ダハル
+ne-family	देवकोटा	デブコタ
+ne-family	ढकाल	ダカル
+ne-family	घिमिरे	ギミレ
+ne-family	गिरी|गिरि	ギリ	word
+ne-family	गौतम	ガウタム
+ne-family	जोशी|जोसी	ジョシ
+ne-family	काफ्ले	カフレ
+ne-family	कँडेल|कडेल|कंडेल	カンデル
+ne-family	खनाल	カナル
+ne-family	कोइराला	コイララ
+ne-family	लामिछाने	ラミチャネ
+ne-family	मिश्र|मिश्रा	ミシュラ
+ne-family	ओली|वली	オリ
+ne-family	पाण्डे|पान्डे|पाँडे	パンデ
+ne-family	पन्त	パンタ
+ne-family	पोखरेल	ポカレル
+ne-family	राणा	ラナ
+ne-family	रेग्मी|रेग्मि	レグミ
+ne-family	रोकाया	ロカヤ
+ne-family	सापकोटा	サプコタ
+ne-family	शाह|साह	シャハ
+ne-family	सिलवाल	シルワル
+ne-family	सिंह	シン	word
+ne-family	सुवेदी|सुबेदी	スベディ
+ne-family	तिवारी	ティワリ
+ne-family	उपाध्याय	ウパダヤ
+ne-family	खड्का	カドカ
+ne-family	मल्ल	マッラ
+ne-family	बराल	バラル
+ne-family	सुनुवार	スヌワル
+ne-family	घले	ガレ
+ne-family	बोहरा	ボハラ
+ne-family	धामी	ダミ	word
+ne-family	विश्वकर्मा|बिश्वकर्मा	ビシュワカルマ
+ne-family	केसी|के.सी.|के सी	ケーシー
+ne-family	डंगोल	ダンゴル
+ne-family	बज्राचार्य	バジュラチャリャ
+ne-family	मानन्धर	マナンダル
+ne-family	प्रधान	プラダン	word
+ne-family	थारु|थारू	タルー	word
+vi	Anh	アイン	word
+vi	An	アン	word
+vi	Ánh	アイン	word
+vi	Bảo	バオ	word
+vi	Bích	ビック
+vi	Bình	ビン	word
+vi	Cường	クオン
+vi	Châu	チャウ	word
+vi	Chi	チー	word
+vi	Chiến	チエン	word
+vi	Chung	チュン	word
+vi	Cúc	クック	word
+vi	Công	コン	word
+vi	Danh	ザイン	word
+vi	Diễm	ジエム
+vi	Diệp	ジエップ
+vi	Diệu	ジエウ
+vi	Duy	ズイ
+vi	Dũng	ズン	word
+vi	Dung	ズン	word
+vi	Dương	ズオン	word
+vi	Đạt	ダット	word
+vi	Điệp	ディエップ
+vi	Đông	ドン	word
+vi	Đức	ドゥック	word
+vi	Giang	ザン	word
+vi	Hà	ハー	word
+vi	Hải	ハイ	word
+vi	Hạnh	ハイン	word
+vi	Hằng	ハン	word
+vi	Hân	ハン
+vi	Hậu	ハウ	word
+vi	Hiền	ヒエン	word
+vi	Hiệp	ヒエップ
+vi	Hiếu	ヒエウ	word
+vi	Hoa	ホア	word
+vi	Hoà	ホア	word
+vi	Hòa	ホア	word
+vi	Hoài	ホアイ
+vi	Hoàng	ホアン	word
+vi	Hồng	ホン	word
+vi	Huệ	フエ	word
+vi	Hùng	フン
+vi	Hưng	フン
+vi	Huy	フイ
+vi	Huyền	フエン	word
+vi	Hương	フオン	word
+vi	Hường	フオン
+vi	Khánh	カイン
+vi	Khang	カン
+vi	Khoa	コア	word
+vi	Kiên	キエン	word
+vi	Kiều	キエウ	word
+vi	Kim	キム	word
+vi	Lan	ラン	word
+vi	Lâm	ラム	word
+vi	Linh	リン	word
+vi	Loan	ロアン
+vi	Long	ロン	word
+vi	Lộc	ロック	word
+vi	Ly	リー	word
+vi	Mai	マイ	word
+vi	Mạnh	マイン	word
+vi	Minh	ミン	word
+vi	My	ミー	word
+vi	Mỹ	ミー	word
+vi	Nam	ナム	word
+vi	Nga	ガー	word
+vi	Ngân	ガン	word
+vi	Nghĩa	ギア	word
+vi	Ngọc	ゴック	word
+vi	Nguyệt	グエット
+vi	Nhàn	ニャン	word
+vi	Nhi	ニー	word
+vi	Nhung	ニュン	word
+vi	Như	ニュー	word
+vi	Oanh	オアイン
+vi	Phong	フォン	word
+vi	Phú	フー	word
+vi	Phúc	フック	word
+vi	Phương	フオン	word
+vi	Phượng	フオン	word
+vi	Quân	クアン	word
+vi	Quang	クアン	word
+vi	Quốc	クオック	word
+vi	Quyên	クエン
+vi	Quỳnh	クイン
+vi	Sơn	ソン	word
+vi	Tài	タイ	word
+vi	Tâm	タム	word
+vi	Tân	タン	word
+vi	Tú	トゥー
+vi	Tuấn	トゥアン
+vi	Tuyết	トゥエット	word
+vi	Tùng	トゥン	word
+vi	Thái	タイ	word
+vi	Thành	タイン	word
+vi	Thanh	タイン	word
+vi	Thảo	タオ	word
+vi	Thắng	タン	word
+vi	Thắm	タム	word
+vi	Thịnh	ティン
+vi	Thoa	トア
+vi	Thơ	トー	word
+vi	Thu	トゥー	word
+vi	Thuận	トゥアン	word
+vi	Thúy	トゥイ
+vi	Thuý	トゥイ
+vi	Thủy	トゥイ	word
+vi	Thuỷ	トゥイ	word
+vi	Thùy	トゥイ
+vi	Thư	トゥー	word
+vi	Thương	トゥオン	word
+vi	Tiến	ティエン	word
+vi	Tiên	ティエン	word
+vi	Toàn	トアン	word
+vi	Trang	チャン	word
+vi	Trâm	チャム
+vi	Trí	チー	word
+vi	Trinh	チン
+vi	Trung	チュン	word
+vi	Trường	チュオン	word
+vi	Uyên	ウエン
+vi	Vân	ヴァン	word
+vi	Vi	ヴィー	word
+vi	Việt	ヴィエット	word
+vi	Vinh	ヴィン	word
+vi	Vũ	ヴー	word
+vi	Vy	ヴィー
+vi	Xuân	スアン	word
+vi	Yến	イエン	word
+vi-family	Nguyễn	グエン
+vi-family	Trần	チャン
+vi-family	Lê	レー
+vi-family	Phạm	ファム
+vi-family	Hoàng	ホアン
+vi-family	Vũ	ヴー
+vi-family	Đặng	ダン
+vi-family	Bùi	ブイ
+vi-family	Đỗ	ドー
+vi-family	Hồ	ホー
+vi-family	Ngô	ゴー
+vi-family	Dương	ズオン
+vi-family	Lý	リー
+vi-word	An ninh	-
+vi-word	Anh Quốc	-
+vi-word	Ánh sáng|Ánh nắng	-
+vi-word	Bảo vệ|Bảo hiểm|Bảo mẫu|Bảo tàng	-
+vi-word	Bình minh|Bình luận|Bình sĩ	-
+vi-word	Chiến tranh|Chiến binh|Chiến sĩ|Chiến dịch	-
+vi-word	Công tố|Công an|Công ty|Công nhân|Công viên|Công chúa|Công tước|Công nghệ	-
+vi-word	Cường quốc	-
+vi-word	Dương lịch	-
+vi-word	Đông y|Đông Nam|Đông Bắc	-
+vi-word	Đức Phật|Đức Chúa|Đức cha|Đức vua|Đức Mẹ	-
+vi-word	Giang hồ	-
+vi-word	Hà mã|Hà Nội	-
+vi-word	Hải quân|Hải quan|Hải sản|Hải Phòng	-
+vi-word	Hạnh phúc	-
+vi-word	Hiền triết	-
+vi-word	Hoa hậu|Hoa khôi|Hoa Kỳ|Hoa kiều|Hoa hồng|Hoa quả	-
+vi-word	Hồng y|Hồng quân|Hồng Kông|Hồng ngọc	-
+vi-word	Huy chương|Huy hiệu	-
+vi-word	Hương vị	-
+vi-word	Khoa học|Khoa trưởng|Khoa nội|Khoa ngoại	-
+vi-word	Kim loại|Kim cương	-
+vi-word	Linh mục|Linh hồn	-
+vi-word	Minh tinh	-
+vi-word	Nam tước|Nam giới|Nam sinh|Nam nhân|Nam Phi|Nam Định	-
+vi-word	Ngân hàng|Ngân sách	-
+vi-word	Ngọc trai|Ngọc hoàng	-
+vi-word	Phong cách|Phong tục	-
+vi-word	Phúc lợi|Phúc âm	-
+vi-word	Phương pháp|Phương án|Phương tiện|Phương Đông|Phương Tây	-
+vi-word	Quân đội|Quân y|Quân nhân|Quân sự|Quân khu	-
+vi-word	Quốc vương|Quốc hội|Quốc gia|Quốc tế	-
+vi-word	Sơn La	-
+vi-word	Tài sắc|Tài xế|Tài chính|Tài khoản|Tài liệu	-
+vi-word	Tâm lý|Tâm thần	-
+vi-word	Thái tử|Thái giám|Thái Lan|Thái Bình	-
+vi-word	Thanh tra|Thanh niên	-
+vi-word	Thành viên|Thành phố	-
+vi-word	Thảo dược|Thảo luận	-
+vi-word	Thu ngân|Thu nhập	-
+vi-word	Thư ký|Thư viện	-
+vi-word	Thủy thủ|Thủy quân	-
+vi-word	Tiến sĩ	-
+vi-word	Trung sĩ|Trung tá|Trung úy|Trung tướng|Trung tâm|Trung Quốc|Trung Đông|Trung tuần	-
+vi-word	Trường học|Trường bộ	-
+vi-word	Vân Nam	-
+vi-word	Vũ công|Vũ trụ|Vũ khí	-

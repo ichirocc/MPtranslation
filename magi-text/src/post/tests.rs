@@ -354,10 +354,10 @@ fn android_care_register() {
 
 #[test]
 fn japanese_output() {
-    // spaces: kept only between Latin letters or digits; U+3000 is no Java \s
+    // spaces: kept only between Latin letters or digits; U+3000 is \s on Android
     assert_eq!(finish_ja(" はい 、 そう です 。 "), "はい、そうです。");
     assert_eq!(finish_ja("iPhone  15 を\t使う"), "iPhone 15を使う");
-    assert_eq!(finish_ja("はい\u{3000}そうです"), "はい\u{3000}そうです");
+    assert_eq!(finish_ja("はい\u{3000}そうです"), "はいそうです");
     // list marks and the sign of a number (full width and Devanagari digits are digits too)
     assert_eq!(strip_list_marker("−５度"), "−５度");
     assert_eq!(strip_list_marker("・-.5です"), "-.5です");
