@@ -1,6 +1,6 @@
 //! Runs VietASR (nn/zipformer.rs) on 16 kHz mono 16-bit WAV files (developer check).
 //! Usage: vi_check DIR LIST [FEATS_OUT]
-//! DIR: the published archive (VietASR_v2.zip), or a folder that
+//! DIR: the published archive (VietASR_v3.zip), or a folder that
 //! holds encoder-epoch-12-avg-8.int8.onnx, decoder-..., joiner-..., tokens.txt;
 //! LIST lines: WAV paths (relative to the list's folder's parent when not found).
 //! Prints: WAV TAB MS TAB SECONDS TAB TEXT TAB N_TOKENS TAB AVG_LOGPROB.
