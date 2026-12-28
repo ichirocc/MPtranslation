@@ -54,6 +54,14 @@ if ($line -match "whisper=1" -or $line -match "vietnamese=1") {
     if (Test-Path $bench) { Remove-Item $bench -Force }
     $env:MAGI_NO_AVX512 = "1"
     $env:MAGI_NN_KERNEL = "avx2"
+    if ($env:MAGI_BENCH_NO_KEEP_TOO -eq "1") {
+        # trial: the same check without the kept memory first, to compare
+        $env:MAGI_NO_KEEP = "1"
+        $b0 = Start-Process -FilePath $exe -ArgumentList @("--bench", "`"$bench`"") -PassThru
+        if ($b0.WaitForExit(1800000) -and (Test-Path $bench)) { Write-Host (Get-Content $bench -Raw -Encoding utf8).Trim() }
+        Remove-Item Env:MAGI_NO_KEEP -ErrorAction SilentlyContinue
+        if (Test-Path $bench) { Remove-Item $bench -Force }
+    }
     $b = Start-Process -FilePath $exe -ArgumentList @("--bench", "`"$bench`"") -PassThru
     if (!$b.WaitForExit(1800000)) {
         Stop-Process -Id $b.Id -Force -ErrorAction SilentlyContinue

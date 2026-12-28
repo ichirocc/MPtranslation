@@ -89,6 +89,8 @@ jobs:
           }
       - name: Install smoke test (silent install, DLL load, translation, uninstall)
         shell: pwsh
+        env:
+          MAGI_BENCH_NO_KEEP_TOO: '1'   # trial: compare kept memory (remove after)
         run: ./installer/smoke_test.ps1 -SetupDir dist/setup
       - uses: actions/upload-artifact@v4
         with:

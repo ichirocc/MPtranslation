@@ -386,6 +386,7 @@ pub struct Runtime {
 
 impl Runtime {
     pub fn new() -> Runtime {
+        crate::keep_alloc::from_env();
         Runtime {
             init_lock: Mutex::new(()),
             state: Mutex::new(State {

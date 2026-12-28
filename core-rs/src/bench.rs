@@ -306,6 +306,15 @@ pub fn run(p: &BenchPaths, say: &mut dyn FnMut(&str)) -> String {
         report.push_str(s);
         report.push('\n');
     };
+    let keep = crate::keep_alloc::from_env();
+    put(
+        if keep {
+            "大きいメモリーの使い回し: あり"
+        } else {
+            "大きいメモリーの使い回し: なし（MAGI_NO_KEEP=1）"
+        },
+        &mut report,
+    );
     let cores = crate::platform::physical_cores();
     let logical = std::thread::available_parallelism()
         .map(|n| n.get())
