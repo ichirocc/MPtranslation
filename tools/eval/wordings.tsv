@@ -211,3 +211,20 @@ ja	ne	明日は手術なので、田中さんに水を飲ませないでくだ�
 ja	vi	明日は手術なので、田中さんに水を飲ませないでください。
 ja	ne	明日は検査なので、佐藤さんは朝から禁食にしてください。
 ja	vi	明日は検査なので、佐藤さんは朝から禁食にしてください。
+ne	ja	व्हीलचेयरको ब्रेक नलगाई उहाँलाई नउठाउनुहोस्।
+ne	ja	उठाउँदा पिठ्युँमा दुख्यो भने रोक्नुहोस्।
+ne	ja	नर्सले भन्नुभन्दा अगाडि केही नखुवाउनुहोस्।
+ne	ja	उहाँ हिँड्न सक्नुहुन्छ तर एक्लै होइन।
+ne	ja	यो औषधि अहिले दिएर हुन्छ?
+ne	ja	यो औषधि नदिनुहोस्।
+ne	ja	उहाँलाई एक्लै नछोड्नुहोस्।
+vi	ja	Khóa bánh xe xong mới đỡ bà dậy.
+vi	ja	Khóa phanh xe lăn xong mới được đỡ ông dậy.
+vi	ja	Đo huyết áp xong mới cho uống thuốc.
+vi	ja	Đo huyết áp xong mới cho uống thuốc rồi.
+vi	ja	Coi chừng cho uống thuốc hai lần đó.
+vi	ja	Tôi không biết ông đã uống thuốc hay chưa.
+vi	ja	Hôm nay bà không tắm được vì đang sốt.
+vi	ja	Ông đi được nhưng không được đi một mình.
+vi	ja	Đừng để bà một mình.
+vi	ja	Không được cho ông ăn bằng miệng.
