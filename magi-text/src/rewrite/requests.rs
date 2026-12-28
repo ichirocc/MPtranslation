@@ -1,0 +1,725 @@
+//! Casual requests in the form the model reads as a request: JaRequests (〜てもらっていい？
+//! was read as "may I ...?", タオルを取って as "take the towel away") and NeRequests (झ्याल
+//! खोलिदिनु पर्‍यो "open the window, please" was read as something past).
+use super::tables;
+use crate::check::jregex as j;
+use crate::check::numbers::parse;
+use fancy_regex::Regex;
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+struct Ja {
+    may: Regex,
+    want: Regex,
+    hand: Regex,
+    other: Regex,
+    unsure: Regex,
+    clause: Regex,
+    offer: Regex,
+    together: Regex,
+    warning: Regex,
+    bathe: Regex,
+    feed: Regex,
+    may_take_off: Regex,
+    stop_it: Regex,
+    you_may: Regex,
+    own: Regex,
+    rest: Regex,
+    late: Regex,
+    patient: Regex,
+    beside: Regex,
+    alone: Regex,
+    called: Regex,
+    leave: Regex,
+    so_that_not: Regex,
+    quit: Regex,
+    wait: Regex,
+    not_but_do: Regex,
+    you_may_ne: Regex,
+    i_do: Regex,
+    without: Regex,
+    lock: Regex,
+    decline: Regex,
+    calls: Regex,
+    called_by: Regex,
+    told_by: Regex,
+    named_to: Regex,
+    said: Regex,
+    have_done: Regex,
+    words: Vec<(Regex, &'static str)>,
+    birds: Regex,
+}
+
+static JA: LazyLock<Ja> = LazyLock::new(|| {
+    let p = |n: &str| tables::pattern(&format!("JaRequests.{n}"));
+    Ja {
+        may: p("MAY"),
+        want: p("WANT"),
+        hand: p("HAND"),
+        other: p("OTHER"),
+        unsure: p("UNSURE"),
+        clause: p("CLAUSE"),
+        offer: p("OFFER"),
+        together: p("TOGETHER"),
+        warning: p("WARNING"),
+        bathe: p("BATHE"),
+        feed: p("FEED"),
+        may_take_off: p("MAY_TAKE_OFF"),
+        stop_it: p("STOP_IT"),
+        you_may: p("YOU_MAY"),
+        own: p("SELF"),
+        rest: p("REST"),
+        late: p("LATE"),
+        patient: p("PATIENT"),
+        beside: p("BESIDE"),
+        alone: p("ALONE"),
+        called: p("CALLED"),
+        leave: p("LEAVE"),
+        so_that_not: p("SO_THAT_NOT"),
+        quit: p("QUIT"),
+        wait: p("WAIT"),
+        not_but_do: p("NOT_BUT_DO"),
+        you_may_ne: p("YOU_MAY_NE"),
+        i_do: p("I_DO"),
+        without: p("WITHOUT"),
+        lock: p("LOCK"),
+        decline: p("DECLINE"),
+        calls: p("CALLS"),
+        called_by: p("CALLED_BY"),
+        told_by: p("TOLD_BY"),
+        named_to: j::p("(?:様|さま|さん|方|人|者|族)に[^、]{0,8}$"),
+        said: p("SAID"),
+        have_done: p("HAVE_DONE"),
+        // everyday words that only Nepali gets wrong (JaRequests.WORDS): "is flowing", "the fifth
+        // meat", "there is no place where snow fell"
+        words: vec![
+            (
+                j::p(r"バグって(?=い?(?:る|ます|ない|ません|た|ました))|バグっちゃって"),
+                "不具合が起きて",
+            ),
+            (
+                j::p(r"バグ(?:った|りました)(?=[。、！!]|$|ので|から|みたい)"),
+                "不具合が起きました",
+            ),
+            // left behind at a place ("forgot and brought it"): only a place and a thing.
+            // 歌を忘れてきました, 家に帰る道を忘れてきた is a fading memory
+            (
+                j::p(&format!(
+                    "(?<={PLACE}に|{PLACE}に{THING}を)忘れてき(?:てしまった|てしまいました|ちゃった|ちゃいました|た|ました)(?=[。、！!]|$|ので|から|けど|よ|みたい)"
+                )),
+                "置き忘れました",
+            ),
+            (
+                j::p(
+                    r"((?<=^|[。、！!？?])(?:[0-9０-９]{1,3}|[一二三四五六七八九十]{1,3}))匹目(?=です|[。、！!？?]|$)",
+                ),
+                "$1番目",
+            ),
+            (
+                j::p(r"積雪[はが]?、?ゼロ(?:です)?(?=[。、！!？?]|$|ので|から)"),
+                "雪は積もっていません",
+            ),
+            (
+                j::p(r"(?<=^|[。、！!？?]|[はも])触らないよ(?=[。、！!]|ね|$)"),
+                "触りませんよ",
+            ),
+            // which bag is for when: 薬は白い袋が朝、青い袋が夜です came out as "medicine morning blue
+            // grinding night", the white bag left out (magi.563, fix_1 in the app's form)
+            (
+                j::p(
+                    r"(?<=^|[。！!？?])(?:お?薬|くすり)は、?([^。、！!？?はが]{1,6}(?:袋|箱|包))が([^。、！!？?はが]{1,8})、([^。、！!？?はが]{1,6}(?:袋|箱|包))が",
+                ),
+                "$1の薬は$2、$3の薬は",
+            ),
+            // うがい薬は飲み込まないで、吐き出してください: "do not take it off" (न on the second verb)
+            (
+                j::p(r"(?<=(?:飲み込ま|のみこま|飲ま)(?:ないで|ずに)、?)吐き出して"),
+                "口から出して",
+            ),
+            // 歩く練習は1日2回、十分ずつ: "enough", the minutes lost. Not 十分間に合う
+            (
+                j::p(r"(?<![0-9０-９一二三四五六七八九十百千])十分(?=ずつ|おき|ごと|以内|程度|間(?!に合))"),
+                "10分",
+            ),
+            // 息を吸うたびに: "in the hand" in 4 of 4 sentences
+            (
+                j::p(r"(?<=息を(?:吸|す|吐|は)う|息をする|呼吸する)たびに"),
+                "とき",
+            ),
+            // お薬手帳を、ご家族に持ってきてもらってください: "bring it to the family"
+            (
+                j::p(
+                    r"(?<=^|[。！!？?])([^。、！!？?]{1,12})[をは]、?((?:ご家族|家族|娘さん|息子さん|奥さん|ご主人|旦那さん|お嫁さん|お孫さん)に)、?(持ってきて|持って来て|届けて|用意して)もらってください",
+                ),
+                "$2、$1を$3くださいと頼んでください",
+            ),
+            // 呼んでもぼんやりしています: "restless" or "unconscious"; 呼んでも反応がはっきりしません is right
+            (
+                j::p(r"(?<=(?:呼んでも|声をかけても|話しかけても)、?)(?:意識が)?ぼんやりしています"),
+                "反応がはっきりしません",
+            ),
+            (
+                j::p(r"(?<=(?:呼んでも|声をかけても|話しかけても)、?)(?:意識が)?ぼんやりしていました"),
+                "反応がはっきりしませんでした",
+            ),
+            // 足がむくんで、靴がはけなくなりました: "I could not put on"; 靴が入らなく is right
+            (j::p(r"(?<=むくんで、?|むくみで、?)靴がはけなく"), "靴が入らなく"),
+            // 夜は…トイレが近かった: "the toilet was near"; said of the night or sleep only, not of
+            // a room or seat (部屋はトイレが近い)
+            (
+                j::p(r"((?:^|[。！!？?])(?![^。！!？?]*(?:部屋|席|便利|場所|階|ベッドの位置))[^。！!？?]{0,20}?(?:夜|眠|寝|最近|このところ)[^。！!？?]{0,20}?)トイレが近かった"),
+                "$1何度もトイレに行きたくなった",
+            ),
+            (
+                j::p(r"((?:^|[。！!？?])(?![^。！!？?]*(?:部屋|席|便利|場所|階|ベッドの位置))[^。！!？?]{0,20}?(?:夜|眠|寝|最近|このところ)[^。！!？?]{0,20}?)トイレが近くて"),
+                "$1何度もトイレに行きたくなって",
+            ),
+            (
+                j::p(r"((?:^|[。！!？?])(?![^。！!？?]*(?:部屋|席|便利|場所|階|ベッドの位置))[^。！!？?]{0,20}?(?:夜|眠|寝|最近|このところ)[^。！!？?]{0,20}?)トイレが近い"),
+                "$1何度もトイレに行きたくなる",
+            ),
+        ],
+        birds: p("BIRDS"),
+    }
+});
+
+const PLACE: &str = "(?:会社|職場|事務所|家|自宅|実家|病院|部屋|居室|寮|車|店|食堂|トイレ|お?風呂場?|浴室|脱衣所|ロッカー|更衣室|休憩室|玄関|駅|バス|電車|タクシー|施設|学校|デイ|デイサービス|どこか)";
+const THING: &str = r"(?!(?:お?歌|漢字|お?名前|言葉|顔|道|住所|場所|約束|番号|暗証番号|予定|時間|話|連絡|報告|予約|返事|相談|申請|申し送り)を)[\p{IsHan}ァ-ヶーA-Za-z]{1,8}";
+
+/// JaRequests.forVietnamese: offers (〜ましょうか), permissions (〜てもいいです) and warnings that
+/// the model turned round in Vietnamese, and whom a call for help speaks of (意識はあります: "I am
+/// awake").
+pub fn ja_for_vi(ja: &str) -> String {
+    let r = &*JA;
+    let mut t = ja.to_string();
+    if t.contains("ましょ") {
+        t = j::replace_all_with(&r.together, &t, |c| {
+            let asks = j::group(c, 0).ends_with(['？', '?']);
+            if asks {
+                "ましょう。"
+            } else {
+                "ましょう"
+            }
+            .to_string()
+        });
+        t = j::replace(&r.offer, &t, "私が", 0);
+    }
+    if t.contains("ても") || t.contains("でも") {
+        t = j::replace_all_with(&r.may_take_off, &t, |c| {
+            let m = j::group(c, 0);
+            let plain = ["い", "大丈夫", "だ"].iter().any(|e| m.ends_with(e));
+            if plain { "いい" } else { "いいですよ" }.to_string()
+        });
+        t = j::replace(&r.stop_it, &t, "を中止しても", 0);
+        t = j::replace_java(&r.late, &t, "$1来ても", 0);
+        t = j::replace_java(&r.rest, &t, "$1かまいません", 0);
+        if !j::is_match(&r.own, &t) {
+            t = j::replace(&r.you_may, &t, "いいですよ", 0);
+        }
+    }
+    if t.contains("ないで") {
+        // ブレーキをかけないで、離れないでください came out as two bans ("do not lock the brake")
+        t = j::replace_all_with(&r.without, &t, |c| match j::group(c, 1) {
+            own if own.ends_with('し') => "手袋をせずに".to_string(),
+            own => format!("{own}ずに"),
+        });
+        // 鍵をかけないで出かけないでください: "do not lock and go out"
+        t = j::replace_java(&r.lock, &t, "$1てから$2て", 0);
+    }
+    t = j::replace(&r.patient, &t, "本人は", 0);
+    t = j::replace(&r.beside, &t, "私は", 0);
+    t = j::replace(&r.alone, &t, "この人を", 0);
+    t = j::replace(&r.called, &t, "声をかけても", 0).replace("離設", "無断外出");
+    if t.contains("お願い") {
+        t = j::replace(&r.bathe, &t, "をお風呂に入れてください", 0);
+        t = j::replace(&r.feed, &t, "の食事介助をお願い", 0);
+    }
+    // KIND (テーブル拭きを手伝ってくださる -> ご本人が…) is left out: docs/android_sync.md
+    if t.contains("いい") || t.contains("大丈夫") {
+        // いい、自分でやるで (no thanks, I do it myself) came out as "do it for yourself"
+        t = j::replace_all_with(&r.decline, &t, |c| {
+            let at = if c.get(1).is_some() { 1 } else { 3 };
+            let (how, verb) = (j::group(c, at), j::group(c, at + 1));
+            format!("大丈夫です、私は{how}{}", polite(verb))
+        });
+    }
+    t = fell(&t);
+    t = doses_and_oxygen(&t);
+    if t.contains("早く") || t.contains("気を") {
+        t = j::replace(&r.warning, &t, "なかったら", 0);
+    }
+    t
+}
+
+/// JaRequests.forVietnamese, after `fell`: 坐薬は一回一個までです came out as "may be used once at
+/// most" (一回に一個だけ使います is one at a time); 目薬は右目だけで、左目にはささないでください came out
+/// reversed (右目だけです。 is read right); 酸素は二リットルで流しています as "every 2 litres" (the flow is
+/// 酸素の流量は毎分二リットルです).
+fn doses_and_oxygen(t: &str) -> String {
+    static P: LazyLock<[Regex; 4]> = LazyLock::new(|| {
+        let p = |n: &str| tables::pattern(&format!("JaRequests.{n}"));
+        [
+            p("ONE_EACH"),
+            p("ONLY_HERE"),
+            p("OXYGEN_NOW"),
+            p("OXYGEN_SET"),
+        ]
+    });
+    let [one_each, only_here, oxygen_now, oxygen_set] = &*P;
+    let mut t = t.to_string();
+    if t.contains("まで") {
+        t = j::replace_java(one_each, &t, "$1回に$2$3だけ使います", 0);
+    }
+    if t.contains("だけで、") {
+        t = j::replace(only_here, &t, "だけです。", 0);
+    }
+    if t.contains("酸素") {
+        t = j::replace_java(
+            oxygen_set,
+            &t,
+            "酸素の流量は毎分$1リットルにしてください",
+            0,
+        );
+        t = j::replace_java(oxygen_now, &t, "酸素の流量は毎分$1リットルです", 0);
+    }
+    t
+}
+
+/// JaRequests.fell: 廊下で転んで、膝を擦りむきました / 夜中にベッドから落ちていました / 昼ご飯は手をつけて
+/// いません with nobody named came out as "Tôi" (I fell, I did not eat); with 利用者さんが (as
+/// `subject::found_down` writes) it is the one in care. Only with a place in care (or a meal), not a
+/// fall told of oneself in everyday talk (職場で転倒しまして, 駅に行く途中で転んで).
+fn fell(t: &str) -> String {
+    static P: LazyLock<[Regex; 7]> = LazyLock::new(|| {
+        let p = |n: &str| tables::pattern(&format!("JaRequests.{n}"));
+        [
+            p("FELL"),
+            p("WHERE"),
+            p("MEAL"),
+            p("NAMED"),
+            p("CARED"),
+            p("OWN_FALL"),
+            p("DAY_OFF"),
+        ]
+    });
+    let [fell, place, meal, named, cared, own_fall, day_off] = &*P;
+    let off = j::is_match(day_off, t);
+    let mut out = String::with_capacity(t.len() + 32);
+    for s in t.split_inclusive(['。', '！', '!', '？', '?']) {
+        let fallen = fell.find(s).ok().flatten().filter(|m| {
+            let around = if m.as_str().starts_with('手') {
+                meal
+            } else {
+                place
+            };
+            j::is_match(around, s)
+        });
+        // the same with what is told of the one in care (夕食は半分食べました, お風呂に入らず)
+        let m = fallen.or_else(|| cared.find(s).ok().flatten());
+        // ますが、 joins two clauses, 自分で is how the one in care does it, うがい and 歯みがき
+        // have no subject
+        let bare = s
+            .replace("が、", "、")
+            .replace("自分で", "")
+            .replace("うがい", "")
+            .replace("みがき", "");
+        let Some(m) = m.filter(|_| !off && !j::is_match(own_fall, s) && !j::is_match(named, &bare))
+        else {
+            out.push_str(s);
+            continue;
+        };
+        let mut at = s[..m.start()]
+            .rfind('、')
+            .map_or(0, |i| i + '、'.len_utf8());
+        while let Some(c) = s[at..].chars().next().filter(|c| c.is_whitespace()) {
+            at += c.len_utf8();
+        }
+        out.push_str(&s[..at]);
+        out.push_str("利用者さんが");
+        out.push_str(&s[at..]);
+    }
+    out
+}
+
+/// The verbs of DECLINE with ます: 立つ -> 立ちます, 食べる -> 食べます.
+fn polite(verb: &str) -> String {
+    let mut stem = verb.to_string();
+    let i_row = match stem.pop() {
+        _ if verb == "する" => return "します".to_string(),
+        Some('う') => "い",
+        Some('く') => "き",
+        Some('ぐ') => "ぎ",
+        Some('む') => "み",
+        Some('つ') => "ち",
+        // the only る verb of the list that takes り
+        _ if verb == "やる" => "り",
+        _ => "",
+    };
+    format!("{stem}{i_row}ます")
+}
+
+/// JaRequests.notButDo: 一人で立たず、呼んでください came out as "please stand alone, call me"; 〜ないで、
+/// is read right. Only before a request, and not 必ず, まず, 思わず. Before `ja`, which puts
+/// 立たないで、待って in its own order.
+pub fn not_but_do(ja: &str) -> String {
+    if ja.contains('ず') {
+        j::replace(&JA.not_but_do, ja, "ないで、", 0)
+    } else {
+        ja.to_string()
+    }
+}
+
+/// JaRequests.youMay: 〜てもいいです came out as "I can ..." or "can I ...?" in 17 of 30 sentences,
+/// 〜てもかまいません in one (先に帰って, which keeps いいですよ).
+fn you_may(ja: &str) -> String {
+    if !ja.contains("いい") {
+        return ja.to_string();
+    }
+    let r = &*JA;
+    ja.split_inclusive(['。', '！', '!', '？', '?', '\n'])
+        .map(|s| {
+            if j::is_match(&r.i_do, s) {
+                return s.to_string();
+            }
+            j::replace_all_with(&r.you_may_ne, s, |c| {
+                let before = &s[..c.get(0).map_or(0, |m| m.start())];
+                if before.ends_with("帰っても") || before.ends_with("帰って") {
+                    "いいですよ"
+                } else if before.ends_with('も') {
+                    "かまいません"
+                } else {
+                    "もかまいません"
+                }
+                .to_string()
+            })
+        })
+        .collect()
+}
+
+/// JaRequests.BIRDS: 六羽 came out as "six chicks"; right as 6羽の鳥, wrong as 六羽の鳥
+fn birds(ja: &str) -> String {
+    if !ja.contains('羽') {
+        return ja.to_string();
+    }
+    j::replace_all_with(&JA.birds, ja, |c| {
+        let n = j::group(c, 1);
+        let digits = n.chars().all(|c| matches!(c, '0'..='9' | '０'..='９'));
+        let n = if digits {
+            n.to_string()
+        } else {
+            parse(n).to_string()
+        };
+        let end = c.get(0).map_or(0, |m| m.end());
+        let more = if ja[end..].starts_with('い') {
+            "が"
+        } else {
+            ""
+        };
+        format!("{n}羽の鳥{more}")
+    })
+}
+
+/// JaRequests.forNepali: what is left open or shut (閉めたままに was read as "not closed"),
+/// 〜ないようにしてください, giving up a medicine ("do not swallow it").
+pub fn ja_for_ne(ja: &str) -> String {
+    let r = &*JA;
+    let mut t = you_may(ja);
+    for (from, to) in &r.words {
+        t = j::replace_java(from, &t, to, 0);
+    }
+    t = birds(&t);
+    if t.contains("たまま") {
+        t = j::replace(&r.leave, &t, "ておいて", 0);
+    }
+    if t.contains("」と言われ") {
+        // 主治医に電話し、「…」と言われる: "I told the doctor"
+        t = j::replace_all_with(&r.told_by, &t, |c| {
+            let (who, what) = (j::group(c, 1), j::group(c, 2));
+            let end = if j::group(c, 3) == "る" {
+                "言っています"
+            } else {
+                "言っていました"
+            };
+            format!("{who}{what}と{who}が{end}")
+        });
+    }
+    if t.contains("と言われる") {
+        // a record: what the resident says came out as "is said", "will say"
+        t = j::replace_java(&r.said, &t, "$1とご本人が言っています", 0);
+    }
+    if t.contains("てもらう") {
+        // プリンを冷蔵庫に入れてもらう: "put it in", "I put it in for you"
+        t = j::replace_java(&r.have_done, &t, "$1るように頼みます", 0);
+    }
+    if t.contains("ないようにして") {
+        t = j::replace(&r.so_that_not, &t, "ないで", 0);
+    }
+    if t.contains("薬を") || t.contains("くすりを") || t.contains("クスリを") {
+        t = j::replace_all_with(&r.quit, &t, |c| {
+            let own = c.get(1).map_or("", |_| "自分の判断で、");
+            format!("{own}{}飲むのをやめ", j::group(c, 2))
+        });
+    }
+    super::subject::takes_medicine(&t)
+}
+
+/// 立たないで待っていてください was read as "stand and wait": two requests, 待っていてください。
+/// 立たないでください。
+fn wait_first(ja: &str) -> String {
+    j::replace_all_with(&JA.wait, ja, |c| {
+        let (what, wait, end) = (j::group(c, 1), j::group(c, 2), j::group(c, 4));
+        let ne = c.get(3).map_or("", |_| "ね");
+        let end = if end.is_empty() { "。" } else { end };
+        let please = if wait.ends_with('て') {
+            ""
+        } else {
+            "ください"
+        };
+        format!("{wait}{ne}{end}{what}ないで{please}{ne}。")
+    })
+}
+
+/// 呼ばれ and its end, as what somebody does.
+fn called(end: &str) -> String {
+    match end {
+        "" => "呼び".into(),
+        e if e.starts_with('ま') => format!("呼び{e}"),
+        "た" => "呼びました".into(),
+        _ => "呼びます".into(),
+    }
+}
+
+/// JaRequests.calls: 職員を手招きで呼ばれる (a record: the resident does it, said politely)
+/// was read as "is called". ご本人が, unless the sentence has named somebody before.
+fn calls(t: &str) -> String {
+    if !t.contains("呼ばれ") {
+        return t.to_string();
+    }
+    // 隣の利用者様に職員を呼ばれる: the neighbour called them
+    let t = j::replace_all_with(&JA.called_by, t, |c| {
+        let end = called(j::group(c, 3));
+        format!("{}が{}{end}", j::group(c, 1), j::group(c, 2))
+    });
+    j::replace_all_with(&JA.calls, &t, |c| {
+        let Some(m) = c.get(0) else {
+            return String::new();
+        };
+        let before = t[..m.start()].rsplit('。').next().unwrap_or("");
+        // 息子様に大声で職員を呼ばれる: somebody else called them
+        if j::is_match(&JA.named_to, before) {
+            return m.as_str().to_string();
+        }
+        let who = if before.contains(['は', 'が', 'も']) {
+            ""
+        } else {
+            "ご本人が"
+        };
+        let end = called(j::group(c, 2));
+        format!("{who}{}{end}", j::group(c, 1))
+    })
+}
+
+/// JaRequests.rewrite
+pub fn ja(ja: &str) -> String {
+    let called = calls(ja);
+    let ja = called.as_str();
+    let waits = ja.contains("ないで") && ja.contains('待');
+    let two = waits.then(|| wait_first(ja));
+    let ja = two.as_deref().unwrap_or(ja);
+    if !["もらって", "しい", "取って"]
+        .iter()
+        .any(|w| ja.contains(w))
+    {
+        return ja.to_string();
+    }
+    let r = &*JA;
+    let mut out = String::with_capacity(ja.len() + 24);
+    let mut end = 0;
+    for part in j::split(ja, &r.clause) {
+        end += part.len();
+        let mut t = j::replace(&r.hand, part, "を渡して", 0);
+        // 先生に診てもらっていいですか: the doctor does it, nothing is asked of the listener
+        if j::is_match(&r.other, &t) {
+            out.push_str(&t);
+            continue;
+        }
+        if let Some(m) = j::find(&r.may, &t) {
+            // 〜てもらってもよろしいでしょうか keeps its politeness
+            let polite = m.contains("よろしい") || m.contains("でしょう");
+            let with = if polite {
+                "いただけますか"
+            } else {
+                "もらえますか"
+            };
+            t = j::replace(&r.may, &t, with, 0);
+        }
+        // 来てほしいんだけど、無理かな: the speaker is not sure, so it stays as it is
+        if !j::is_match(&r.unsure, &ja[end..]) {
+            t = j::replace(&r.want, &t, "ください", 0);
+        }
+        out.push_str(&t);
+    }
+    out
+}
+
+/// NeRequests.notWithout: रेलिङ नसमाती नहिँड्नुहोस् (do not walk without holding the handrail) came out
+/// as "do not step on the handrail"; रेलिङ समातेर मात्र हिँड्नुहोस् (only holding it) is read right.
+pub fn not_without(ne: &str) -> String {
+    if !ne.contains("नसमाती") && !ne.contains("नलगाई") {
+        return ne.to_string();
+    }
+    j::replace_all_with(&NE.not_without, ne, |c| {
+        let how = if c.get(1).is_some() {
+            "समातेर"
+        } else {
+            "लगाएर"
+        };
+        format!("{how} मात्र{}{}", j::group(c, 3), j::group(c, 4))
+    })
+}
+
+struct Ne {
+    not_without: Regex,
+    asks: Regex,
+    can: Regex,
+    regret: Regex,
+    agent: Regex,
+    past: Regex,
+    for_somebody: Regex,
+    needs: Regex,
+    sentence: Regex,
+    may: Regex,
+    may_do: Regex,
+    dose: Regex,
+    tell_if: Regex,
+    when: Regex,
+    what: Regex,
+    where_: Regex,
+    wanted: Regex,
+    /// बसे -> बसे बस्न बस्दा: the infinitive, and the form after "when"
+    verbs: HashMap<&'static str, Vec<&'static str>>,
+}
+
+static NE: LazyLock<Ne> = LazyLock::new(|| {
+    let p = |n: &str| tables::pattern(&format!("NeRequests.{n}"));
+    Ne {
+        not_without: p("NOT_WITHOUT"),
+        asks: p("ASKS"),
+        can: p("CAN"),
+        regret: p("REGRET"),
+        agent: p("AGENT"),
+        past: p("PAST"),
+        for_somebody: p("FOR_SOMEBODY"),
+        needs: p("NEEDS"),
+        sentence: p("SENTENCE"),
+        may: p("MAY"),
+        may_do: p("MAY_DO"),
+        dose: p("DOSE"),
+        tell_if: p("TELL_IF"),
+        when: p("WHEN"),
+        what: p("WHAT"),
+        where_: p("WHERE"),
+        wanted: p("WANTED"),
+        verbs: tables::pairs("NeRequests.VERBS")
+            .into_iter()
+            .map(|(k, v)| (k, v.split(' ').collect()))
+            .collect(),
+    }
+});
+
+/// यहाँ बसे हुन्छ? -> यहाँ बस्न मिल्छ?; कहाँ राखे हुन्छ? -> कहाँ राख्नु पर्छ?; कति बजे आए हुन्छ? ->
+/// कति बजे आउँदा हुन्छ?
+fn may(r: &Ne, s: &str) -> String {
+    let Some(c) = r.may.captures(s).ok().flatten() else {
+        // औषधि नखाए हुन्छ: you need not take it
+        let other = [&r.dose, &r.when, &r.where_, &r.what];
+        let found = j::captures(&r.may_do, s).filter(|_| !other.iter().any(|p| j::is_match(p, s)));
+        return match found.as_ref().and_then(|c| Some((c, c.get(0)?))) {
+            Some((c, all)) => format!(
+                "{}{}{} पनि हुन्छ{}",
+                &s[..all.start()],
+                j::group(c, 1),
+                r.verbs.get(j::group(c, 2)).map_or("", |v| v[0]),
+                &s[all.end()..]
+            ),
+            None => s.to_string(),
+        };
+    };
+    let (Some(all), Some(v)) = (c.get(0), r.verbs.get(j::group(&c, 1))) else {
+        return s.to_string();
+    };
+    let by = if j::is_match(&r.when, s) {
+        format!("{} हुन्छ", v[2])
+    } else if j::is_match(&r.where_, s) {
+        format!("{}ु पर्छ", v[1])
+    } else if j::is_match(&r.what, s) {
+        all.as_str().to_string()
+    } else {
+        format!("{} मिल्छ", v[1])
+    };
+    format!("{}{by}{}", &s[..all.start()], &s[all.end()..])
+}
+
+/// NeRequests.rewrite
+pub fn ne(ne: &str) -> String {
+    let ne = &*not_without(ne);
+    if !["दिन", "दिए", "हुन्छ", "चाहियो", "भन्नु"]
+        .iter()
+        .any(|w| ne.contains(w))
+    {
+        return ne.to_string();
+    }
+    let r = &*NE;
+    let mut out = String::with_capacity(ne.len());
+    for part in j::split(ne, &r.sentence) {
+        let asked = match r.asks.find(part).ok().flatten() {
+            Some(m) if !j::is_match(&r.regret, &part[m.end()..]) => true,
+            _ => j::is_match(&r.can, part),
+        };
+        let mut s = part.to_string();
+        if asked && !j::is_match(&r.agent, part) && !j::is_match(&r.past, part) {
+            if j::is_match(&r.for_somebody, &s) {
+                s = j::replace(&r.needs, &s, "दिनुपर्छ", 0);
+            }
+            s = j::replace(&r.asks, &s, "दिनुहोस्", 0);
+            s = j::replace(&r.can, &s, "दिनुहुन्छ", 0);
+        } else {
+            s = may(r, &s);
+        }
+        s = j::replace_java(&r.tell_if, &s, "$1मा", 0);
+        if !j::is_match(&r.past, &s) {
+            s = j::replace(&r.wanted, &s, "चाहिन्छ", 0);
+        }
+        out.push_str(&s);
+    }
+    out
+}
+
+/// Not to go out of a room, for Nepali (this app only): 部屋から出て行かないでください came out as
+/// "leave the room, please do not", 廊下に出ないでください as "will perhaps not go" (public model,
+/// 2026-12-27). Said with 行かないで it is right. Only of places: not 電話に出ないで.
+pub fn do_not_leave(ja: &str) -> String {
+    static OUT_OF: LazyLock<Regex> = LazyLock::new(|| {
+        j::p(concat!(
+            "(部屋|居室|病室|玄関|施設|建物|家|食堂|ホール|トイレ|浴室|フロア|病棟)(?:から|を)",
+            "(?:外[にへ])?(?:出て(?:行|い)か|出)ないで"
+        ))
+    });
+    static OUT_TO: LazyLock<Regex> = LazyLock::new(|| {
+        j::p("(廊下|ベランダ|庭|玄関|道路|部屋の外)([にへ])(?:出て(?:行|い)か|出)ないで")
+    });
+    // 黙って出て行かないで: "stay quiet and do not go", 黙って部屋を出ないで "stay quiet, leave the room"
+    static SILENTLY: LazyLock<Regex> = LazyLock::new(|| {
+        j::p("(?:黙って|だまって)(?=[^。、！!？?]{0,10}(?:出|行か|帰ら|離れ|いなくなら|外出し)(?:て(?:行|い)か)?ないで)")
+    });
+    if !ja.contains("ないで") {
+        return ja.to_string();
+    }
+    let ja = j::replace_all_with(&SILENTLY, ja, |_| "何も言わずに".to_string());
+    let t = j::replace_all_with(&OUT_OF, &ja, |c| {
+        format!("{}から外へ行かないで", j::group(c, 1))
+    });
+    j::replace_all_with(&OUT_TO, &t, |c| {
+        format!("{}{}行かないで", j::group(c, 1), j::group(c, 2))
+    })
+}

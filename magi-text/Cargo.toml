@@ -1,0 +1,14 @@
+[package]
+name = "magi-text"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "The text rules of the phone app and the Windows version: what is rewritten before and after the translation model, the hints, the number and negation checks"
+license = "Apache-2.0"
+
+[lib]
+name = "magi_text"
+
+[dependencies]
+fancy-regex = "0.21"
+unicode-normalization = "0.1"

@@ -339,7 +339,6 @@ checksum = "dae608c151f68243f2b000364e1f7b186d9c29845f7d2d85bd31b9ad77ad552b"
 [[package]]
 name = "magi-text"
 version = "0.1.0"
-source = "git+https://github.com/ichirocc/MagiTranslator?rev=53c4fced159488b27f52e7e4da14985c667318c8#53c4fced159488b27f52e7e4da14985c667318c8"
 dependencies = [
  "fancy-regex",
  "unicode-normalization",

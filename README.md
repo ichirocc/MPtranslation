@@ -172,7 +172,7 @@ Android 版 magi.496 から写した 3 つです。実際のマイクではま�
 - 用語集とは別に、決まった言い方（明後日→पर्सि、अस्ति→おととい など）と、モデルが知らないふだんの言葉（絆創膏、松葉杖など）の訳をヒントとして渡します。ベトナム語→日本語にも効きます。
 - 日本語の訳に口調を引き継ぎます：है・nhé は「ね」、नि・không … đâu は「よ」。親しい人への言い方（तिमी、cậu など）のときは「飲んで」「飲んだ？」の形にします（`core-rs/src/post/ja_tone.rs`）。設定の「日本語の訳に口調を引き継ぐ」で切れます。
 - 数だけを数えた発話（十五十六十七）は、モデルを使わずに数字にします（`steps` は `counting`）。
-- 規則の表と訳の規則は、スマホ版の repo の `magi-text`（Rust の crate）にあり、`core-rs/Cargo.toml` でコミットを固定して使います（2026-12-28 から）。書き出しの道具は `magi-text/tools/sync_rules.sh`、くわしくは `docs/android_sync.md`。
+- 規則の表と訳の規則は、スマホ版の repo の `magi-text`（Rust の crate）にあり、`magi-text/` に写しを置いて使います（元のコミットは `magi-text.rev`、写し直しは `tools/update_magi_text.sh`、2026-12-28 から）。書き出しの道具は `magi-text/tools/sync_rules.sh`、くわしくは `docs/android_sync.md`。
 - 読めない規則が 1 つあっても、その規則だけを外し、表のほかの規則は働きます（Android 版の `Patterns.java` と同じ。`check::jregex::p`）。黙って外れたままにならないよう、試験 `every_pattern_compiles` が全部の規則を読ませて確かめます。
 
 効果（この版のモデルで測定。規則が働く文だけを最大 60 文、`tools/eval/rules.py`。chrF++ は参照訳 1 つ。文の数が少ない行は目安です）：

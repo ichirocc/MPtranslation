@@ -1,0 +1,18 @@
+# magi-text/ is a copy of the phone repo's magi-text at magi-text.rev: is it the very copy, and do its tests pass.
+name: magi-text
+on:
+  push:
+    branches: [main]
+    paths: ['magi-text/**', 'magi-text.rev', 'tools/update_magi_text.sh', '.github/workflows/magi-text.yml']
+  pull_request:
+    paths: ['magi-text/**', 'magi-text.rev', 'tools/update_magi_text.sh', '.github/workflows/magi-text.yml']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The copy is MagiTranslator's magi-text at magi-text.rev
+        run: sh tools/update_magi_text.sh
+      - name: cargo test
+        working-directory: magi-text
+        run: cargo test --release --locked
