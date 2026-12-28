@@ -273,7 +273,11 @@ fn inside_compound_only(k: &[char], ja: &[char], work: &[char]) -> bool {
     if !work.contains(k) || !is_han(*k) {
         return false;
     }
-    let han_at = |i: Option<usize>| i.and_then(|i| ja.get(i)).is_some_and(|&c| is_han(c));
+    // Java looks at one UTF-16 unit beside it: half of 𠮷 is no kanji there
+    let han_at = |i: Option<usize>| {
+        i.and_then(|i| ja.get(i))
+            .is_some_and(|&c| c.len_utf16() == 1 && is_han(c))
+    };
     !(0..work.len()).any(|i| {
         work[i] == *k
             && !work.get(i + 1).is_some_and(|&c| is_compound_suffix(c))
@@ -484,6 +488,7 @@ mod tests {
         assert!(has("杖を使います", "杖") && !has("四点杖を渡してください。", "杖"));
         assert!(has("脈を測ります", "脈") && !has("不整脈があります", "脈"));
         assert!(has("不整脈なので脈を測ります", "脈"));
+        assert!(has("𠮷鍵、見つけた。", "鍵")); // as in Java, which sees half of 𠮷
     }
 
     #[test]
