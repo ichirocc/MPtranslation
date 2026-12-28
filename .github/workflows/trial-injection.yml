@@ -35,8 +35,8 @@ jobs:
           f=model/plamo.gguf
           [ -f "$f" ] || curl -fsSL --retry 3 -o "$f" "$MODEL_URL"
           echo "$MODEL_SHA256  $f" | sha256sum -c -
-          [ "${{ matrix.rule }}" = none ] || cat tools/trial/${{ matrix.rule }}.tsv >> core-rs/src/rules/fixed_terms_own.tsv
-          touch core-rs/src/rules/*.tsv
+          [ "${{ matrix.rule }}" = none ] || cat tools/trial/${{ matrix.rule }}.tsv >> magi-text/src/rules/fixed_terms_own.tsv
+          touch magi-text/src/rules/*.tsv magi-text/src/rewrite/hints.rs
           (cd core-rs && cargo build --release --locked --example translate_tsv)
           core-rs/target/release/examples/translate_tsv model/plamo.gguf tools/trial/dau.tsv out.tsv 4 nophrase
           sed 's/^/TRIAL ${{ matrix.rule }}\t/' out.tsv
