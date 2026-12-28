@@ -203,3 +203,8 @@ for space in (1, 3):
     im, truth = records.cut(records.PART, False, space)
     save(f"record_part{space}", im, 0, [truth])
     save(f"record_part{space}_150", records.scale(im, 1.5), 0, [truth])
+# which of them are taken for vertical writing?
+for size, pitch, space in ((12, 13, 3), (12, 13, 5), (13, 14, 4), (14, 15, 5), (16, 17, 5), (16, 18, 7), (18, 19, 6), (20, 22, 7)):
+    im, truth = records.cut(records.PART, False, space, size, pitch)
+    save(f"probe_{size}_{pitch}_{space}", im, 0, [truth])
+    save(f"probe_{size}_{pitch}_{space}_125", records.scale(im, 1.25), 0, [truth])

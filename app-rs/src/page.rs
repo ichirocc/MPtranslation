@@ -793,26 +793,27 @@ impl Rules {
             return self;
         }
         // `at`: the place of (along the line, beside it) on the picture
-        let run_on = |lines: &[f32], from: usize, to: usize, at: &dyn Fn(usize, usize) -> u8| {
+        type At<'a> = &'a dyn Fn(usize, usize) -> u8;
+        let run_on = |lines: &[f32], from: usize, to: usize, least: usize, at: At| {
             let along = |l: &&f32| {
                 let l = **l as usize;
                 let dark = |&i: &usize| (l.saturating_sub(2)..l + 3).any(|l| at(i, l) < 170);
                 10 * (from..to).filter(dark).count() >= 9 * (to - from)
             };
-            // one line of a table with only one that way, else two
             to > from
                 && (to - from) as f32 > 0.8 * letter
-                && lines.iter().filter(along).count() >= lines.len().min(2)
+                && lines.iter().filter(along).count() >= lines.len().min(least)
         };
         let get = |x: usize, y: usize| match x < g.w && y < g.h {
             true => g.px[y * g.w + x],
             false => 255,
         };
         let (up, side) = (|i, l| get(l, i), |i, l| get(i, l));
-        let above = run_on(&self.down, 0, top, &up);
-        let below = run_on(&self.down, bottom + 1, g.h, &up);
-        let before = run_on(&self.across, 0, left, &side);
-        let after = run_on(&self.across, right + 1, g.w, &side);
+        let above = run_on(&self.down, 0, top, 2, &up);
+        let below = run_on(&self.down, bottom + 1, g.h, 2, &up);
+        // a name beside several rows: only the line under the last of them runs on
+        let before = run_on(&self.across, 0, left, 1, &side);
+        let after = run_on(&self.across, right + 1, g.w, 1, &side);
         // a line that is the only one its way makes a table only if all of them go through the whole picture
         let cross = self.across.len().min(self.down.len()) < 2;
         if cross && !(above && below && before && after) {
@@ -1614,7 +1615,9 @@ pub fn better_cell(new: &str, old: &str) -> bool {
     /// taken for a likelier one
     const MORE: f32 = 0.3;
     let (new, old) = (new.trim(), old.trim());
-    if new.is_empty() || new == old {
+    // the ends of a rule, read as strokes beside the text
+    let bare = |t: &str| t.trim_matches(|c| "ー一-－|｜ ".contains(c)).to_string();
+    if new.is_empty() || bare(new) == bare(old) {
         return false;
     }
     if old.is_empty() {
@@ -1622,7 +1625,11 @@ pub fn better_cell(new: &str, old: &str) -> bool {
     }
     let (more, was) = (usual_per_char(new), usual_per_char(old));
     // letters the first reading lost beside a rule are there, and it is no less usual
-    let whole = letters(new) > letters(old) && more >= was;
+    let signs = |t: &str| {
+        let sign = |c: &char| !c.is_whitespace() && !"ー一-－|｜・.,、。".contains(*c);
+        t.chars().filter(sign).count()
+    };
+    let whole = signs(old) >= 8 && signs(new) > signs(old) && more >= was;
     10 * letters(new) >= 8 * letters(old)
         && digits(new) >= digits(old)
         && (more > was + MORE || whole)
@@ -2041,6 +2048,8 @@ mod tests {
         let whole = "声がある。うっすら赤くなっており職員に見てもらう。";
         assert!(better_cell(whole, "声があっ赤くなおり職員に見ても"));
         assert!(!better_cell("声があっ赤くなおり職員に見ても", whole));
+        // the ends of a rule are no letters
+        assert!(!better_cell("一入浴", "入浴") && !better_cell("ー検温ー", "検温"));
     }
 
     #[test]

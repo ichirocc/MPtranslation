@@ -464,7 +464,10 @@ fn lines_apart(
     let limit = OcrEngine::MaxImageDimension()? as f64;
     let k = k.min(limit / sheet.page.w.max(sheet.page.h) as f64);
     let read = recognize(engine, &bitmap(&open(&sheet.page.bmp())?, k, 0)?)?.shrunk(k as f32);
-    Ok(Some(sheet.back(read.levelled().0, clear)))
+    let read = sheet.back(read.levelled().0, clear);
+    #[cfg(test)]
+    println!("APART {:?}", page::compose(&read, rules).text());
+    Ok(Some(read))
 }
 
 /// Cells that are a time or a number with a letter among the digits (1 1 :圓, 圓4417): the

@@ -193,11 +193,11 @@ PART = [
 ]
 
 
-def cut(rows=CUT, names=True, space=1):
+def cut(rows=CUT, names=True, space=1, size=15, pitch=16):
     """A part of such a screen cut out with the mouse: the last row has no line below it, and the text stands
     right beside the lines on both sides. `names`: with the column of the names. `space`: between the letters;
     from 2 on they stand further apart than the lines do, and a reader takes them for vertical writing."""
-    size, pitch, chars = 15, 16, 27
+    chars = 27
     wide = [128 if names else 0, 82, (size + space) * chars + 6]
     f = ImageFont.truetype(path_, size)
     cells = [wrap(c, chars) for _, _, c, _ in rows]
