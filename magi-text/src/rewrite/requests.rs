@@ -144,7 +144,7 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
             ),
             // 歩く練習は1日2回、十分ずつ: "enough", the minutes lost. Not 十分間に合う
             (
-                j::p(r"(?<![0-9０-９一二三四五六七八九十百千])十分(?=ずつ|おき|ごと|以内|程度|間(?!に合))"),
+                j::p(r"(?<![0-9０-９一二三四五六七八九十百千])十分(?=ずつ|おき|ごと|以内|程度|間(?!に合|にあ))"),
                 "10分",
             ),
             // 息を吸うたびに: "in the hand" in 4 of 4 sentences
@@ -256,6 +256,12 @@ pub fn ja_for_vi(ja: &str) -> String {
         t = j::replace(&r.shock, &t, "患者さんに", 0);
     }
     t = fell(&t);
+    if t.contains("十分ずつ") {
+        // 足踏みを十分ずつ: "evenly", "bit by bit" (JaRequests.JUPPUN_EACH)
+        static JUPPUN_EACH: LazyLock<Regex> =
+            LazyLock::new(|| tables::pattern("JaRequests.JUPPUN_EACH"));
+        t = j::replace(&JUPPUN_EACH, &t, "10分", 0);
+    }
     t = doses_and_oxygen(&t);
     if t.contains("早く") || t.contains("気を") {
         t = j::replace(&r.warning, &t, "なかったら", 0);

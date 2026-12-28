@@ -253,9 +253,9 @@ static CLOCK: LazyLock<Regex> = LazyLock::new(|| {
     p("午前|午後|時半|[0-9０-９]+分|(?<![〇一二三四五六七八九十百千0-9０-９])(?:[〇二三四五六七八九十0-9０-９][〇一二三四五六七八九十0-9０-９]*|一[〇一二三四五六七八九十0-9０-９]+)時(?!間|期|的|代)")
 });
 /// 十分 (じゅうぶん) means "enough"; it is 10 minutes only after an hour (三時十分) or before a
-/// duration/relative marker (十分間, 十分後, 十分ほど ...)
+/// duration/relative marker (十分間, 十分後, 十分ほど ...); 十分間に合う is "in good time", not "in 10 minutes"
 static JUPPUN_AFTER: LazyLock<Regex> =
-    LazyLock::new(|| p("^分(?:間|後|前|以内|ほど|くらい|ぐらい|程度|おき|ごと)"));
+    LazyLock::new(|| p("^分(?:間(?!に合|にあ)|後|前|以内|ほど|くらい|ぐらい|程度|おき|ごと)"));
 /// magi.336: a body temperature only (34-42 度): もう1度5分後に is "once more, 5 minutes later", not 1.5度
 static TEMP_BU: LazyLock<Regex> = LazyLock::new(|| p("(?<![0-9])(3[4-9]|4[0-2])度(\\d)分"));
 /// か: 時間を割かれる; 8割から is a share
@@ -319,6 +319,16 @@ pub fn to_digits(text: &str) -> String {
     same_value(&converted.replace('\u{E002}', "一時"))
 }
 
+/// Devanagari and full-width digits as 0-9: Java's parseInt reads them, and `\d` finds them on Android.
+fn plain_digits(n: &str) -> String {
+    let plain = |c: char| match c {
+        '०'..='९' => char::from(b'0' + (c as u32 - '०' as u32) as u8),
+        '０'..='９' => char::from(b'0' + (c as u32 - '０' as u32) as u8),
+        _ => c,
+    };
+    n.chars().map(plain).collect()
+}
+
 /// 38度2分 -> 38.2度 (body temperature: 分 is a tenth of a degree; the model read it as
 /// minutes, ३७ डिग्री २ मिनेट), 8割 -> 80%. 半年 stays (6か月 made आधा वर्ष look like a lost 6).
 fn same_value(t: &str) -> String {
@@ -327,7 +337,7 @@ fn same_value(t: &str) -> String {
         return t;
     }
     let t = j::replace_all_with(&WARI_RANGE, &t, |c| {
-        let n = |i| group(c, i).parse::<u32>().unwrap_or(0);
+        let n = |i| plain_digits(group(c, i)).parse::<u32>().unwrap_or(0);
         let (a, b) = (n(1), n(4));
         let to = match group(c, 3) {
             // 2、3割 is about two or three; 居室1、8割 is a room and a share, 8割、10割 two shares
@@ -341,7 +351,7 @@ fn same_value(t: &str) -> String {
         format!("{}{to}{}%", a * 10, b * 10)
     });
     j::replace_all_with(&WARI, &t, |c| {
-        match group(c, 1)
+        match plain_digits(group(c, 1))
             .parse::<u64>()
             .ok()
             .and_then(|v| v.checked_mul(10))
