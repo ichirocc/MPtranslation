@@ -2138,8 +2138,7 @@ impl App {
         };
         let cells = b.job.cells();
         if let Some(i) = b.frame {
-            let whole: Option<Vec<String>> = cells.into_iter().collect();
-            let whole = whole.map(|v| v.join("\n")).filter(|t| !t.is_empty());
+            let whole = p.seen.page.of_frame(i, &cells, &b.job.kept());
             if let Some(t) = p.translated.get_mut(i) {
                 *t = whole;
             }
@@ -2147,7 +2146,7 @@ impl App {
             if cells.iter().all(Option::is_none) {
                 return false;
             }
-            p.translated = p.seen.page.by_frame(&cells);
+            p.translated = p.seen.page.by_frame(&cells, &b.job.kept());
         }
         let (ja, tr) = (p.seen.page.text(), p.seen.page.text_with(&p.translated));
         let head = picture_head(&p.seen.page);

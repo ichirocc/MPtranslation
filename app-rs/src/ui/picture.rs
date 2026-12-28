@@ -1448,7 +1448,7 @@ mod tests {
                 let word = "बिहानको खानापछि औषधि खुवाउनुहोस् ";
                 job.done(&word.repeat(n.div_ceil(12)));
             }
-            let texts = seen.page.by_frame(&job.cells());
+            let texts = seen.page.by_frame(&job.cells(), &job.kept());
             let (p, cut) = translated(&seen, &texts).unwrap();
             assert_eq!((p.w, p.h), (seen.picture.w, seen.picture.h));
             assert!(p.px != seen.picture.px);
