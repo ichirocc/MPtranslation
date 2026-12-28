@@ -410,6 +410,8 @@ pub struct Runtime {
     /// the tone of the source is carried into the Japanese
     ja_tone: AtomicBool,
     replacements: Mutex<Replacements>,
+    /// the user's words in Latin letters with their capitals (latin_case)
+    latin_case: Mutex<crate::latin_case::LatinCase>,
 }
 
 impl Runtime {
@@ -459,6 +461,7 @@ impl Runtime {
             noise_feeding: AtomicBool::new(false),
             ja_tone: AtomicBool::new(true),
             replacements: Mutex::default(),
+            latin_case: Mutex::default(),
         }
     }
 
@@ -585,6 +588,7 @@ impl Runtime {
         } else {
             String::new()
         });
+        *lock(&self.latin_case) = crate::latin_case::LatinCase::new(table.japanese());
         tr.set_word_table(table);
         let texts = read("asr_replace.tsv");
         let text = texts.fold(String::new(), |a, b| {
@@ -1221,6 +1225,8 @@ impl Runtime {
         let text = heard::put_right(&res.text, earlier.iter().map(String::as_str));
         // the user's own list has the last word
         let text = lock(&self.replacements).apply(&text);
+        // adl -> ADL, as the user wrote it: the model has small letters only
+        let text = lock(&self.latin_case).restore(&text);
         let kept = heard::remembered(&res.text);
         if text != res.text {
             let was = std::mem::replace(&mut res.text, text);
