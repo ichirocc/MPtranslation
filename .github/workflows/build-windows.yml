@@ -79,13 +79,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "choco install innosetup failed" }
       - name: Build & Package All-in-One
         shell: pwsh
+        env:
+          # the build's number, by which an installed app knows a newer one (app-rs/src/update.rs)
+          MAGI_BUILD: ${{ github.run_number }}
         run: |
           # Pushes build code only; a manual run can bundle the models. The app
           # downloads missing models on first start either way.
           if ("${{ github.event_name == 'workflow_dispatch' && inputs.bundle_models }}" -eq "true") {
-            ./build_all_in_one.ps1
+            ./build_all_in_one.ps1 -AppVersion "3.2.${{ github.run_number }}"
           } else {
-            ./build_all_in_one.ps1 -SkipModelDownload -AllowIncompleteModels
+            ./build_all_in_one.ps1 -AppVersion "3.2.${{ github.run_number }}" -SkipModelDownload -AllowIncompleteModels
           }
       - name: Install smoke test (silent install, DLL load, translation, uninstall)
         shell: pwsh
@@ -115,3 +118,50 @@ jobs:
           $files += (Get-ChildItem installer/licenses/THIRD_PARTY_NOTICES.txt, installer/licenses/PLaMo_Community_License_ja.txt).FullName
           gh release create $env:TAG @files --target $env:GITHUB_SHA --title "MagiTranslator $env:TAG" --notes-file installer/release_notes.md
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
+
+  # The user's card 2026-12-28 ("付ける（モデルなしを公開）"): every build of main that passed the
+  # tests and the install smoke test is offered to the installed apps. Only the setup WITHOUT
+  # models goes out (never a LoRA or personal data); the app looks once a day and installs it
+  # after it has been closed (app-rs/src/update.rs).
+  publish-update:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [unit-tests, build-win]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: MagiTranslator-Setup-Win11-x64
+          path: setup
+      - name: Release pc-bN with update.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          exes=(setup/*.exe); bins=(setup/*.bin)
+          [ ${#exes[@]} -eq 1 ] || { echo "expected one setup exe, found ${#exes[@]}"; exit 1; }
+          [ ${#bins[@]} -eq 0 ] || { echo "a setup with models is not published"; exit 1; }
+          mkdir -p out
+          file="MagiTranslator-Update-b$N.exe"
+          cp "${exes[0]}" "out/$file"
+          size=$(stat -c %s "out/$file")
+          [ "$size" -le $((400*1024*1024)) ] || { echo "too large for an update: $size"; exit 1; }
+          sha=$(sha256sum "out/$file" | cut -d' ' -f1)
+          printf '{"build":%s,"file":"%s","size":%s,"sha256":"%s"}' "$N" "$file" "$size" "$sha" > out/update.json
+          cat out/update.json
+          {
+            echo "パソコン版の自動更新用です（b$N、${GITHUB_SHA:0:7}）。モデルは入っていません。インストール済みのアプリが 1 日 1 回確かめ、閉じたあとに入れます。初めて入れるときは、アプリが必要なモデルを取得します。"
+            echo
+            echo "**Built with PLaMo.** 翻訳には株式会社 Preferred Networks の PLaMo 3 Translate を使っています。PLaMo コミュニティライセンス契約（PLaMo_Community_License_ja.txt）が、このモデルを使うすべての人に適用されます。同梱の部品の利用条件は THIRD_PARTY_NOTICES.txt にあります。介護用の追加学習（LoRA）や、個人の情報は入っていません。"
+          } > out/notes.md
+          gh release create "pc-b$N" "out/$file" out/update.json \
+            installer/licenses/THIRD_PARTY_NOTICES.txt installer/licenses/PLaMo_Community_License_ja.txt \
+            --target "$GITHUB_SHA" --title "MagiTranslator b$N（自動更新用・モデルなし）" --notes-file out/notes.md --latest
+          # what the apps will read
+          gh release download "pc-b$N" -p update.json -O - | cmp - out/update.json
+          # keep the newest three updates
+          gh release list --limit 100 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("pc-b"))] | sort_by(.createdAt) | reverse | .[3:] | .[].tagName' |
+            while read -r t; do gh release delete "$t" --yes --cleanup-tag; done

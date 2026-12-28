@@ -88,8 +88,12 @@ const CTX_MAX_ENTRIES: usize = 8;
 const CTX_MAX_CHARS: usize = 200;
 const OTHER_MIN_CHARS: usize = 3;
 const REFINE_AUTO_OFF_MS: f64 = 1000.0; // mean extra time over the last 5 refined utterances
-const ASR_QUEUE_MAX: usize = 8;
-const TRANS_QUEUE_MAX: usize = 16;
+/// Voice waiting to be heard: one hour at most (the phone app's rule); beyond that the oldest goes and the
+/// conversation says how many seconds were not heard. Translations are never dropped: while more wait, they go
+/// without the earlier turns to catch up.
+const ASR_QUEUE_MAX_SAMPLES: usize = 3600 * crate::vad::SAMPLE_RATE;
+/// From the third waiting utterance on, the voice is kept as 16-bit (the phone app measured no more errors).
+const ASR_QUEUE_FLOAT: usize = 2;
 /// How often the translation worker looks again when warming is due but held
 /// back by a final recognition or a caller waiting for the LLM lock.
 const WARM_RECHECK: Duration = Duration::from_millis(50);
@@ -121,10 +125,34 @@ struct AsrTask {
     gen: u64,
     hist_gen: u64,
     pcm: Vec<f32>,
+    /// the voice while it waits far back in the line (pcm is then empty)
+    pcm16: Vec<i16>,
     src: String,
     dst: String,
     /// already cut where another person begins to speak
     one_speaker: bool,
+}
+impl AsrTask {
+    fn samples(&self) -> usize {
+        self.pcm.len() + self.pcm16.len()
+    }
+    /// 16-bit while it waits far back in the line
+    fn pack(&mut self) {
+        if !self.pcm.is_empty() {
+            self.pcm16 = self
+                .pcm
+                .iter()
+                .map(|&x| (x.clamp(-1.0, 1.0) * 32767.0).round() as i16)
+                .collect();
+            self.pcm = Vec::new();
+        }
+    }
+    fn unpack(&mut self) {
+        if self.pcm.is_empty() && !self.pcm16.is_empty() {
+            self.pcm = self.pcm16.iter().map(|&x| x as f32 / 32767.0).collect();
+            self.pcm16 = Vec::new();
+        }
+    }
 }
 struct PartialTask {
     id: i64,
@@ -855,6 +883,7 @@ impl Runtime {
                     gen,
                     hist_gen: hg,
                     pcm,
+                    pcm16: Vec::new(),
                     src: s1.clone(),
                     dst: d1.clone(),
                     one_speaker: false,
@@ -992,7 +1021,7 @@ impl Runtime {
         if !clean.bytes().any(|c| c > b' ') || !text_util::valid_pair(s, d) {
             return -1;
         }
-        let (id, dropped) = {
+        let id = {
             // No.9 & No.10: id, history generation and enqueue are atomic under the state lock.
             let mut st = lock(&self.state);
             let id = st.next_utt_id;
@@ -1000,12 +1029,6 @@ impl Runtime {
             st.times
                 .put(id, crate::timing::Times::typed(Instant::now()));
             let hg = st.history_gen;
-            let dropped = if st.trans_queue.len() >= TRANS_QUEUE_MAX {
-                st.trans_queue.pop_front()
-            } else {
-                None
-            };
-            st.dropped.1 += dropped.is_some() as u64;
             st.note_ctx_pair(if s == "ja" { d } else { s });
             // Typed Japanese is reliable context; typed text of the other side did
             // not go through ASR, so its translation may be context too.
@@ -1020,12 +1043,8 @@ impl Runtime {
                 dst: d.into(),
                 ctx_ok: s != "ja",
             });
-            (id, dropped)
+            id
         };
-        if let Some(t) = dropped {
-            self.notify_status("queue_drop");
-            self.notify_trans(t.id, &t.text, "", "queue_drop", 0.0);
-        }
         self.trans_cv.notify_one();
         id
     }
@@ -1142,17 +1161,24 @@ impl Runtime {
         }
     }
 
-    fn enqueue_asr(&self, task: AsrTask) {
+    fn enqueue_asr(&self, mut task: AsrTask) {
         let dropped = {
             let mut st = lock(&self.state);
-            let dropped = if st.asr_queue.len() >= ASR_QUEUE_MAX {
-                st.asr_queue.pop_front().map(|t| (t.id, t.src))
-            } else {
-                None
-            };
-            st.dropped.0 += dropped.is_some() as u64;
-            let id = task.id;
+            if st.asr_queue.len() >= ASR_QUEUE_FLOAT {
+                task.pack();
+            }
             st.asr_queue.push_back(task);
+            let id = st.asr_queue.back().map_or(0, |t| t.id);
+            // more than an hour of voice waits: the oldest goes, and the conversation says so
+            let mut dropped = Vec::new();
+            while st.asr_queue.len() > 1
+                && st.asr_queue.iter().map(AsrTask::samples).sum::<usize>() > ASR_QUEUE_MAX_SAMPLES
+            {
+                if let Some(t) = st.asr_queue.pop_front() {
+                    dropped.push((t.id, t.src.clone(), t.samples()));
+                }
+            }
+            st.dropped.0 += dropped.len() as u64;
             // Discard any stale partial for the same or earlier utterance.
             if st.pending_partial.as_ref().is_some_and(|p| p.id <= id) {
                 st.pending_partial = None;
@@ -1162,32 +1188,22 @@ impl Runtime {
             }
             dropped
         };
-        if let Some((id, lang)) = dropped {
-            self.notify_partial(id, "", &lang, 1, 0.0);
+        for (id, lang, n) in dropped {
+            let secs = n.div_ceil(crate::vad::SAMPLE_RATE);
+            self.notify_trans(id, "", &lang, &format!("asr_drop:{secs}"), 0.0);
             self.notify_status("queue_drop");
         }
         self.asr_cv.notify_one();
     }
 
     fn enqueue_trans(&self, task: TransTask) {
-        let dropped = {
+        {
             let mut st = lock(&self.state);
             if task.hist_gen != st.history_gen {
                 return;
             }
             st.times.with(task.id, |t| t.text_at = Some(Instant::now()));
-            let dropped = if st.trans_queue.len() >= TRANS_QUEUE_MAX {
-                st.trans_queue.pop_front()
-            } else {
-                None
-            };
-            st.dropped.1 += dropped.is_some() as u64;
             st.trans_queue.push_back(task);
-            dropped
-        };
-        if let Some(t) = dropped {
-            self.notify_status("queue_drop");
-            self.notify_trans(t.id, &t.text, "", "queue_drop", 0.0);
         }
         self.trans_cv.notify_one();
     }
@@ -1287,8 +1303,9 @@ impl Runtime {
                 if !self.workers_running.load(Ordering::SeqCst) {
                     break;
                 }
-                if let Some(t) = st.asr_queue.pop_front() {
+                if let Some(mut t) = st.asr_queue.pop_front() {
                     self.asr_busy.store(true, Ordering::SeqCst); // with the pop: status never reads "idle" in between
+                    t.unpack();
                     (Some(t), None, None)
                 } else if let Some(p) = st.pending_pause.take() {
                     (None, Some(p), None)
@@ -1414,6 +1431,7 @@ impl Runtime {
                 gen: task.gen,
                 hist_gen: task.hist_gen,
                 pcm,
+                pcm16: Vec::new(),
                 src: task.src.clone(),
                 dst: task.dst.clone(),
                 one_speaker: true,
@@ -1659,11 +1677,14 @@ impl Runtime {
         let validator = move |src: &str, sl: &str, out: &str, dl: &str| -> Verdict {
             self.call_validator(vfn, src, sl, out, dl)
         };
+        // more translations wait: this one without the earlier turns, to catch up (the phone app's rule)
+        let rush = !lock(&self.state).trans_queue.is_empty();
         let outcome = {
             let mut llm = lock(&self.llm);
             match llm.as_mut() {
                 Some(tr) if valid() => {
                     tr.sync_history(task.hist_gen);
+                    tr.set_rush(rush);
                     let c = self.callbacks();
                     tr.set_draft(c.draft.map(|f| {
                         let (id, src) = (task.id, cs(&task.text));
