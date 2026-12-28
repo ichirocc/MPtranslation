@@ -17,6 +17,9 @@ rten-tensor = "0.28"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+# the GPU trial of the speed check (gpu_probe.rs)
+wgpu = "31"
+pollster = "1"
 
 [target.'cfg(windows)'.dependencies]
 windows-numerics = "0.3"

@@ -20,7 +20,7 @@
 //! `nereq` (Nepali), `viin` (Vietnamese), `count` (Japanese), `hint` (language from,
 //! to, text; `own` with fixed_terms_own.tsv; its parts `fixed`, `names`, `words`), `neg` (Japanese, Nepali),
 //! `keyja`, `usual`, `phrvi`, `back` (Japanese), `call`, `last`, `quote` (Nepali), `subj` (Japanese,
-//! question or "", then turns as Japanese TAB Nepali); compared by tools/android/Parity.java.
+//! question or "", then turns as Japanese TAB Nepali); compared by MagiTranslator magi-text/tools/Parity.java.
 //! Speech (crate::terms::heard): `heard` (Japanese, then the texts before it).
 //! Lines are run on every core; the output keeps the input order.
 use std::io::Write;

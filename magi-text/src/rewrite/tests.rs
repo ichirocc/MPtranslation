@@ -759,7 +759,9 @@ fn java_parity() {
             "back" => subject::without_back(c[1]),
             "subj" => {
                 let turns: Vec<_> = c[3..c.len() - 1]
-                    .chunks_exact(2)
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
                     .map(|p| (p[0], p[1]))
                     .collect();
                 subject::add(c[1], Some(c[2]).filter(|q| !q.is_empty()), &turns)
