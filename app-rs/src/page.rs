@@ -564,7 +564,7 @@ impl Read {
 }
 
 /// The places with print that `read` does not have: ink of the height of a line, longer than
-/// one or two letters unless it ends the sentence of the line above, that is no ruled line and no photo. `g`: evened print, dark on white.
+/// one or two letters, that is no ruled line and no photo. `g`: evened print, dark on white.
 pub fn unread(g: &Gray, read: &Read) -> Vec<Boxed> {
     /// more than this is a photo or a pattern, not print
     const MANY: usize = 40;
@@ -610,7 +610,6 @@ pub fn unread(g: &Gray, read: &Read) -> Vec<Boxed> {
     }
     let on = |i: usize| 10 * count[i] >= q * q;
     let mut seen = vec![false; cw * ch];
-    let lines: Vec<Boxed> = read.lines.iter().map(|l| around(l)).collect();
     let mut out = Vec::new();
     for from in 0..cw * ch {
         if seen[from] || !on(from) {
@@ -642,19 +641,7 @@ pub fn unread(g: &Gray, read: &Read) -> Vec<Boxed> {
             h: ((b + 1 - t) * q) as f32,
         };
         let full = all as f32 / (place.w * place.h);
-        // the last letters of a wrapped sentence, under the beginning of its line
-        let wrapped = || {
-            place.w > 0.6 * h
-                && lines.iter().any(|l| {
-                    let down = mid_y(&place) - (l.y + l.h);
-                    l.w > 8.0 * h
-                        && (l.x - 2.5 * h..l.x + 0.6 * h).contains(&place.x)
-                        && (0.0..1.3 * h).contains(&down)
-                })
-        };
-        if (0.5 * h..2.3 * h).contains(&place.h)
-            && (0.06..0.6).contains(&full)
-            && (place.w > 1.6 * h || wrapped())
+        if (0.5 * h..2.3 * h).contains(&place.h) && place.w > 1.6 * h && (0.06..0.6).contains(&full)
         {
             out.push(place);
         }
@@ -781,36 +768,6 @@ pub fn rules(g: &Gray) -> Rules {
 }
 
 impl Rules {
-    /// A table cut out of a screen can end in the middle of a row: where two of its lines run
-    /// on to the edge of the picture, that edge closes the row. `g`: evened print.
-    pub fn closed(mut self, g: &Gray, letter: f32) -> Rules {
-        let (Some(&first), Some(&last)) = (self.across.first(), self.across.last()) else {
-            return self;
-        };
-        if self.across.len() < 2 || self.is_notebook(letter) {
-            return self;
-        }
-        let run_on = |from: usize, to: usize| {
-            let dark = |x: usize, y: usize| {
-                (x.saturating_sub(2)..(x + 3).min(g.w)).any(|x| g.px[y * g.w + x] < 170)
-            };
-            let along = |d: &&f32| {
-                let n = (from..to).filter(|&y| dark(**d as usize, y)).count();
-                10 * n >= 9 * (to - from)
-            };
-            (to - from) as f32 > 0.8 * letter && self.down.iter().filter(along).count() >= 2
-        };
-        let below = (last as usize + 1).min(g.h);
-        let (top, bottom) = (run_on(0, first as usize), run_on(below, g.h));
-        if top {
-            self.across.insert(0, 0.0);
-        }
-        if bottom {
-            self.across.push(g.h as f32);
-        }
-        self
-    }
-
     /// The first line of a table can be missing, where a photo from the side leaves it slanted:
     /// words left of the others in most of the rows are a column all the same.
     fn with_first_column(&self, lines: &[Vec<Boxed>]) -> Rules {
@@ -1470,8 +1427,7 @@ fn digits(t: &str) -> usize {
     t.chars().filter(char::is_ascii_digit).count()
 }
 
-/// The reading `new` of a cell is better than `old`: plainly more usual Japanese, or as usual
-/// and longer, with no
+/// The reading `new` of a cell is better than `old`: plainly more usual Japanese, with no
 /// fewer numbers and not much shorter (a reading that leaves a line out is not better).
 pub fn better_cell(new: &str, old: &str) -> bool {
     /// how much more usual per character (natural logarithm): about one letter in five
@@ -1484,43 +1440,12 @@ pub fn better_cell(new: &str, old: &str) -> bool {
     if old.is_empty() {
         return paste::reading_score(new) > 0;
     }
-    let (more, was) = (usual_per_char(new), usual_per_char(old));
-    // letters the first reading lost beside a rule are there, and it is no less usual
-    let whole = letters(new) > letters(old) && more >= was;
     10 * letters(new) >= 8 * letters(old)
         && digits(new) >= digits(old)
-        && (more > was + MORE || whole)
+        && usual_per_char(new) > usual_per_char(old) + MORE
 }
 
 impl Page {
-    /// The cells of the table with more than one line of print, to be read one by one: beside
-    /// a rule the reader loses the first letters of a line, and a last line of two letters.
-    pub fn cells_of_text(&self, rules: &Rules) -> Vec<Boxed> {
-        /// each takes the reader some hundredths of a second
-        const MANY: usize = 40;
-        let mut at: Vec<(usize, usize)> = Vec::new();
-        for f in &self.frames {
-            let high = median(f.parts.iter().map(|b| b.h).collect());
-            if f.parts.is_empty() || f.place.h < 1.8 * high {
-                continue;
-            }
-            let row = between(&rules.across, mid_y(&f.place));
-            let col = between(&rules.down, mid_x(&f.place));
-            at.extend(row.zip(col));
-        }
-        at.sort_unstable();
-        at.dedup();
-        at.truncate(MANY);
-        let cell = |(r, c): (usize, usize)| Boxed {
-            text: String::new(),
-            x: rules.down[c],
-            y: rules.across[r],
-            w: rules.down[c + 1] - rules.down[c],
-            h: rules.across[r + 1] - rules.across[r],
-        };
-        at.into_iter().map(cell).collect()
-    }
-
     /// `other`: the same picture read without its ruled lines. A frame that lies in one cell
     /// of the `rules` keeps the reading of that cell that is better. Text outside the table
     /// stays as it was, and so does the order. The cells are found by their places, not by
@@ -1929,99 +1854,6 @@ mod tests {
         assert!(!better_cell("体温は高い", "体温は3ア.5"));
         assert!(better_cell("見本 花子", ""));
         assert!(!better_cell("", "見本 花子"));
-        // letters lost beside a rule, and the end of the sentence
-        let whole = "声がある。うっすら赤くなっており職員に見てもらう。";
-        assert!(better_cell(whole, "声があっ赤くなおり職員に見ても"));
-        assert!(!better_cell("声があっ赤くなおり職員に見ても", whole));
-    }
-
-    #[test]
-    fn a_table_cut_out_in_the_middle_of_a_row() {
-        let (w, h) = (300, 200);
-        let mut g = Gray {
-            w,
-            h,
-            px: vec![255; w * h],
-        };
-        for y in [20, 100] {
-            g.px[y * w..(y + 1) * w].fill(0);
-        }
-        for x in [60, 150] {
-            (20..h).for_each(|y| g.px[y * w + x] = 0);
-        }
-        let found = rules(&g);
-        assert_eq!(found.across, [20.0, 100.0]);
-        let closed = found.clone().closed(&g, 16.0);
-        // the lines do not run up to the top: what stands there is a heading
-        assert_eq!(closed.across, [20.0, 100.0, 200.0]);
-        let b = |t: &str, x: f32, y: f32| Boxed {
-            text: t.into(),
-            x,
-            y,
-            w: 100.0,
-            h: 16.0,
-        };
-        let read = Read {
-            lines: vec![
-                vec![b("体操を行う", 155.0, 30.0)],
-                vec![b("体操のあと靴の中が", 155.0, 105.0)],
-                vec![b("狭いと連絡あり", 155.0, 125.0)],
-            ],
-            angle: 0.0,
-            w: w as f32,
-            h: h as f32,
-        };
-        let whole = Rules {
-            down: vec![60.0, 150.0, 290.0],
-            ..closed
-        };
-        let page = compose(&read, &whole);
-        assert_eq!(page.frames.len(), 2, "{page:?}");
-        assert_eq!(page.frames[1].cell, Some((1, 1)));
-        // only the cell of several lines is read by itself
-        let cells = page.cells_of_text(&whole);
-        assert_eq!(cells.len(), 1);
-        let c = &cells[0];
-        assert_eq!((c.x, c.y, c.w, c.h), (150.0, 100.0, 140.0, 100.0));
-        // the table ends at its last line
-        (101..h).for_each(|y| g.px[y * w + 60] = 255);
-        assert_eq!(rules(&g).closed(&g, 16.0).across, [20.0, 100.0]);
-    }
-
-    #[test]
-    fn the_last_letters_of_a_sentence_are_not_left_out() {
-        let (w, h) = (400, 120);
-        let mut g = Gray {
-            w,
-            h,
-            px: vec![255; w * h],
-        };
-        let mut letter = |x: usize, y: usize| {
-            for k in [0, 8, 16] {
-                g.px[(y + k) * w + x..(y + k) * w + x + 18].fill(0);
-                g.px[(y + k + 1) * w + x..(y + k + 1) * w + x + 18].fill(0);
-            }
-            (y..y + 18).for_each(|y| g.px[y * w + x + 8] = 0);
-        };
-        (0..12).for_each(|k| letter(20 + 22 * k, 20));
-        letter(20, 50);
-        letter(300, 90); // a sign by itself
-        let one = |k: usize| Boxed {
-            text: "字".into(),
-            x: 20.0 + 22.0 * k as f32,
-            y: 20.0,
-            w: 18.0,
-            h: 18.0,
-        };
-        let read = Read {
-            lines: vec![(0..12).map(one).collect()],
-            angle: 0.0,
-            w: w as f32,
-            h: h as f32,
-        };
-        let gaps = unread(&g, &read);
-        assert_eq!(gaps.len(), 1, "{gaps:?}");
-        assert!(gaps[0].x < 25.0 && (45.0..55.0).contains(&gaps[0].y));
     }
 
     #[test]
