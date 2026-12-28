@@ -520,3 +520,22 @@ fn spaces_as_android_reads_them() {
     assert!(j::split_spaces(" ").is_empty());
     assert!(j::is_match(&j::p(r"^\d\s\S$"), "८\u{3000}x"));
 }
+
+/// JaNeLibraryTest, magi.581: thousands commas next to 万 / 億, kanji amounts before ドル / 店, U-23
+#[test]
+fn amounts_of_magi581() {
+    for (ja, want) in [
+        ("1億9,200万円", "192000000円"),
+        ("3万2,000円", "32000円"),
+        ("2,500万円", "25000000円"),
+        ("12,000円", "12,000円"),
+        ("三千八百六億ドル", "380600000000ドル"),
+        ("三千八百店", "3800店"),
+        ("一件落着", "一件落着"),
+        ("ユー23割と話題", "ユー23割と話題"),
+        ("U-23割", "U-23割"),
+        ("3割と言われる", "30%と言われる"),
+    ] {
+        assert_eq!(numbers::to_digits(ja), want, "{ja}");
+    }
+}

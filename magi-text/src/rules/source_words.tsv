@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator 8f7003a0; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator 44a07a86; do not edit by hand.
 # language	pattern	replacement
 ja	(?<=^|[。！!？?\s]|(?:大変です|すみません|今|さっき|先ほど)、)(?=窒息し(?:て(?:い(?:ます|ました|る|た)|しま)|ました|た|そう))	利用者さんが
 ja	(?<=^|[。！!？?\s]|(?:大変です|すみません|今|さっき|先ほど)、)(?=(?:(?:けいれん|痙攣)(?:を?し|を起こし)て(?:い(?:る|ます))|(?:やけど|火傷)を?し(?:た|ている|ています|ました))(?:ので|から))(?=[^。！!？?]{0,40}(?:入れ|動かさ|起こさ|立たせ|歩かせ|寝かせ|座らせ|飲ませ|食べさせ|冷や|呼ん|見守|見てい|様子を見|安静に|離れ)[^。！!？?]{0,16}(?:ください|下さい))	利用者さんが

@@ -203,7 +203,7 @@ fn shift_point(digits: &str, zeros: usize) -> String {
 
 const DIGITS: &str = "〇一二三四五六七八九";
 static NUM_COUNTER: LazyLock<Regex> = LazyLock::new(|| {
-    p("([〇一二三四五六七八九十百千万億兆]+)(?=時|分|秒|円|人|名|日|月|年|歳|才|個|回|本|枚|階|週間|時間|ヶ月|か月|キロ|メートル)")
+    p("((?:[〇一二三四五六七八九十百千万億兆]*[百千万億兆][〇一二三四五六七八九十百千万億兆]*(?=ドル|ユーロ|ウォン|ポンド|ルピー|件|店|社|台|株|世帯|軒|戸|トン))|[〇一二三四五六七八九十百千万億兆]+(?=時|分|秒|円|人|名|日|月|年|歳|才|個|回|本|枚|階|週間|時間|ヶ月|か月|キロ|メートル))")
 });
 /// magi.336 (review of magi.326): body temperatures only (34-42 度): もう一度五分後に became もう1.5度後に
 static KANJI_TEMP: LazyLock<Regex> =
@@ -258,8 +258,9 @@ static JUPPUN_AFTER: LazyLock<Regex> =
     LazyLock::new(|| p("^分(?:間(?!に合|にあ)|後|前|以内|ほど|くらい|ぐらい|程度|おき|ごと)"));
 /// magi.336: a body temperature only (34-42 度): もう1度5分後に is "once more, 5 minutes later", not 1.5度
 static TEMP_BU: LazyLock<Regex> = LazyLock::new(|| p("(?<![0-9])(3[4-9]|4[0-2])度(\\d)分"));
-/// か: 時間を割かれる; 8割から is a share
-static WARI: LazyLock<Regex> = LazyLock::new(|| p("(\\d+)割(?![引増合り]|か(?!ら))"));
+/// か: 時間を割かれる; 8割から is a share. Not a team's age limit: ユー23割と話題 (U-23, 割と = rather) became ユー230%
+static WARI: LazyLock<Regex> =
+    LazyLock::new(|| p("(?<![0-9]|[UuＵｕ][-‐－]?|ユー|アンダー)(\\d+)割(?![引増合り]|か(?!ら))"));
 /// 3-10割, 3割～8割, 3から8割: both ends are shares ("3-100%" reads as almost nothing to all
 /// of it); 3、4割, too
 static WARI_RANGE: LazyLock<Regex> = LazyLock::new(|| {
@@ -425,6 +426,19 @@ fn mixed(t: &str) -> String {
     if !t.contains(['万', '千', '百', '億']) {
         return t.to_string();
     }
+    // 1億9,200万円 became 100000009,200万円, 3万2,000円 30002,000円: thousands commas next to 万 / 億 / 兆 go first
+    static GROUPED: LazyLock<Regex> = LazyLock::new(|| {
+        p("(?<![0-9０-９.,，．])[0-9]{1,3}(?:[,，][0-9]{3})+(?![0-9０-９,，])(?=[千百]?[万億兆])|(?<=[万億兆])[0-9]{1,3}(?:[,，][0-9]{3})+(?![0-9０-９,，．.])")
+    });
+    let grouped;
+    let t = if t.contains([',', '，']) {
+        grouped = j::replace_all_with(&GROUPED, t, |c| {
+            c.get(0).map_or("", |m| m.as_str()).replace([',', '，'], "")
+        });
+        grouped.as_str()
+    } else {
+        t
+    };
     j::replace_all_with(&MIXED, t, |c| {
         mixed_value(group(c, 1)).unwrap_or_else(|| c.get(0).map_or("", |m| m.as_str()).to_string())
     })
