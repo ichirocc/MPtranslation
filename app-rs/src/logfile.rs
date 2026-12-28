@@ -109,6 +109,34 @@ pub fn state() -> String {
     }
 }
 
+/// The logs of every day in `dir` as one text, for the user to hand on: the newest `most` bytes.
+pub fn all(dir: &Path, most: usize) -> String {
+    let _g = LOG.lock().unwrap_or_else(|e| e.into_inner());
+    let files = fs::read_dir(dir).map_or(Vec::new(), |d| d.flatten().collect());
+    let mut days: Vec<(i64, PathBuf)> = files
+        .iter()
+        .filter_map(|e| Some((day_of(&e.path())?, e.path())))
+        .collect();
+    days.sort();
+    let mut out = String::new();
+    for (_, p) in days {
+        let name = p.file_name().unwrap_or_default().to_string_lossy();
+        out += &format!("=== {name} ===\n");
+        match fs::read(&p) {
+            Ok(b) => out += &String::from_utf8_lossy(&b),
+            Err(e) => out += &format!("(読めません：{e})\n"),
+        }
+    }
+    if out.is_empty() {
+        return "(記録はありません)\n".into();
+    }
+    let mut from = out.len().saturating_sub(most);
+    while !out.is_char_boundary(from) {
+        from += 1;
+    }
+    out.split_off(from)
+}
+
 /// Deletes every log of ours; how many could not be. The next line begins a new one.
 pub fn delete_all(dir: &Path) -> usize {
     let _g = LOG.lock().unwrap_or_else(|e| e.into_inner());
@@ -205,6 +233,19 @@ mod tests {
         assert!(all.contains("trans ja->ne 900ms | 昼食は8割。⏎残した。 | खाना\n"));
         assert!(all.contains("trans ja->ne 800ms\n"));
         assert!(!all.contains("秘密") && !all.contains("nothing"));
+        // to be handed on: ours only, the oldest first, the newest part
+        for (f, t) in [
+            ("magi-2001-01-08.log", "昔の行\n"),
+            ("magi-2001-01-09.log", "次の日\n"),
+        ] {
+            fs::write(dir.join(f), t).unwrap();
+        }
+        let whole = super::all(&dir, 1 << 20);
+        let want = "=== magi-2001-01-08.log ===\n昔の行\n=== magi-2001-01-09.log ===\n次の日\n";
+        assert!(whole.starts_with(want) && !whole.contains("notes.log"));
+        assert_eq!(super::all(&dir.join("magi"), 10), "(記録はありません)\n");
+        let end = super::all(&dir, 11);
+        assert!(end.len() <= 11 && whole.ends_with(&end));
         assert_eq!(delete_all(&dir), 0);
         let ours = |e: fs::DirEntry| day_of(&e.path()).is_some();
         assert!(!fs::read_dir(&dir).unwrap().flatten().any(ours));

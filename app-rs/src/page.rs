@@ -476,15 +476,31 @@ impl Read {
         median(lines.map(high).collect())
     }
 
+    /// How many of the lines with more than one word stand upright, and how many there are.
+    fn upright(&self) -> (usize, usize) {
+        let long = self.lines.iter().filter(|l| l.len() > 1).map(|l| around(l));
+        let tall = long.clone().filter(|b| b.h > 2.0 * b.w).count();
+        (tall, long.count())
+    }
+
     /// Most lines stand upright: vertical writing.
     pub fn is_vertical(&self) -> bool {
-        let long = |l: &&Vec<Boxed>| l.len() > 1;
-        let n = self.lines.iter().filter(long).count();
-        let tall = |l: &&Vec<Boxed>| {
-            let b = around(l);
-            l.len() > 1 && b.h > 2.0 * b.w
+        let (tall, n) = self.upright();
+        2 * tall > n
+    }
+
+    /// The height of the print in a picture that stands level. Where a part of it was taken
+    /// for vertical writing, the height of a line says nothing: by the room one letter takes.
+    pub fn level_height(&self) -> f32 {
+        let lines = self.letter_height();
+        if self.upright().0 < 2 {
+            return lines;
+        }
+        let room = |b: &Boxed| {
+            let n = b.text.chars().filter(|c| !c.is_whitespace()).count();
+            (n > 0).then(|| (b.w * b.h / n as f32).sqrt())
         };
-        n > 0 && 2 * self.lines.iter().filter(tall).count() > n
+        median(self.lines.iter().flatten().filter_map(room).collect()).min(lines)
     }
 
     /// The places divided by `k` (the picture was read enlarged).
@@ -1607,13 +1623,24 @@ fn digits(t: &str) -> usize {
     t.chars().filter(char::is_ascii_digit).count()
 }
 
+/// How much more usual per character (natural logarithm) a better reading is: about one letter
+/// in five taken for a likelier one.
+const MORE: f32 = 0.3;
+
+/// `level`: a page read line by line; `upright`: the same taken for vertical writing. The level
+/// reading is right when it is plainly more usual Japanese and leaves no lines out. A digit or
+/// two may be missing: read upright, a stroke passes for a 1, and what was not read is read
+/// again afterwards.
+pub fn stands_level(level: &str, upright: &str) -> bool {
+    10 * letters(level) >= 8 * letters(upright)
+        && digits(level) + 2 >= digits(upright)
+        && usual_per_char(level) > usual_per_char(upright) + MORE
+}
+
 /// The reading `new` of a cell is better than `old`: plainly more usual Japanese, or as usual
 /// and longer, with no
 /// fewer numbers and not much shorter (a reading that leaves a line out is not better).
 pub fn better_cell(new: &str, old: &str) -> bool {
-    /// how much more usual per character (natural logarithm): about one letter in five
-    /// taken for a likelier one
-    const MORE: f32 = 0.3;
     let (new, old) = (new.trim(), old.trim());
     // the ends of a rule, read as strokes beside the text
     let bare = |t: &str| t.trim_matches(|c| "ー一-－|｜ ".contains(c)).to_string();
@@ -2759,5 +2786,33 @@ mod tests {
             }
         }
         assert!(bad.is_empty(), "{bad:?}");
+    }
+
+    #[test]
+    fn a_table_taken_for_vertical_writing() {
+        let level = "昨日ご家族より眼鏡を置いた場所を忘れてしまうと話があったとのこと";
+        let upright = "よは1し話い置がて所とくしる前をに昨をお名現う棚使午す日書渡札土と";
+        assert!(stands_level(level, upright));
+        assert!(!stands_level(upright, level));
+        assert!(!stands_level("昨日ご家族より", upright)); // lines left out
+        let b = |t: &str, x: f32, y: f32, w: f32, h: f32| Boxed {
+            text: t.into(),
+            x,
+            y,
+            w,
+            h,
+        };
+        let row = |y: f32| vec![b("昨日", 0.0, y, 26.0, 12.0), b("は", 30.0, y, 12.0, 12.0)];
+        let column = |x: f32| vec![b("在眼", x, 40.0, 12.0, 26.0), b("と", x, 70.0, 12.0, 12.0)];
+        let mut r = Read {
+            lines: vec![row(0.0), row(14.0)],
+            angle: 0.0,
+            w: 200.0,
+            h: 100.0,
+        };
+        assert_eq!(r.level_height(), r.letter_height());
+        r.lines.extend([column(60.0), column(80.0), column(100.0)]);
+        assert!(r.letter_height() > 40.0);
+        assert!((11.0..14.0).contains(&r.level_height()));
     }
 }

@@ -45,6 +45,10 @@ if ($app.ExitCode -ne 0 -or !$line.StartsWith("OK")) {
     Get-ChildItem (Join-Path $env:LOCALAPPDATA "MagiTranslator\logs") -Filter *.log -ErrorAction SilentlyContinue | Get-Content -Tail 40
     throw "MagiTranslator --smoke failed (exit $($app.ExitCode)): $line"
 }
+# the log of the day is there, and the start stands in it
+$day = Get-ChildItem (Join-Path $env:LOCALAPPDATA "MagiTranslator\logs") -Filter "magi-*.log" -ErrorAction SilentlyContinue
+if (!$day -or !($day | Get-Content -Encoding utf8 | Select-String -SimpleMatch "start ")) { throw "The app wrote no log" }
+Write-Host "Log OK: $($day.Name -join ', ')"
 $summary = @("### Install smoke test", "", "- Silent per-user install: OK", "- MagiTranslator.exe --smoke: ``$line``")
 
 # With the models bundled: the speed check (--bench), on the AVX2 path that

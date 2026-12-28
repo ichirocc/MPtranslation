@@ -285,7 +285,7 @@ fn not_upright(engine: &OcrEngine, read: &Read, picture: &Picture) -> Result<Opt
         return Ok(None);
     };
     let text = |r: &Read| page::compose(r, &rules).text();
-    let used = page::better_cell(&text(&new), &text(read));
+    let used = page::stands_level(&text(&new), &text(read));
     crate::settings::log(&format!("vertical or a table, read as a table: {used}"));
     Ok(used.then_some(new))
 }
@@ -361,7 +361,7 @@ fn gaps(
     if let Some((new, leaning)) = fine.and_then(|f| second(f, &read, &picture)) {
         other = Some((std::mem::replace(&mut read, new), leaning));
     }
-    let h = read.letter_height();
+    let h = read.level_height();
     let clear = clear_print(&picture, h);
     // the lines of a notebook run through the letters: without them it reads better
     let bare = warp::without_lines(&clear, read.word_height());
@@ -464,10 +464,7 @@ fn lines_apart(
     let limit = OcrEngine::MaxImageDimension()? as f64;
     let k = k.min(limit / sheet.page.w.max(sheet.page.h) as f64);
     let read = recognize(engine, &bitmap(&open(&sheet.page.bmp())?, k, 0)?)?.shrunk(k as f32);
-    let read = sheet.back(read.levelled().0, clear);
-    #[cfg(test)]
-    println!("APART {:?}", page::compose(&read, rules).text());
-    Ok(Some(read))
+    Ok(Some(sheet.back(read.levelled().0, clear)))
 }
 
 /// Cells that are a time or a number with a letter among the digits (1 1 :圓, 圓4417): the
