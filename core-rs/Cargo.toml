@@ -8,6 +8,7 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+magi-text = { git = "https://github.com/ichirocc/MagiTranslator", rev = "53c4fced159488b27f52e7e4da14985c667318c8" }
 fancy-regex = "0.21"
 unicode-normalization = "0.1"
 memmap2 = "0.9"

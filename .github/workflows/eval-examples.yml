@@ -114,7 +114,8 @@ jobs:
           echo "$MODEL_SHA256  $f" | sha256sum -c -
       - name: Translate with and without the hints
         run: |
-          python3 tools/eval/hints.py make core-rs/src/rules/hint_words.tsv 結膜炎 in.tsv
+          text=$(cd core-rs && cargo metadata --format-version 1 --locked | python3 -c "import json,sys,os; print(os.path.dirname([p['manifest_path'] for p in json.load(sys.stdin)['packages'] if p['name']=='magi-text'][0]))")
+          python3 tools/eval/hints.py make "$text/src/rules/hint_words.tsv" 結膜炎 in.tsv
           (cd core-rs && cargo build --release --locked --example translate_tsv)
           t=core-rs/target/release/examples/translate_tsv
           rest=ja,ne,vi,written,nenum,fixed,names,subject,calls,quotes,keep
