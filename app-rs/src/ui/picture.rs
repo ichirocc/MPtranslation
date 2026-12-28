@@ -1430,7 +1430,15 @@ mod tests {
     #[ignore = "needs Windows with the Japanese reader"]
     fn drawn() {
         let to = std::path::PathBuf::from(std::env::var("MAGI_DRAWN").unwrap());
-        for name in ["table", "screen", "columns", "vertical", "record_cut_150"] {
+        for name in [
+            "table",
+            "screen",
+            "columns",
+            "vertical",
+            "record_cut_150",
+            "record_long",
+            "record_long_150",
+        ] {
             let dir = std::env::var("MAGI_LAYOUTS").unwrap();
             let bytes = std::fs::read(format!("{dir}/{name}.png")).unwrap();
             let seen = super::super::ocr::read(&bytes, None).unwrap();
