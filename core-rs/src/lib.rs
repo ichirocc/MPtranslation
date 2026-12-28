@@ -17,7 +17,6 @@ pub mod capture;
 pub mod denoise;
 pub mod fbank;
 pub mod kaldi;
-pub mod keep_alloc;
 pub mod nepali;
 pub mod nn;
 pub mod plamo;
