@@ -103,7 +103,8 @@ pub fn ja_input_vi(ja: &str) -> String {
     let t = j::replace_all_with(&TENTHS, &ja_input(ja), |c| {
         crate::check::numbers::to_digits(&j::nfkc(j::group(c, 0)))
     });
-    let t = subject::add(&requests::ja_for_vi(&subject::on_a_round(&t)), None, &[]);
+    let t = subject::takes_medicine(&requests::ja_for_vi(&subject::on_a_round(&t)));
+    let t = subject::add(&t, None, &[]);
     j::replace_java(&NOT_YET, &t, "$1今は$2", 0)
 }
 

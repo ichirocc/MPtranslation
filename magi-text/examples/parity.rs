@@ -33,7 +33,20 @@ static GLOSSARY: LazyLock<Glossary> = LazyLock::new(|| {
 });
 static VI_PHRASES: LazyLock<ViPhrases> = LazyLock::new(ViPhrases::builtin);
 
+/// One line: a line break and a tab of the output written as \\n and \\t (Parity.java's `escaped`)
+fn escaped(s: &str) -> String {
+    s.replace('\\', "\\\\")
+        .replace('\n', "\\n")
+        .replace('\t', "\\t")
+}
+
 fn answer(c: &[&str]) -> Option<String> {
+    // the app's MagiText kinds, through the entry rtranslator-native calls
+    if let Some(kind) = c[0].strip_prefix("app:") {
+        return Some(
+            magi_text::parity::run(kind, &c[1..]).map_or("?".to_string(), |s| escaped(&s)),
+        );
+    }
     Some(match c[0] {
         "phr" => ja_input(c[1]),
         "spell" => ne_spelling(c[1]),

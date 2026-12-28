@@ -10,6 +10,7 @@ import java.util.List;
 public final class Parity {
     private static String run(String line) {
         String[] c = line.split("\t", -1);
+        if (c[0].startsWith("app:")) return escaped(app(c[0].substring(4), java.util.Arrays.copyOfRange(c, 1, c.length)));
         switch (c[0]) {
             case "phr": return JaNumberPhrases.apply(c[1]);
             case "nenum": return NeNumberNormalizer.normalize(c[1]);
@@ -105,6 +106,46 @@ public final class Parity {
     }
 
     private static String orDash(String s) { return s == null ? "-" : s; }
+
+    /**
+     * The app's MagiText kinds (the rules the trial switches rustText / rustTextCompare send to the Rust), with the fields
+     * and the output in the same form as MagiText.pick gives them to magi_text::parity::run.
+     */
+    private static String app(String kind, String[] f) {
+        switch (kind) {
+            case "care_ne": return CareRegister.fix(f[0], f[1]);
+            case "idioms": return JaIdioms.rewrite(f[0]);
+            case "hindi": return JaIdioms.hindiToNe(f[0]);
+            case "particles": return JaIdioms.neParticles(f[0], f[1]);
+            case "day": return AddedDay.without(f[1], f[0]);
+            case "dialect": return ShinshuDialect.toStandard(f[0]);
+            case "clarify": return JaAnswer.clarify(f[0], f[1]);
+            case "pieces": return orDash(NePieces.lost(f[0], f[1]));
+            case "pieces_in": return NePieces.forModel(f[0]);
+            case "pieces_out": return NePieces.unnamed(f[0], f[1]);
+            case "person": { JaPerson.Person p = JaPerson.of(f[0]); return p == null ? "-" : p.name(); }
+            case "finish_ja": return JaNeTranslator.finishJa(f[0], f[1]);
+            case "finish_ne": return JaNeTranslator.finishNe(f[0], f[1]);
+            case "tone": return JaTone.fit(f[1], f[2], f[0]);
+            case "norm": return JaNormalizer.normalize(f[0]);
+            case "modern": return JaNormalizer.modernize(f[0]);
+            case "deliberative": return PlamoTranslator.deliberative(f[0]);
+            case "not_without": return NeRequests.notWithout(f[0]);
+            case "check_ne": return checked(TranslationValidator.validateJaToNe(f[0], f[1], new ArrayList<>()));
+            case "check_ja": return checked(TranslationValidator.validateNeToJa(f[0], f[1]));
+            default: return "?";
+        }
+    }
+
+    /** as TranslationValidator.check writes the issues for the Rust */
+    private static String checked(List<TranslationValidator.Issue> v) {
+        StringBuilder b = new StringBuilder();
+        for (TranslationValidator.Issue i : v) b.append(i.kind).append('\t').append(i.hard ? "1" : "").append('\t').append(i.detail == null ? "" : "+" + i.detail).append('\n');
+        return b.toString();
+    }
+
+    /** one line: a line break and a tab of the output written as \\n and \\t */
+    private static String escaped(String s) { return s == null ? "null" : s.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t"); }
 
     /** in, out[, a files dir with user_dict/overlay, where to write the dictionaries with those changes in them] */
     public static void main(String[] a) throws Exception {

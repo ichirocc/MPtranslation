@@ -866,3 +866,35 @@ fn near_misses_no_match() {
     }
     assert!(found > 100, "{found}");
 }
+
+/// FixedExpressionsTest.juppun: 十分ずつ in Vietnamese; 十分間に合う is not ten minutes
+#[test]
+fn juppun() {
+    for (ja, want) in [
+        (
+            "足踏みを十分ずつ続けてください。",
+            "足踏みを10分ずつ続けてください。",
+        ),
+        ("二十分ずつ歩きます。", "二十分ずつ歩きます。"),
+        (
+            "十分おきに様子を見に行きます。",
+            "十分おきに様子を見に行きます。",
+        ),
+        ("もう十分です。", "もう十分です。"),
+    ] {
+        assert_eq!(super::requests::ja_for_vi(ja), want, "{ja}");
+    }
+    for (ja, want) in [
+        ("まだ十分間に合います。", "まだ十分間に合います。"),
+        (
+            "今から出れば十分間にあいますよ。",
+            "今から出れば十分間にあいますよ。",
+        ),
+        (
+            "十分間、座って休んでください。",
+            "10分間、座って休んでください。",
+        ),
+    ] {
+        assert_eq!(crate::check::numbers::to_digits(ja), want, "{ja}");
+    }
+}

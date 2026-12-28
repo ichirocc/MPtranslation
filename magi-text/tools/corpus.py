@@ -85,5 +85,54 @@ def lines(text):
         yield f"own\tvi\tja\t{text}"
 
 
+# the app's MagiText kinds (Parity.java "app:"): one text, or a text and its translation
+APP_JA = ("idioms", "dialect", "norm", "modern", "person")
+APP_NE = ("hindi", "pieces_in", "deliberative", "not_without")
+MSG = re.compile(r"<\|plamo:val\|>(ja|ne|vi)<\|plamo:msg\|>([^<]*)<\|plamo:tag\|>output<\|plamo:key\|>lang<\|plamo:val\|>(ja|ne|vi)")
+
+
+def pairs():
+    """(ja, ne) of the training sets and the checks' own pairs"""
+    found = set()
+    for path in glob.glob("tools/**/*.jsonl", recursive=True):
+        for line in open(path, encoding="utf-8"):
+            row = json.loads(line) if line.strip() else {}
+            m = MSG.search(str(row.get("prompt", "")))
+            target = str(row.get("target", "")).split("<|plamo:tag|>")[0].strip()
+            if m and target and "\t" not in target and "\n" not in target and "\t" not in m[2]:
+                if (m[1], m[3]) == ("ja", "ne"):
+                    found.add((m[2].strip(), target))
+                elif (m[1], m[3]) == ("ne", "ja"):
+                    found.add((target, m[2].strip()))
+    for line in open("magi-text/src/check/java_parity.tsv", encoding="utf-8"):
+        f = line.rstrip("\n").split("\t")
+        if len(f) >= 3 and f[0] in ("ja-ne", "ne-ja"):
+            found.add((f[1], f[2]) if f[0] == "ja-ne" else (f[2], f[1]))
+    return sorted(found)
+
+
+def app_lines(text):
+    if re.search("[ぁ-んァ-ヶ一-龥]", text):
+        yield from (f"app:{kind}\t{text}" for kind in APP_JA)
+    elif re.search("[\u0900-\u097f]", text):
+        yield from (f"app:{kind}\t{text}" for kind in APP_NE)
+
+
+def pair_lines(ja, ne):
+    yield f"app:check_ne\t{ja}\t{ne}"
+    yield f"app:check_ja\t{ne}\t{ja}"
+    yield f"app:care_ne\t{ja}\t{ne}"
+    yield f"app:particles\t{ja}\t{ne}"
+    yield f"app:day\t{ja}\t{ne}"
+    yield f"app:pieces\t{ne}\t{ja}"
+    yield f"app:pieces_out\t{ne}\t{ja}"
+    yield f"app:finish_ja\t{ja}\t{ne}"
+    yield f"app:finish_ne\t{ne}\t{ja}"
+    yield f"app:tone\t{ja}\t{ne}\tne"
+    yield f"app:clarify\t{ja}\t{ja}"
+
+
 with open(sys.argv[1], "w", encoding="utf-8") as out:
     out.writelines(line + "\n" for text in texts() for line in lines(text))
+    out.writelines(line + "\n" for text in texts() for line in app_lines(text))
+    out.writelines(line + "\n" for ja, ne in pairs() for line in pair_lines(ja, ne))
