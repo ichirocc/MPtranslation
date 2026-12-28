@@ -361,7 +361,11 @@ fn fell(t: &str) -> String {
         let mut at = s[..m.start()]
             .rfind('、')
             .map_or(0, |i| i + '、'.len_utf8());
-        while let Some(c) = s[at..].chars().next().filter(|c| c.is_whitespace()) {
+        while let Some(c) = s[at..]
+            .chars()
+            .next()
+            .filter(|c| crate::retry::java_is_whitespace(*c))
+        {
             at += c.len_utf8();
         }
         out.push_str(&s[..at]);
@@ -618,6 +622,8 @@ pub fn not_without(ne: &str) -> String {
     j::replace_all_with(&NE.not_without, ne, |c| {
         let how = if c.get(1).is_some() {
             "समातेर"
+        } else if j::group(c, 3).contains("लाई") {
+            "लगाएपछि"
         } else {
             "लगाएर"
         };

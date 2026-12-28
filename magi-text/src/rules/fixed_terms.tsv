@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator 21321c37; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator 59d95251; do not edit by hand.
 # from	to	pattern	translation ($1: the digits of group 1)	not when this is in the text
 ja	ne	(?<![0-9０-９〇一二三四五六七八九十百千.．第])九九(?![0-9０-９〇一二三四五六七八九十百千万億年月日時分度歳才%％パ.．点人個回番・]|です|でし|だった)	गुणन तालिका	
 ja	vi	(?<![0-9０-９〇一二三四五六七八九十百千.．第])九九(?![0-9０-９〇一二三四五六七八九十百千万億年月日時分度歳才%％パ.．点人個回番・]|です|でし|だった)	bảng cửu chương	
@@ -816,7 +816,8 @@ ja	vi	泡を(?:吹|ふ)(?=[いきくか])	sùi bọt mép
 ja	vi	(?<!相)手を(?:はさ|挟)(?=[まみんむ])(?!んで(?:くだ|下|お))	kẹp tay	
 ja	vi	袖(?=(?:を)通)	tay áo	
 ja	vi	(?<=まで)入院(?=して)|入院(?=は[0-9０-９一二三四五六七八九十]+(?:日|週|か月))	nhập viện	
-ja	ne	意識(?=[はが]あ(?:ります|る)(?!か))	होस	
+ja	ne	意識(?=[はが]あ(?:ります|る))	होस	
+ja	ne	明日の朝	भोलि बिहान	
 ja	ne	(?<=[手指足腕]を)(?:はさ|挟)みました(?!か)	च्यापियो	
 ja	ne	(?<=[手指足腕]を)(?:はさ|挟)んで(?=、|(?:けが|怪我|し(?:まい|まっ)|痛))	च्यापिएर	
 ja	ne	(?<=[手指足腕]を)(?:はさ|挟)まないで(?:くだ|下)さい	नच्याप्नुहोस्	

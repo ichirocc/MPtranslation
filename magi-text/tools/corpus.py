@@ -86,8 +86,8 @@ def lines(text):
 
 
 # the app's MagiText kinds (Parity.java "app:"): one text, or a text and its translation
-APP_JA = ("idioms", "dialect", "norm", "modern", "person")
-APP_NE = ("hindi", "pieces_in", "deliberative", "not_without")
+APP_JA = ("idioms", "dialect", "norm", "modern", "person", "asks_ja", "fragment")
+APP_NE = ("hindi", "pieces_in", "deliberative", "not_without", "first_past")
 MSG = re.compile(r"<\|plamo:val\|>(ja|ne|vi)<\|plamo:msg\|>([^<]*)<\|plamo:tag\|>output<\|plamo:key\|>lang<\|plamo:val\|>(ja|ne|vi)")
 
 
@@ -130,6 +130,15 @@ def pair_lines(ja, ne):
     yield f"app:finish_ne\t{ne}\t{ja}"
     yield f"app:tone\t{ja}\t{ne}\tne"
     yield f"app:clarify\t{ja}\t{ja}"
+    yield f"app:tense_lost\t{ne}\t{ja}"
+    yield f"app:dropped\t{ja}\t{ne}\tja"
+    yield f"app:dropped\t{ne}\t{ja}\tne"
+    yield f"app:alt_order\t{ne}\t{ne}"
+    yield f"app:over\t{ja}\tja"
+    yield f"app:over\t{ne}\tne"
+    for person in ("ME", "YOU", "NOT_ME"):
+        yield f"app:contradicts\t{person}\t{ne}"
+        yield f"app:with_subject\t{person}\t{ja}"
 
 
 with open(sys.argv[1], "w", encoding="utf-8") as out:
