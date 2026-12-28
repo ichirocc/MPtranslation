@@ -4889,7 +4889,25 @@ mod tests {
         })
         .unwrap();
         prefs::show(hwnd, state);
-        shoot(prefs::window().unwrap(), "6_settings");
+        let set = prefs::window().unwrap();
+        shoot(set, "6_settings");
+        // a wheel turned quickly leaves no pieces of the buttons behind
+        for by in [-120i16, -120, 120, -120, -120] {
+            let turn = WPARAM((by as u16 as usize) << 16);
+            unsafe { SendMessageW(set, WM_MOUSEWHEEL, Some(turn), None) };
+            settle(12);
+        }
+        shoot(set, "21_settings_wheel");
+        unsafe {
+            let all = RDW_INVALIDATE | RDW_ALLCHILDREN;
+            let _ = RedrawWindow(Some(set), None, None, all);
+        }
+        shoot(set, "22_settings_drawn_anew");
+        let file = |n: &str| {
+            let to = PathBuf::from(std::env::var("MAGI_SCREENS").unwrap());
+            std::fs::read(to.join(format!("{n}.bmp"))).unwrap()
+        };
+        assert!(file("21_settings_wheel") == file("22_settings_drawn_anew"));
         prefs::to_end();
         shoot(prefs::window().unwrap(), "15_settings_end");
         words::show(hwnd);
