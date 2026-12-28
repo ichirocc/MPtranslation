@@ -1,8 +1,7 @@
 #!/bin/sh
 # The same lines (tools/corpus.py, about half a million) through the app's Java and through Rust: parity.sh.
 # Prints what differs and fails on it. JDK 17 or later, Rust, Python 3; a few minutes on four cores.
-# Left out on purpose: JaRequests.KIND (テーブル拭きを手伝ってくださる -> ご本人が…, src/rewrite/requests.rs), and
-# 錠=viên for a counted tablet in ja -> vi (glossary.rs, from the Windows version; the app has it for Nepali only).
+# Left out on purpose: 錠=viên for a counted tablet in ja -> vi (glossary.rs, from the Windows version; the app has it for Nepali only).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 android=$(cd "$here/../.." && pwd)
@@ -29,7 +28,7 @@ compare() {
     fi
     echo "$(wc -l < "$1") lines"
     diff "$work/java.tsv" "$work/rust.tsv" > "$work/diff" || true
-    grep '^[<>]' "$work/diff" | grep -v '^. terms	ja	vi	.*錠' | grep -v 'phrvi.*[てで]くださ\(る\|った\)。\?	' >> "$work/left" || true
+    grep '^[<>]' "$work/diff" | grep -v '^. terms	ja	vi	.*錠' >> "$work/left" || true
 }
 : > "$work/left"
 compare "$work/in.tsv"
