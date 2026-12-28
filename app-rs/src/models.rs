@@ -760,7 +760,12 @@ mod tests {
         // the way back: without v3, v2 (and v3 is offered again)
         fs::remove_file(d.join(VIETNAMESE)).unwrap();
         let c = validate(&d, None, false);
-        assert!(c.old_vietnamese && c.paths.vietnamese.is_some_and(|p| p.ends_with(VIETNAMESE_V2)));
+        assert!(
+            c.old_vietnamese
+                && c.paths
+                    .vietnamese
+                    .is_some_and(|p| p.ends_with(VIETNAMESE_V2))
+        );
         assert!(downloaded(&d).contains(&d.join(VIETNAMESE_V2)));
         // and without v2, the earlier model again
         fs::remove_file(d.join(VIETNAMESE_V2)).unwrap();
