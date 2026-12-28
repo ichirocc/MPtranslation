@@ -348,7 +348,7 @@ fn gaps(
             score(new) > score(old) && digits(new) >= digits(old)
         });
     }
-    let rules = page::rules(&clear);
+    let rules = page::rules(&clear).closed(&clear, h);
     let compose = |read: &Read| {
         let mut p = page::compose(read, &rules);
         if let Some((windows, leaning)) = &other {
@@ -372,6 +372,13 @@ fn gaps(
         if let Some(other) = &ruled {
             let n = page.better_cells(other, &rules);
             crate::settings::log(&format!("table read without its rules: {n} cells taken"));
+            match cell_by_cell(engine, &clear, &rules, page, h, k) {
+                Ok(r) => {
+                    let n = page.better_cells(&compose(&r), &rules);
+                    crate::settings::log(&format!("table read cell by cell: {n} cells taken"));
+                }
+                Err(e) => crate::settings::log(&format!("cells not read one by one: {e}")),
+            }
         }
         if let Err(e) = as_numbers(&picture.gray(), page) {
             crate::settings::log(&format!("numbers not read again: {e}"));
@@ -417,6 +424,35 @@ fn without_rules(
     let bare = page::without_rules(clear, rules, h);
     let again = recognize(engine, &bitmap(&open(&bare.bmp())?, k, 0)?)?.shrunk(k as f32);
     Ok(Some(again.levelled().0))
+}
+
+/// The cells with several lines, each read by itself with paper around it.
+fn cell_by_cell(
+    engine: &OcrEngine,
+    clear: &Gray,
+    rules: &page::Rules,
+    page: &Page,
+    h: f32,
+    k: f64,
+) -> Result<Read> {
+    let bare = page::without_rules(clear, rules, h);
+    let margin = (2.0 * h) as usize;
+    let mut all = Read {
+        lines: Vec::new(),
+        angle: 0.0,
+        w: clear.w as f32,
+        h: clear.h as f32,
+    };
+    for c in page.cells_of_text(rules) {
+        let cut = bare.cut(&c, margin);
+        let mut read = recognize(engine, &bitmap(&open(&cut.bmp())?, k, 0)?)?.shrunk(k as f32);
+        for b in read.lines.iter_mut().flatten() {
+            b.x += c.x.floor() - margin as f32;
+            b.y += c.y.floor() - margin as f32;
+        }
+        all.lines.append(&mut read.lines);
+    }
+    Ok(all)
 }
 
 /// Cells that are a time or a number with a letter among the digits (1 1 :圓, 圓4417): the
