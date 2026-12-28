@@ -199,3 +199,7 @@ save("case_history", im, 45, [truth])
 im, truth = records.cut()
 save("record_cut", im, 0, [truth])
 save("record_cut_150", records.scale(im, 1.5), 0, [truth])
+for space in (1, 3):
+    im, truth = records.cut(records.PART, False, space)
+    save(f"record_part{space}", im, 0, [truth])
+    save(f"record_part{space}_150", records.scale(im, 1.5), 0, [truth])
