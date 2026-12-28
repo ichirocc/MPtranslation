@@ -7,7 +7,7 @@ on:
   # also on a push to the work branch: workflow_dispatch needs the file on main
   push:
     branches: [ 'claude/**' ]
-    paths: [ 'core-rs/**', 'tools/eval/**', '.github/workflows/eval-examples.yml' ]
+    paths: [ 'core-rs/**', 'magi-text/**', 'tools/eval/**', '.github/workflows/eval-examples.yml' ]
   workflow_dispatch:
     inputs:
       android_ref:
