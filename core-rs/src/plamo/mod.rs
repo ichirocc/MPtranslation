@@ -1,6 +1,6 @@
 //! PLaMo 3 Translate in pure Rust (replaces llama.cpp): GGUF loading,
 //! k-quant matrix products on a thread team, the PLaMo tokenizer, the
-//! repetition-penalty + greedy sampler and GGUF LoRA adapters.
+//! greedy sampler and GGUF LoRA adapters.
 //!
 //! The key/value cache is kept between prompts: a prompt that starts with
 //! tokens already in the cache (the same conversation history, a retry of
@@ -23,9 +23,6 @@ pub mod tokenizer;
 use std::path::Path;
 use std::sync::Arc;
 
-/// Repetition penalty over the last 64 sampled tokens, then the most likely token.
-const PENALTY_LAST_N: usize = 64;
-const PENALTY_REPEAT: f32 = 1.1;
 /// Caches kept at once (one per kind of prompt: the translator uses one per
 /// direction, ja<->ne and ja<->vi, and one for prompts without history).
 const MAX_SLOTS: usize = 5;
@@ -145,7 +142,6 @@ pub struct Plamo {
     /// logits of the last pass, `[rows][n_vocab]`; the sampler reads row `row`
     logits: Vec<f32>,
     row: usize,
-    recent: std::collections::VecDeque<i32>,
     /// Some: forced (off unless asked for, see `load`); None: on or off by measured speed
     pub drafts: Option<bool>,
     pub draft_stats: DraftStats,
@@ -181,7 +177,6 @@ impl Plamo {
             scratch: Default::default(),
             logits: Vec::new(),
             row: 0,
-            recent: Default::default(),
             drafts,
             draft_stats: DraftStats::default(),
             heads: Default::default(),
@@ -282,10 +277,6 @@ impl Plamo {
         Ok(true)
     }
 
-    pub fn reset_sampler(&mut self) {
-        self.recent.clear();
-    }
-
     /// The next generations draw their tokens (temperature, seed: the same seed gives the
     /// same text) instead of taking the most likely ones; None: as usual again.
     pub fn set_draw(&mut self, how: Option<(f32, u64)>) {
@@ -337,6 +328,11 @@ impl Plamo {
             sum += f64::from(own) - max - whole.ln();
         }
         Ok(Some((sum / n as f64) as f32))
+    }
+
+    /// The tokens in the cache now: the last prompt and what was generated after it.
+    pub fn cached_tokens(&self) -> &[i32] {
+        &self.slots[self.cur].toks
     }
 
     /// The logits the sampler reads next.
@@ -506,45 +502,24 @@ impl Plamo {
 
     pub fn sample(&mut self) -> i32 {
         let v = self.model.n_vocab;
-        let lg: &mut [f32] = match self.logits.get_mut(self.row * v..(self.row + 1) * v) {
-            Some(l) => l,
-            None => &mut [],
-        };
+        let lg = self
+            .logits
+            .get(self.row * v..(self.row + 1) * v)
+            .unwrap_or(&[]);
         if let Some(d) = self.draw.as_mut() {
             return d.pick(lg) as i32;
         }
-        // The penalty touches only the recent tokens (each once), not the whole
-        // vocabulary; their logits are put back after the choice.
-        let mut saved: Vec<(usize, f32)> = Vec::with_capacity(self.recent.len());
-        for &t in &self.recent {
-            let i = t as usize;
-            if i >= lg.len() || saved.iter().any(|s| s.0 == i) {
-                continue;
-            }
-            let v = lg[i];
-            saved.push((i, v));
-            lg[i] = if v <= 0.0 {
-                v * PENALTY_REPEAT
-            } else {
-                v / PENALTY_REPEAT
-            };
-        }
-        // the first of equal maxima wins, as llama.cpp's greedy sampler
+        // The most likely token as it is (the first of equal maxima wins), as the phone app's engine.
+        // Up to PR 188 tokens of the last 64 were made less likely (repetition penalty 1.1): a second
+        // 100cc or unit in a sentence was avoided (お茶100cc、みそ汁100cc lost its tea, 215万 became
+        // 21.5 million). Loops are the translator's to stop (crate::retry::loop_cut).
         let mut best = (0usize, f32::NEG_INFINITY);
         for (i, &v) in lg.iter().enumerate() {
             if v > best.1 {
                 best = (i, v);
             }
         }
-        for (i, v) in saved {
-            lg[i] = v;
-        }
-        let t = best.0 as i32;
-        self.recent.push_back(t);
-        if self.recent.len() > PENALTY_LAST_N {
-            self.recent.pop_front();
-        }
-        t
+        best.0 as i32
     }
 
     /// Limits the next passes' candidate tokens to those that can be part of

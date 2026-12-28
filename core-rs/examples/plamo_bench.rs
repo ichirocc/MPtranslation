@@ -84,7 +84,6 @@ fn main() {
     let (mut pre_all, mut gen_all) = (0f64, 0f64);
     for (name, toks) in &cases {
         p.clear();
-        p.reset_sampler();
         let mut h = 0xcbf2_9ce4_8422_2325u64;
         let t1 = Instant::now();
         p.decode(toks).expect("decode");
@@ -130,7 +129,6 @@ fn main() {
     for (name, toks) in &cases {
         let mut want = Vec::new();
         p.clear();
-        p.reset_sampler();
         p.decode(toks).expect("decode");
         for _ in 0..n_gen {
             let t = p.sample();
@@ -142,7 +140,6 @@ fn main() {
         }
         for on in [false, true] {
             p.clear();
-            p.reset_sampler();
             p.drafts = Some(on);
             p.decode(toks).expect("decode");
             let t1 = Instant::now();
