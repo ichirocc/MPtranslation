@@ -429,12 +429,7 @@ impl View {
                 if let Some((_, r, _)) = at {
                     let px = |v: f32| (v * k).round() as i32;
                     let (x, y) = (px(r.left), px(r.top));
-                    let (w, h1) = (px(r.right) - x, px(r.bottom) - y);
-                    // Drawn anew, not moved with what it shows: a wheel turns faster than the
-                    // buttons are drawn, and pieces of their neighbours were moved with them.
-                    let how = SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS;
-                    let _ = SetWindowPos(*h, None, x, y, w, h1, how);
-                    let _ = InvalidateRect(Some(*h), None, false);
+                    theme::put(*h, x, y, px(r.right) - x, px(r.bottom) - y);
                 }
                 let _ = ShowWindow(*h, if at.is_some() { SW_SHOW } else { SW_HIDE });
             }
