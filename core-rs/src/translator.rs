@@ -201,6 +201,8 @@ pub struct Translator {
     /// the model (RefCell: generation needs it mutably while history is borrowed)
     plamo: RefCell<crate::plamo::Plamo>,
     history: HashMap<String, Vec<HistTurn>>,
+    /// more translations wait: this one goes without the earlier turns, to catch up (the phone app's rule)
+    rush: bool,
     /// Short Vietnamese phrases (ja <-> vi)
     phrasebook: HashMap<&'static str, HashMap<&'static str, &'static str>>,
     /// Japanese <-> Nepali sentences answered without the model, also the examples
@@ -277,6 +279,7 @@ impl Translator {
         let mut t = Translator {
             plamo: RefCell::new(p),
             history: HashMap::new(),
+            rush: false,
             phrasebook: phrasebook(),
             phrases: PhraseBook::builtin(),
             vi_phrases: ViPhrases::builtin(),
@@ -423,6 +426,11 @@ impl Translator {
 
     pub fn set_polite(&mut self, on: bool) {
         self.polite = on;
+    }
+
+    /// More translations wait: the next ones read no earlier turns until this is set back.
+    pub fn set_rush(&mut self, rush: bool) {
+        self.rush = rush;
     }
 
     pub fn clear_history(&mut self) {
@@ -656,7 +664,11 @@ impl Translator {
         let hist = {
             let h = self.history.entry(pair.clone()).or_default();
             prune(h, now);
-            h.clone()
+            if self.rush {
+                Vec::new()
+            } else {
+                h.clone()
+            }
         };
         // What was said (the history keeps it, and the final check reads it).
         let said = text.clone();

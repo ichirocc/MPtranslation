@@ -155,7 +155,7 @@ pub fn status_label(st: &str, last_latency: &str) -> String {
         "listening" => format!("録音中 (前回 {last_latency})"),
         "recognizing" => "音声認識中...".into(),
         "translating" => "翻訳中...".into(),
-        "queue_drop" => "処理混雑のため一部スキップ".into(),
+        "queue_drop" => "混雑のため、古い声を聞き取れませんでした".into(),
         "input_too_long" => "入力が長すぎます".into(),
         "decode_error" => "推論エラーが発生しました".into(),
         "ja_refine_auto_off" => "文脈校正を一時停止（処理が遅いため）".into(),

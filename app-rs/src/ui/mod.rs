@@ -1200,6 +1200,25 @@ impl App {
             b.set_draft("");
         }
         let is_ja = pair.starts_with("ja->");
+        if let Some(secs) = pair.strip_prefix("asr_drop:") {
+            // more than an hour of voice waited: the oldest was not heard (the phone app's rule)
+            let note = format!("（約 {secs} 秒の声を聞き取れませんでした）");
+            match self.pending.remove(&id).and_then(|k| self.chat.get(k)) {
+                Some(b) => {
+                    b.original = note;
+                    b.translated = String::new();
+                    b.is_final = true;
+                    b.invalidate();
+                }
+                None => {
+                    self.new_bubble(&note, "", true, tr == "ja");
+                }
+            }
+            self.status("混雑のため、古い声を聞き取れませんでした");
+            self.chat.scroll_to_bottom();
+            self.chat.redraw();
+            return;
+        }
         if pair == "queue_drop" {
             if let Some(k) = self.pending.remove(&id) {
                 if let Some(b) = self.chat.get(k) {
