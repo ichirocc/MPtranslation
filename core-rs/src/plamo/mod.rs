@@ -155,6 +155,8 @@ pub struct Plamo {
     vocab_on: bool,
     /// the tokens are drawn, not the most likely ones (other wordings)
     draw: Option<Draw>,
+    /// repetition penalty (1: none, as the phone app's engine); MAGI_PLAMO_PENALTY sets it (A/B)
+    pub penalty: f32,
 }
 
 impl Plamo {
@@ -187,6 +189,11 @@ impl Plamo {
             heads: Default::default(),
             vocab_on: std::env::var("MAGI_PLAMO_VOCAB").as_deref() != Ok("0"),
             draw: None,
+            penalty: std::env::var("MAGI_PLAMO_PENALTY")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .filter(|p: &f32| *p >= 1.0)
+                .unwrap_or(PENALTY_REPEAT),
         })
     }
 
@@ -337,6 +344,11 @@ impl Plamo {
             sum += f64::from(own) - max - whole.ln();
         }
         Ok(Some((sum / n as f64) as f32))
+    }
+
+    /// The tokens in the cache now: the last prompt and what was generated after it.
+    pub fn cached_tokens(&self) -> &[i32] {
+        &self.slots[self.cur].toks
     }
 
     /// The logits the sampler reads next.
@@ -524,9 +536,9 @@ impl Plamo {
             let v = lg[i];
             saved.push((i, v));
             lg[i] = if v <= 0.0 {
-                v * PENALTY_REPEAT
+                v * self.penalty
             } else {
-                v / PENALTY_REPEAT
+                v / self.penalty
             };
         }
         // the first of equal maxima wins, as llama.cpp's greedy sampler

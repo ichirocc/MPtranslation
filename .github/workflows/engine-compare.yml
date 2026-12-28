@@ -1,0 +1,136 @@
+name: Compare the PLaMo engines of the phone and the PC
+# The same public model and the same prompts (the ones the app makes for tools/eval's care
+# sentences) go to this engine and to the phone app's (MagiTranslator rtranslator-native, on
+# ARM as on a phone); tools/eval/engines/compare.py lists the sentences that differ. Also the
+# scored test sets with and without the repetition penalty, which only this engine has.
+on:
+  push:
+    branches: [ 'claude/**' ]
+    paths: [ 'core-rs/src/plamo/**', 'tools/eval/engines/**', '.github/workflows/engine-compare.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MODEL_URL: https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF/resolve/437115d67f543bcf630eac1cdc0735f8cdee4b2e/plamo-3-translate-0.8b-Q4_K_M.gguf
+  MODEL_SHA256: 70891ec70dc7ab4205745a38307867c2881b99239f20327927633abfe4bc9ec6
+  # MagiTranslator magi.601
+  ANDROID_REF: e5b5440e1422002a531c4bdbe65231b9cbed321c
+
+jobs:
+  pc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: model
+          key: plamo-0.8b-${{ env.MODEL_SHA256 }}
+      - name: Model
+        run: |
+          mkdir -p model
+          f=model/plamo.gguf
+          if [ ! -f "$f" ]; then curl -fsSL --retry 3 -o "$f" "$MODEL_URL"; fi
+          echo "$MODEL_SHA256  $f" | sha256sum -c -
+      - name: Prompts and translations
+        run: |
+          (cd core-rs && cargo build --release --locked --example translate_tsv --example plamo_ids)
+          b=core-rs/target/release/examples
+          mkdir out
+          cat tools/eval/wordings.tsv tools/eval/units.tsv | cut -f1-3 > in.tsv
+          $b/translate_tsv model/plamo.gguf in.tsv said.tsv 4 nophrase ids=out/ids.tsv
+          MAGI_PLAMO_PENALTY=1.1 $b/plamo_ids model/plamo.gguf out/ids.tsv > out/pc_penalty.tsv
+          MAGI_PLAMO_PENALTY=1 $b/plamo_ids model/plamo.gguf out/ids.tsv > out/pc_plain.tsv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc
+          path: out/
+
+  phone:
+    needs: pc
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ichirocc/MagiTranslator
+          ref: ${{ env.ANDROID_REF }}
+          path: android
+          sparse-checkout: |
+            rtranslator-native
+            magi-text
+      - uses: actions/download-artifact@v4
+        with:
+          name: pc
+          path: out
+      - name: Model
+        run: |
+          curl -fsSL --retry 3 -o plamo.gguf "$MODEL_URL"
+          echo "$MODEL_SHA256  plamo.gguf" | sha256sum -c -
+      - name: Translate
+        run: |
+          cp tools/eval/engines/phone_ids.rs android/rtranslator-native/examples/
+          (cd android/rtranslator-native && cargo build --release --example phone_ids)
+          android/rtranslator-native/target/release/examples/phone_ids plamo.gguf out/ids.tsv 4 > out/phone.tsv
+      - name: Compare
+        run: python3 tools/eval/engines/compare.py phone=out/phone.tsv pc_plain=out/pc_plain.tsv pc_penalty=out/pc_penalty.tsv
+
+  penalty:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [daily, care, negreq]
+        mode: [ "1.1", "1" ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ichirocc/MagiTranslator
+          ref: 9ce0010d806e5d80a001d32f26c5da82fa958230
+          path: android
+          sparse-checkout: |
+            tools/llama/finetune/data
+            app/src/main/assets/jane
+            dictionaries
+      - uses: actions/cache@v4
+        with:
+          path: model
+          key: plamo-0.8b-${{ env.MODEL_SHA256 }}
+      - name: Model
+        run: |
+          mkdir -p model
+          f=model/plamo.gguf
+          if [ ! -f "$f" ]; then curl -fsSL --retry 3 -o "$f" "$MODEL_URL"; fi
+          echo "$MODEL_SHA256  $f" | sha256sum -c -
+      - name: Translate ${{ matrix.set }} (penalty ${{ matrix.mode }})
+        run: |
+          python3 tools/eval/prepare.py android sets
+          (cd core-rs && cargo build --release --locked --example translate_tsv)
+          mkdir -p out
+          MAGI_PLAMO_PENALTY=${{ matrix.mode }} core-rs/target/release/examples/translate_tsv \
+            model/plamo.gguf sets/${{ matrix.set }}.tsv out/${{ matrix.set }}_${{ matrix.mode }}.tsv 4 nophrase
+      - uses: actions/upload-artifact@v4
+        with:
+          name: penalty-${{ matrix.set }}-${{ matrix.mode }}
+          path: out/
+
+  score:
+    needs: penalty
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: penalty-*
+          path: out
+          merge-multiple: true
+      - name: Score
+        run: |
+          pip install -q sacrebleu
+          python3 tools/eval/score.py out

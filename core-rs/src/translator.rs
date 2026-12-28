@@ -433,6 +433,12 @@ impl Translator {
         self.rush = rush;
     }
 
+    /// The tokens of the last prompt and of what the model wrote after it (for comparing
+    /// engines on the prompts the app makes).
+    pub fn last_tokens(&self) -> Vec<i32> {
+        self.plamo.borrow().cached_tokens().to_vec()
+    }
+
     pub fn clear_history(&mut self) {
         self.history.clear();
         self.last_question = None;

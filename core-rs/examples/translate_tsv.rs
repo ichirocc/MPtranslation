@@ -66,6 +66,12 @@ fn main() {
         }
     };
     let text = std::fs::read_to_string(&a[2]).expect("read input");
+    // `ids=<file>`: the tokens of each prompt with its answer, for the plamo_ids example
+    let mut ids = a
+        .iter()
+        .skip(5)
+        .find_map(|x| x.strip_prefix("ids="))
+        .map(|p| std::fs::File::create(p).expect("create ids"));
     let mut out = std::io::BufWriter::new(std::fs::File::create(&a[3]).expect("create output"));
     for line in text.lines().filter(|l| !l.trim().is_empty()) {
         let c: Vec<&str> = line.split('\t').collect();
@@ -87,6 +93,10 @@ fn main() {
         }
         let r = tr.translate(c[2], c[0], c[1], &|| true, Some(&check));
         let ms = t.elapsed().as_millis();
+        if let Some(f) = ids.as_mut() {
+            let toks: Vec<String> = tr.last_tokens().iter().map(i32::to_string).collect();
+            writeln!(f, "{}\t{}\t{}\t{}", c[0], c[1], c[2], toks.join(" ")).expect("write ids");
+        }
         writeln!(
             out,
             "{line}\t{}\t{}\t{ms}\t{}{}",
