@@ -1,39 +1,31 @@
-ne	ja	यो औषधि अहिले दिन मिल्छ?
-ne	ja	उहाँलाई पानी दिएर हुन्छ?
-ne	ja	उहाँलाई उठाएर हुन्छ?
-ne	ja	उहाँलाई उठाउन मिल्छ?
-ne	ja	औषधि दिन मिल्छ कि मिल्दैन?
-ne	ja	उहाँलाई नुहाइदिनु हुन्छ कि हुँदैन?
-ne	ja	उहाँलाई नुहाइदिन मिल्छ कि मिल्दैन?
-ne	ja	उठाउँदा पिठ्युँमा दुख्यो भने उठाउन बन्द गर्नुहोस्।
-ne	ja	उठाउँदा पिठ्युँमा दुख्यो भने, त्यहीँ रोक्नुहोस्।
-ne	ja	उठाउँदा पिठ्युँ दुख्यो भने उठाउन रोक्नुहोस्।
-ne	ja	व्हीलचेयरको ब्रेक लगाएपछि मात्र उहाँलाई उठाउनुहोस्।
-ne	ja	व्हीलचेयरको ब्रेक लगाउनुअघि उहाँलाई नउठाउनुहोस्।
-ne	ja	व्हीलचेयरको ब्रेक नलगाएसम्म उहाँलाई नउठाउनुहोस्।
-ne	ja	नर्सले नभनेसम्म केही नखुवाउनुहोस्।
-ne	ja	नर्सले भन्नुअघि केही नखुवाउनुहोस्।
+ne	ja	उठाउँदा पिठ्युँमा दुख्यो भने रोक्नुहोस्।
+ne	ja	खुवाउँदा खोकी लाग्यो भने रोक्नुहोस्।
+ne	ja	नर्सले भन्नुभन्दा अगाडि केही नखुवाउनुहोस्।
 ne	ja	डाक्टरले भन्नुभन्दा अगाडि औषधि नदिनुहोस्।
-ne	ja	उहाँ हिँड्न सक्नुहुन्छ तर एक्लै सक्नुहुन्न।
-ne	ja	उहाँ हिँड्न सक्नुहुन्छ, तर एक्लै हिँड्न सक्नुहुन्न।
-ne	ja	उहाँ खान सक्नुहुन्छ तर एक्लै होइन।
-vi	ja	Sau khi ăn xong mới cho uống thuốc nhé.
-vi	ja	Sau khi ăn xong thì mới cho uống thuốc nhé.
-vi	ja	Chỉ cho uống thuốc sau khi ăn xong nhé.
+ne	ja	डाक्टरले भन्नुअघि उहाँलाई नउठाउनुहोस्।
+ne	ja	अपरेशन अघि केही नखुवाउनुहोस्।
+ne	ja	उहाँ हिँड्न सक्नुहुन्छ तर एक्लै होइन।
+ne	ja	यो औषधि अहिले खुवाउन मिल्छ?
+ne	ja	यो औषधि अहिले उहाँलाई दिएर हुन्छ?
+ne	ja	यो औषधि अहिले दिए पनि हुन्छ?
+ne	ja	यो औषधि अहिले खुवाए हुन्छ?
+ne	ja	उहाँलाई औषधि दिन हुन्छ कि हुँदैन?
+ne	ja	औषधि दिए हुन्छ कि हुँदैन?
+ne	ja	उहाँलाई औषधि दिए पनि हुन्छ?
+ne	ja	व्हीलचेयरको ब्रेक नलगाई उहाँलाई नउठाउनुहोस्।
+vi	ja	Ăn xong mới cho uống thuốc nhé.
 vi	ja	Đo huyết áp xong mới cho uống thuốc.
-vi	ja	Chỉ cho uống thuốc sau khi đo huyết áp xong.
 vi	ja	Khóa bánh xe xong mới đỡ bà dậy nhé.
-vi	ja	Chỉ đỡ bà dậy sau khi khóa bánh xe xong nhé.
-vi	ja	Bà ăn xong mới uống thuốc.
-vi	ja	Cẩn thận đừng cho uống thuốc hai lần.
-vi	ja	Cẩn thận kẻo cho uống thuốc hai lần.
-vi	ja	Coi chừng bà ngã đó.
-vi	ja	Coi chừng cho nhầm thuốc đó.
-vi	ja	Cẩn thận đừng cho nhầm thuốc.
-vi	ja	Tôi không biết ông ấy đã uống thuốc hay chưa.
-vi	ja	Không biết bà đã ăn hay chưa.
-vi	ja	Hôm nay bà không được tắm vì đang sốt.
-vi	ja	Hôm nay bà không thể tắm vì đang sốt.
-vi	ja	Hôm nay bà không tắm được, đang sốt.
-vi	ja	Ông đi lại được nhưng không được đi một mình.
-vi	ja	Ông đi bộ được nhưng không được đi một mình.
+vi	ja	Khóa phanh xe lăn xong mới được đỡ ông dậy.
+vi	ja	Thử đường huyết xong mới tiêm insulin nhé.
+vi	ja	Rửa tay xong mới đút cơm cho bà.
+vi	ja	Hạ giường xuống xong mới đỡ bà dậy.
+vi	ja	Hỏi y tá xong mới cho uống thuốc.
+vi	ja	Coi chừng cho uống thuốc hai lần đó.
+vi	ja	Tôi không biết ông đã uống thuốc hay chưa.
+vi	ja	Em không nhớ là bà đã uống thuốc chưa.
+vi	ja	Hôm nay bà không tắm được vì đang sốt.
+vi	ja	Ông đi được nhưng không được đi một mình.
+vi	ja	Chưa đo huyết áp thì đừng cho uống thuốc.
+vi	ja	Uống thuốc xong rồi mới ngủ nhé.
+vi	ja	Tôi vừa cho bà uống thuốc xong.
