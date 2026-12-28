@@ -131,11 +131,22 @@ public final class Parity {
             case "modern": return JaNormalizer.modernize(f[0]);
             case "deliberative": return PlamoTranslator.deliberative(f[0]);
             case "not_without": return NeRequests.notWithout(f[0]);
+            case "asks_ja": return yes(PlamoTranslator.isQuestionJa(f[0]));
+            case "first_past": return yes(PlamoTranslator.firstPersonPastWithoutSubject(f[0]));
+            case "tense_lost": return yes(PlamoTranslator.tenseLost(f[0], f[1]));
+            case "fragment": return yes(PlamoTranslator.fragmentJa(f[0]));
+            case "dropped": return yes(PlamoTranslator.droppedSentence(f[0], f[1], f[2].equals("ja")));
+            case "contradicts": return yes(JaPerson.contradicts(JaPerson.Person.valueOf(f[0]), f[1]));
+            case "with_subject": return JaPerson.withSubject(f[1], JaPerson.Person.valueOf(f[0]));
+            case "over": return yes(SentenceEnd.complete(f[0], f[1]));
+            case "alt_order": return yes(Alternatives.reordered(f[0], f[1]));
             case "check_ne": return checked(TranslationValidator.validateJaToNe(f[0], f[1], new ArrayList<>()));
             case "check_ja": return checked(TranslationValidator.validateNeToJa(f[0], f[1]));
             default: return "?";
         }
     }
+
+    private static String yes(boolean b) { return b ? "1" : ""; }
 
     /** as TranslationValidator.check writes the issues for the Rust */
     private static String checked(List<TranslationValidator.Issue> v) {

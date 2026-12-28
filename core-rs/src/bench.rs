@@ -91,7 +91,6 @@ fn prompt(p: &Plamo, text: &str) -> Vec<i32> {
 fn translate(p: &mut Plamo, text: &str) -> Vec<i32> {
     let toks = prompt(p, text);
     p.clear();
-    p.reset_sampler();
     if p.decode(&toks).is_err() {
         return Vec::new();
     }
