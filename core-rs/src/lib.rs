@@ -6,41 +6,34 @@
 //! destructor runs at process exit while worker threads may still exist;
 //! `magi_shutdown` is the way to stop.
 
-pub mod alternatives;
+// the text rules live in MagiTranslator magi-text, shared with the phone app
+pub use magi_text::{
+    alternatives, check, glossary, neg_request, phrases, post, prep, replace, retry, rewrite,
+    script, text_util, word_table,
+};
 pub mod asr;
 pub mod bench;
 pub mod capture;
-pub mod check;
+pub mod denoise;
 pub mod fbank;
-pub mod glossary;
 pub mod kaldi;
-pub mod neg_request;
 pub mod nepali;
 pub mod nn;
-pub mod phrases;
 pub mod plamo;
 pub mod platform;
-pub mod post;
-pub mod prep;
 pub mod refine;
-pub mod replace;
-pub mod retry;
-pub mod rewrite;
 pub mod ring;
 pub mod room;
 pub mod runtime;
-pub mod script;
 pub mod sentence_end;
 pub mod speaker;
 pub mod team;
 pub mod terms;
-pub mod text_util;
 pub mod timing;
 pub mod translator;
 pub mod vad;
 pub mod vietnamese;
 pub mod voice;
-pub mod word_table;
 
 use runtime::{
     AlternativeCb, AsrCb, Config, DraftCb, PartialCb, RefinedCb, Runtime, StatusCb, TransCb,
@@ -321,6 +314,12 @@ pub extern "C" fn magi_use_word_table(on: i32) {
 #[no_mangle]
 pub extern "C" fn magi_use_words_by_sound(on: i32) {
     guarded((), || rt().use_words_by_sound(on != 0))
+}
+
+/// Whether loud noise is taken out before the Japanese recognition, in noisy places only (on at first).
+#[no_mangle]
+pub extern "C" fn magi_noise_reducer(on: i32) {
+    guarded((), || rt().noise_reducer(on != 0))
 }
 
 /// Whether a Japanese recording ends at a short pause when the sentence is over (off at first); counts from the

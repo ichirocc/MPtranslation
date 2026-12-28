@@ -1,10 +1,10 @@
 #!/bin/sh
-# Takes the rule tables over from the Android app: sync_rules.sh <MagiTranslator checkout>
-# (JDK 17 or later). Then: cargo test, and compare with Java (docs/android_sync.md).
+# Writes magi-text/src/rules/*.tsv from the app's Java rules (JDK 17 or later), while the Java is
+# still the source: sync_rules.sh. Then cargo test (java_parity) and compare with Java via Parity.java.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-android=$(cd "$1" && pwd)
-rules="$here/../../core-rs/src/rules"
+android=$(cd "$here/../.." && pwd)
+rules="$here/../src/rules"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 javac -nowarn -encoding UTF-8 -d "$work" \

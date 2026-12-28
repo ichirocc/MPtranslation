@@ -61,7 +61,13 @@ pub trait VadSink {
     fn partial(&mut self, id: i64, pcm: Vec<f32>);
     /// The utterance as it would be finished now, in its pause number `pause` (`Vad::ending_early`).
     fn pause(&mut self, _id: i64, _pause: u64, _pcm: Vec<f32>) {}
+    /// The utterance so far, every half second while somebody speaks (Japanese only): the noise
+    /// reducer works on it before the end (`denoise::Ear::feed`).
+    fn so_far(&mut self, _pcm: &[f32]) {}
 }
+
+/// How often the utterance so far is handed over (the phone's NoiseReducer.FEED_EVERY_MS).
+const SO_FAR_EVERY_MS: usize = 500;
 
 pub struct Vad {
     max_utt_ms: usize,
@@ -77,6 +83,7 @@ pub struct Vad {
     /// For every 100 ms of the utterance: above the gate or not.
     voiced: Vec<bool>,
     last_partial_ms: usize,
+    last_so_far_ms: usize,
     high_pass: HighPass,
     gate: NoiseGate,
     partials: bool,
@@ -115,6 +122,7 @@ impl Vad {
             speech_ms: 0,
             voiced: Vec::new(),
             last_partial_ms: 0,
+            last_so_far_ms: 0,
             high_pass: HighPass::new(SAMPLE_RATE),
             gate: NoiseGate::default(),
             partials,
@@ -185,6 +193,7 @@ impl Vad {
         self.silence_ms = 0;
         self.voiced.clear();
         self.last_partial_ms = 0;
+        self.last_so_far_ms = 0;
     }
 
     /// The length limit, with the speaker going on: the speech up to its
@@ -246,6 +255,7 @@ impl Vad {
                 self.speech_ms = 0;
                 self.voiced.clear();
                 self.last_partial_ms = 0;
+                self.last_so_far_ms = 0;
                 self.cur_id = sink.alloc_id();
                 for pr in self.preroll.drain(..) {
                     self.utterance.extend_from_slice(&pr);
@@ -281,6 +291,15 @@ impl Vad {
         {
             self.last_partial_ms = self.speech_ms;
             sink.partial(self.cur_id, self.utterance.clone());
+        }
+
+        if self.in_speech
+            && self.partials
+            && self.cur_id > 0
+            && self.speech_ms >= self.last_so_far_ms + SO_FAR_EVERY_MS
+        {
+            self.last_so_far_ms = self.speech_ms;
+            sink.so_far(&self.utterance);
         }
 
         if self.in_speech && self.speech_ms >= self.max_utt_ms {
@@ -402,6 +421,7 @@ mod tests {
         ended: Vec<(i64, usize)>,
         chunks: Vec<(i64, usize)>,
         partials: usize,
+        so_far: Vec<usize>,
         pauses: Vec<(i64, u64, usize)>,
         over: Option<Arc<AtomicU64>>,
     }
@@ -418,6 +438,9 @@ mod tests {
         }
         fn partial(&mut self, _id: i64, _pcm: Vec<f32>) {
             self.partials += 1;
+        }
+        fn so_far(&mut self, pcm: &[f32]) {
+            self.so_far.push(pcm.len() * 1000 / SAMPLE_RATE);
         }
         fn pause(&mut self, id: i64, pause: u64, pcm: Vec<f32>) {
             self.pauses.push((id, pause, pcm.len()));
@@ -458,6 +481,18 @@ mod tests {
         assert_eq!(r.partials, 1);
         // the last voice, not the moment it was decided
         assert_eq!(r.ended, vec![(1, 1000)]);
+        // the noise reducer gets the utterance so far every half second, the pause after it too
+        assert_eq!(r.so_far, [500, 1000, 1500, 2000, 2500, 3000]);
+    }
+
+    #[test]
+    fn nothing_so_far_for_other_languages() {
+        let mut v = Vad::new(12000, 1000, false);
+        let mut r = Rec::default();
+        v.feed(&noise(500, 0.001), &mut r);
+        v.feed(&voice(2000), &mut r);
+        v.feed(&noise(1500, 0.001), &mut r);
+        assert_eq!((r.chunks.len(), r.so_far.len()), (1, 0));
     }
 
     #[test]

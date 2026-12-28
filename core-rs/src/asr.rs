@@ -332,7 +332,23 @@ pub struct AsrEngine {
     has_vietnamese: AtomicBool,
     has_whisper: AtomicBool,
     whisper_unsupported: AtomicBool,
+    /// Loud noise taken out before the Japanese recognition (setting noise_reducer, on by default).
+    noise: Mutex<Noise>,
+    noise_on: AtomicBool,
+    /// What the noise reducer did, for the log (`take_notes`).
+    notes: Mutex<Vec<String>>,
 }
+
+/// The noise reducer, loaded at the first noisy Japanese speech.
+#[derive(Default)]
+struct Noise {
+    ear: Option<crate::denoise::Ear>,
+    /// too slow or not loadable: not tried again before this
+    off_until: Option<Instant>,
+}
+
+/// Too slow or not loadable: the noise reducer is not tried again for this long (the phone's RETRY_MS).
+const NOISE_RETRY: Duration = Duration::from_secs(5 * 60);
 
 impl Default for AsrEngine {
     fn default() -> Self {
@@ -347,6 +363,9 @@ impl Default for AsrEngine {
             has_vietnamese: AtomicBool::new(false),
             has_whisper: AtomicBool::new(false),
             whisper_unsupported: AtomicBool::new(false),
+            noise: Mutex::default(),
+            noise_on: AtomicBool::new(true),
+            notes: Mutex::default(),
         }
     }
 }
@@ -838,9 +857,106 @@ impl AsrEngine {
         Some(words)
     }
 
+    fn note(&self, line: &str) {
+        let mut n = lock(&self.notes);
+        if n.len() < 20 {
+            n.push(line.to_string());
+        }
+    }
+
+    /// What happened since the last call, one line each (no text that was said).
+    pub fn take_notes(&self) -> Vec<String> {
+        std::mem::take(&mut *lock(&self.notes))
+    }
+
+    /// Setting noise_reducer: loud noise taken out before the Japanese recognition.
+    pub fn set_noise_reducer(&self, on: bool) {
+        self.noise_on.store(on, Ordering::SeqCst);
+        if !on {
+            lock(&self.noise).ear = None;
+        }
+    }
+
+    pub fn noise_reducer(&self) -> bool {
+        self.noise_on.load(Ordering::SeqCst)
+            && lock(&self.noise)
+                .off_until
+                .is_none_or(|t| Instant::now() >= t)
+    }
+
+    /// The loaded reducer, loaded now if need be; None while it is off.
+    fn ear<'a>(&self, n: &'a mut Noise) -> Option<&'a mut crate::denoise::Ear> {
+        if !self.noise_on.load(Ordering::SeqCst) || n.off_until.is_some_and(|t| Instant::now() < t)
+        {
+            return None;
+        }
+        if n.ear.is_none() {
+            let t0 = Instant::now();
+            match crate::denoise::Ear::load(crate::denoise::FILE) {
+                Ok(e) => {
+                    self.note(&format!(
+                        "noise_reducer: loaded in {} ms, pace {:.2}",
+                        t0.elapsed().as_millis(),
+                        e.pace()
+                    ));
+                    n.ear = Some(e);
+                }
+                Err(e) => {
+                    self.note(&format!("noise_reducer: not loaded: {e}"));
+                    n.off_until = Some(t0 + NOISE_RETRY);
+                }
+            }
+        }
+        n.ear.as_mut()
+    }
+
+    /// The Japanese utterance so far, while the person speaks (any thread but the recognition's).
+    pub fn so_far(&self, pcm: &[f32]) {
+        let mut n = lock(&self.noise);
+        let Some(ear) = self.ear(&mut n) else {
+            return;
+        };
+        if !matches!(ear.feed(pcm), Ok(true)) {
+            self.note(&format!(
+                "noise_reducer: too slow ({:.2} of the sound's length): off for a while",
+                ear.pace()
+            ));
+            n.ear = None;
+            n.off_until = Some(Instant::now() + NOISE_RETRY);
+        }
+    }
+
+    /// What the Japanese recognition hears of the whole utterance.
+    fn heard<'a>(&self, pcm: &'a [f32]) -> std::borrow::Cow<'a, [f32]> {
+        let mut n = lock(&self.noise);
+        let Some(ear) = self.ear(&mut n) else {
+            return pcm.into();
+        };
+        let t0 = Instant::now();
+        let heard = ear.heard(pcm);
+        let what = match &heard {
+            Ok(crate::denoise::Heard::Mixed(_)) => "noise reduced",
+            // The phone writes nothing here. Soft and far voices are what this computer hears:
+            // until that is measured, they are heard as they came rather than dropped.
+            Ok(crate::denoise::Heard::NoVoice) => "no voice? heard as it came",
+            Ok(crate::denoise::Heard::Raw) => return pcm.into(),
+            Err(_) => "failed, heard as it came",
+        };
+        self.note(&format!(
+            "noise_reducer: {} ms of audio, {what}, {} ms after its end, pace {:.2}",
+            pcm.len() / 16,
+            t0.elapsed().as_millis(),
+            ear.pace()
+        ));
+        match heard {
+            Ok(crate::denoise::Heard::Mixed(y)) => y.into(),
+            _ => pcm.into(),
+        }
+    }
+
     /// Greedy transcription (partial previews).
     pub fn transcribe(&self, pcm: &[f32], lang: &str) -> String {
-        self.transcribe_ex(pcm, lang, false, &[]).text
+        self.transcribe_in(pcm, lang, false, &[], true).text
     }
 
     /// Final transcription. For Japanese with refine, N-best candidates are
@@ -851,6 +967,17 @@ impl AsrEngine {
         lang: &str,
         ja_refine: bool,
         ctx: &[ContextItem],
+    ) -> AsrResult {
+        self.transcribe_in(pcm, lang, ja_refine, ctx, false)
+    }
+
+    fn transcribe_in(
+        &self,
+        pcm: &[f32],
+        lang: &str,
+        ja_refine: bool,
+        ctx: &[ContextItem],
+        preview: bool,
     ) -> AsrResult {
         let mut r = AsrResult::default();
         if self.abort.load(Ordering::SeqCst) {
@@ -878,7 +1005,9 @@ impl AsrEngine {
                     Err(Abort)
                 } else {
                     let lexicon = lock(&self.lexicon).clone();
-                    self.run_parakeet(&m, &flag, pcm, ja_refine, ctx, &lexicon, &mut r)
+                    // partial previews hear the sound as it came
+                    let pcm = if preview { pcm.into() } else { self.heard(pcm) };
+                    self.run_parakeet(&m, &flag, &pcm, ja_refine, ctx, &lexicon, &mut r)
                 }
             } else if let (Some(ne), "ne") = (&m.nepali, lang) {
                 self.run_nepali(&m, ne, &flag, pcm, &mut r)

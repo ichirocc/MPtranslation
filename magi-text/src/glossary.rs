@@ -16,10 +16,10 @@
 
 use std::path::Path;
 
-const BUILTIN_JA_NE: &str = include_str!("../../core/data/glossary_ja_ne.tsv");
-const BUILTIN_NE_JA: &str = include_str!("../../core/data/glossary_ne_ja.tsv");
-const BUILTIN_JA_VI: &str = include_str!("../../core/data/glossary_ja_vi.tsv");
-const EXTRA_NE_JA: &str = include_str!("../../core/data/glossary_ne_ja_extra.tsv");
+const BUILTIN_JA_NE: &str = include_str!("../data/glossary_ja_ne.tsv");
+const BUILTIN_NE_JA: &str = include_str!("../data/glossary_ne_ja.tsv");
+const BUILTIN_JA_VI: &str = include_str!("../data/glossary_ja_vi.tsv");
+const EXTRA_NE_JA: &str = include_str!("../data/glossary_ne_ja_extra.tsv");
 
 pub const MAX_TERMS: usize = 24;
 

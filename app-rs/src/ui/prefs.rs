@@ -27,6 +27,7 @@ const ID_TONE: i32 = 324;
 const ID_AT_SENTENCE: i32 = 325;
 const ID_SPEAKERS: i32 = 326;
 const ID_BY_SOUND: i32 = 327;
+const ID_NOISE: i32 = 328;
 const ID_MODEL: i32 = 331;
 const ID_LORA_PICK: i32 = 341;
 const ID_LORA_ON: i32 = 342;
@@ -65,6 +66,8 @@ pub struct State {
     /// the trials of the hearing (engine::Hearing)
     pub end_at_sentence: bool,
     pub speaker_split: bool,
+    /// loud noise taken out before the Japanese recognition
+    pub noise: bool,
     pub voices: Hand,
     pub words_by_sound: bool,
     pub model_dir: String,
@@ -131,6 +134,11 @@ impl View {
             ID_TONE => (
                 Kind::Switch(s.tone),
                 on_off(s.tone, "日本語の訳に口調を引き継ぐ"),
+                true,
+            ),
+            ID_NOISE => (
+                Kind::Switch(s.noise),
+                on_off(s.noise, "騒がしい所では雑音を減らして聞く（日本語）"),
                 true,
             ),
             ID_AT_SENTENCE => (
@@ -272,6 +280,11 @@ impl View {
             (
                 "聞き取り（お試し）",
                 vec![
+                    item(
+                        "騒がしい所では雑音を減らして聞く（日本語）",
+                        "静かな所では何も変えません。パソコンが遅いときは元の音で聞きます",
+                        &[ID_NOISE],
+                    ),
                     item(
                         "文が終わったらすぐ訳す（日本語）",
                         "早く訳が出ます。文が途中で分かれることがあります",
@@ -555,7 +568,7 @@ fn create(owner: HWND, state: State) -> Result<HWND> {
             .chain((0..SIZES.len() as i32).map(|i| ID_SIZE + i))
             .chain((0..LOOKS.len() as i32).map(|i| ID_LOOK + i))
             .chain([ID_REFINE, ID_TONE, ID_OVER_KEY, ID_OVER])
-            .chain([ID_AT_SENTENCE, ID_SPEAKERS, ID_BY_SOUND])
+            .chain([ID_NOISE, ID_AT_SENTENCE, ID_SPEAKERS, ID_BY_SOUND])
             .chain([ID_WORDS, ID_MODEL, ID_LORA_PICK, ID_LORA_ON])
             .chain([ID_HAND, ID_LOG, ID_TEXTS, ID_DAYS, ID_FOLDER])
             .chain([ID_DEL_LOG, ID_DEL_WORDS, ID_RESET, ID_DEL_MODELS]);
@@ -682,6 +695,7 @@ fn command(hwnd: HWND, id: i32) {
         ID_NE => drop(super::with_app(|a| a.set_partner("ne"))),
         ID_VI => drop(super::with_app(|a| a.set_partner("vi"))),
         ID_TONE => drop(super::with_app(|a| a.set_tone(!s.tone))),
+        ID_NOISE => drop(super::with_app(|a| a.set_noise_reducer(!s.noise))),
         ID_AT_SENTENCE => {
             super::with_app(|a| a.set_end_at_sentence(!s.end_at_sentence));
         }

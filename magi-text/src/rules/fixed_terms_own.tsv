@@ -254,5 +254,56 @@ ne	ja	(?<=इन्सुलिन )लगाएको(?= छैन)	注射
 ne	ja	(?<!\p{L})लडिरह(?:नुभएको|ेको|ेकी|ेका)(?= (?:थियो|थिइन्|थिए|थिइन))	倒れていました	सँग|झगडा|युद्ध|लडाइँ|लडाईं|विरुद्ध|सेना|सिपाही|चुनाव|मुद्दा
 ne	ja	(?<!\p{L})लडिरह(?:नुभएको|ेको|ेकी|ेका)(?= (?:छ|छन्|छिन्))	倒れています	सँग|झगडा|युद्ध|लडाइँ|लडाईं|विरुद्ध|सेना|सिपाही|चुनाव|मुद्दा
 ne	ja	(?<!\p{L})लड्दा(?!\p{L})	転んだとき	सँग|झगडा|युद्ध|लडाइँ|लडाईं|विरुद्ध|सेना|सिपाही|चुनाव|मुद्दा
-vi	ja	(?<=(?<!\p{L})(?:[Bb]à|[Ôô]ng|[Bb]ác|[Cc]ụ|bệnh nhân|người)(?: ấy)? (?:đang |bị |đã )?)nằm (?:ở )?dưới (?:sàn|đất)(?: nhà)?(?!\p{L})	床に倒れて	ngủ|nghỉ|nệm|chiếu|[Đđ]ừng|chơi
+vi	ja	(?<=(?<!\p{L})(?:[Bb]à|[Ôô]ng|[Bb]ác|[Cc]ụ|[Bb]ệnh nhân|[Nn]gười)(?: ấy)? (?:đang |bị |đã )?)nằm (?:ở )?dưới (?:sàn|đất)(?: nhà)?(?!\p{L})	床に倒れて	ngủ|nghỉ|nệm|chiếu|[Đđ]ừng|chơi
 vi	ja	(?<!\p{L})chất làm đặc(?!\p{L})	とろみ剤	
+# 日→越（公開モデル fix_1、自作の文、2026-12-28）：「手をつけていません」が「私は食べていない」、「自分で」が抜ける、「持ってきてもらう」が「持って帰る」、もう一つの目薬が「1 錠」、「〜ように言われて」が「おじさんが言った」、「話が通じない」が「声が出ない」
+ja	vi	手を(?:つけ|付け)(?:て(?:い)?ません|ませんでした|ていない|てない|なかった)	chưa động đến	
+ja	vi	自分でトイレに行(?:け|か|き|く|っ)	tự đi vệ sinh	
+ja	vi	持って(?:き|来)てもら	nhờ mang đến	
+ja	vi	(?<=目薬[^。]{0,20})もう(?:一つ|ひとつ|1つ)(?:の目薬)?(?:を)?さし	nhỏ thêm loại thứ hai	
+ja	vi	ように言われてい	đã được dặn là	(?:に|から)[^。]{0,20}ように言われ
+ja	vi	話が通じな(?:く|い|かった)	không hiểu được lời nói	
+vi	ja	(?:(?<=^)|(?<=[.!?] ))Em(?= không phải (?:là )?(?:người|em)(?!\p{L}))	私	
+vi	ja	(?<!\p{L})đỡ ông(?: ấy)? (?:dậy|lên)(?!\p{L})	おじいさんを起こす	
+vi	ja	(?<!\p{L})đỡ bà(?: ấy)? (?:dậy|lên)(?!\p{L})	おばあさんを起こす	
+# from the phone app magi.564-565 (fixed_terms_more.tsv)
+# reports into Japanese: loose stool came out as plain 便, "about to vomit" as "is vomiting", "shall I call?" as "please call?", "does not let us change" as "does not change for us" (public model, 2026-12-27)
+ne	ja	(?<!\p{L})पातलो (?:दिसा|दिशा)(?!\p{L})	下痢	
+ne	ja	(?<!\p{L})(?:बोलाउँ|बोलाऊँ)(?=\s*\?)	呼びましょうか	
+ne	ja	(?<=(?:औषधि|पानी|खाना|चिया) )(?:दिऊँ|दिउँ)(?=\s*\?)	あげましょうか	
+ne	ja	(?<!\p{L})(?:बान्ता|वान्ता|उल्टी) (?:होला|आउला) जस्तो(?!\p{L})	吐きそう	
+vi	ja	(?<!\p{L})không cho (?:tôi |em |mình )?thay (?:tã|bỉm)(?!\p{L})	おむつを替えさせてくれません	
+vi	ja	(?<!\p{L})không cho (?:tôi |em |mình )?đo huyết áp(?!\p{L})	血圧を測らせてくれません	
+vi	ja	(?<!\p{L})không cho (?:tôi |em |mình )?đo nhiệt độ(?!\p{L})	熱を測らせてくれません	
+vi	ja	(?<=[Hh]uyết áp (?:[^.,?!]{0,12} )?)một trăm tám(?! mươi)(?!\p{L})	180	
+# a fall into Vietnamese: 頭を打ちました came out as "hit my face", とろみ as "made the degree of thickness" (public model, 2026-12-27)
+ja	vi	頭を打(?:ちました|った|って)(?!可能性|かも)	bị đập đầu	
+ja	vi	とろみをつけ(?!て(?!から))	pha chất làm đặc	
+# sitting up after meals came out as "standing", 支えて as "support (a cause)" (public model, 2026-12-28)
+ja	vi	(?<=食後[^。]{0,12})(?:体|上体|上半身)を起こして(?=お)	giữ tư thế ngồi thẳng	
+ja	vi	(?<=(?:転び|倒れ|落ち|ふらつき)そうになったら、?)支えて	đỡ	
+ja	ne	(?<=(?:転び|倒れ|落ち|ふらつき)そうになったら、?)支えて	समातेर अड्याइदिनु	
+ja	vi	とろみなし(?=の)	không pha chất làm đặc	
+# may I crush it / let them walk alone: the asking or the crushing was lost (public model, 2026-12-28)
+ne	ja	(?<=(?:पिसेर|धुलो पारेर|टुक्रा पारेर) )(?:दिन|खुवाउन) (?:हुन्छ|मिल्छ)(?=\s*\?)	飲ませてもいいですか	
+ne	ja	(?<=(?:हिँड्न|हिड्न) )दिन (?:हुन्छ|मिल्छ)(?=\s*\?)	歩かせてもいいですか	
+ne	ja	(?<=अक्सिजन )बन्द	止める	
+ne	ja	पट्टी(?= (?:फुकाल|खोल))	包帯	
+vi	ja	(?<!\p{L})[Nn]ghiền (?:nát )?(?:viên )?thuốc(?: này)?(?=[^.?!]*được không)	薬を砕いて	
+vi	ja	(?<=(?<!\p{L})[Cc]ho (?:ông|bà|cụ|bác) )tự đi(?: lại)?(?= được không)	一人で歩かせる	
+vi	ja	(?<=rồi )bỏ đi(?=\s*(?:nhé|nha|ạ)?\s*[.!]?$)	そばを離れる	
+# allergies and diets: 控える came out as "paint the sugar", hives and crab as sounds (public model, 2026-12-28)
+ja	ne	かに(?=(?:が|は|を)?(?:食べ|アレルギー))	गँगटो	
+ne	ja	(?:बिबिरा|डाबर)(?= (?:आ|निस्क|उठ))	じんましん	
+ne	ja	(?:जीउभरि|जिउभरि)	体中に	
+ne	ja	(?<=(?:चिनी|नुन|गुलियो|नुनिलो|चिल्लो|पिरो) )बार्नु	控える	
+# infection control: 吐いたもの came out as "the thing taken off", 部屋を分けて as "share the room", mixing bleach as washing dishes (public model, 2026-12-28)
+ja	ne	吐いたもの|吐いた物|嘔吐物|吐物	बान्ता	
+ja	ne	かいせん(?=の)	लुतो	
+ja	vi	かいせん(?=の)	bệnh ghẻ	
+ja	vi	(?<=(?:と|は|、))部屋を分けて	cho ở phòng riêng	
+ja	vi	袋を二重にして	bọc hai lớp túi	
+ja	vi	使ったおむつ|使用済みのおむつ	tã đã dùng	
+vi	ja	(?<!\p{L})thuốc tẩy(?!\p{L})	漂白剤	
+vi	ja	(?<=(?:[Đđ]ừng|[Kk]hông được) )(?:pha|trộn)(?= thuốc tẩy[^.]* với)	混ぜる	
+vi	ja	(?<!\p{L})phải cách ly(?!\p{L})	隔離しなければなりません	

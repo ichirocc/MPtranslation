@@ -4,6 +4,7 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
 mod engine;
+mod gpu_probe;
 mod logfile;
 mod logic;
 mod lookalike;
@@ -217,7 +218,12 @@ fn bench_cli(out: Option<std::path::PathBuf>) -> i32 {
         say("電池で動いています。電源につなぐと、速さが変わることがあります。");
     }
     say("");
-    let report = core_bench::run(&paths, &mut |s| say(s));
+    let mut report = core_bench::run(&paths, &mut |s| say(s));
+    for line in gpu_probe::report(magi_core::platform::physical_cores()) {
+        say(&line);
+        report.push_str(&line);
+        report.push('\n');
+    }
     let system = format!("{system}\n終わりの{}", pc::power_line(&pc::power()));
     let file = out.clone().unwrap_or_else(|| {
         let dir = settings::app_data_dir();
