@@ -22,6 +22,8 @@ struct Log {
     rules: Rules,
     /// the day old files were last looked for
     swept: String,
+    /// why the last line could not be written
+    failed: Option<String>,
 }
 
 static LOG: Mutex<Option<Log>> = Mutex::new(None);
@@ -33,6 +35,7 @@ pub fn start(dir: PathBuf, rules: Rules) {
         dir,
         rules,
         swept: String::new(),
+        failed: None,
     });
 }
 
@@ -72,12 +75,38 @@ fn put(t: impl FnOnce(Rules) -> String) -> bool {
     if !l.rules.on {
         return true;
     }
-    let _ = fs::create_dir_all(&l.dir);
     let path = l.dir.join(format!("magi-{day}.log"));
-    if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(path) {
-        let _ = writeln!(f, "{time} {}", t(l.rules));
-    }
+    let text = t(l.rules);
+    let write = || {
+        fs::create_dir_all(&l.dir)?;
+        let mut f = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)?;
+        writeln!(f, "{time} {text}")
+    };
+    l.failed = write().err().map(|e| e.to_string());
     true
+}
+
+/// For the settings: how much was written today, or why nothing can be.
+pub fn state() -> String {
+    let g = LOG.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(l) = g.as_ref() else {
+        return String::new();
+    };
+    if !l.rules.on {
+        return "今は残していません".into();
+    }
+    if let Some(e) = &l.failed {
+        return format!("記録を書けません：{e}");
+    }
+    let now = crate::settings::now_string();
+    let day = now.split(' ').next().unwrap_or_default();
+    match fs::metadata(l.dir.join(format!("magi-{day}.log"))) {
+        Ok(m) => format!("今日の記録：{} KB", m.len().div_ceil(1024)),
+        Err(_) => "今日の記録はまだありません".into(),
+    }
 }
 
 /// Deletes every log of ours; how many could not be. The next line begins a new one.
@@ -163,9 +192,11 @@ mod tests {
         r.texts = false;
         set(r);
         sentence("trans ja->ne 800ms", &["秘密"]);
+        assert_eq!(state(), "今日の記録：1 KB");
         r.on = false;
         set(r);
         line("nothing");
+        assert_eq!(state(), "今は残していません");
         let files = fs::read_dir(&dir).unwrap().flatten();
         let all: String = files
             .filter(|e| e.file_name() != "notes.log")
@@ -178,6 +209,11 @@ mod tests {
         let ours = |e: fs::DirEntry| day_of(&e.path()).is_some();
         assert!(!fs::read_dir(&dir).unwrap().flatten().any(ours));
         assert!(there("notes.log"));
+        // a file stands where the folder should be: that is said
+        r.on = true;
+        start(dir.join("notes.log"), r);
+        line("lost");
+        assert!(state().starts_with("記録を書けません："), "{}", state());
         *LOG.lock().unwrap() = None;
         let _ = fs::remove_dir_all(&dir);
     }

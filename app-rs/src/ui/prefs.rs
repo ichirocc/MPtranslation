@@ -343,7 +343,7 @@ impl View {
                     item("このパソコンに記録を残す", "外へは送りません", &[ID_LOG]),
                     item("聞き取った文と訳した文も残す", "", &[ID_TEXTS]),
                     item("古い記録を消す", "", &[ID_DAYS]),
-                    item("記録のフォルダ", "", &[ID_FOLDER]),
+                    item("記録のフォルダ", &crate::logfile::state(), &[ID_FOLDER]),
                 ],
             ),
             (
