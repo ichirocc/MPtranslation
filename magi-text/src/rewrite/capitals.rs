@@ -24,6 +24,11 @@ pub fn restore(t: &str) -> String {
     near.fold(rules, t, |r, t| capitals(r, &t))
 }
 
+/// A letter as the Java sees one, a `char` at a time: half of a character outside the BMP is none.
+fn letter(c: char) -> bool {
+    (c as u32) < 0x1_0000 && c.is_alphabetic()
+}
+
 /// A capital for every word of what `r` finds, or of its group "name".
 fn capitals(r: &Regex, t: &str) -> String {
     let named = r.capture_names().flatten().any(|n| n == "name");
@@ -36,7 +41,7 @@ fn capitals(r: &Regex, t: &str) -> String {
         out.push_str(&t[done..m.start()]);
         let mut before = t[..m.start()].chars().next_back();
         for x in m.as_str().chars() {
-            if x.is_alphabetic() && !before.is_some_and(char::is_alphabetic) {
+            if letter(x) && !before.is_some_and(letter) {
                 out.extend(x.to_uppercase());
             } else {
                 out.push(x);
@@ -47,4 +52,15 @@ fn capitals(r: &Regex, t: &str) -> String {
     }
     out.push_str(&t[done..]);
     out
+}
+
+#[cfg(test)]
+mod outside_the_bmp {
+    #[test]
+    fn a_letter_after_a_character_outside_the_bmp_starts_a_word() {
+        assert_eq!(
+            super::restore("tôi tên là trầ𠮷n văn đức"),
+            "tôi tên là Trầ𠮷N Văn Đức"
+        );
+    }
 }

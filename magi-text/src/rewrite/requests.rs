@@ -677,7 +677,7 @@ pub fn ja(ja: &str) -> String {
 /// NeRequests.notWithout: रेलिङ नसमाती नहिँड्नुहोस् (do not walk without holding the handrail) came out
 /// as "do not step on the handrail"; रेलिङ समातेर मात्र हिँड्नुहोस् (only holding it) is read right.
 pub fn not_without(ne: &str) -> String {
-    if !ne.contains("नसमाती") && !ne.contains("नलगाई") {
+    if !ne.contains("नसमात") && !ne.contains("नलगा") {
         return ne.to_string();
     }
     j::replace_all_with(&NE.not_without, ne, |c| {
