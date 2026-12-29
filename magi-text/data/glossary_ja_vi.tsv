@@ -459,3 +459,9 @@ SpO2	SpO2 (độ bão hòa oxy)
 物盗られ妄想	hoang tưởng bị lấy trộm đồ
 半側空間無視	chứng lãng quên nửa bên
 足浴	ngâm rửa chân
+# 2026-12-29, own care sentences: 朝の更衣は一部介助です came out as "only one part"; 胃ろうからの注入 as "infusion"
+一部介助	hỗ trợ một phần
+全介助	hỗ trợ toàn bộ
+拘縮	co cứng khớp
+経管栄養	cho ăn qua ống
+胃ろうからの注入	bơm sữa dinh dưỡng qua ống mở thông dạ dày
