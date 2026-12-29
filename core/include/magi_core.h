@@ -79,6 +79,9 @@ MAGI_API int64_t MAGI_CALL magi_find_alternatives(const char* text_utf8, const c
 /* Translates a short text once more with chosen_utf8 for its word word_utf8. The result comes as those of
    magi_find_alternatives (state 0, or 3 when it may say something else; then 1 or 2); 0 when it cannot be done. */
 MAGI_API int64_t MAGI_CALL magi_write_with_word(const char* text_utf8, const char* source_lang, const char* target_lang, const char* word_utf8, const char* chosen_utf8);
+/* Puts a translation back into the language it was made from, for the user to compare. The result comes as those of
+   magi_find_alternatives (state 0, then 1; 2 when it was cut off); 0 when it cannot be done. */
+MAGI_API int64_t MAGI_CALL magi_translate_back(const char* shown_utf8, const char* shown_lang, const char* original_lang);
 MAGI_API void    MAGI_CALL magi_stop_alternatives(void);
 MAGI_API void    MAGI_CALL magi_set_ja_refine_enabled(int32_t enabled);
 /* With a validator, a translation that has a hard issue is made once more without the conversation history and

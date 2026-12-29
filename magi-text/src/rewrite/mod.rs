@@ -56,6 +56,8 @@ static PHRASES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
 });
 // 8時10分前 = 7時50分, as the clock is read; 8時10分前後 is about ten past eight
 static BEFORE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.BEFORE"));
+static KANJI_BEFORE: LazyLock<Regex> =
+    LazyLock::new(|| tables::pattern("JaNumberPhrases.KANJI_BEFORE"));
 static NOT_YET: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.NOT_YET"));
 static TENTHS: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.TENTHS"));
 static SHARE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.SHARE"));
@@ -70,6 +72,12 @@ pub fn ja_input(ja: &str) -> String {
         t = j::replace_java(r, &t, with, 0);
     }
     let num = |s: &str| s.parse::<u32>().unwrap_or(0);
+    // 八時十分前 in kanji: Vietnamese got "before 8:10"
+    if t.contains("分前") {
+        t = j::replace_all_with(&KANJI_BEFORE, &t, |c| {
+            crate::check::numbers::to_digits(j::group(c, 0))
+        });
+    }
     let t = j::replace_all_with(&BEFORE, &t, |c| {
         let (h, m) = (num(j::group(c, 1)), num(j::group(c, 2)));
         // only the round minutes that are said this way (8時13分前 is a moment before 8:13)
@@ -91,8 +99,30 @@ pub fn ja_input(ja: &str) -> String {
 
 /// JaNumberPhrases.forNepali: also the requests that only Nepali gets wrong.
 pub fn ja_input_ne(ja: &str) -> String {
-    let t = ja_input(&requests::not_but_do(ja));
+    let t = grouped(&ja_input(&requests::not_but_do(ja)));
     requests::ja_for_ne(&subject::on_a_round(&t))
+}
+
+/// JaNumberPhrases.grouped: 30000000円 came out as 300,000,000 येन; 30,000,000円 is read right.
+/// An amount of four digits and more only.
+static UNGROUPED: LazyLock<Regex> = LazyLock::new(|| {
+    j::p(
+        "(?<![万億千百0-9０-９.,．，:：/\\-])[1-9][0-9]{3,}(?![0-9])(?=円|ドル|ユーロ|ウォン|ルピー|人|名)",
+    )
+});
+
+fn grouped(t: &str) -> String {
+    j::replace_all_with(&UNGROUPED, t, |c| {
+        let d = j::group(c, 0);
+        let mut out = String::new();
+        for (i, ch) in d.chars().enumerate() {
+            if i > 0 && (d.len() - i).is_multiple_of(3) {
+                out.push(',');
+            }
+            out.push(ch);
+        }
+        out
+    })
 }
 
 /// JaNumberPhrases.forVietnamese: also says who acts in an offer (窓を閉めましょうか ->

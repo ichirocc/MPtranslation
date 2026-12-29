@@ -276,6 +276,9 @@ pub fn validate_ja_to_ne(src: &str, out: &str, required: &[String]) -> Vec<Issue
     }
     agreement_ja_to_ne(&s, &t, &mut v);
     currency_ja_to_ne(&s, &t, &mut v);
+    if let Some(n) = units::wrong(src, out) {
+        add(&mut v, Kind::COUNTER_MISMATCH, true, Some(&n));
+    }
     v
 }
 
@@ -375,6 +378,11 @@ pub fn validate_ne_to_ja(src: &str, out: &str) -> Vec<Issue> {
     }
     if traps::alternative_lost(&s.original, &t.original) {
         add(&mut v, Kind::ALTERNATIVE_LOST, true, None);
+    }
+    if let Some(n) =
+        units::wrong(src, out).filter(|_| pieces::lost(&s.original, &t.original).is_none())
+    {
+        add(&mut v, Kind::COUNTER_MISMATCH, true, Some(&n));
     }
     v
 }

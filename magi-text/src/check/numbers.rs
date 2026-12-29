@@ -579,6 +579,10 @@ fn is_quantity(text: &str, k: &str, start: usize, end: usize) -> bool {
     if k == "万" || k == "億" || k == "兆" {
         return false;
     }
+    // a bare 千 before 歳 / 才 is a given name (千歳), not an age of 1000
+    if k == "千" && (text[end..].starts_with('歳') || text[end..].starts_with('才')) {
+        return false;
+    }
     // magi.326: a fraction (三分の一 = one third) is not minutes
     if j::is_match(&FRACTION_AT, &text[end..]) {
         return false;

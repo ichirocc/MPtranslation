@@ -3,9 +3,9 @@ name: magi-text
 on:
   push:
     branches: [main]
-    paths: ['magi-text/**', 'magi-text.rev', 'tools/update_magi_text.sh', '.github/workflows/magi-text.yml']
+    paths: ['magi-text/**', 'magi-text.rev', 'core/data/**', 'tools/update_magi_text.sh', '.github/workflows/magi-text.yml']
   pull_request:
-    paths: ['magi-text/**', 'magi-text.rev', 'tools/update_magi_text.sh', '.github/workflows/magi-text.yml']
+    paths: ['magi-text/**', 'magi-text.rev', 'core/data/**', 'tools/update_magi_text.sh', '.github/workflows/magi-text.yml']
 jobs:
   check:
     runs-on: ubuntu-latest

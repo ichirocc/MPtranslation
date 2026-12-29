@@ -1438,6 +1438,8 @@ mod tests {
             "record_cut_150",
             "record_long",
             "record_long_150",
+            "record_desk",
+            "record_desk_150",
         ] {
             let dir = std::env::var("MAGI_LAYOUTS").unwrap();
             let bytes = std::fs::read(format!("{dir}/{name}.png")).unwrap();

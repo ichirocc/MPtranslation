@@ -242,6 +242,26 @@ pub unsafe extern "C" fn magi_write_with_word(
     })
 }
 
+/// Puts a translation back into the language it was made from, for the user to compare. The
+/// result comes as those of `magi_find_alternatives` (state 0, then 1; 2 when it was cut off);
+/// 0 when it cannot be done.
+///
+/// # Safety
+/// NUL-terminated UTF-8 strings.
+#[no_mangle]
+pub unsafe extern "C" fn magi_translate_back(
+    shown_utf8: *const c_char,
+    shown_lang: *const c_char,
+    original_lang: *const c_char,
+) -> i64 {
+    guarded(0, || {
+        if shown_utf8.is_null() || shown_lang.is_null() || original_lang.is_null() {
+            return 0;
+        }
+        rt().translate_back(&text(shown_utf8), &text(shown_lang), &text(original_lang))
+    })
+}
+
 /// Gives up the search for other wordings.
 #[no_mangle]
 pub extern "C" fn magi_stop_alternatives() {

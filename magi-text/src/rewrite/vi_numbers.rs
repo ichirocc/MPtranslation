@@ -484,6 +484,15 @@ impl<'a> Run<'a> {
         if before == "nếu" && j::is_match(&T.a_thing, self.text) {
             return None;
         }
+        // ca trực thứ hai trong tuần, lần tắm thứ hai trong tuần này: the second shift, bath of the week
+        if after == "trong" && matches!(self.at(k + 3), "tuần" | "tháng") && is("MAKES_NOUN", two)
+        {
+            return None;
+        }
+        // đêm thứ ba ở viện, ngày thứ sáu sau mổ: the third night in hospital, the sixth day after the operation
+        if matches!(before, "đêm" | "ngày") && in_hospital(after, self.at(k + 3)) {
+            return None;
+        }
         // con về thứ hai trong lớp, chị là thứ ba trong nhà: a rank, not the day
         if after == "trong"
             && matches!(
@@ -879,6 +888,12 @@ impl<'a> Run<'a> {
         }
         if self.at(k + 2) == "ơi" {
             return None; // Mai em ơi: she is called
+        }
+        // Mai trực đêm với em hôm qua, Mai bị cảm nên hôm nay nghỉ: the girl called Mai
+        static YESTERDAY_TODAY: LazyLock<Regex> =
+            LazyLock::new(|| tables::pattern("ViNormalizer.YESTERDAY_TODAY"));
+        if !small && j::is_match(&YESTERDAY_TODAY, self.text) {
+            return None;
         }
         if (!first && !small) || other || is("NOT_TOMORROW", b) {
             return None;
@@ -1426,4 +1441,11 @@ fn readings(t: &str) -> String {
     } else {
         out
     }
+}
+
+fn in_hospital(a: &str, b: &str) -> bool {
+    (a == "ở" && matches!(b, "viện" | "bệnh"))
+        || (matches!(a, "nằm" | "nhập") && b == "viện")
+        || (a == "sau" && matches!(b, "mổ" | "khi" | "phẫu" | "sinh"))
+        || (a == "kể" && b == "từ")
 }

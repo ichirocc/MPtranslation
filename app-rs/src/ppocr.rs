@@ -89,7 +89,7 @@ impl Reader {
 
     /// What stands there, and the other reading of the lines it read twice.
     pub fn read(&self, p: &Picture) -> Result<(Read, Read), String> {
-        let mut places = self.lines(p)?;
+        let mut places = boxes_apart(self.lines(p)?, &p.gray());
         // the longest first, so that no thread is left with a long one at the end
         places.sort_by(|a, b| (b.long() / b.high()).total_cmp(&(a.long() / a.high())));
         let next = AtomicUsize::new(0);
@@ -506,6 +506,40 @@ impl Strip {
     }
 }
 
+/// Buttons and tabs that touch each other are found as one line (and read as one word): cut
+/// where the edge of a box runs through the line. A place found is higher than its print (long
+/// lines by a quarter only): an edge goes through all of it, a stroke of a letter does not.
+fn boxes_apart(strips: Vec<Strip>, g: &crate::page::Gray) -> Vec<Strip> {
+    let mut out = Vec::new();
+    for s in strips {
+        let (x, w, h) = (s.at.0, s.along.0, s.down.1);
+        let level = s.along.1.abs() <= 0.02 * w && s.down.0.abs() <= 0.05 * h && w > 0.0;
+        let top = (s.at.1 - 0.05 * h).max(0.0) as usize;
+        let end = (s.at.1 + s.along.1.max(0.0) + 1.05 * h) as usize;
+        if !level || end >= g.h || h < 8.0 {
+            out.push(s);
+            continue;
+        }
+        let cut = g.edges((x.max(0.0) as usize, (x + w) as usize), (top, end));
+        // what is left of a letter's height at an end is the margin around the print
+        let mut from = x;
+        let mut ends: Vec<f32> = cut.into_iter().filter(|c| *c > x + 0.4 * h).collect();
+        ends.retain(|c| *c < x + w - 0.4 * h);
+        ends.push(x + w);
+        for to in ends {
+            if to - from > 0.4 * h {
+                out.push(Strip {
+                    at: (from, s.at.1 + s.along.1 * (from - x) / w),
+                    along: (to - from, s.along.1 * (to - from) / w),
+                    down: s.down,
+                });
+            }
+            from = to + 1.0;
+        }
+    }
+    out
+}
+
 /// How far the letters of a line lean to the right, as a part of their height (Vinciarelli and
 /// Luettin 2001: upright strokes fill their column without a gap). `x`: the line as `tensor`
 /// gives it.
@@ -864,6 +898,35 @@ mod tests {
 
     /// The stroke of a 1 and that of a slash.
     #[test]
+    fn buttons_that_touch_are_cut_apart() {
+        let mut g = crate::page::Gray {
+            w: 300,
+            h: 60,
+            px: vec![230; 300 * 60],
+        };
+        for y in 8..44 {
+            g.px[y * 300 + 120] = 110;
+        }
+        for y in 20..32 {
+            g.px[y * 300 + 200] = 0; // a stroke of a letter
+        }
+        let line = |w: f32| Strip {
+            at: (40.0, 16.0),
+            along: (w, 0.0),
+            down: (0.0, 20.0),
+        };
+        let cut = boxes_apart(vec![line(200.0)], &g);
+        assert_eq!(cut.len(), 2);
+        assert!((cut[0].along.0 - 80.0).abs() < 3.0 && cut[1].at.0 > 119.0);
+        assert_eq!(boxes_apart(vec![line(70.0)], &g).len(), 1);
+        // the stroke of a letter in a place found tightly
+        for y in 17..35 {
+            g.px[y * 300 + 80] = 0;
+        }
+        assert_eq!(boxes_apart(vec![line(70.0)], &g).len(), 1);
+    }
+
+    #[test]
     fn strokes_and_their_lean() {
         let mut x = NdTensor::full([1, 3, 48, 200], 1.0);
         for y in 8..40 {
@@ -901,8 +964,12 @@ mod tests {
             let t = std::time::Instant::now();
             let (read, other) = r.read(&p).unwrap();
             let ms = t.elapsed().as_millis();
-            let rules = crate::page::rules(&p.gray());
-            let mut page = crate::page::compose(&read, &rules);
+            // as `ui::ocr` does it
+            let h = read.level_height();
+            let r = 8.max((1.1 * h) as usize);
+            let flat = p.gray().dark_on_light(r).flat(r).evened(r);
+            let (rules, tables) = crate::page::grids(&flat, &p, h);
+            let mut page = crate::page::compose_parts(&read, &rules, &tables);
             page.compare(&other, true);
             page.by_neighbours();
             let high = read.letter_height();

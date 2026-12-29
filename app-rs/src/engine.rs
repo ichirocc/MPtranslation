@@ -65,6 +65,8 @@ pub enum Event {
     DownloadDone(Result<std::path::PathBuf, String>),
     /// the downloaded models are deleted; the names of those that are still there
     ModelsDeleted(Vec<String>),
+    /// the look for a new version that the user asked for has ended
+    LookedForNew,
     /// The size and the start of the SHA-256 of the LoRA in use.
     LoraMark {
         path: String,
@@ -344,6 +346,12 @@ pub fn write_with_word(text: &str, src: &str, dst: &str, word: &str, chosen: &st
     unsafe {
         core::magi_write_with_word(t.as_ptr(), a.as_ptr(), b.as_ptr(), w.as_ptr(), c.as_ptr())
     }
+}
+/// Puts a translation back into the language it was made from: the id of the result, 0 when it
+/// cannot.
+pub fn translate_back(shown: &str, lang: &str, original: &str) -> i64 {
+    let (t, a, b) = (cs(shown), cs(lang), cs(original));
+    unsafe { core::magi_translate_back(t.as_ptr(), a.as_ptr(), b.as_ptr()) }
 }
 pub fn stop_alternatives() {
     core::magi_stop_alternatives();

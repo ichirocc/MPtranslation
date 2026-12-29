@@ -17,7 +17,7 @@
 - 話す人ごとに分ける（`SpeakerSplit`）：`speaker.rs` の決まりと数は同じ。CAM++ の計算は `nn/campplus.rs` に書き直しました（ONNX Runtime との差は 1 要素で 0.00001 以下。同じ印を渡すと、試した 50 本すべてで Android 版の決まりと同じ所で切れます）。声の検出器の代わりに、声の高さのある所を話している所とします（`voice::speech`）。
 - 用語集の読みで直す（`WordsBySound`）：`terms/my_words.rs` は `my_words.rs`、`core/data/asr_katakana_guard.txt` は `resources/jane/` の写し。
 
-聞き取った介護の言葉を、前後の言葉で決める直し（PR 289 まで、magi.546）も同じです。`core/data/` の `asr_care_fix.tsv`・`asr_care_context.tsv`・`care_frame_words.tsv`・`asr_context_fix.tsv` は `app/src/main/resources/jane/` の写し（中身は変えない）、`core-rs/src/terms/heard.rs` は `JaCareAsrFix`・`CareFrameFix` の移植です。写すのは音声の担当です。`prep_tsv` の `heard` と Java を、会話と介護の文 469,791 行（前の 3 文つき）で比べ、違いは 0 行でした（2026-12-25）。magi.546 の表でも、会話 422,202 行と試験の文で 0 行でした（2026-12-27）。短いベトナム語の返事を音の響きで見分ける直し（PR 262）は写していません。この版は言葉ごとにマイクのボタンがあり、日本語とベトナム語を聞き分けることがないためです。
+聞き取った介護の言葉を、前後の言葉で決める直し（`JaCareAsrFix`・`CareFrameFix`）は、2026-12-29 から `magi-text/src/heard.rs` と `magi-text/src/rules/` の表を直接使います。`core/data/` の写しと `core-rs/src/terms/heard.rs` は消しました（写しが遅れていたため）。`tools/update_magi_text.sh` で一緒に新しくなります。`core/data/` に残る表（`asr_sound_*`・`asr_sentence_terms.bin`・`asr_katakana_guard.txt`・`kanji_yomi.tsv`・`sentence_end.tsv`）も同じ道具が写し、CI が元と同じかを毎回確かめます。
 
 ## 手順
 
@@ -45,6 +45,8 @@
 | 雑音の対策のうち、場面の切り替え（sceneControl。車の中では低い音を 150 Hz まで切る）と gateDenoised | Android 版でも既定でオフ。低い音の多い場所は、80 Hz の切り取りだけで足りた（`core-rs/src/room.rs`、2026-12-25） |
 
 「ほかの言い方」（`Alternatives.java`、magi.500、依頼 23）は `core-rs/src/alternatives.rs` に写しました。試験の文も同じです。違いは 3 つ：言葉を選び直して文を書き直す `withWord` は画面が無いので写していません。口調を引き継ぐ設定が「入」なら、ほかの言い方にも同じ口調を付けます。自分の用語集の言葉が消えた言い方は出しません。
+
+「逆翻訳」（`Alternatives.backTranslation`、magi.596、PR 405）は `Translator::back_translation`（2026-12-29）。違い：200 字を超える行は、断らずに文ごとに戻す。会話を渡さないこと、数字だけの行をそのまま残すことは同じ。公開モデルで 1 文 約 0.5 秒。正しい訳でも違う文に戻ることがある（「水を飲ませないで」が「流さないで」に）ので、画面では「目安」と書く。
 
 「言葉を選び直す」（`Alternatives.withWord` と `WordChoiceDialog.java`、magi.510）は `core-rs/src/alternatives.rs`・`Translator::with_word`・`app-rs/src/ui/pick.rs` に写しました。違い：元の文をなぞると言葉の欄に入り、書き直した文は同じ窓の中に出ます。
 

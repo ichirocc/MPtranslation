@@ -3,6 +3,7 @@
 // Off Windows only the tests build; the window code that uses the rest is not compiled.
 #![cfg_attr(not(windows), allow(dead_code))]
 
+mod amount;
 mod engine;
 mod gpu_probe;
 mod logfile;

@@ -368,7 +368,7 @@ fn own_hints_take_the_place_of_the_table() {
         ("ne", "右側を下にして寝かせてください。", "दाहिने कोल्टे पारेर"),
         ("ne", "左を下にして寝ています。", "देब्रे कोल्टे परेर"),
         ("ne", "洗濯物を脱水にかけてください。", "निचोर्नु"),
-        ("vi", "タオルを固く絞ってください。", "vắt nước"),
+        ("vi", "タオルを固く絞ってください。", "vắt khô"),
         ("ne", "膝が曲がらないようです。", "घुँडा खुम्च्याउन सकिँदैन"),
         ("ne", "首が右に回らないです。", "घाँटी दायाँ घुमाउन सकिँदैन"),
         ("ne", "口が開きません。", "मुख खोल्न सकिँदैन"),
@@ -897,4 +897,29 @@ fn juppun() {
     ] {
         assert_eq!(crate::check::numbers::to_digits(ja), want, "{ja}");
     }
+}
+
+/// fixed_terms_own.tsv is copied by hand: the same rows as fixed_terms_more.tsv of the app (left out where the app is not beside this crate).
+#[test]
+fn fixed_terms_of_the_app() {
+    let app = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../app/src/main/resources/jane/fixed_terms_more.tsv"
+    );
+    let Ok(app) = std::fs::read_to_string(app) else {
+        return;
+    };
+    let rows = |t: &str| {
+        let mut r: Vec<String> = t
+            .lines()
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .map(str::to_owned)
+            .collect();
+        r.sort();
+        r
+    };
+    assert_eq!(
+        rows(&app),
+        rows(include_str!("../rules/fixed_terms_own.tsv"))
+    );
 }

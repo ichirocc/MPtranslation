@@ -4,7 +4,7 @@
 //! the translation TAB the hard issue kinds TAB milliseconds TAB how it was
 //! made. `plain`: Japanese output without the polite form; `noex`: no phrase-book
 //! examples in the prompt; `nophrase`: no sentence answered from a phrase book;
-//! `notone`: the tone is not carried over; `table=<my_words.tsv>`: with the user's word table; `lora=<adapter>`: with a LoRA adapter, as the app; `draft`: drafts on, ms of the
+//! `back`: the translation put back into its first language, in a last column; `notone`: the tone is not carried over; `table=<my_words.tsv>`: with the user's word table; `lora=<adapter>`: with a LoRA adapter, as the app; `draft`: drafts on, ms of the
 //! first one in an extra column; `limit=<ms>`: says when a translation takes longer; `rules=none` or `rules=ja,ne,vi,written,nenum,fixed,words,skip,names,subject,calls,quotes`:
 //! only these rules of crate::rewrite.
 use magi_core::translator::{Rules, Translator, Verdict};
@@ -97,16 +97,22 @@ fn main() {
             let toks: Vec<String> = tr.last_tokens().iter().map(i32::to_string).collect();
             writeln!(f, "{}\t{}\t{}\t{}", c[0], c[1], c[2], toks.join(" ")).expect("write ids");
         }
+        let back = opt("back").then(|| {
+            let b = tr.back_translation(&r.text, c[1], c[0], &|| true);
+            let b = b.ok().flatten().unwrap_or("(none)".into());
+            format!("\t{}", b.replace('\n', " / "))
+        });
         writeln!(
             out,
-            "{line}\t{}\t{}\t{ms}\t{}{}",
+            "{line}\t{}\t{}\t{ms}\t{}{}{}",
             r.text.replace(['\t', '\n'], " "),
             r.issues,
             r.steps,
             first
                 .lock()
                 .unwrap()
-                .map_or(String::new(), |d| format!("\t{d}"))
+                .map_or(String::new(), |d| format!("\t{d}")),
+            back.unwrap_or_default()
         )
         .expect("write");
         out.flush().expect("flush");

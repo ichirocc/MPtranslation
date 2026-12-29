@@ -77,7 +77,12 @@ if ($line -match "whisper=1" -or $line -match "vietnamese=1") {
 # it runs it once more. Each time a file taken away from the installation must come back, in the
 # same folder, without a question. Only for a build with a number (a build without one never updates).
 $own = 0
-if ([int]::TryParse($env:GITHUB_RUN_NUMBER, [ref]$own) -and $own -gt 0) {
+# The setup with the models is no update: the app takes none over 400 MB (update.rs, MAX_BYTES), and only the
+# setup without models is published as one. The same code is tested by the build without models.
+if ((Get-Item $setup).Length -gt 400MB) {
+    Write-Host "Update test: left out (a setup with models, $([math]::Round((Get-Item $setup).Length / 1MB)) MB, is never an update)"
+    $summary += "- Update test: left out (setup with models)"
+} elseif ([int]::TryParse($env:GITHUB_RUN_NUMBER, [ref]$own) -and $own -gt 0) {
     Add-Type -Namespace Magi -Name Win -MemberDefinition @"
 [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
 "@
