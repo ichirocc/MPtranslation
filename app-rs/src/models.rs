@@ -35,8 +35,10 @@ pub const P_DEC: &str = "decoder_joint.int8.onnx";
 pub const P_VOCAB: &str = "tokens.txt";
 pub const NEPALI: &str = "Parakeet_ne_v2.zip";
 /// VietASR trained further (the Vietnamese model of the Android app): every part in one archive.
-pub const VIETNAMESE: &str = "VietASR_v3.zip";
-/// The trained model before it: stays when v3 is there; without v3 the app hears with it again (the way back).
+pub const VIETNAMESE: &str = "VietASR_v4.zip";
+/// The trained models before it, newest first: they stay when v4 is there; without v4 the app hears
+/// with the newest of them again (the way back).
+pub const VIETNAMESE_V3: &str = "VietASR_v3.zip";
 pub const VIETNAMESE_V2: &str = "VietASR_v2.zip";
 pub const VOICES: &str = "Speaker_campplus_zh_en.onnx";
 pub const W_ENC: &str = "Whisper_encoder.onnx";
@@ -171,10 +173,11 @@ pub fn validate(dir: &Path, override_lora: Option<&str>, lora_disabled: bool) ->
     }
     .map(s);
     let has_nepali = at_least(&dir.join(NEPALI), 10 * MB);
-    let vietnamese = if at_least(&dir.join(VIETNAMESE), 10 * MB) {
-        Some(s(VIETNAMESE))
-    } else if at_least(&dir.join(VIETNAMESE_V2), 10 * MB) {
-        Some(s(VIETNAMESE_V2))
+    let trained = [VIETNAMESE, VIETNAMESE_V3, VIETNAMESE_V2]
+        .into_iter()
+        .find(|n| at_least(&dir.join(n), 10 * MB));
+    let vietnamese = if let Some(n) = trained {
+        Some(s(n))
     } else {
         let earlier = OLD_VIETNAMESE
             .iter()
@@ -497,7 +500,7 @@ pub fn downloaded(dir: &Path) -> Vec<PathBuf> {
     let names = MANIFEST.files.iter().map(|f| f.target.as_str()).chain(made);
     let mut all: Vec<PathBuf> = names
         .chain(OLD_VIETNAMESE.iter().map(|(n, _)| *n))
-        .chain([VIETNAMESE_V2])
+        .chain([VIETNAMESE_V3, VIETNAMESE_V2])
         .flat_map(|n| [dir.join(n), dir.join(format!("{n}.part"))])
         .filter(|p| p.is_file())
         .collect();
@@ -752,13 +755,24 @@ mod tests {
         assert!(c.has_vietnamese && !c.old_vietnamese);
         assert!(c.paths.vietnamese.is_some_and(|p| p.ends_with(VIETNAMESE)));
         assert!(!c.has_whisper && c.paths.w_enc.is_none() && c.paths.w_vocab.is_none());
-        // v2 beside v3: v3 is used, v2 stays
+        // v3 and v2 beside v4: v4 is used, they stay
+        put(VIETNAMESE_V3, 56_254_047);
         put(VIETNAMESE_V2, 56_247_012);
         assert!(remove_obsolete(&d).is_empty());
         let c = validate(&d, None, false);
         assert!(!c.old_vietnamese && c.paths.vietnamese.is_some_and(|p| p.ends_with(VIETNAMESE)));
-        // the way back: without v3, v2 (and v3 is offered again)
+        // the way back: without v4, v3 (and v4 is offered again)
         fs::remove_file(d.join(VIETNAMESE)).unwrap();
+        let c = validate(&d, None, false);
+        assert!(
+            c.old_vietnamese
+                && c.paths
+                    .vietnamese
+                    .is_some_and(|p| p.ends_with(VIETNAMESE_V3))
+        );
+        assert!(downloaded(&d).contains(&d.join(VIETNAMESE_V3)));
+        // without v3 too, v2
+        fs::remove_file(d.join(VIETNAMESE_V3)).unwrap();
         let c = validate(&d, None, false);
         assert!(
             c.old_vietnamese
