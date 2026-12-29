@@ -1021,6 +1021,160 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
     page
 }
 
+/// The tables that take up only a part of the picture (the record in a whole screen): long
+/// strokes both ways that meet are one table, and its lines are looked for in that part alone.
+/// `g`: evened print; `letter`: its height. None where they fill the picture (`rules` finds those).
+pub fn tables(g: &Gray, letter: f32) -> Vec<Rules> {
+    const DARK: u8 = 170;
+    /// how far apart two strokes may end that meet in a corner
+    const MEET: usize = 4;
+    const MARGIN: usize = 8;
+    if letter < 4.0 || g.w <= 4 * MARGIN || g.h <= 4 * MARGIN {
+        return Vec::new();
+    }
+    let thick = 6.max(g.h.max(g.w) / 200);
+    // (place across the stroke: first, last; along it: from, to)
+    type Line = [usize; 4];
+    let strokes = |n: usize, len: usize, least: f32, at: &dyn Fn(usize, usize) -> u8| {
+        let mut done: Vec<Line> = Vec::new();
+        let mut open: Vec<Line> = Vec::new();
+        for i in 0..n {
+            let mut from = 0;
+            let mut last = None;
+            let mut own: Vec<(usize, usize)> = Vec::new();
+            for k in 0..=len {
+                let dark = k < len && at(i, k) < DARK;
+                if dark && last.is_none() {
+                    from = k;
+                }
+                if dark {
+                    last = Some(k);
+                } else if let Some(l) = last.filter(|l| k > l + 2 || k == len) {
+                    if (l + 1 - from) as f32 >= least {
+                        own.push((from, l));
+                    }
+                    last = None;
+                }
+            }
+            for (a, b) in own {
+                match open
+                    .iter_mut()
+                    .find(|o| o[1] + 1 >= i && a <= o[3] && b >= o[2])
+                {
+                    Some(o) => *o = [o[0], i, o[2].min(a), o[3].max(b)],
+                    None => open.push([i, i, a, b]),
+                }
+            }
+            let (go, end): (Vec<_>, Vec<_>) = open.drain(..).partition(|o| o[1] == i);
+            open = go;
+            done.extend(end);
+        }
+        done.extend(open);
+        // a band or a dark field is no line; one through the whole picture is the window's own
+        done.retain(|l| l[1] - l[0] < thick && 10 * (l[3] - l[2]) < 9 * len);
+        done
+    };
+    let across = strokes(g.h, g.w, 6.0 * letter, &|y, x| g.px[y * g.w + x]);
+    let down = strokes(g.w, g.h, 2.5 * letter, &|x, y| g.px[y * g.w + x]);
+    // strokes that meet get the same number
+    let mut of: Vec<usize> = (0..across.len() + down.len()).collect();
+    for (i, a) in across.iter().enumerate() {
+        for (k, d) in down.iter().enumerate() {
+            let on = |p: [usize; 2], l: [usize; 2]| p[1] + MEET >= l[0] && p[0] <= l[1] + MEET;
+            if on([d[0], d[1]], [a[2], a[3]]) && on([a[0], a[1]], [d[2], d[3]]) {
+                let (new, old) = (of[i], of[across.len() + k]);
+                of.iter_mut().filter(|n| **n == old).for_each(|n| *n = new);
+            }
+        }
+    }
+    let mut found: Vec<(Boxed, Rules)> = Vec::new();
+    let mut names = of.clone();
+    names.sort_unstable();
+    names.dedup();
+    for n in names {
+        let a = across.iter().enumerate().filter(|(i, _)| of[*i] == n);
+        let a: Vec<&Line> = a.map(|l| l.1).collect();
+        let d = down.iter().enumerate();
+        let d = d.filter(|(i, _)| of[across.len() + i] == n);
+        let d: Vec<&Line> = d.map(|l| l.1).collect();
+        if a.len() < 2 || d.len() < 2 {
+            continue;
+        }
+        let ends = |v: &[&Line], w: &[&Line]| {
+            let from = v.iter().map(|l| l[0]).chain(w.iter().map(|l| l[2])).min();
+            let to = v.iter().map(|l| l[1]).chain(w.iter().map(|l| l[3])).max();
+            (from.unwrap_or(0), to.unwrap_or(0))
+        };
+        let ((x0, x1), (y0, y1)) = (ends(&d, &a), ends(&a, &d));
+        let place = Boxed {
+            text: String::new(),
+            x: x0.saturating_sub(MARGIN) as f32,
+            y: y0.saturating_sub(MARGIN) as f32,
+            w: (x1 + MARGIN + 1 - x0.saturating_sub(MARGIN)) as f32,
+            h: (y1 + MARGIN + 1 - y0.saturating_sub(MARGIN)) as f32,
+        };
+        let mut r = rules(&g.cut(&place, 0));
+        r.down.iter_mut().for_each(|v| *v += place.x);
+        r.across.iter_mut().for_each(|v| *v += place.y);
+        if r.is_grid() {
+            found.push((place, r));
+        }
+    }
+    let inside = |a: &Boxed, b: &Boxed| {
+        a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h
+    };
+    let all: Vec<Boxed> = found.iter().map(|f| f.0.clone()).collect();
+    found.retain(|f| !all.iter().any(|b| *b != f.0 && inside(&f.0, b)));
+    found.sort_by(|a, b| (a.0.y, a.0.x).partial_cmp(&(b.0.y, b.0.x)).unwrap());
+    found.into_iter().map(|f| f.1).collect()
+}
+
+/// `compose` for a picture with tables in parts of it: the words of each table by themselves,
+/// what stands around them as before.
+pub fn compose_parts(read: &Read, rules: &Rules, tables: &[Rules]) -> Page {
+    let (level, angle) = read.levelled();
+    if rules.is_grid() || tables.is_empty() || angle != 0.0 {
+        return compose(read, rules);
+    }
+    let of = |b: &Boxed| {
+        tables.iter().position(|t| {
+            between(&t.across, mid_y(b)).is_some() && between(&t.down, mid_x(b)).is_some()
+        })
+    };
+    let mut own = vec![Vec::new(); tables.len() + 2];
+    let top = tables.iter().map(|t| t.across[0]).fold(f32::MAX, f32::min);
+    for l in &level.lines {
+        let mut parts = vec![Vec::new(); own.len()];
+        for b in l {
+            let above = mid_y(b) < top;
+            let i = of(b).map_or(if above { 0 } else { tables.len() + 1 }, |i| i + 1);
+            parts[i].push(b.clone());
+        }
+        for (o, p) in own.iter_mut().zip(parts) {
+            if !p.is_empty() {
+                o.push(p);
+            }
+        }
+    }
+    let mut page = Page::default();
+    for (i, lines) in own.into_iter().enumerate() {
+        let part = Read {
+            lines,
+            ..level.clone()
+        };
+        let none = Rules::default();
+        let table = i.checked_sub(1).and_then(|i| tables.get(i));
+        let part = compose(&part, table.unwrap_or(&none));
+        let row = |f: &Frame| f.cell.map(|c| c.0 + 1);
+        let first = page.frames.iter().filter_map(row).max().unwrap_or(0);
+        page.frames.extend(part.frames.into_iter().map(|mut f| {
+            f.cell = f.cell.map(|c| (c.0 + first, c.1));
+            f
+        }));
+    }
+    page
+}
+
 /// Parts at one height are a row, from the left. `across`: ruled lines between the rows.
 fn rows(mut parts: Vec<Boxed>, across: &[f32]) -> Vec<Vec<Boxed>> {
     parts.sort_by(|a, b| mid_y(a).total_cmp(&mid_y(b)));
@@ -2884,6 +3038,79 @@ mod tests {
             }
         }
         assert!(bad.is_empty(), "{bad:?}");
+    }
+
+    #[test]
+    fn a_table_in_a_part_of_a_screen() {
+        // a whole screen: a line of the window through all of it, a table of the left half
+        // without print, one on the right with the name, the time and the note of three rows
+        let (w, h) = (900, 500);
+        let mut g = Gray {
+            w,
+            h,
+            px: vec![255; w * h],
+        };
+        let across = |g: &mut Gray, y: usize, x0: usize, x1: usize| {
+            g.px[y * w + x0..=y * w + x1].fill(0);
+        };
+        across(&mut g, 60, 0, w - 1);
+        for (xs, ys) in [
+            ([20, 120, 380], [150, 200, 300]),
+            ([500, 570, 860], [150, 200, 300]),
+        ] {
+            for y in ys {
+                across(&mut g, y, xs[0], xs[2]);
+            }
+            for x in xs {
+                (150..=300).for_each(|y| g.px[y * w + x] = 0);
+            }
+        }
+        // the third row: its name stands in the row above
+        across(&mut g, 250, 570, 860);
+        assert!(!rules(&g).is_grid());
+        let found = tables(&g, 12.0);
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert_eq!(found[1].across, [150.0, 200.0, 250.0, 300.0]);
+        assert_eq!(found[1].down, [500.0, 570.0, 860.0]);
+        let b = |t: &str, x: f32, y: f32| Boxed {
+            text: t.into(),
+            x,
+            y,
+            w: 12.0 * t.chars().count() as f32,
+            h: 12.0,
+        };
+        // the reader takes print at one height for one line, over the table's lines
+        let read = Read {
+            lines: vec![
+                vec![b("記録の画面", 20.0, 20.0)],
+                vec![
+                    b("07:15", 505.0, 160.0),
+                    b("お茶を飲まれる。", 580.0, 160.0),
+                ],
+                vec![
+                    b("09:50", 505.0, 210.0),
+                    b(
+                        "午後の体操に出られ、ご家族と歩いて部屋へもどら",
+                        580.0,
+                        210.0,
+                    ),
+                ],
+                vec![b("れる。", 580.0, 226.0)],
+                vec![
+                    b("11:45", 505.0, 260.0),
+                    b("昼食を全部食べる", 580.0, 260.0),
+                ],
+                vec![b("以上", 20.0, 400.0)],
+            ],
+            angle: 0.0,
+            w: w as f32,
+            h: h as f32,
+        };
+        let page = compose_parts(&read, &rules(&g), &found);
+        assert_eq!(
+            page.text(),
+            "記録の画面\n07:15\tお茶を飲まれる。\n09:50\t午後の体操に出られ、ご家族と歩いて部屋へもどられる。\n11:45\t昼食を全部食べる\n以上"
+        );
     }
 
     #[test]

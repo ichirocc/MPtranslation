@@ -207,6 +207,8 @@ impl Kept {
 struct Batch {
     /// only this frame of the bubble's picture
     frame: Option<usize>,
+    /// its text was read from a picture
+    picture: bool,
     job: paste::Job,
     /// its bubble
     key: u64,
@@ -2379,6 +2381,7 @@ impl App {
         self.batch_done = None;
         self.batch = Some(Batch {
             frame: Some(i),
+            picture: true,
             job: paste::Job::of_cells(&page.text(), page.cells_of(i), "ja", &dst),
             key,
             src: "ja".into(),
@@ -2403,6 +2406,7 @@ impl App {
         self.batch_done = None;
         self.batch = Some(Batch {
             frame: None,
+            picture: bubble.is_some(),
             job: paste::Job::new(t, &src, &dst),
             key,
             src,
@@ -2417,7 +2421,12 @@ impl App {
     fn batch_send(&mut self) {
         let Some(b) = &mut self.batch else { return };
         if let Some(t) = b.job.current() {
-            b.id = engine::translate(t, &b.src, &b.dst);
+            // a number the reader was not sure of must not come out as another one
+            let t = match b.picture && b.src == "ja" {
+                true => crate::amount::to_translate(t),
+                false => t.to_string(),
+            };
+            b.id = engine::translate(&t, &b.src, &b.dst);
             if b.id > 0 {
                 let s = format!("翻訳中... {}/{}文", b.job.position() + 1, b.job.total());
                 self.update_paste_button();
