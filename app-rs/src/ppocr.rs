@@ -507,15 +507,15 @@ impl Strip {
 }
 
 /// Buttons and tabs that touch each other are found as one line (and read as one word): cut
-/// where the edge of a box runs through the line. A place found is twice as high as its print:
-/// no stroke of a letter is that long.
+/// where the edge of a box runs through the line. A place found is higher than its print (long
+/// lines by a quarter only): an edge goes through all of it, a stroke of a letter does not.
 fn boxes_apart(strips: Vec<Strip>, g: &crate::page::Gray) -> Vec<Strip> {
     let mut out = Vec::new();
     for s in strips {
         let (x, w, h) = (s.at.0, s.along.0, s.down.1);
         let level = s.along.1.abs() <= 0.02 * w && s.down.0.abs() <= 0.05 * h && w > 0.0;
-        let top = (s.at.1 + 0.12 * h).max(0.0) as usize;
-        let end = (s.at.1 + s.along.1.max(0.0) + 0.88 * h) as usize;
+        let top = (s.at.1 - 0.05 * h).max(0.0) as usize;
+        let end = (s.at.1 + s.along.1.max(0.0) + 1.05 * h) as usize;
         if !level || end >= g.h || h < 8.0 {
             out.push(s);
             continue;
@@ -918,6 +918,11 @@ mod tests {
         let cut = boxes_apart(vec![line(200.0)], &g);
         assert_eq!(cut.len(), 2);
         assert!((cut[0].along.0 - 80.0).abs() < 3.0 && cut[1].at.0 > 119.0);
+        assert_eq!(boxes_apart(vec![line(70.0)], &g).len(), 1);
+        // the stroke of a letter in a place found tightly
+        for y in 17..35 {
+            g.px[y * 300 + 80] = 0;
+        }
         assert_eq!(boxes_apart(vec![line(70.0)], &g).len(), 1);
     }
 
