@@ -90,6 +90,8 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 [Run]
 Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /passive /norestart"; StatusMsg: "Visual C++ ランタイムを確認中..."; Flags: waituntilterminated; Check: IsAdminInstallMode and NeedsVCRedist
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; The app found a new version at its start and ran this setup silently (app-rs/src/update.rs): start it again.
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait runasoriginaluser; Check: StartAfterUpdate
 
 [UninstallDelete]
 ; Models downloaded after installation (several GB) are removed as well.
@@ -121,6 +123,11 @@ begin
     SuppressibleMsgBox('このPCのCPUは AVX2 に対応していないため、翻訳と音声認識が遅くなります。' + #13#10 +
       '（推奨: Intel 第4世代 Core 以降、または AMD Ryzen 以降）',
       mbInformation, MB_OK, IDOK);
+end;
+
+function StartAfterUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:MAGISTART|0}') = '1';
 end;
 
 function NeedsVCRedist: Boolean;
