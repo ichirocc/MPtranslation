@@ -110,7 +110,7 @@ pub struct Config {
     pub parakeet_dec_path: String,
     pub parakeet_vocab_path: String,
     pub nepali_path: String,
-    /// VietASR_v3.zip, or the folder of the four files before it (vietnamese::FILE_NAMES); empty = none
+    /// VietASR_v4.zip, or the folder of the four files before it (vietnamese::FILE_NAMES); empty = none
     pub vietnamese_path: String,
     pub whisper_enc_path: String,
     pub whisper_dec_path: String,
@@ -932,6 +932,8 @@ impl Runtime {
                 }
                 self.asr_cv.notify_one();
             }),
+            // for the log only (no text): how loud each utterance was against the room
+            on_levels: Box::new(move |_, line| self.notify_status(&line)),
             on_so_far: Box::new(move |pcm| {
                 // the noise reducer's work while the person speaks; skipped while the one before goes on
                 if s3 != "ja"

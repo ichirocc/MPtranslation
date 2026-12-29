@@ -6,7 +6,9 @@
 
 ## 入手（GitHub へのログインはいりません）
 
-最新のセットアップは [Releases の最新版](https://github.com/ichirocc/MPtranslation/releases/latest) から取れます。Assets のファイルをすべて同じフォルダに置き、`MagiTranslator-AllInOne-Setup-x64.exe` を実行してください。
+最新のセットアップは [Releases の最新版](https://github.com/ichirocc/MPtranslation/releases/latest) から取れます。Assets の `MagiTranslator-Update-bN.exe`（N は版の番号）を保存して、実行してください。約 50 MB で、モデルは入っていません。初めて開いたときに、モデルのダウンロード（約 1.4 GB、インターネット接続が必要）を案内します。「Windows によって PC が保護されました」と出たら、「詳細情報」→「実行」を選びます。b273 からは、新しい版を自分で確かめ、アプリを閉じたあとに入れます。
+
+モデル入りのセットアップ（`MagiTranslator-AllInOne-Setup-x64.exe`）は Releases には無く、下の「[Windows 11 セットアップの作成](#windows-11-セットアップの作成github-actions)」の手順で作ります（取るには GitHub へのログインが要ります）。
 
 **Built with PLaMo.** 翻訳には株式会社 Preferred Networks の [PLaMo 3 Translate](https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF) を使っています。[PLaMo コミュニティライセンス契約](https://plamo.preferredai.jp/info/plamo-community-license-ja)が、このモデルを使うすべての人に適用されます。商業目的（組織の中での利用を含む）で使うときは、契約の第 3 条の登録が必要です。同梱のモデルと部品の利用条件は [`installer/licenses/THIRD_PARTY_NOTICES.txt`](installer/licenses/THIRD_PARTY_NOTICES.txt) にあり、セットアップでは `licenses` フォルダに入ります。
 
@@ -77,17 +79,17 @@
 | `plamo-3-translate-0.8b-Q4_K_M.gguf`（翻訳・必須） | [pfnet/plamo-3-translate-0.8b-GGUF](https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF) | 573 MB | PLaMo Community License |
 | `Parakeet_ja_v5.zip`（日本語音声認識・必須） | [ichirocc/ColabMagi の parakeet-ja-v5](https://github.com/ichirocc/ColabMagi/releases/tag/parakeet-ja-v5)（DeNA の [parakeet-tdt_ctc-0.6b-ja-dialogue](https://huggingface.co/dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue)。[nvidia/parakeet-tdt_ctc-0.6b-ja](https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja) を会話の音声で学習し直したもの。それを介護の言葉でさらに学習しました。MagiTranslator〈Android 版〉と同じファイル） | 474 MB | CC-BY-4.0 |
 | `Parakeet_ne_v2.zip`（ネパール語音声認識・任意） | [ichirocc/ColabMagi の parakeet-ne-v2](https://github.com/ichirocc/ColabMagi/releases/tag/parakeet-ne-v2)（AI4Bharat の [IndicConformer](https://github.com/AI4Bharat/IndicConformerASR) を介護の言葉、数、ふだんの会話で学習し直したもの。MagiTranslator〈Android 版〉と同じファイル） | 153 MB | MIT |
-| `VietASR_v3.zip`（ベトナム語音声認識・任意） | [ichirocc/ColabMagi の vietasr-v3](https://github.com/ichirocc/ColabMagi/releases/tag/vietasr-v3)（[VietASR 68M](https://huggingface.co/zzasdf/viet_iter3_pseudo_label) を医療の会話と、人が字幕を書いた会話で学習し直したもの。Zipformer のトランスデューサ、int8。MagiTranslator〈Android 版〉と同じファイル） | 56 MB | Apache-2.0 |
+| `VietASR_v4.zip`（ベトナム語音声認識・任意） | [ichirocc/ColabMagi の vietasr-v4](https://github.com/ichirocc/ColabMagi/releases/tag/vietasr-v4)（[VietASR 68M](https://huggingface.co/zzasdf/viet_iter3_pseudo_label) を医療の会話と、人が字幕を書いた会話と、そこから切り出した 1〜3 語の短い返事で学習し直したもの。Zipformer のトランスデューサ、int8。MagiTranslator〈Android 版〉と同じファイル） | 56 MB | Apache-2.0 |
 | `Whisper_encoder.onnx`, `Whisper_decoder.onnx`, `whisper_tokens.txt`（VietASR かネパール語のモデルが無いときの聞き取り。自動では取得しない） | [onnx-community/whisper-large-v3-turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo)（int8） | 1.1 GB | MIT |
 | `Speaker_campplus_zh_en.onnx`（声の違いを聞き分ける・希望者だけ） | [sherpa-onnx の speaker-recongition-models](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models)（[3D-Speaker](https://github.com/modelscope/3D-Speaker) の CAM++。MagiTranslator〈Android 版〉と同じファイル。取得時に名前だけ変えます） | 28 MB | Apache-2.0 |
 | `PP-OCRv5_mobile_det.onnx`, `PP-OCRv5_mobile_rec.onnx`, `PP-OCRv5_mobile_rec.yml`（手書きの読み取り・希望者だけ） | [PaddlePaddle/PP-OCRv5_mobile_det_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx)、[PaddlePaddle/PP-OCRv5_mobile_rec_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx) | 21 MB | Apache-2.0 |
 
 - **ビルド時:** `build_all_in_one.ps1` がビルドした `MagiTranslator.exe --download-models` でモデルを取得し（3ファイルずつ並列）、インストーラ／ポータブル ZIP に同梱します。取得済みのファイルは SHA-256 で確かめて再取得せず、途中で止まった場合は続きから再開します。
-- **アプリの初回起動時:** モデルが無ければ自動ダウンロードを提案します。相手の言葉のモデル（ネパール語は `Parakeet_ne_v2.zip`、ベトナム語は `VietASR_v3.zip`）が無い状態で「ネパール語で話す」（「ベトナム語で話す」）を押した場合も同様です。ダウンロードを断っても、Whisper があればそれで聞き取ります。ネパール語と VietASR の両方があるときは Whisper を読み込みません。そのため Whisper（約 1.1 GB）は、2026-12-25 から自動では取得せず、インストーラーにも入れません（最初のダウンロードは約 2.5 GB から約 1.4 GB に）。前に取得したものは残り、片方のモデルが無い間は今までどおり使います。入れたいときは `MagiTranslator.exe --download-models <フォルダ> whisper` で取得できます。モデルフォルダに書き込めない場合は `%LOCALAPPDATA%\MagiTranslator\models` に保存します。
+- **アプリの初回起動時:** モデルが無ければ自動ダウンロードを提案します。相手の言葉のモデル（ネパール語は `Parakeet_ne_v2.zip`、ベトナム語は `VietASR_v4.zip`）が無い状態で「ネパール語で話す」（「ベトナム語で話す」）を押した場合も同様です。ダウンロードを断っても、Whisper があればそれで聞き取ります。ネパール語と VietASR の両方があるときは Whisper を読み込みません。そのため Whisper（約 1.1 GB）は、2026-12-25 から自動では取得せず、インストーラーにも入れません（最初のダウンロードは約 2.5 GB から約 1.4 GB に）。前に取得したものは残り、片方のモデルが無い間は今までどおり使います。入れたいときは `MagiTranslator.exe --download-models <フォルダ> whisper` で取得できます。モデルフォルダに書き込めない場合は `%LOCALAPPDATA%\MagiTranslator\models` に保存します。
 - **外部ライブラリ:** VC++ ランタイムは、ビルド時に自動で取得します。Rust のライブラリ（`cpal` など）は `core-rs/Cargo.lock` で版を固定しています。ONNX Runtime と llama.cpp は使いません（下記）。
 - 3.1 以前が取得した `Whisper_decoder_with_past.onnx`（427 MB）と、ネパール語の前の版 `Parakeet_ne_v1.zip`（153 MB）は使わなくなりました。インストーラとアプリが、以前に取得したものだけを消します。
 - 日本語モデルの前の版 `Parakeet_ja_v4.zip`（565 MB）だけがある場合も、そのまま使えます。「日本語で話す」を初めて押したときに、新しいモデルのダウンロードを提案します。新しいモデルがそろうと、次の起動で前の版を消します。
-- ベトナム語モデルの前の版（`VietASR_encoder.int8.onnx` など 4 ファイル、73 MB）だけがある場合も、そのまま使えます。「ベトナム語で話す」を初めて押したときに、新しいモデルのダウンロードを提案します。新しいモデルがそろっても、前の版は消しません。前の版に戻すには、モデルのフォルダの `VietASR_v3.zip` を消して起動し直し、ダウンロードの案内に「いいえ」と答えます。そのとき `VietASR_v2.zip`（2026-12-28 より前に取得したもの）があればそれを、無ければ 4 ファイルの版を使います。
+- ベトナム語モデルの前の版（`VietASR_encoder.int8.onnx` など 4 ファイル、73 MB）だけがある場合も、そのまま使えます。「ベトナム語で話す」を初めて押したときに、新しいモデルのダウンロードを提案します。新しいモデルがそろっても、前の版は消しません。前の版に戻すには、モデルのフォルダの `VietASR_v4.zip` を消して起動し直し、ダウンロードの案内に「いいえ」と答えます。そのとき `VietASR_v3.zip`（2026-12-29 より前に取得したもの）があればそれを、無ければ `VietASR_v2.zip`（2026-12-28 より前に取得したもの）を、それも無ければ 4 ファイルの版を使います。
 - 前の版の日本語モデル（`encoder.int8.onnx`・`decoder_joint.int8.onnx`・`tokens.txt`、664 MB）だけがある場合も、そのまま使えます（用語の直しは働きません）。「日本語で話す」を初めて押したときに、新しいモデルのダウンロードを提案します。新しいモデルがそろうと、次の起動で前の 3 ファイルを消します。
 
 

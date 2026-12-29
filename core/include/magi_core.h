@@ -45,7 +45,7 @@ typedef struct {
     const char* parakeet_dec_path;
     const char* parakeet_vocab_path;
     const char* nepali_path;          /* Parakeet_ne_v2.zip as downloaded; NULL: Nepali speech goes to Whisper */
-    const char* vietnamese_path;       /* VietASR_v3.zip, or the folder of VietASR_encoder/decoder/joiner.int8.onnx and VietASR_tokens.txt; NULL: Vietnamese speech goes to Whisper */
+    const char* vietnamese_path;       /* VietASR_v4.zip, or the folder of VietASR_encoder/decoder/joiner.int8.onnx and VietASR_tokens.txt; NULL: Vietnamese speech goes to Whisper */
     const char* whisper_enc_path;
     const char* whisper_dec_path;
     const char* whisper_vocab_path;

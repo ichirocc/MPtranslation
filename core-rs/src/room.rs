@@ -97,6 +97,16 @@ impl NoiseGate {
         push(&mut self.quiet, rms);
     }
 
+    /// The level a voice has to pass now, and the level taken as the room (for the log).
+    pub fn levels(&self) -> (f32, f32) {
+        let room = if self.quiet.len() >= QUIET_FRAMES {
+            percentile(&self.quiet, 50).min(ROOM_MAX)
+        } else {
+            ROOM_AT_START
+        };
+        (self.threshold(), room)
+    }
+
     fn threshold(&self) -> f32 {
         let mut gate = ROOM_AT_START * VOICE_RATIO;
         if self.quiet.len() >= QUIET_FRAMES {

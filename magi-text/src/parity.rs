@@ -118,6 +118,7 @@ pub fn run(kind: &str, a: &[&str]) -> Option<String> {
         "quote" => ne_quotes(f(0)?),
         // all of JaNumberPhrases.forNepali, as the translator calls it
         "phrne" => ja_input_ne(f(0)?),
+        // JaNumberPhrases.forNepali and forVietnamese: with the bans rewritten and who it is about
         "whone" => subject::who(&bans::ne(&ja_input_ne(f(0)?))),
         "withback" => subject::with_back(f(0)?),
         "phrvi" => ja_input_vi(f(0)?),
@@ -315,4 +316,25 @@ pub fn run(kind: &str, a: &[&str]) -> Option<String> {
         "over" => yes(sentences::over(f(0)?, f(1)?)),
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::run;
+
+    /// JaNumberPhrases.forNepali and forVietnamese end with who it is about: the app asks for whone and whovi, not for
+    /// phrne and phrvi, which stop before that.
+    #[test]
+    fn the_japanese_for_the_model_says_who() {
+        let ne = run("whone", &["目薬をさしてあげてください。"]);
+        assert_eq!(
+            ne.as_deref(),
+            Some("利用者さんに目薬をさしてあげてください。")
+        );
+        let vi = run("whovi", &["浴室でうずくまっていました。"]);
+        assert_eq!(
+            vi.as_deref(),
+            Some("利用者さんが浴室でうずくまっていました。")
+        );
+    }
 }

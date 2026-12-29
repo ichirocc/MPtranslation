@@ -172,6 +172,34 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
             ),
             // 足がむくんで、靴がはけなくなりました: "I could not put on"; 靴が入らなく is right
             (j::p(r"(?<=むくんで、?|むくみで、?)靴がはけなく"), "靴が入らなく"),
+            // 一度も起きませんでした about sleep: "never slept" (the meaning reversed); not when the sentence has another subject before it (発作は, 痛みは, 転倒、)
+            (j::p(r"((?:^|(?<=[。！？!?]))(?:(?:昨夜|今夜|夜間|夜中|夜勤の間|夜勤中|夜|朝まで|[^、。！？!?はがも]{1,8}さん|利用者|本人|方)[はがも]?、?|[^、。！？!?はがも]|(?<=[てでくにばらとず])、){0,40}?(?:^|(?<=[、はもてでに]|まで))(?:一度も|一回も|1度も|1回も))(?<=(?:夜|眠|寝|朝まで)[^。！!？?]{0,20}(?:一度も|一回も|1度も|1回も))起きませんでした"), "$1目を覚ましませんでした"),
+            (j::p(r"((?:^|(?<=[。！？!?]))(?:(?:昨夜|今夜|夜間|夜中|夜勤の間|夜勤中|夜|朝まで|[^、。！？!?はがも]{1,8}さん|利用者|本人|方)[はがも]?、?|[^、。！？!?はがも]|(?<=[てでくにばらとず])、){0,40}?(?:^|(?<=[、はもてでに]|まで))(?:一度も|一回も|1度も|1回も))(?<=(?:夜|眠|寝|朝まで)[^。！!？?]{0,20}(?:一度も|一回も|1度も|1回も))起きなかった"), "$1目を覚まさなかった"),
+            // 一人だけで、トイレには行かないで: "do not go alone; going to the toilet is not allowed"
+            (
+                j::p(r"(?:1人|一人)(?:だけ)?で、?(トイレ|お風呂|風呂|外|廊下)には行かないで"),
+                "$1には1人で行かないで",
+            ),
+            // グレープフルーツジュースで飲まないで: the medicine dropped out
+            (
+                j::p(r"(?:^|(?<=[。！!？?]))グレープフルーツジュースで飲ま(?=ないで)"),
+                "薬をグレープフルーツジュースと一緒に飲ま",
+            ),
+            (j::p(r"グレープフルーツジュースで飲(?=ま|む|み|ん)"), "グレープフルーツジュースと一緒に飲"),
+            // インスリンの前に: "before eating insulin"
+            (j::p(r"(?<=インスリン)の前に"), "を打つ前に"),
+            // この方は糖尿病なので、甘いものは控えて: "please eat fewer sweets" (said to the carer)
+            (
+                j::p(r"(?<=(?:方|さん|利用者)は[^。！!？?]{0,15}ので、?)甘いもの([はを])控えて"),
+                "甘いもの$1あまり食べさせないで",
+            ),
+            // この薬を飲むと、ふらつくことがあります: "may fall and get angry"
+            (
+                j::p(r"(?<=と、?|て、?)(?<!足元が)ふらつく(?=ことがあ|かもしれ|おそれ|可能性)"),
+                "足元がふらつく",
+            ),
+            // 目薬と塗り薬を間違えないで: "do not forget the eye drops and the ointment"
+            (j::p(r"(?<=と[^。、！!？?]{1,20}を、?)間違えない(?=で|よう)"), "取り違えない"),
             // 夜は…トイレが近かった: "the toilet was near"; said of the night or sleep only, not of
             // a room or seat (部屋はトイレが近い)
             (
@@ -268,6 +296,11 @@ pub fn ja_for_vi(ja: &str) -> String {
         t = j::replace(&r.shock, &t, "患者さんに", 0);
     }
     t = fell(&t);
+    if t.contains("と言") {
+        // 息が苦しいと言ったら、すぐに私を呼んでください: "if you say" (JaRequests.SAYS_IF)
+        static SAYS_IF: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaRequests.SAYS_IF"));
+        t = j::replace_java(&SAYS_IF, &t, "利用者さんが$1", 0);
+    }
     if t.contains("十分ずつ") {
         // 足踏みを十分ずつ: "evenly", "bit by bit" (JaRequests.JUPPUN_EACH)
         static JUPPUN_EACH: LazyLock<Regex> =
@@ -305,7 +338,7 @@ fn doses_and_oxygen(t: &str) -> String {
     if t.contains("だけで、") {
         t = j::replace(only_here, &t, "だけです。", 0);
     }
-    if t.contains("あけないと") {
+    if t.contains("ないと") {
         t = j::replace_java(next_dose, &t, "$1あけてから次を飲みます", 0);
     }
     if t.contains("酸素") {
@@ -480,6 +513,11 @@ fn in_front_and_left_out(ja: &str) -> String {
 pub fn ja_for_ne(ja: &str) -> String {
     let r = &*JA;
     let mut t = in_front_and_left_out(&you_may(ja));
+    if t.contains("酸素") {
+        // 酸素、2リットル流してます came out as "oxygen in plenty"
+        static NOW: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaRequests.OXYGEN_NOW"));
+        t = j::replace_java(&NOW, &t, "酸素の流量は毎分$1リットルです", 0);
+    }
     for (from, to) in &r.words {
         t = j::replace_java(from, &t, to, 0);
     }

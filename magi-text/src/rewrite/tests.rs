@@ -511,7 +511,7 @@ fn vietnamese_numbers_told() {
         ),
         (
             "Số phòng là một hai ba, chín giờ tối.",
-            "Số phòng là 123, chín giờ tối.",
+            "Số phòng là 123, 9 giờ tối.",
         ),
         (
             "Số phòng là hai không ba, ba bà ở đó.",
