@@ -717,6 +717,7 @@ impl Translator {
                         &crate::rewrite::ja_input_ne(&t),
                     )),
                 };
+                let t = closed(t);
                 if self.rules.subject && dst_code == "ne" {
                     use crate::rewrite::subject;
                     let rest = subject::without_back(&t);
@@ -1227,8 +1228,7 @@ impl Translator {
             t = hints::skip(src, dst, text, t);
         }
         if self.rules.fixed_terms {
-            t = hints::fixed(src, dst, text, t);
-            t = hints::own(src, dst, text, t);
+            t = hints::all_fixed(src, dst, text, t);
         }
         if self.rules.names {
             t = crate::rewrite::names::add(src, dst, text, t);
@@ -1395,6 +1395,7 @@ impl Translator {
                     (true, "vi") => r::subject::who(&r::bans::vi(&r::ja_input_vi(&t))),
                     (true, _) => r::subject::who(&r::bans::ne(&r::ja_input_ne(&t))),
                 };
+                let t = closed(t);
                 let t = match dst {
                     "ne" => crate::glossary::name_tablets(&t).unwrap_or(t),
                     _ => t,
@@ -1869,6 +1870,31 @@ impl crate::alternatives::Model for Wordings<'_> {
     }
 }
 
+/// A finished Japanese sentence with 。 at its end, for the model (JaNumberPhrases.closed): typed
+/// and read off a picture it often has none, and トイレに行ってもいいです came out as "may I go
+/// to the toilet". Not a piece that goes on (来ますから、), a word or a cell of a table.
+fn closed(mut ja: String) -> String {
+    const ENDS: [&str; 11] = [
+        "ください",
+        "下さい",
+        "ます",
+        "ません",
+        "ました",
+        "です",
+        "でした",
+        "ないで",
+        "いけない",
+        "だめ",
+        "ダメ",
+    ];
+    let bare = ["よね", "よ", "ね"].iter().find_map(|e| ja.strip_suffix(e));
+    let bare = bare.unwrap_or(&ja);
+    if ENDS.iter().any(|e| bare.ends_with(e)) {
+        ja.push('。');
+    }
+    ja
+}
+
 /// Whether candidate `a` is better than `b` (the Android app's JaNeTranslator.better
 /// for PLaMo, whose candidates have no model score): one with a translation wins over
 /// one without; then no hard issue over some, a less severe set, fewer issues; a tie
@@ -1964,6 +1990,21 @@ fn phrasebook() -> HashMap<&'static str, HashMap<&'static str, &'static str>> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_finished_sentence_is_closed() {
+        for (ja, want) in [
+            ("トイレに行ってもいいです", "トイレに行ってもいいです。"),
+            ("飲ませないで", "飲ませないで。"),
+            ("行きませんでしたよね", "行きませんでしたよね。"),
+            ("先生が来ますから、", "先生が来ますから、"),
+            ("飲みますか", "飲みますか"),
+            ("血圧 138/84", "血圧 138/84"),
+            ("食堂です。", "食堂です。"),
+        ] {
+            assert_eq!(super::closed(ja.into()), want);
+        }
+    }
+
     #[test]
     fn a_text_of_many_sentences_seldom_computes_its_history_again() {
         use super::{keep_turn, only_last, HistTurn, MAX_HISTORY};

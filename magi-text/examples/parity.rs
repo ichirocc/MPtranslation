@@ -77,8 +77,7 @@ fn answer(c: &[&str]) -> Option<String> {
         "context" => magi_text::heard::by_context(c[1], c[2]),
         "declines" => magi_text::prep::declines(c[1]).to_string(),
         "own" => {
-            let t = hints::fixed(c[1], c[2], c[3], vec![]);
-            let t = hints::own(c[1], c[2], c[3], t);
+            let t = hints::all_fixed(c[1], c[2], c[3], vec![]);
             let t = names::add(c[1], c[2], c[3], t);
             let t = hints::everyday(c[1], c[2], c[3], t);
             // FixedTerms.add ends with the user's own words
