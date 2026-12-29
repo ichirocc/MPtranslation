@@ -64,6 +64,45 @@ pub trait VadSink {
     /// The utterance so far, every half second while somebody speaks (Japanese only): the noise
     /// reducer works on it before the end (`denoise::Ear::feed`).
     fn so_far(&mut self, _pcm: &[f32]) {}
+    /// How loud the utterance `id` was against the room, one line for the log (no text; `Levels::line`).
+    /// Comes before `ended`, also for an utterance that is dropped.
+    fn levels(&mut self, _id: i64, _line: String) {}
+}
+
+/// Levels (RMS of 100 ms frames, full scale 1) of one utterance, for the log: whether a soft or far
+/// voice only just passed the gate.
+#[derive(Clone, Copy, Default)]
+struct Levels {
+    /// the gate and the room when the first frame passed
+    gate: f32,
+    room: f32,
+    /// the first and the last frame above the gate, and the loudest
+    first: f32,
+    last: f32,
+    peak: f32,
+}
+
+fn db(level: f32) -> f32 {
+    if level > 0.0 {
+        (20.0 * level.log10()).max(-99.0)
+    } else {
+        -99.0
+    }
+}
+
+impl Levels {
+    fn line(&self, id: i64, gate_now: f32, voiced_ms: usize, all_ms: usize, kept: bool) -> String {
+        format!(
+            "voice_level: #{id} gate {:.1} room {:.1} first {:.1} last {:.1} peak {:.1} gate_at_end {:.1} dBFS, voiced {voiced_ms}/{all_ms} ms, {}",
+            db(self.gate),
+            db(self.room),
+            db(self.first),
+            db(self.last),
+            db(self.peak),
+            db(gate_now),
+            if kept { "kept" } else { "dropped" }
+        )
+    }
 }
 
 /// How often the utterance so far is handed over (the phone's NoiseReducer.FEED_EVERY_MS).
@@ -86,6 +125,7 @@ pub struct Vad {
     last_so_far_ms: usize,
     high_pass: HighPass,
     gate: NoiseGate,
+    levels: Levels,
     partials: bool,
     /// the pause that ends its utterance at once, when utterances may end early
     over: Option<Arc<AtomicU64>>,
@@ -125,6 +165,7 @@ impl Vad {
             last_so_far_ms: 0,
             high_pass: HighPass::new(SAMPLE_RATE),
             gate: NoiseGate::default(),
+            levels: Levels::default(),
             partials,
             over: None,
             pauses: 0,
@@ -171,6 +212,16 @@ impl Vad {
     }
 
     fn finish_after(&mut self, ago_ms: usize, sink: &mut dyn VadSink) {
+        let kept = self.enough_voice() && self.trimmed() >= MIN_UTTERANCE_SAMPLES;
+        let voiced_ms = self.voiced.iter().filter(|&&v| v).count() * 100;
+        let line = self.levels.line(
+            self.cur_id,
+            self.gate.levels().0,
+            voiced_ms,
+            self.speech_ms,
+            kept,
+        );
+        sink.levels(self.cur_id, line);
         sink.ended(self.cur_id, ago_ms);
         self.utterance.truncate(self.trimmed());
         if !self.enough_voice() {
@@ -204,10 +255,13 @@ impl Vad {
         let voiced = self.voiced.split_off((cut / STEP).min(self.voiced.len()));
         // The end-of-speech silence, if any, lies in the rest.
         let silence_ms = std::mem::take(&mut self.silence_ms);
+        let levels = self.levels;
         self.finish_after(rest.len() * 1000 / SAMPLE_RATE, sink);
         if rest.is_empty() {
             return;
         }
+        // the same speech goes on: its beginning is the one already heard
+        self.levels = levels;
         self.in_speech = true;
         self.cur_id = sink.alloc_id();
         self.speech_ms = rest.len() * 1000 / SAMPLE_RATE;
@@ -242,6 +296,7 @@ impl Vad {
         let sq: f64 = frame.iter().map(|&v| (v as f64 - mean).powi(2)).sum();
         let rms = (sq / STEP as f64).sqrt() as f32;
 
+        let (gate, room) = self.gate.levels();
         let near = self.gate.is_voice(rms);
         // A soft part of the speech itself does not tell how loud the room is.
         if !near && voiced(frame).0 < VOICED_FRAME_MS {
@@ -257,12 +312,21 @@ impl Vad {
                 self.last_partial_ms = 0;
                 self.last_so_far_ms = 0;
                 self.cur_id = sink.alloc_id();
+                self.levels = Levels {
+                    gate,
+                    room,
+                    first: rms,
+                    last: rms,
+                    peak: rms,
+                };
                 for pr in self.preroll.drain(..) {
                     self.utterance.extend_from_slice(&pr);
                     self.voiced.push(false);
                     self.speech_ms += 100;
                 }
             }
+            self.levels.last = rms;
+            self.levels.peak = self.levels.peak.max(rms);
             self.utterance.extend_from_slice(frame);
             self.speech_ms += 100;
             self.voiced.push(true);
@@ -424,8 +488,12 @@ mod tests {
         so_far: Vec<usize>,
         pauses: Vec<(i64, u64, usize)>,
         over: Option<Arc<AtomicU64>>,
+        levels: Vec<String>,
     }
     impl VadSink for Rec {
+        fn levels(&mut self, _id: i64, line: String) {
+            self.levels.push(line);
+        }
         fn alloc_id(&mut self) -> i64 {
             self.next += 1;
             self.next
@@ -606,5 +674,32 @@ mod tests {
             let rms = (out[2000..14000].iter().map(|v| v * v).sum::<f32>() / 12000.0).sqrt();
             assert!((rms - 0.707).abs() < 0.03, "{rate}: rms {rms}");
         }
+    }
+
+    #[test]
+    fn the_log_gets_the_levels_of_each_utterance() {
+        let mut vad = Vad::new(12000, 1000, false);
+        let mut rec = Rec::default();
+        // 2 s of a quiet room, 1 s of a voice (a sine of 0.2: -17 dBFS), the room again
+        vad.feed(&noise(2000, 0.001), &mut rec);
+        vad.feed(&voice(1000), &mut rec);
+        vad.feed(&noise(1500, 0.001), &mut rec);
+        assert_eq!(rec.levels.len(), 1, "{:?}", rec.levels);
+        let line = &rec.levels[0];
+        // the test's noise repeats (it has a pitch), so it is not taken as the room: the levels of the start hold
+        assert!(
+            line.starts_with("voice_level: #1 gate -42.6 room -48.6 first -17."),
+            "{line}"
+        );
+        assert!(
+            line.contains(" peak -17.")
+                && line.contains("voiced 1000/")
+                && line.ends_with(", kept"),
+            "{line}"
+        );
+        // a click of 100 ms is in the log too, as dropped
+        vad.feed(&voice(100), &mut rec);
+        vad.feed(&noise(1500, 0.001), &mut rec);
+        assert!(rec.levels[1].ends_with(", dropped"), "{:?}", rec.levels);
     }
 }

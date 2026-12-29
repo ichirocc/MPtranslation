@@ -1286,7 +1286,10 @@ impl App {
             log("Japanese ASR candidate refined using 3-min context + acoustic score");
             return;
         }
-        if st.starts_with("noise_reducer:") || st.starts_with("mic: ") {
+        if st.starts_with("noise_reducer:")
+            || st.starts_with("mic: ")
+            || st.starts_with("voice_level: ")
+        {
             log(st); // what was done and how fast, no text
             return;
         }

@@ -29,6 +29,8 @@ pub struct Callbacks {
     pub on_partial: Box<dyn FnMut(i64, Vec<f32>) + Send>,
     pub on_pause: Box<dyn FnMut(i64, u64, Vec<f32>) + Send>,
     pub on_so_far: SoFar,
+    /// one log line per utterance: how loud it was against the room (no text)
+    pub on_levels: Box<dyn FnMut(i64, String) + Send>,
     pub on_error: Box<dyn FnMut(&str) + Send>,
 }
 
@@ -52,6 +54,9 @@ impl VadSink for Sink<'_> {
     }
     fn so_far(&mut self, pcm: &[f32]) {
         (self.0.on_so_far)(pcm)
+    }
+    fn levels(&mut self, id: i64, line: String) {
+        (self.0.on_levels)(id, line)
     }
 }
 
