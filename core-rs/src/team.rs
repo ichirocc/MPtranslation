@@ -466,8 +466,17 @@ mod tests {
             }
         });
         assert_eq!(inner.load(Ordering::Relaxed), 2);
-        // shortly after, b still counts as working
+        // shortly after, b still counts as working: its mark lies GRACE after the end of its step. The
+        // mark is looked at and then moved, not raced against: a slow machine (Miri) needs more than
+        // GRACE to begin the next step
+        let mark = &POOL.busy[b.slot.unwrap()];
+        let begun = now_ns();
+        b.run(&|_| {});
+        let (grace, until) = (GRACE.as_nanos() as u64, mark.load(Ordering::Relaxed));
+        assert!((begun + grace..=now_ns() + grace).contains(&until));
+        mark.store(now_ns() + 3_600_000_000_000, Ordering::Relaxed);
         assert_eq!(count(&a), 2);
+        mark.store(until, Ordering::Relaxed);
         std::thread::sleep(GRACE * 2);
         assert_eq!(count(&a), 4);
         // chunks are all done whatever the share
