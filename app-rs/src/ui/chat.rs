@@ -36,6 +36,7 @@ enum Act {
     Fix,
     Refined,
     Other,
+    Back,
 }
 
 impl Act {
@@ -47,6 +48,7 @@ impl Act {
             Act::Fix => (icon::EDIT, "原文を直す"),
             Act::Refined => (icon::INFO, "聞き直す前"),
             Act::Other => (icon::OTHER, "ほかの言い方"),
+            Act::Back => (icon::BACK, "逆翻訳"),
         }
     }
     fn width(self) -> f32 {
@@ -109,6 +111,9 @@ pub struct Bubble {
     pub thumb: Option<Picture>,
     /// the picture says it all: the texts are not shown beside it
     pub only_picture: bool,
+    /// 「逆翻訳」 under the translation: the translation in the language it was made from, or
+    /// what is said about it ("": not asked for); never copied
+    pub back: String,
     /// other wordings can be asked for
     pub said: Option<Said>,
     pub others: Option<Others>,
@@ -123,6 +128,7 @@ pub struct Bubble {
     /// head and note with their heights
     head_layout: Option<Small>,
     note_layout: Option<Small>,
+    back_layout: Option<Small>,
     /// where the picture goes, from the bubble's left and top, and its size
     thumb_at: Option<D2D_RECT_F>,
     thumb_bitmap: Option<ID2D1Bitmap>,
@@ -155,6 +161,7 @@ impl Bubble {
             picture: false,
             thumb: None,
             only_picture: false,
+            back: String::new(),
             said: None,
             others: None,
             width_at: -1.0,
@@ -166,6 +173,7 @@ impl Bubble {
             draft_layout: None,
             head_layout: None,
             note_layout: None,
+            back_layout: None,
             thumb_at: None,
             thumb_bitmap: None,
             acts: Vec::new(),
@@ -213,6 +221,9 @@ impl Bubble {
         if self.has_others() {
             a.push(Act::Other);
         }
+        if self.can_go_back() {
+            a.push(Act::Back);
+        }
         a
     }
 
@@ -220,6 +231,14 @@ impl Bubble {
     pub fn has_others(&self) -> bool {
         let asked = |s: &Said| magi_core::alternatives::offered(&s.src, &s.dst, &s.text);
         self.can_copy() && self.partial.is_none() && self.said.as_ref().is_some_and(asked)
+    }
+
+    /// Its translation can be put back into the language it was made from.
+    pub fn can_go_back(&self) -> bool {
+        self.can_copy()
+            && self.partial.is_none()
+            && !self.only_picture
+            && self.said.as_ref().is_some_and(|s| s.src != s.dst)
     }
 
     fn hit(&self, a: Act) -> Hit {
@@ -230,6 +249,7 @@ impl Bubble {
             Act::Fix => Hit::Fix(self.original.clone()),
             Act::Refined => Hit::Refined(self.refined_from.clone()),
             Act::Other => Hit::Others(self.key),
+            Act::Back => Hit::Back(self.key),
         }
     }
 }
@@ -246,6 +266,8 @@ pub enum Hit {
     Refined(String),
     /// other wordings of this bubble's translation: shown, or put away
     Others(u64),
+    /// this bubble's translation in the language it was made from: shown, or put away
+    Back(u64),
     /// one of them takes the translation's place
     Choose(u64, usize),
     /// one word of it gets another translation
@@ -322,6 +344,10 @@ impl Bubble {
                 )
             };
             at = r.bottom;
+        }
+        if let Some((l, h)) = &self.back_layout {
+            p.text(l, left, at + 8.0, c.sub)?;
+            at += 8.0 + h;
         }
         if let Some((l, _)) = &self.note_layout {
             p.text(l, left, at + 8.0, c.warn)?;
@@ -511,6 +537,9 @@ impl Chat {
                     (y, wide) = (r.bottom, wide.max(pw * s));
                     r
                 });
+                let (l, lw, lh) = small(&b.back)?;
+                b.back_layout = l;
+                (y, wide) = (y + lh + if lh > 0.0 { 8.0 } else { 0.0 }, wide.max(lw));
                 let (l, lw, lh) = small(&b.note)?;
                 b.note_layout = l;
                 (y, wide) = (y + lh + if lh > 0.0 { 8.0 } else { 0.0 }, wide.max(lw));
