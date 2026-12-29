@@ -1,40 +1,168 @@
 //! The unit after an amount: 5 mg that became 5 g is a thousand times the dose, and the
 //! number alone does not show it.
 use super::jregex::{self as j, p};
+use super::numbers;
 use crate::text_util::digit_runs;
 use fancy_regex::Regex;
 use std::sync::LazyLock;
 
-/// A unit and the ways the four languages write it. Not kilometres (5キロメートル), nor a
-/// letter that begins a word (5 gói).
-const UNITS: [(&str, &str); 6] = [
-    ("mcg", "mcg|μg|µg|㎍|マイクログラム|माइक्रो ?ग्राम|एमसीजी|microgam"),
-    ("mg", "mg|㎎|ミリグラム|मि(?:लि|ली) ?ग्राम|मि\\.? ?ग्रा|एम\\.? ?जी|mi-?li-?gam|miligram"),
-    ("kg", "kg|㎏|キログラム|キロ(?!メートル|カロリー)|कि(?:लो|ली) ?ग्राम|किलो(?!मिटर|मीटर)|के\\.? ?जी|ki-?lô-?gam|kilogam|cân|ký"),
-    ("ml", "ml|cc|㎖|ミリリットル|मि(?:लि|ली) ?लि?टर|मि\\.? ?लि|एम\\.? ?एल|mi-?li-?lít"),
-    ("g", "g|グラム|ग्राम|gam|gram"),
-    ("l", "l|ℓ|リットル|लि?टर|lít"),
+/// A bit for each unit (度 is a temperature or a count, giờ an hour or a time of day), and the ways
+/// the four languages write it; the longer first. Not kilometres (5キロメートル), nor a letter that
+/// begins a word (5 gói). The same table is in UnitCheck.java.
+const UNITS: [(u32, &str); 21] = [
+    (8, "mcg|μg|µg|㎍|マイクログラム|माइक्रो ?ग्राम|एमसीजी|microgam"),
+    (16, "mg|㎎|ミリグラム|मि(?:लि|ली) ?ग्राम|मि\\.? ?ग्रा|एम\\.? ?जी|mi-?li-?gam|miligram"),
+    (32, "kg|㎏|キログラム|キロ(?!メートル|カロリー)|कि(?:लो|ली) ?ग्राम|किलो(?!मिटर|मीटर)|के\\.? ?जी|ki-?lô-?gam|kilogam|cân|ký"),
+    (64, "ml|cc|㎖|ミリリットル|シーシー|मि(?:लि|ली) ?लि?टर|मि\\.? ?लि|एम\\.? ?एल|सी ?सी(?!टी)|mi-?li-?lít"),
+    (128, "g|グラム|ग्राम|gam|gram"),
+    (256, "l|ℓ|リットル|लि?टर|लीटर|lít"),
+    (1, "錠|カプセル|粒|包|चक्की|गोली|ट्याब्लेट|क्याप्सुल|पुरिया|viên|gói"),
+    (2, "滴|थोपा|giọt"),
+    (4, "単位|ユニット|युनिट|एकाइ|इकाई|đơn vị"),
+    (512, "%|％|パーセント|प्रतिशत|phần trăm"),
+    (1024, "℃|°|डिग्री|độ"),
+    (3072, "度(?!目)"),
+    (2048, "回|पटक|चोटि|चोटी|पल्ट|lần|nhịp"),
+    (8192, "時間|घण्टा|घन्टा|tiếng"),
+    (24576, "giờ"),
+    (16384, "時|बजे|बज्"),
+    (32768, "分(?!の[0-9０-９一二三四五六七八九十]|[0-9０-９])|मिनेट|मिनट|phút"),
+    (65536, "秒|सेकेन्ड|सेकेण्ड|giây"),
+    (131072, "週間|週|हप्ता|साता|tuần"),
+    (262144, "(?:か|ヶ|カ|ヵ|ケ|箇)月|月|महिना|महीना|tháng"),
+    (4096, "日|दिन(?!ु|े|्|छ|होस)|गते|ngày"),
+];
+const MASS_OR_VOLUME: u32 = 504;
+const TIMES: u32 = 2048;
+const HOUR: u32 = 8192;
+const CLOCK: u32 = 16384;
+const A_DAY: u32 = 4096;
+const MONTH: u32 = 262144;
+const WORDS: [(&str, u32); 20] = [
+    ("दुई", 2),
+    ("दुइ", 2),
+    ("तीन", 3),
+    ("तिन", 3),
+    ("चार", 4),
+    ("पाँच", 5),
+    ("सात", 7),
+    ("आठ", 8),
+    ("नौ", 9),
+    ("दश", 10),
+    ("दस", 10),
+    ("hai", 2),
+    ("ba", 3),
+    ("bốn", 4),
+    ("năm", 5),
+    ("sáu", 6),
+    ("bảy", 7),
+    ("tám", 8),
+    ("chín", 9),
+    ("mười", 10),
 ];
 
-static AMOUNT: LazyLock<Regex> = LazyLock::new(|| {
+static NUMBER: LazyLock<Regex> = LazyLock::new(|| {
+    let words: Vec<&str> = WORDS.iter().map(|w| w.0).collect();
+    p(&format!(
+        "(?i)([0-9](?:[0-9.,]*[0-9])?)|(?<![\\p{{L}}\\p{{M}}])(?<!mười |mươi |trăm |सय |हजार )({})",
+        words.join("|")
+    ))
+});
+static UNIT: LazyLock<Regex> = LazyLock::new(|| {
     let units: Vec<String> = UNITS.iter().map(|u| format!("({})", u.1)).collect();
     p(&format!(
-        "(?i)([0-9０-９०-९](?:[0-9０-９०-९.,．，]*[0-9０-９०-९])?) ?(?:{})(?![a-zA-Zà-ɏạ-ỹ\\u0300-\\u036F])",
+        "(?i)^[ -]?(?:{})(?![a-zA-Zà-ɏạ-ỹ\\u0300-\\u036F])",
         units.join("|")
     ))
 });
+static MORNING: LazyLock<Regex> =
+    LazyLock::new(|| p("(?i)^ ?giờ (?:sáng|trưa|chiều|tối|đêm|đúng)"));
+static GROUPS: LazyLock<Regex> = LazyLock::new(|| p(",(?=[0-9]{3}(?![0-9]))"));
 
-/// The amounts of a text: the number as digits, and its unit.
-fn amounts(text: &str) -> Vec<(String, &'static str)> {
+fn ascii(c: char) -> char {
+    match c {
+        '０'..='９' => char::from(b'0' + (c as u32 - '０' as u32) as u8),
+        '०'..='९' => char::from(b'0' + (c as u32 - '०' as u32) as u8),
+        '．' => '.',
+        '，' => ',',
+        'Ａ'..='ｚ' => char::from_u32(c as u32 - 0xFEE0).unwrap_or(c),
+        _ => c,
+    }
+}
+
+/// The numbers of a text, each with the units it may stand for; 0: none that is known.
+fn amounts(text: &str) -> Vec<(String, u32)> {
+    let t = numbers::to_digits(&text.chars().map(ascii).collect::<String>());
     let mut found = Vec::new();
-    for c in AMOUNT.captures_iter(text).flatten() {
-        let unit = (0..UNITS.len()).find(|&i| c.get(i + 2).is_some());
-        let number = digit_runs(j::group(&c, 1)).pop();
-        if let (Some(i), Some(n)) = (unit, number) {
-            found.push((n, UNITS[i].0));
+    for c in NUMBER.captures_iter(&t).flatten() {
+        let Some(m) = c.get(0) else { continue };
+        let (before, after) = (t[..m.start()].to_lowercase(), &t[m.end()..]);
+        let mut units = match UNIT.captures(after) {
+            Ok(Some(u)) => (0..UNITS.len())
+                .find(|&i| u.get(i + 1).is_some())
+                .map_or(0, |i| UNITS[i].0),
+            _ => 0,
+        };
+        if let Some(w) = c.get(2) {
+            // a number word counts beside a unit only
+            let w = w.as_str().to_lowercase();
+            if let Some(v) = WORDS.iter().find(|x| x.0 == w && units != 0) {
+                found.push((v.1.to_string(), units));
+            }
+            continue;
         }
+        // 10:30 बजे, 1/2 चक्की, thứ 2 tuần này: the unit is not this number's own
+        if before.ends_with([':', '：', '/']) || before.ends_with("thứ ") {
+            units = 0;
+        } else if before.ends_with("tháng ") {
+            units = MONTH;
+        } else if before.ends_with("ngày ") && units == MONTH {
+            units = A_DAY;
+        } else if before.ends_with("lần ") && units != 0 {
+            units |= TIMES;
+        } else if units == HOUR | CLOCK {
+            if before.ends_with("lúc ") || j::is_match(&MORNING, after) {
+                units = CLOCK;
+            } else if ["mỗi ", "cách ", "trong "]
+                .iter()
+                .any(|w| before.ends_with(w))
+            {
+                units = HOUR;
+            }
+        }
+        found.push((plain(m.as_str()), units));
     }
     found
+}
+
+/// 1,000 is 1000; 38,5 (Vietnamese) is 38.5; 5.0 is 5
+fn plain(n: &str) -> String {
+    let mut s = j::replace(&GROUPS, n, "", 0).replace(',', ".");
+    if s.contains('.') {
+        s = s.trim_end_matches('0').to_string();
+        s = s.strip_suffix('.').unwrap_or(&s).to_string();
+    }
+    let t = s.trim_start_matches('0');
+    match t.starts_with(|c: char| c.is_ascii_digit()) {
+        true => t.to_string(),
+        false => s[s.len() - t.len() - 1..].to_string(),
+    }
+}
+
+/// The first number of the source that stands in the translation with other units only: 64回/分
+/// that became 64 minutes, 2錠 that became 2 days (magi.611). A number there without a unit this
+/// table knows says nothing.
+pub fn wrong(src: &str, out: &str) -> Option<String> {
+    let there = amounts(out);
+    let lost = |(n, units): &(String, u32)| {
+        // 1日1回 is often said "daily": a 1 counts for a mass or a volume only
+        if *units == 0 || n == "1" && units & MASS_OR_VOLUME == 0 {
+            return false;
+        }
+        let mut same = there.iter().filter(|(m, _)| m == n).peekable();
+        same.peek().is_some() && !same.any(|(_, u)| *u == 0 || u & units != 0)
+    };
+    amounts(src).into_iter().find(lost).map(|(n, _)| n)
 }
 
 static PIECES: LazyLock<Regex> = LazyLock::new(|| {
@@ -78,11 +206,7 @@ pub fn units_consistent(src: &str, out: &str) -> bool {
     if pieces_as_days(src, out) {
         return false;
     }
-    let there = amounts(out);
-    amounts(src).iter().all(|(n, unit)| {
-        let mut same = there.iter().filter(|(m, _)| m == n).peekable();
-        same.peek().is_none() || same.any(|(_, u)| u == unit)
-    })
+    wrong(src, out).is_none()
 }
 
 // AddedDay.java of magi.494
@@ -207,7 +331,7 @@ mod tests {
             ("体重が5kg減りました。", "तौल ५ किलो घट्यो।"),
             ("体重が50キロです。", "Nặng 50 cân."),
             ("5キロメートル歩きました。", "५ किलोमिटर हिँडेँ।"),
-            ("5gください", "Cho tôi 5 gói."),
+            ("5gください", "Cho tôi 5 gam."),
             ("2L飲みました。", "2 lít nước"),
             ("2人です", "2 lần"),
             ("120mg/dL", "120 mg/dL"),

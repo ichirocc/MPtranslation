@@ -13,7 +13,7 @@ static NE_REPEATED: LazyLock<Regex> = LazyLock::new(|| {
 });
 static NE_HALF_PAST: LazyLock<Regex> = LazyLock::new(|| p("साढे\\s*(\\d+)\\s*(?=बजे)"));
 static NE_ORDINAL: LazyLock<Regex> = LazyLock::new(|| {
-    p("(?<![\\u0900-\\u0963\\u0966-\\u097F])(दोस्रो|तेस्रो|चौथो)(?![\\u0900-\\u0963\\u0966-\\u097F])")
+    p("(?<![\\u0900-\\u0963\\u0966-\\u097F])(?:(दोस्रो|तेस्रो|चौथो)(?![\\u0900-\\u0963\\u0966-\\u097F])|(पाँच|पाच|छैट|छैठ|छठ|सात|आठ|नव|एघार|बाह्र|तेह्र|चौध|पन्ध्र|सोह्र|सत्र|अठार|उन्नाइस|पच्चीस)(?:ौँ|ौं|औँ|औं)(?=(?:को|का|की|मा|बाट)?(?![\\u0900-\\u0963\\u0966-\\u097F])))")
 });
 static NE_MULTIPLIED: LazyLock<Regex> = LazyLock::new(|| {
     p("(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(सय|हजार|लाख|करोड|अर्ब|खर्ब|मिलियन|बिलियन)(?![\\u0900-\\u0963\\u0966-\\u097F])")
@@ -32,6 +32,30 @@ static NAME_DIGITS: LazyLock<Regex> =
     LazyLock::new(|| p("(?i)(?<![A-Za-z])(?:(?:SpO|SaO|PaO|PaCO|CO|O)2|HbA1c|A1c)(?![A-Za-z0-9])"));
 static LEADING_ZEROS: LazyLock<Regex> = LazyLock::new(|| p("^(-?)0+(?=\\d)"));
 
+/// पाँचौँ पटक = 5回目 (magi.606, NUMBER_LOST on a right translation). दशौँ, बीसौँ, पचासौँ are left out: also "tens of", "scores of"
+const NE_ORDINALS: [(&str, &str); 21] = [
+    ("दोस्रो", "2"),
+    ("तेस्रो", "3"),
+    ("चौथो", "4"),
+    ("पाँच", "5"),
+    ("पाच", "5"),
+    ("छैट", "6"),
+    ("छैठ", "6"),
+    ("छठ", "6"),
+    ("सात", "7"),
+    ("आठ", "8"),
+    ("नव", "9"),
+    ("एघार", "11"),
+    ("बाह्र", "12"),
+    ("तेह्र", "13"),
+    ("चौध", "14"),
+    ("पन्ध्र", "15"),
+    ("सोह्र", "16"),
+    ("सत्र", "17"),
+    ("अठार", "18"),
+    ("उन्नाइस", "19"),
+    ("पच्चीस", "25"),
+];
 const NE_WORDS: [(&str, &str); 28] = [
     ("एक", "1"),
     ("एक्लै", "1"),
@@ -112,14 +136,12 @@ fn nepali_words(a: &str) -> String {
     };
     // दोस्रो वर्ष = 2年目, दोस्रो तला = 2階
     let ordinal = |c: &Captures<str>| {
-        let n = match group(c, 1) {
-            "दोस्रो" => "2",
-            "तेस्रो" => "3",
-            _ => "4",
-        };
-        n.to_string()
+        let w = c.get(1).or_else(|| c.get(2)).map_or("", |m| m.as_str());
+        let n = NE_ORDINALS.iter().find(|(o, _)| *o == w);
+        n.map(|(_, n)| n.to_string()).unwrap_or_default()
     };
-    let a = match a.contains("स्रो") || a.contains("चौथो") {
+    let a = match a.contains("स्रो") || a.contains("चौथो") || a.contains(['ौ', 'औ'])
+    {
         true => j::replace_all_with(&NE_ORDINAL, &a, ordinal),
         false => a,
     };
