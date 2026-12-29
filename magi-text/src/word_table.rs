@@ -320,6 +320,29 @@ mod tests {
         WordTable::parse([TABLE])
     }
 
+    /// UserGlossary.first writes the user's row as a hint, also when the glossary holds the same pair as a term to keep.
+    #[test]
+    fn own_row_is_a_hint_for_the_app_too() {
+        assert!(give("given_my_words", Some(&format!("own-row\n{TABLE}"))));
+        let fields = [
+            "own-row",
+            "ja",
+            "ne",
+            "レクです",
+            "レク",
+            "मनोरञ्जन कार्यक्रम",
+            "1",
+            "薬",
+            "औषधि",
+            "1",
+        ];
+        let out = crate::parity::run("my_first", &fields);
+        assert_eq!(
+            out.as_deref(),
+            Some("レク\tमनोरञ्जन कार्यक्रम\t\n薬\tऔषधि\t1\n")
+        );
+    }
+
     fn hints(src: &str, tgt: &str, text: &str, others: &[(&str, &str)]) -> String {
         let term = |&(s, t): &(&str, &str)| Term {
             source: s.into(),
