@@ -1289,6 +1289,7 @@ impl App {
         if st.starts_with("noise_reducer:")
             || st.starts_with("mic: ")
             || st.starts_with("voice_level: ")
+            || st.starts_with("heard: ")
         {
             log(st); // what was done and how fast, no text
             return;
