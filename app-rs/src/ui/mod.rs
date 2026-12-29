@@ -154,6 +154,10 @@ pub struct App {
     download_cancel: Option<Arc<AtomicBool>>,
     /// the daily look for a new version runs (update.rs)
     update_started: bool,
+    /// the models that are still missing come in behind the conversation; its stop
+    parts: Option<Arc<AtomicBool>>,
+    /// that was tried since the start
+    parts_tried: bool,
     /// The user chose Whisper for Nepali rather than downloading the Nepali
     /// model: not asked again until the next start.
     keep_whisper_for_ne: bool,
@@ -977,6 +981,12 @@ impl App {
             Event::InitDone { rc } => return self.on_init_done(rc),
             Event::DownloadProgress(s) => self.status(&s),
             Event::DownloadDone(r) => return self.on_download_done(r),
+            Event::PartsDone(r) => return self.on_parts_done(r),
+            Event::TryModels => {
+                if !self.engine_ready && !self.initializing && !self.closing {
+                    return self.begin_init(PathBuf::from(&self.settings.model_dir));
+                }
+            }
             Event::LoraMark { path, mark } => {
                 if self.lora.as_deref() == Some(&path) {
                     self.lora_mark = mark;
@@ -1463,6 +1473,18 @@ impl App {
                 self.finish_init(false);
                 return None;
             }
+            if self.fetches_alone() {
+                // what the conversation needs first; the rest follows behind it
+                let theirs = match self.target_lang.as_str() {
+                    "vi" => models::GROUP_ASR_VI,
+                    _ => models::GROUP_ASR_NE,
+                };
+                self.begin_download(
+                    dir,
+                    vec![models::GROUP_TRANSLATION, models::GROUP_ASR_JA, theirs],
+                );
+                return None;
+            }
             let to_get = models::missing_files(&dir, &models::ALL_GROUPS);
             return Some(Ask::MissingModels {
                 dir,
@@ -1615,6 +1637,9 @@ impl App {
         }
         self.finish_init(true);
         self.log_start();
+        self.settings.models_deleted = false;
+        self.settings.save();
+        self.begin_parts();
         None
     }
 
@@ -1731,6 +1756,77 @@ impl App {
         });
     }
 
+    /// Models are fetched without a question (the user's wish, 2026-12-30): with 新しい版を自動で入れる,
+    /// on a line that is not paid by the amount, and not after the user deleted them.
+    fn fetches_alone(&self) -> bool {
+        self.settings.auto_update && !self.settings.models_deleted && !line_is_paid()
+    }
+
+    /// Once after the start: whatever is missing or came with a new version of the app, behind the
+    /// conversation. The finer reader of pictures first: it is small.
+    fn begin_parts(&mut self) {
+        if self.parts_tried || self.smoke || self.closing || !self.fetches_alone() {
+            return;
+        }
+        self.parts_tried = true;
+        let dir = PathBuf::from(&self.settings.model_dir);
+        let to = models::writable_model_dir(&dir);
+        let hand = models::missing_files(&to, &[models::GROUP_HAND]);
+        // a folder that cannot be written to keeps its speech models: a copy of all of it is
+        // made only when one is needed
+        let speech = match to == dir {
+            true => models::missing_files(&dir, &models::ALL_GROUPS),
+            false => Vec::new(),
+        };
+        if hand.is_empty() && speech.is_empty() {
+            return;
+        }
+        let stop = Arc::new(AtomicBool::new(false));
+        self.parts = Some(stop.clone());
+        self.hand_asked = true;
+        self.hand_loading = !hand.is_empty();
+        std::thread::spawn(move || {
+            let mut got = Ok(());
+            for (files, of_speech) in [(hand, false), (speech, true)] {
+                if files.is_empty() || got.is_err() {
+                    continue;
+                }
+                got = match models::has_free_space(&to, models::total_bytes(&files)) {
+                    true => models::download(&to, &files, &stop, &|_| ()).map_err(|e| match e {
+                        models::DlError::Cancelled => String::new(),
+                        models::DlError::Failed(m) => m,
+                    }),
+                    false => Err("no space left".into()),
+                };
+                if !of_speech {
+                    engine::post(Event::HandReader(got.clone()));
+                }
+            }
+            engine::post(Event::PartsDone(got));
+        });
+    }
+
+    fn on_parts_done(&mut self, r: Result<(), String>) -> Option<Ask> {
+        self.parts = None;
+        self.hand_loading = false;
+        self.show_prefs();
+        if let Err(e) = r {
+            if !e.is_empty() {
+                log(&format!(
+                    "models not fetched, tried again at the next start: {e}"
+                ));
+            }
+            return None;
+        }
+        log("models fetched behind the conversation");
+        let idle = !self.busy_pasting() && self.pending.is_empty() && !self.initializing;
+        if idle && !engine::hears(&self.target_lang) {
+            // the partner can be heard only now
+            return self.begin_init(PathBuf::from(&self.settings.model_dir));
+        }
+        None
+    }
+
     fn on_download_done(&mut self, r: Result<PathBuf, String>) -> Option<Ask> {
         self.download_cancel = None;
         self.initializing = false;
@@ -1746,6 +1842,18 @@ impl App {
                 }
                 self.lora_in_use(None);
                 self.set_controls_enabled(self.engine_ready);
+                if !m.is_empty() && !self.engine_ready && !self.closing && self.fetches_alone() {
+                    self.status(&format!("{m}（1 分後に続きから取り込みます）"));
+                    std::thread::spawn(|| {
+                        std::thread::sleep(std::time::Duration::from_secs(60));
+                        engine::post(Event::TryModels);
+                    });
+                }
+                // a new version may be what helps
+                if !self.update_started && !self.smoke {
+                    self.update_started = true;
+                    crate::update::start();
+                }
                 None
             }
         }
@@ -1759,7 +1867,8 @@ impl App {
         if !self.engine_ready {
             return None;
         }
-        if std::mem::take(&mut self.offer_japanese) {
+        // (a new model that is on its way is used from the next start)
+        if self.parts.is_none() && std::mem::take(&mut self.offer_japanese) {
             let dir = PathBuf::from(&self.settings.model_dir);
             let group = models::GROUP_ASR_JA;
             let to_get = models::missing_files(&dir, &[group]);
@@ -1793,6 +1902,8 @@ impl App {
         let own_missing = (nepali && !engine::has_nepali() && !self.keep_whisper_for_ne)
             || (vietnamese && !engine::has_vietnamese() && !self.keep_whisper_for_vi)
             || (vietnamese && std::mem::take(&mut self.offer_vietnamese));
+        // one that is on its way is used from the next start
+        let own_missing = own_missing && self.parts.is_none();
         if !hears || own_missing {
             let group = if nepali {
                 models::GROUP_ASR_NE
@@ -1803,6 +1914,14 @@ impl App {
             };
             let dir = PathBuf::from(&self.settings.model_dir);
             let to_get = models::missing_files(&dir, &[group]);
+            if !hears && self.parts.is_some() {
+                self.status("相手の声を聞き取る部品を取り込んでいます。終わると使えます");
+                return None;
+            }
+            if !hears && !to_get.is_empty() && self.fetches_alone() {
+                self.begin_download(dir, vec![group]);
+                return None;
+            }
             if !hears {
                 // The staff microphone may still be on: leave its highlight as it is.
                 self.status("相手の音声認識モデルが必要です");
@@ -1988,7 +2107,9 @@ impl App {
         if get {
             self.hand_loading = true;
         }
-        self.status(match get {
+        // it is on its way behind the conversation: this picture waits for it a little
+        let wait = !get && self.hand_loading;
+        self.status(match get || wait {
             true => "細かい読み取り（約 21 MB）を一度だけ取り込んでから読みます...",
             false => logic::READING,
         });
@@ -2005,6 +2126,12 @@ impl App {
                 });
                 // a slow line does not keep the user from this picture
                 let _ = wait.recv_timeout(std::time::Duration::from_secs(40));
+            }
+            for _ in 0..200 {
+                if !wait || models::missing_files(&dir, &[models::GROUP_HAND]).is_empty() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(200));
             }
             let _held = ocr::Com::hold();
             let page = ocr::read(&bytes, hand_reader(&dir).as_deref());
@@ -2157,7 +2284,7 @@ impl App {
     fn on_hand_reader(&mut self, r: Result<(), String>) {
         self.hand_loading = false;
         // while a picture is read or translated, that has the line of the status
-        if self.reading.is_none() && self.batch.is_none() {
+        if self.parts.is_none() && self.reading.is_none() && self.batch.is_none() {
             self.status(&match r {
                 Ok(()) => format!("{FINE}が入りました。画像をもう一度貼ると、両方で読みます"),
                 Err(e) => e,
@@ -2888,9 +3015,16 @@ impl App {
     /// Lets go of the downloaded models and deletes them; then the app closes.
     fn delete_models(&mut self) {
         let loading = self.hand_loading || self.voices_loading;
+        if let Some(stop) = &self.parts {
+            stop.store(true, Ordering::SeqCst);
+            self.status("モデルの取り込みを止めました。少し待って、もう一度押してください");
+            return;
+        }
         if self.initializing || self.lora_busy || loading || self.closing {
             return;
         }
+        self.settings.models_deleted = true;
+        self.settings.save();
         self.stop_batch();
         engine::stop_listening();
         self.set_mic_highlight("none");
@@ -3069,6 +3203,15 @@ fn hand_reader(dir: &Path) -> Option<Arc<ppocr::Reader>> {
         }
     }
     l.clone()
+}
+
+/// The line to the internet is paid by the amount (a phone's).
+fn line_is_paid() -> bool {
+    use windows::Networking::Connectivity::{NetworkCostType, NetworkInformation};
+    let cost = NetworkInformation::GetInternetConnectionProfile()
+        .and_then(|p| p.GetConnectionCost())
+        .and_then(|c| c.NetworkCostType());
+    matches!(cost, Ok(NetworkCostType::Fixed | NetworkCostType::Variable))
 }
 
 /// Downloads what is missing of a group; the error is a line for the user.
@@ -3433,6 +3576,9 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
                 a.keep_window();
                 a.closing = true;
                 a.set_controls_enabled(false);
+                if let Some(stop) = &a.parts {
+                    stop.store(true, Ordering::SeqCst);
+                }
                 a.download_cancel.clone()
             })
             .flatten();
@@ -4401,6 +4547,8 @@ fn create(smoke: bool) -> Option<HWND> {
             offer_vietnamese: false,
             download_cancel: None,
             update_started: false,
+            parts: None,
+            parts_tried: false,
             init_dir: PathBuf::new(),
             init_check: None,
             smoke,

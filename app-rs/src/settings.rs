@@ -45,6 +45,8 @@ pub struct Settings {
     pub window_full: bool,
     /// new versions from GitHub, looked for once a day and installed after closing (update.rs)
     pub auto_update: bool,
+    /// the user deleted the models: they are not fetched again without a question
+    pub models_deleted: bool,
     #[serde(skip)]
     pub model_dir_fallback_used: bool,
 }
@@ -75,6 +77,7 @@ impl Default for Settings {
             window: None,
             window_full: false,
             auto_update: true,
+            models_deleted: false,
             model_dir_fallback_used: false,
         }
     }
