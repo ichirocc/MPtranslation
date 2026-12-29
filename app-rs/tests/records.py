@@ -271,3 +271,161 @@ def cut(rows=CUT, names=True, space=1, size=15, pitch=16):
 def scale(im, k):
     """the screen shown enlarged by the program and captured again"""
     return im.resize((int(im.width * k), int(im.height * k)), Image.BILINEAR)
+
+
+BUTTONS = ["終了", "利用者", "計画", "体操", "食事", "排せつ", "日報", "集計"]
+DAY = [
+    ["見本　花子", "07:20", "主食：10/10、副食：9/10、飲み物：180、汁：10/10\n手伝いにて全部召し上がる。"],
+    ["", "09:40", "部屋で麦茶200mlとゼリーを召し上がる。"],
+    ["", "11:50", "主食：8/10、副食：6/10、飲み物：150、汁：4/10\n持ってこられたみかんジュース125mlを召し上がる。"],
+    ["", "15:30", "ご家族と会われる。\n次は靴下を持って来て下さる。"],
+    ["例田　一郎", "16:10", "ご家族と会われる。"],
+    ["試験　一子", "14:10", "水分名：お茶、水分量：200\n部屋へ行くと明るい顔で過ごされている。お茶を飲みますかとお聞きすると「いいの、うれしいね」と笑われる。庭の花の話をされ、昔は畑で豆を作っていたとのこと。残りのお茶もゆっくり飲まれ、「また来てね」と話される。"],
+]
+
+
+def desk(size=14, pitch=16):
+    """The whole screen of such a program: buttons, an empty table on the left, the day's records in the right half.
+    No line of a table is longer than half the picture."""
+    global F
+    F = ImageFont.truetype(path_, size)
+    im = Image.new("RGB", (1360, 768), (240, 243, 248))
+    d = ImageDraw.Draw(im)
+    d.fontmode = "1"
+    d.rectangle([0, 0, 1360, 26], fill=(40, 100, 220))
+    text(d, 500, 6, "日々の記録", "white")
+    truth = ["日々の記録", "\t".join(BUTTONS)]
+    for k, b in enumerate(BUTTONS):
+        d.rectangle([10 + 100 * k, 40, 100 + 100 * k, 66], fill=(215, 225, 245), outline=(110, 120, 150))
+        text(d, 22 + 100 * k, 46, b, "black")
+    line = (60, 60, 80)
+    for y in (150, 172, 300, 430):
+        d.line([(10, y), (560, y)], fill=line)
+    for x in (10, 200, 270, 560):
+        d.line([(x, 150), (x, 430)], fill=line)
+    xs = [600, 710, 770, 1160]
+    y = 150
+    d.rectangle([600, y, 1160, y + 40], fill=(120, 170, 235))
+    text(d, 850, y + 3, "利用者の様子", "black")
+    for x, t in zip(xs, HEAD):
+        text(d, x + 12, y + 23, t, "black")
+    d.line([(600, y), (1160, y)], fill=line)
+    d.line([(600, y + 20), (1160, y + 20)], fill=line)
+    truth += ["利用者の様子", "\t".join(HEAD)]
+    y += 40
+    top = y
+    for name, time, note in DAY:
+        d.line([(600 if name else 710, y), (1160, y)], fill=line)
+        lines = wrap(note, 23)
+        text(d, 603, y + 2, name, "black")
+        text(d, 714, y + 2, time, "black")
+        for i, l in enumerate(lines):
+            text(d, 773, y + 2 + i * pitch, l, "black")
+        truth.append("\t".join(c for c in (name, time, note.replace("\n", " ")) if c))
+        y += len(lines) * pitch + 3
+    d.line([(600, y), (1160, y)], fill=line)
+    for x in xs:
+        d.line([(x, 170 if x not in (600, 1160) else 150), (x, y)], fill=line)
+    F = ImageFont.truetype(path_, SIZE)
+    return im, "\n".join(truth)
+
+
+# rhythm, what to help with (left table), data, note (right table), height of the row
+SHEET = [
+    ("あいさつ", "・目を見て、ゆっくり声をかける。\n・返事を待ってから次の事を話す。\n・好きな歌の話をする。", [], "", 72),
+    ("めざめ", "・ドアを軽くたたいてから部屋に入る。", [], "", 72),
+    ("着替え\n・洗面", "・服を二つ出して選んでいただく。", [], "", 72),
+    ("健康状態", "・顔色を見る。\n・体温と脈拍を測る。", [("体温", "36.4", "℃"), ("血圧(高/低)", "", ""), ("", "/", "mmHg"), ("SpO2", "", "%"),
+     ("血糖値", "", "mg/dl"), ("脈拍", "62", "回/分"), ("呼吸", "", "回/分")], "体温と脈拍を測定する", 140),
+    ("歩く", "・手すりを持って歩く。\n・廊下20m×2回", [], "", 72),
+]
+
+
+def program(line=(150, 160, 190), band=False):
+    """The whole screen of the program at 1366 dots: a list of people, a plan on the left with a thick bar over it, the
+    day's records on the right, their cells full of small boxes; thin light lines."""
+    f = lambda s: ImageFont.truetype(path_, s)
+    im = Image.new("RGB", (1366, 768), (238, 240, 244))
+    d = ImageDraw.Draw(im)
+    d.fontmode = "1"
+
+    def t(x, y, s, fill="black", size=14):
+        for k, l in enumerate(s.split("\n")):
+            d.text((x, y + k * (size + 1)), l, font=f(size), fill=fill)
+
+    d.rectangle([0, 26, 1366, 48], fill=(40, 100, 220))
+    t(480, 30, "見本の里", "white")
+    truth = ["見本の里", "\t".join(BUTTONS)]
+    # buttons that touch each other
+    x = 200
+    for k, b in enumerate(BUTTONS):
+        w = 14 * len(b) + 14
+        d.rectangle([x, 60, x + w, 84], fill=(215, 225, 245) if k % 3 else (190, 235, 205), outline=(110, 120, 150))
+        t(x + 7, 65, b)
+        x += w + 1
+    people = ["見本　花子", "例田　一郎", "試験　一子", "例山　花代", "見本　太郎", "田中　例子"]
+    for k, n in enumerate(people):
+        y = 246 + 41 * k
+        d.rectangle([22, y, 162, y + 40], fill="white" if k != 4 else (110, 175, 240), outline=line)
+        t(26, y + 4, n)
+    top, bottom = 246, 712
+    # left: the plan
+    L = [174, 230, 296, 588]
+    d.rectangle([L[0], top, L[-1], bottom], fill="white", outline=line)
+    for k in range(34):
+        d.line([(L[0], top + k), (L[-1], top + k)], fill=(150 - 2 * k, 195 - 2 * k, 245 - k))
+    t(466, top + 2, "私の一日の予定", (10, 20, 60))
+    for x, s in zip(L, ("時間", "生活リズム", "手伝いの必要なこと")):
+        t(x + 6 + 60 * (x == 296), top + 19, s, (10, 20, 60), 13)
+    # right: the records
+    R = [598, 670, 740, 865, 1162, 1258, 1290]
+    d.rectangle([R[0], top - 10, R[-1], bottom], fill="white", outline=line)
+    d.rectangle([R[0], top - 10, R[-1], top + 24], fill=ORA)
+    t(880, top - 8, "日々の記録", size=14)
+    for x, s in zip(R, ("実日時", "生活リズム", "データ", "その時の様子", "記録者", "日報")):
+        t(x + (40 if x in (740, 865) else 3), top + 9, s, size=13)
+    y, z = top + 34, top + 24
+    left, right = [], []
+    for k, (rhythm, plan, data, note, h) in enumerate(SHEET):
+        if k == 0:
+            d.rectangle([L[0], y, L[-1], y + h], fill=(110, 175, 240))
+            d.rectangle([R[0], z, R[-1], z + h], fill=(110, 175, 240))
+        d.line([(L[0], y), (L[-1], y)], fill=line)
+        t(L[0] + 6, y + 4, "06:00")
+        t(L[1] + 2, y + 4, rhythm)
+        t(L[2] + 6, y + 4, plan)
+        left.append("\t".join(["06:00", rhythm.replace("\n", " "), plan.replace("\n", " ")]))
+        d.line([(R[0], z), (R[-1], z)], fill=line)
+        d.rectangle([R[0] + 3, z + 3, R[0] + 68, z + 20], outline=GRID)
+        d.rectangle([R[0] + 52, z + 4, R[0] + 67, z + 19], fill=(200, 205, 215), outline=GRID)
+        t(R[0] + 6, z + 5, "12/ 5")
+        d.rectangle([R[0] + 20, z + 23, R[0] + 68, z + 40], outline=GRID)
+        t(R[0] + 23, z + 25, "06:00")
+        d.rectangle([R[0] + 26, z + 48, R[0] + 44, z + 64], outline=(60, 60, 60))
+        t(R[1] + 3, z + 4, rhythm)
+        for i, (a, b, c) in enumerate(data):
+            t(R[2] + 2, z + 5 + 18 * i, a, size=13)
+            if c:
+                d.rectangle([R[2] + 50, z + 4 + 18 * i, R[2] + 90, z + 20 + 18 * i], outline=GRID)
+                t(R[2] + 54, z + 5 + 18 * i, b, size=13)
+                t(R[2] + 92, z + 5 + 18 * i, c, size=13)
+        x = R[3] if data else R[2] + 10
+        d.rectangle([x + 2, z + 2, x + 16, z + h - 2], fill=YEL)
+        t(R[3] + 20, z + 4, note)
+        d.rectangle([R[4] + 2, z + 2, R[4] + 12, z + h - 2], fill=YEL)
+        d.rectangle([R[4] + 14, z + 2, R[4] + 92, z + 17], outline=GRID)
+        t(R[4] + 17, z + 3, "004417")
+        d.rectangle([R[4] + 14, z + 19, R[4] + 92, z + 50], outline=GRID)
+        t(R[4] + 17, z + 20, "ﾐﾎﾝ ﾀﾛｳ")
+        d.rectangle([R[5] + 10, z + 28, R[5] + 22, z + 40], outline=(60, 60, 60))
+        values = " ".join(" ".join(v for v in row if v) for row in data)
+        right.append("\t".join(v for v in ("12/ 5 06:00", rhythm.replace("\n", " "), values, note, "004417 ﾐﾎﾝ ﾀﾛｳ") if v))
+        y += h
+        z += h
+    for v, a in ((L, top + 17), (R, top + 7)):
+        for x in v[1:-1]:
+            d.line([(x, a), (x, bottom)], fill=line)
+    d.rectangle([L[2] - 1, top, L[2] + 4, bottom], fill=(80, 85, 95))
+    truth += ["私の一日の予定", "時間\t生活リズム\t手伝いの必要なこと"] + left
+    truth += ["日々の記録", "実日時\t生活リズム\tデータ\tその時の様子\t記録者\t日報"] + right + people
+    return im, "\n".join(truth)

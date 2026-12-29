@@ -207,6 +207,8 @@ impl Kept {
 struct Batch {
     /// only this frame of the bubble's picture
     frame: Option<usize>,
+    /// its text was read from a picture
+    picture: bool,
     job: paste::Job,
     /// its bubble
     key: u64,
@@ -509,6 +511,7 @@ impl App {
             look: s.look.clone(),
             over: s.over_apps,
             auto_update: s.auto_update,
+            new: crate::update::now_state(),
             over_key: s.over_key,
             refine: s.ja_refine_enabled,
             tone: s.ja_tone,
@@ -982,6 +985,7 @@ impl App {
             }
             Event::LoraDone { rc, path } => self.on_lora_done(rc, path),
             Event::ModelsDeleted(left) => return Some(Ask::ModelsDeleted(left)),
+            Event::LookedForNew => self.show_prefs(),
         }
         None
     }
@@ -1978,10 +1982,30 @@ impl App {
         let key = self.new_bubble("（画像）", logic::READING, true, true);
         self.reading = Some(key);
         self.update_paste_button();
-        self.status(logic::READING);
+        // the finer reader comes with the first picture (the user's choice, 2026-12-30); without
+        // a network this picture is read by Windows alone, and the next start tries again
+        let get = self.can_get_hand_reader() && !std::mem::replace(&mut self.hand_asked, true);
+        if get {
+            self.hand_loading = true;
+        }
+        self.status(match get {
+            true => "細かい読み取り（約 21 MB）を一度だけ取り込んでから読みます...",
+            false => logic::READING,
+        });
         self.chat.scroll_to_bottom();
         let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
         std::thread::spawn(move || {
+            if get {
+                let (done, wait) = std::sync::mpsc::channel();
+                let to = dir.clone();
+                std::thread::spawn(move || {
+                    let r = fetch(&to, models::GROUP_HAND, FINE);
+                    let _ = done.send(());
+                    engine::post(Event::HandReader(r));
+                });
+                // a slow line does not keep the user from this picture
+                let _ = wait.recv_timeout(std::time::Duration::from_secs(40));
+            }
             let _held = ocr::Com::hold();
             let page = ocr::read(&bytes, hand_reader(&dir).as_deref());
             engine::post(Event::PictureRead { key, page });
@@ -2124,23 +2148,21 @@ impl App {
         self.hand_loading = true;
         self.show_prefs();
         let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
-        self.status("手書き用の読み取りをダウンロード中...");
+        self.status(&format!("{FINE}をダウンロード中..."));
         std::thread::spawn(move || {
-            engine::post(Event::HandReader(fetch(
-                &dir,
-                models::GROUP_HAND,
-                "手書き用の読み取り",
-            )));
+            engine::post(Event::HandReader(fetch(&dir, models::GROUP_HAND, FINE)));
         });
     }
 
     fn on_hand_reader(&mut self, r: Result<(), String>) {
         self.hand_loading = false;
-        let t = match r {
-            Ok(()) => "手書き用の読み取りが入りました。画像をもう一度貼ると、両方で読みます".into(),
-            Err(e) => e,
-        };
-        self.status(&t);
+        // while a picture is read or translated, that has the line of the status
+        if self.reading.is_none() && self.batch.is_none() {
+            self.status(&match r {
+                Ok(()) => format!("{FINE}が入りました。画像をもう一度貼ると、両方で読みます"),
+                Err(e) => e,
+            });
+        }
         self.show_prefs();
     }
 
@@ -2377,6 +2399,7 @@ impl App {
         self.batch_done = None;
         self.batch = Some(Batch {
             frame: Some(i),
+            picture: true,
             job: paste::Job::of_cells(&page.text(), page.cells_of(i), "ja", &dst),
             key,
             src: "ja".into(),
@@ -2401,6 +2424,7 @@ impl App {
         self.batch_done = None;
         self.batch = Some(Batch {
             frame: None,
+            picture: bubble.is_some(),
             job: paste::Job::new(t, &src, &dst),
             key,
             src,
@@ -2415,7 +2439,12 @@ impl App {
     fn batch_send(&mut self) {
         let Some(b) = &mut self.batch else { return };
         if let Some(t) = b.job.current() {
-            b.id = engine::translate(t, &b.src, &b.dst);
+            // a number the reader was not sure of must not come out as another one
+            let t = match b.picture && b.src == "ja" {
+                true => crate::amount::to_translate(t),
+                false => t.to_string(),
+            };
+            b.id = engine::translate(&t, &b.src, &b.dst);
             if b.id > 0 {
                 let s = format!("翻訳中... {}/{}文", b.job.position() + 1, b.job.total());
                 self.update_paste_button();
@@ -2891,6 +2920,18 @@ impl App {
         self.show_prefs();
     }
 
+    /// The button beside this version: a look for a newer one, or the one that is ready goes in now
+    /// (the app closes, the setup starts it again).
+    fn new_version(&mut self, now: crate::update::Now) {
+        if let crate::update::Now::Ready(_) = now {
+            crate::update::ask_install();
+            self.close();
+            return;
+        }
+        crate::update::look_now(|| engine::post(Event::LookedForNew));
+        self.show_prefs();
+    }
+
     fn set_tone(&mut self, on: bool) {
         self.settings.ja_tone = on;
         self.settings.save();
@@ -3014,6 +3055,9 @@ impl App {
     }
 }
 
+/// What the reader for handwriting and small print is called on the screen.
+const FINE: &str = "細かい読み取り";
+
 /// The reader for handwriting, loaded once, when a picture comes and its files are there.
 fn hand_reader(dir: &Path) -> Option<Arc<ppocr::Reader>> {
     static LOADED: Mutex<Option<Arc<ppocr::Reader>>> = Mutex::new(None);
@@ -3055,7 +3099,7 @@ fn ask_voices(hwnd: HWND) {
 
 /// Nothing of App is borrowed while the question is open.
 fn ask_hand_reader(hwnd: HWND) {
-    let q = "手書きの字を読みやすくする読み取り（PP-OCR、約 21 MB）をダウンロードしますか？\n\n\
+    let q = "手書きの字と小さい字を読みやすくする読み取り（PP-OCR、約 21 MB）をダウンロードしますか？\n\n\
              ・このパソコンの中だけで動き、画像は外へ出ません\n\
              ・入れると、Windows の読み取りと両方で読み、数字が食い違った所に印を付けます\n\
              ・1 枚に 1 秒ほど長くかかります";
@@ -5003,6 +5047,7 @@ mod tests {
             on.lora = "models/personal_lora.gguf".into();
             on.lora_on = true;
             on.lora_mark = "29.6 MB・54f86031".into();
+            on.new = crate::update::Now::Ready(310);
             on
         })
         .unwrap();

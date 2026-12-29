@@ -35,7 +35,8 @@ def draw(size, how, seed, ground="white", blur=0.0):
         lean = lambda: rnd.uniform(-0.05, 0.05) * size
         mid = y + size * 0.52
         ink, marked = (40, 40, 60), True
-        if how == "double":
+        if how in ("double", "pale"):
+            ink = ink if how == "double" else (70, 90, 170)
             for k in (-0.13, 0.13):
                 d.line([(x0, mid + k * size + lean()), (x1, mid + k * size + lean())], fill=ink, width=wide)
         elif how == "red":
@@ -65,7 +66,7 @@ def draw(size, how, seed, ground="white", blur=0.0):
     return im, words, want
 
 
-for how in ("double", "red", "single", "black", "plain", "under", "marker", "ruled", "notebook"):
+for how in ("double", "pale", "red", "single", "black", "plain", "under", "marker", "ruled", "notebook"):
     for size in (16, 24, 40):
         for seed, ground, blur in ((1, "white", 0), (2, (238, 230, 205), size / 40)):
             im, words, want = draw(size, how, seed, ground, blur=blur)

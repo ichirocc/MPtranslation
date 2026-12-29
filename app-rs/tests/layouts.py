@@ -214,6 +214,7 @@ im, truth = records.cut(records.PART, False, 7, 16, 18)
 save("record_upright", records.scale(im, 1.25), 83, [truth])
 
 
+
 def struck():
     """Words crossed out as people do: what stands is the rest, and what was written instead."""
     size = 28
@@ -250,3 +251,13 @@ for name, turn in (("tilted_table", 3), ("tilted_table_down", -4)):
     save(name, tilted(table(True), turn), 50, flat)
 im, truth = records.cut()
 save("tilted_record", tilted(im, 2.5), 50, [truth])
+
+# the whole screen, its tables in parts of it
+im, truth = records.desk()
+save("record_desk", im, 78, [truth])
+save("record_desk_150", records.scale(im, 1.5), 78, [truth])
+# the same program at its full size: two tables with thin lines, a coloured row, boxes in the cells
+im, truth = records.program()
+save("program", im, 40, [truth])
+save("program_150", records.scale(im, 1.5), 40, [truth])
+

@@ -285,7 +285,8 @@ fn crossed_out(ink: &Ink, red: &Ink, gray: &[u8]) -> Vec<Span> {
         .collect();
     let pen = 255.0 - part_of(&inked, 0.5) as f64;
     let mut all = strokes(ink);
-    all.retain(|k| dark(gray, w, k) >= pen * 0.95);
+    // a pen is often paler than the print; two lines through the letters are printed nowhere
+    all.retain(|k| dark(gray, w, k) >= pen * 0.5);
     let mut taken = vec![false; w];
     for k in strokes(red) {
         // lower down it is a red underline
@@ -336,7 +337,8 @@ fn crossed_out(ink: &Ink, red: &Ink, gray: &[u8]) -> Vec<Span> {
     for k in &all {
         let long = (k.to - k.from) as f64 >= h * LONG_SINGLE;
         let inside = (0.28..=0.72).contains(&(k.middle() / h));
-        if long && inside && through(ink, None, k, k, k.from, k.to) {
+        let pen = dark(gray, w, k) >= pen * 0.95;
+        if pen && long && inside && through(ink, None, k, k, k.from, k.to) {
             single[k.from..=k.to].fill(true);
         }
     }
@@ -403,8 +405,9 @@ pub fn find(picture: &Picture, read: &Read) -> Vec<Struck> {
             let last = l.iter().rposition(|b| on(&b)).unwrap_or(first);
             let numeral = |c: char| c.is_ascii_digit() || matches!(c, '.' | ',' | '/' | ':');
             let halved = |i: usize| {
-                let (a, b) = (&l[i - 1].text, &l[i].text);
-                a.ends_with(numeral) && b.starts_with(numeral)
+                let (a, b) = (&l[i - 1], &l[i]);
+                let apart = b.x - a.x - a.w > 0.25 * a.h.max(b.h);
+                a.text.ends_with(numeral) && b.text.starts_with(numeral) && !apart
             };
             let cut = first > 0 && halved(first) || last + 1 < l.len() && halved(last + 1);
             let mut place = around(&words);

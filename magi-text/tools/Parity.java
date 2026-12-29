@@ -150,6 +150,7 @@ public final class Parity {
             case "hindi": return JaIdioms.hindiToNe(f[0]);
             case "particles": return JaIdioms.neParticles(f[0], f[1]);
             case "day": return AddedDay.without(f[1], f[0]);
+            case "unsaid": return ViUnsaidSubject.drop(f[1], f[0]);
             case "dialect": return ShinshuDialect.toStandard(f[0]);
             case "clarify": return JaAnswer.clarify(f[0], f[1]);
             case "pieces": return orDash(NePieces.lost(f[0], f[1]));

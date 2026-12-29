@@ -314,7 +314,8 @@ fn level(
     }
     let r = 8.max((1.1 * h) as usize);
     let flat = picture.gray().dark_on_light(r).flat(r);
-    if let Some(w) = warp::find(&flat, &read) {
+    let shot = picture.gray().is_shot();
+    if let Some(w) = warp::find(&flat, &read).filter(|_| !shot) {
         let straight = w.apply(&picture);
         let (again, _) = words(engine, &straight.gray().bmp(), 0)?;
         let again = again.levelled().0;
@@ -382,9 +383,20 @@ fn gaps(
             score(new) > score(old) && digits(new) >= digits(old)
         });
     }
-    let rules = page::rules(&clear).closed(&clear, h);
+    let (rules, tables) = page::grids(&clear, &picture, h);
+    if !tables.is_empty() {
+        crate::settings::log(&format!("tables in parts of the picture: {}", tables.len()));
+    }
+    // one table through the whole picture, or those in its parts
+    let grids: Vec<&Rules> = match tables.is_empty() {
+        true => vec![&rules],
+        false => tables.iter().collect(),
+    };
+    let gray = picture.gray();
     let compose = |read: &Read| {
-        let mut p = page::compose(read, &rules);
+        let mut read = read.clone();
+        read.cut_at_edges(&gray);
+        let mut p = page::compose_parts(&read, &rules, &tables);
         if let Some((windows, leaning)) = &other {
             p.compare(leaning, true);
             p.compare(windows, false);
@@ -395,7 +407,7 @@ fn gaps(
     let limit = OcrEngine::MaxImageDimension()?;
     let k = paste::reading_scale(clear.w as u32, clear.h as u32, limit, Some(h));
     // what is read once more only adds: where it fails, the first reading stands
-    let ruled = match without_rules(engine, &clear, &rules, h, k) {
+    let ruled = match without_rules(engine, &clear, &grids, h, k) {
         Ok(r) => r.map(|r| compose(&r)),
         Err(e) => {
             crate::settings::log(&format!("table not read without its rules: {e}"));
@@ -404,16 +416,18 @@ fn gaps(
     };
     let finish = |page: &mut Page| {
         if let Some(other) = &ruled {
-            let n = page.better_cells(other, &rules);
+            let n: usize = grids.iter().map(|r| page.better_cells(other, r)).sum();
             crate::settings::log(&format!("table read without its rules: {n} cells taken"));
         }
-        match lines_apart(engine, &clear, &rules, h, k) {
-            Ok(Some(r)) => {
-                let n = page.better_cells(&compose(&r), &rules);
-                crate::settings::log(&format!("table read line by line: {n} cells taken"));
+        for rules in &grids {
+            match lines_apart(engine, &clear, rules, h, k) {
+                Ok(Some(r)) => {
+                    let n = page.better_cells(&compose(&r), rules);
+                    crate::settings::log(&format!("table read line by line: {n} cells taken"));
+                }
+                Ok(None) => {}
+                Err(e) => crate::settings::log(&format!("table not read line by line: {e}")),
             }
-            Ok(None) => {}
-            Err(e) => crate::settings::log(&format!("table not read line by line: {e}")),
         }
         if let Err(e) = as_numbers(&picture.gray(), page) {
             crate::settings::log(&format!("numbers not read again: {e}"));
@@ -448,14 +462,15 @@ fn gaps(
 fn without_rules(
     engine: &OcrEngine,
     clear: &Gray,
-    rules: &Rules,
+    grids: &[&Rules],
     h: f32,
     k: f64,
 ) -> Result<Option<Read>> {
-    if !rules.is_grid() {
-        return Ok(None);
+    let mut bare = None;
+    for r in grids.iter().filter(|r| r.is_grid()) {
+        bare = Some(page::without_rules(bare.as_ref().unwrap_or(clear), r, h));
     }
-    let bare = page::without_rules(clear, rules, h);
+    let Some(bare) = bare else { return Ok(None) };
     let again = recognize(engine, &bitmap(&open(&bare.bmp())?, k, 0)?)?.shrunk(k as f32);
     Ok(Some(again.levelled().0))
 }
@@ -488,13 +503,18 @@ fn as_numbers(gray: &Gray, page: &mut Page) -> Result<()> {
     let todo: Vec<usize> = (0..page.frames.len())
         .filter(|&i| page::misread_number(&page.frames[i].text))
         .collect();
-    if todo.is_empty() {
+    let some = |f: &page::Frame| !crate::amount::unsure(&f.text).is_empty();
+    if todo.is_empty() && !page.frames.iter().any(some) {
         return Ok(());
     }
     let en = HSTRING::from("en-US");
-    let Ok(engine) =
-        Language::CreateLanguage(&en).and_then(|l| OcrEngine::TryCreateFromLanguage(&l))
-    else {
+    let engine = Language::CreateLanguage(&en)
+        .and_then(|l| OcrEngine::TryCreateFromLanguage(&l))
+        .ok();
+    for f in &mut page.frames {
+        amounts(engine.as_ref(), gray, f)?;
+    }
+    let Some(engine) = engine else {
         return Ok(());
     };
     for i in todo {
@@ -519,6 +539,43 @@ fn as_numbers(gray: &Gray, page: &mut Page) -> Result<()> {
             crate::settings::log("a number read again by the reader for English");
             f.doubt = vec![format!("{t}か{}", f.text.trim())];
             f.text = t;
+        }
+    }
+    Ok(())
+}
+
+/// The amounts inside a sentence whose zeros were read as letters (水分1圓cc), each cut out and
+/// read by the reader for English (not every Windows has it). What does not fit the digits that
+/// were read goes by the shape of its zeros, or stays as it is.
+fn amounts(engine: Option<&OcrEngine>, gray: &Gray, f: &mut page::Frame) -> Result<()> {
+    for part in f.parts.clone() {
+        let letters: Vec<char> = part.text.chars().collect();
+        for (from, to) in crate::amount::unsure(&part.text) {
+            let was: String = letters[from..to].iter().collect();
+            let (a, b) = crate::amount::place(&part.text, from, to);
+            let around = Boxed {
+                text: String::new(),
+                x: part.x + part.w * a - 0.1 * part.h,
+                y: part.y - 1.0,
+                w: part.w * (b - a) + 0.2 * part.h,
+                h: part.h + 2.0,
+            };
+            let cut = gray.cut(&around, 16);
+            let words: String = match engine {
+                Some(e) => {
+                    let read = recognize(e, &bitmap(&open(&cut.bmp())?, 3.0, 0)?)?;
+                    let words = read.lines.iter().flatten();
+                    words.map(|b| b.text.as_str()).collect()
+                }
+                None => String::new(),
+            };
+            let new = page::as_number(&words, &was);
+            crate::settings::log(&format!("an amount read again: {}", new.is_some()));
+            let new = new.filter(|t| t.chars().any(|c| c != '0'));
+            if let Some(t) = new.or_else(|| crate::amount::by_shape(&was)) {
+                f.text = f.text.replacen(&was, &t, 1);
+                f.doubt.push(format!("{t}か{was}"));
+            }
         }
     }
     Ok(())

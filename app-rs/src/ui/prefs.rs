@@ -43,6 +43,7 @@ const ID_DEL_WORDS: i32 = 382;
 const ID_RESET: i32 = 383;
 const ID_DEL_MODELS: i32 = 384;
 const ID_UPDATE: i32 = 391;
+const ID_NEW: i32 = 392;
 
 pub const SIZES: [(&str, f64); 4] = [("小", 1.0), ("中", 1.25), ("大", 1.5), ("特大", 1.75)];
 const LOOKS: [(&str, &str); 3] = [("自動", "auto"), ("明るい", "light"), ("暗い", "dark")];
@@ -65,6 +66,7 @@ pub struct State {
     pub over_key: usize,
     /// new versions from GitHub (update.rs)
     pub auto_update: bool,
+    pub new: crate::update::Now,
     pub refine: bool,
     pub tone: bool,
     /// the trials of the hearing (engine::Hearing)
@@ -145,6 +147,14 @@ impl View {
                 on_off(s.auto_update, "新しい版を自動で入れる"),
                 true,
             ),
+            ID_NEW => match s.new {
+                crate::update::Now::Ready(_) => (Kind::Soft, "今すぐ入れる".into(), s.idle),
+                n => (
+                    Kind::Soft,
+                    "確かめる".into(),
+                    n != crate::update::Now::Looking,
+                ),
+            },
             ID_NOISE => (
                 Kind::Switch(s.noise),
                 on_off(s.noise, "騒がしい所では雑音を減らして聞く（日本語）"),
@@ -253,18 +263,23 @@ impl View {
             n => format!("{n}件"),
         };
         let version = {
-            let now = if crate::update::own_build() > 0 {
-                format!("今は {}", own_version())
-            } else {
-                format!(
-                    "今は {}（手で作った版は自動では替わりません）",
+            use crate::update::Now;
+            match s.new {
+                Now::ByHand => format!(
+                    "{}（手で作った版は自動では替わりません）",
                     env!("CARGO_PKG_VERSION")
-                )
-            };
-            match crate::update::ready() {
-                Some((b, _)) => format!("{now}。b{b} を用意しました。閉じると入ります"),
-                None => format!("{now}。1日1回確かめ、閉じたときに入れます"),
+                ),
+                Now::NotAsked => own_version(),
+                Now::Looking => format!("{}。確かめています...", own_version()),
+                Now::Newest => format!("{}。いちばん新しい版です", own_version()),
+                Now::Failed => format!("{}。確かめられませんでした", own_version()),
+                Now::Ready(b) => format!("{}。b{b} を用意しました", own_version()),
             }
+        };
+        let new_ids: &[i32] = if s.new == crate::update::Now::ByHand {
+            &[]
+        } else {
+            &[ID_NEW]
         };
         let models = match s.models {
             0 => "ありません".into(),
@@ -335,7 +350,7 @@ impl View {
                         &lora,
                         &[ID_LORA_PICK, ID_LORA_ON],
                     ),
-                    item("手書き用の読み取り", hand, hand_ids),
+                    item("細かい読み取り（手書き・小さい字）", hand, hand_ids),
                 ],
             ),
             (
@@ -353,7 +368,14 @@ impl View {
             ),
             (
                 "版",
-                vec![item("新しい版を自動で入れる", &version, &[ID_UPDATE])],
+                vec![
+                    item(
+                        "新しい版を自動で入れる",
+                        "3時間ごとに確かめ、アプリを終了したときに入れます",
+                        &[ID_UPDATE],
+                    ),
+                    item("今の版", &version, new_ids),
+                ],
             ),
             (
                 "データを消す",
@@ -604,7 +626,7 @@ fn create(owner: HWND, state: State) -> Result<HWND> {
             .chain([ID_WORDS, ID_MODEL, ID_LORA_PICK, ID_LORA_ON])
             .chain([ID_HAND, ID_LOG, ID_TEXTS, ID_DAYS, ID_GIVE, ID_FOLDER])
             .chain([ID_DEL_LOG, ID_DEL_WORDS, ID_RESET, ID_DEL_MODELS])
-            .chain([ID_UPDATE]);
+            .chain([ID_UPDATE, ID_NEW]);
         for id in ids {
             let (kind, t, _) = v.face(id);
             let look = Look {
@@ -754,6 +776,7 @@ fn command(hwnd: HWND, id: i32) {
         ID_TONE => drop(super::with_app(|a| a.set_tone(!s.tone))),
         ID_NOISE => drop(super::with_app(|a| a.set_noise_reducer(!s.noise))),
         ID_UPDATE => drop(super::with_app(|a| a.set_auto_update(!s.auto_update))),
+        ID_NEW => drop(super::with_app(|a| a.new_version(s.new))),
         ID_AT_SENTENCE => {
             super::with_app(|a| a.set_end_at_sentence(!s.end_at_sentence));
         }

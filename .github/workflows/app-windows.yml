@@ -86,6 +86,9 @@ jobs:
       - name: Unit tests
         working-directory: app-rs
         run: cargo test --release --locked
+      - name: Fetch the newest release as the app does
+        working-directory: app-rs
+        run: cargo test --release --locked newest_release -- --ignored --nocapture
       - name: Japanese reader and font
         shell: pwsh
         run: |
