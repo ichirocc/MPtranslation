@@ -22,6 +22,10 @@ fn unit(cs: &[char], i: usize) -> Option<(&'static str, usize)> {
         Some(('c', 'c')) => ("cc", b? + 1),
         Some(('m', 'g')) => ("mg", b? + 1),
         _ => match cs[a] {
+            // the ml of a pixel font read as one kanji (125引を); 引く and 引き are words
+            '引' if !cs.get(a + 1).is_some_and(|c| "くきいっかけこ".contains(*c)) => {
+                ("ml", a + 1)
+            }
             '㎖' => ("ml", a + 1),
             '㏄' => ("cc", a + 1),
             _ => return None,
@@ -29,6 +33,13 @@ fn unit(cs: &[char], i: usize) -> Option<(&'static str, usize)> {
     };
     let ends = cs.get(end).is_none_or(|c| !c.is_ascii_alphanumeric());
     ends.then_some((name, end))
+}
+
+/// What stands before a number says that it is an amount: 飲み物：, 水分量：.
+fn named(before: &str) -> bool {
+    let t = before.trim_end();
+    let name = t.trim_end_matches([':', '：', '.']);
+    name.len() < t.len() && name.trim_end().ends_with(['量', '物', '分', '食', '汁'])
 }
 
 /// The numbers of `t` that were not read for certain: from, to (letters, the unit left out).
@@ -63,7 +74,11 @@ pub fn unsure(t: &str) -> Vec<(usize, usize)> {
         let zero = own.iter().all(|c| matches!(c, '0' | ' ')) && digit;
         let part = from > 0 && ".:/：．".contains(cs[from - 1]) && from > 1;
         let of_time = part && cs[from - 2].is_ascii_digit();
-        if !of_time && (sure || (perhaps || zero) && unit(&cs, to).is_some()) {
+        // 4/1ロ of a meal: a part of ten
+        let share = part && cs[from - 1] == '/' && perhaps;
+        let amount = unit(&cs, to).is_some();
+        let label = perhaps && named(&cs[..from].iter().collect::<String>());
+        if share || !of_time && (sure || label || (perhaps || zero) && amount) {
             out.push((from, to));
         }
     }
@@ -99,10 +114,7 @@ pub fn to_translate(t: &str) -> String {
             }
             to += 1;
         }
-        let named = out.trim_end().ends_with([':', '：']) && {
-            let before = out.trim_end().trim_end_matches([':', '：']).trim_end();
-            before.ends_with(['量', '物', '分'])
-        };
+        let named = named(&out);
         let u = unit(&cs, to);
         if u.is_some() || named {
             out.push_str(&n);
@@ -144,6 +156,8 @@ mod tests {
             ("麦茶2圓mlとプリン", "麦茶（量は不明）とプリン"),
             ("麦茶2ロ0mlとプリン", "麦茶（量は不明）とプリン"),
             ("水分0c c", "水分（量は不明）"),
+            ("飲み物: 1 8 ロ、汁", "飲み物: （量は不明）、汁"),
+            ("汁: 4/1ロ お茶", "汁: 4/（量は不明） お茶"),
         ] {
             assert_eq!(to_translate(t), want, "{t}");
         }
@@ -154,6 +168,7 @@ mod tests {
         for (t, want) in [
             ("麦茶2 0 0 m lとプリン", "麦茶200mlとプリン"),
             ("ジュース1 25mレを飲む", "ジュース125mlを飲む"),
+            ("ジュース125引を飲む", "ジュース125mlを飲む"),
             ("飲み物: 1 80、汁 : 10/10", "飲み物: 180、汁 : 10/10"),
             ("ビタミン2 0 0 mg開始", "ビタミン200mg開始"),
         ] {
@@ -165,6 +180,7 @@ mod tests {
             "12/24 8:30 体温 36.8",
             "3 5 7号室",
             "10分程で帰られる",
+            "10引くと5になる",
             "500円をお預かりする",
             "窓口で1回",
             "10:圓",

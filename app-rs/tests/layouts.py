@@ -214,5 +214,5 @@ im, truth = records.cut(records.PART, False, 7, 16, 18)
 save("record_upright", records.scale(im, 1.25), 83, [truth])
 # the whole screen, its tables in parts of it
 im, truth = records.desk()
-save("record_desk", im, 60, [truth])
-save("record_desk_150", records.scale(im, 1.5), 60, [truth])
+save("record_desk", im, 78, [truth])
+save("record_desk_150", records.scale(im, 1.5), 78, [truth])
