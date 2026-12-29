@@ -2,7 +2,8 @@
 //!
 //! Every build of main publishes its setup WITHOUT models (and without any LoRA) as a
 //! release `pc-bN`, with `update.json` beside it: the build number N, the setup's file
-//! name, size and SHA-256. Once a day the app reads that file of the newest release; a
+//! name, size and SHA-256. Every few hours (and when the user presses the button in the
+//! settings) the app reads that file of the newest release; a
 //! higher number than its own is downloaded to %LOCALAPPDATA%\MagiTranslator\update and
 //! checked, and it is installed silently after the app has been closed (never while it is
 //! used, never while Windows shuts down). Models stay where they are; the app fetches a
@@ -16,7 +17,8 @@ use std::path::{Path, PathBuf};
 pub const URL: &str =
     "https://github.com/ichirocc/MPtranslation/releases/latest/download/update.json";
 /// how long between two looks
-pub const EVERY_SECS: u64 = 24 * 3600;
+/// (a day, up to b309: a PC stayed a day behind, or two after a look that failed)
+pub const EVERY_SECS: u64 = 3 * 3600;
 /// a setup without models is about 50 MB; anything far larger is not ours
 const MAX_BYTES: u64 = 400 << 20;
 
@@ -61,7 +63,7 @@ impl Offer {
     }
 }
 
-/// Time for another look: never looked, a day has passed, or the clock went back.
+/// Time for another look: never looked, the time has passed, or the clock went back.
 pub fn due(last: u64, now: u64) -> bool {
     last == 0 || now < last || now - last >= EVERY_SECS
 }
@@ -102,11 +104,59 @@ fn now_secs() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-/// One look, when it is time. Logs what it did; never asks anything.
-pub fn look_once(cancel: &std::sync::atomic::AtomicBool) {
+/// What the settings show about new versions.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Now {
+    /// made by hand: it never updates itself
+    ByHand,
+    NotAsked,
+    Looking,
+    Newest,
+    Failed,
+    /// downloaded and checked
+    Ready(u64),
+}
+
+/// the button's last look: 0 none, 1 running, 2 nothing newer, 3 failed
+static ASKED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+pub fn now_state() -> Now {
+    use std::sync::atomic::Ordering;
+    if own_build() == 0 {
+        return Now::ByHand;
+    }
+    match ASKED.load(Ordering::SeqCst) {
+        1 => Now::Looking,
+        a => match (ready(), a) {
+            (Some((b, _)), _) => Now::Ready(b),
+            (None, 2) => Now::Newest,
+            (None, 3) => Now::Failed,
+            _ => Now::NotAsked,
+        },
+    }
+}
+
+/// The button: a look at once, whatever the clock and the switch say. `done` is called at its end.
+pub fn look_now(done: impl FnOnce() + Send + 'static) {
+    use std::sync::atomic::Ordering;
+    if own_build() == 0 || ASKED.swap(1, Ordering::SeqCst) == 1 {
+        return;
+    }
+    std::thread::spawn(move || {
+        let ok = look(&std::sync::atomic::AtomicBool::new(false), true);
+        ASKED.store(if ok { 2 } else { 3 }, Ordering::SeqCst);
+        done();
+    });
+}
+
+/// One look, when it is time or `now`. Logs what it did; never asks anything. False: it failed.
+fn look(cancel: &std::sync::atomic::AtomicBool, now_please: bool) -> bool {
+    // the button and the clock write the same files
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let own = own_build();
     if own == 0 {
-        return;
+        return true;
     }
     let d = dir();
     let _ = std::fs::create_dir_all(&d);
@@ -116,14 +166,14 @@ pub fn look_once(cancel: &std::sync::atomic::AtomicBool) {
         .and_then(|s| s.trim().parse().ok())
         .unwrap_or(0);
     let now = now_secs();
-    if !due(last, now) {
-        return;
+    if !now_please && !due(last, now) {
+        return true;
     }
     let _ = std::fs::write(&stamp, now.to_string());
     match fetch_offer(cancel) {
         Ok(Some(o)) if o.newer_than(own) => {
             if ready_in(&d, own).is_some_and(|(b, _)| b == o.build) {
-                return;
+                return true;
             }
             tidy(&d, None);
             let _ = std::fs::remove_file(d.join("ready.json"));
@@ -137,10 +187,14 @@ pub fn look_once(cancel: &std::sync::atomic::AtomicBool) {
                         "update: build {} ready (this is {own}); installed after closing",
                         o.build
                     ));
+                    true
                 }
                 Err(e) => {
                     tidy(&d, None);
+                    // the next round of `start` tries again, not the next day
+                    let _ = std::fs::remove_file(&stamp);
                     crate::settings::log(&format!("update: build {} not taken: {e}", o.build));
+                    false
                 }
             }
         }
@@ -150,8 +204,13 @@ pub fn look_once(cancel: &std::sync::atomic::AtomicBool) {
                 tidy(&d, None);
                 let _ = std::fs::remove_file(d.join("ready.json"));
             }
+            true
         }
-        Err(e) => crate::settings::log(&format!("update: look failed: {e}")),
+        Err(e) => {
+            let _ = std::fs::remove_file(&stamp);
+            crate::settings::log(&format!("update: look failed: {e}"));
+            false
+        }
     }
 }
 
@@ -214,7 +273,7 @@ pub fn start() {
         std::thread::sleep(std::time::Duration::from_secs(120));
         loop {
             if crate::settings::Settings::load().auto_update {
-                look_once(&cancel);
+                look(&cancel, false);
             }
             std::thread::sleep(std::time::Duration::from_secs(3600));
         }
@@ -254,19 +313,28 @@ pub fn install_at_start(on: bool, unlock: impl FnOnce()) -> bool {
     run_setup(&setup, true)
 }
 
+static ASKED_INSTALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The user pressed 「今すぐ入れる」: the app closes next.
+pub fn ask_install() {
+    ASKED_INSTALL.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
 /// After the window is gone and the one-instance lock is let go: the downloaded setup,
-/// silently. Not while Windows shuts down or the user signs out.
+/// silently. Not while Windows shuts down or the user signs out. After the button of the settings
+/// (`ask_install`) also with the switch off, and the setup starts the app again.
 #[cfg(windows)]
 pub fn install_if_ready(on: bool) {
+    let asked = ASKED_INSTALL.load(std::sync::atomic::Ordering::SeqCst);
     use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_SHUTTINGDOWN};
-    if !on || unsafe { GetSystemMetrics(SM_SHUTTINGDOWN) } != 0 {
+    if !(on || asked) || unsafe { GetSystemMetrics(SM_SHUTTINGDOWN) } != 0 {
         return;
     }
     let Some((build, setup)) = ready() else {
         return;
     };
     crate::settings::log(&format!("update: installing build {build}"));
-    run_setup(&setup, false);
+    run_setup(&setup, asked);
 }
 
 /// The same folder and the same way (for this user / for all) as before: Inno Setup keeps them; an
@@ -333,7 +401,7 @@ mod tests {
     }
 
     #[test]
-    fn once_a_day() {
+    fn every_few_hours() {
         assert!(due(0, 1000));
         assert!(!due(1000, 1000 + EVERY_SECS - 1));
         assert!(due(1000, 1000 + EVERY_SECS));
@@ -355,6 +423,23 @@ mod tests {
         std::fs::write(d.join("old.exe"), b"x").unwrap();
         tidy(&d, Some("s.exe"));
         assert!(!d.join("old.exe").exists() && d.join("s.exe").exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// The whole way from GitHub, as a PC goes it (only on Windows: WinHTTP).
+    #[test]
+    #[ignore = "network"]
+    #[cfg(windows)]
+    fn newest_release_is_fetched_whole() {
+        let cancel = std::sync::atomic::AtomicBool::new(false);
+        let o = fetch_offer(&cancel).unwrap().expect("no update.json");
+        assert!(o.newer_than(283), "{o:?}");
+        let d = std::env::temp_dir().join(format!("magi_update_net_{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        fetch_setup(&o, &d, &cancel).unwrap();
+        std::fs::write(d.join("ready.json"), serde_json::to_string(&o).unwrap()).unwrap();
+        assert_eq!(ready_in(&d, 283).map(|r| r.0), Some(o.build));
+        println!("UPDATE build {} fetched, {} bytes", o.build, o.size);
         let _ = std::fs::remove_dir_all(&d);
     }
 
