@@ -214,12 +214,17 @@ impl Vad {
     fn finish_after(&mut self, ago_ms: usize, sink: &mut dyn VadSink) {
         let kept = self.enough_voice() && self.trimmed() >= MIN_UTTERANCE_SAMPLES;
         let voiced_ms = self.voiced.iter().filter(|&&v| v).count() * 100;
-        let line = self.levels.line(
-            self.cur_id,
-            self.gate.levels().0,
-            voiced_ms,
-            self.speech_ms,
-            kept,
+        // how much of it has a pitch (a voice), not only a level: a door or a dish has none
+        let pitched_ms = voiced(&self.utterance[..self.trimmed()]).0 as usize;
+        let line = format!(
+            "{}, pitched {pitched_ms} ms",
+            self.levels.line(
+                self.cur_id,
+                self.gate.levels().0,
+                voiced_ms,
+                self.speech_ms,
+                kept
+            )
         );
         sink.levels(self.cur_id, line);
         sink.ended(self.cur_id, ago_ms);
@@ -694,12 +699,16 @@ mod tests {
         assert!(
             line.contains(" peak -17.")
                 && line.contains("voiced 1000/")
-                && line.ends_with(", kept"),
+                && line.contains(", kept, pitched "),
             "{line}"
         );
         // a click of 100 ms is in the log too, as dropped
         vad.feed(&voice(100), &mut rec);
         vad.feed(&noise(1500, 0.001), &mut rec);
-        assert!(rec.levels[1].ends_with(", dropped"), "{:?}", rec.levels);
+        assert!(
+            rec.levels[1].contains(", dropped, pitched "),
+            "{:?}",
+            rec.levels
+        );
     }
 }

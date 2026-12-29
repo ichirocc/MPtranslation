@@ -1468,6 +1468,12 @@ impl Runtime {
             Some(h) => (h.res, h.ms),
             None => self.hear(&task.pcm, &task.src, refine, task.gen, task.hist_gen),
         };
+        // for the log only (no text): how sure the model was of what it wrote, and whether it wrote
+        // anything. The lines below which a text is not shown are set from these numbers.
+        // Not for a hearing that was broken off (stopped, history cleared): it says nothing.
+        if self.listen_gen_valid(task.gen) && task.hist_gen == self.hist_gen() {
+            self.notify_status(&heard_line(task.id, &task.src, task.pcm.len(), &res));
+        }
         if task.src == "ja" && !res.text.is_empty() {
             self.put_care_words_right(&mut res, task.hist_gen);
         }
@@ -1893,5 +1899,60 @@ impl Runtime {
 impl Default for Runtime {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// `heard: #7 vi score -0.42, 9 tokens, sure, 2300 ms of sound`; a model that gives no score (Japanese)
+/// has `score -`, a text that is not written `nothing`.
+fn heard_line(id: i64, lang: &str, samples: usize, res: &crate::asr::AsrResult) -> String {
+    let score = if res.n_tokens > 0 {
+        format!("{:.2}", res.avg_logprob)
+    } else {
+        "-".to_string()
+    };
+    let what = if res.text.is_empty() {
+        "nothing"
+    } else if res.n_tokens == 0 {
+        "text"
+    } else if res.sure {
+        "sure"
+    } else {
+        "unsure"
+    };
+    format!(
+        "heard: #{id} {lang} score {score}, {} tokens, {what}, {} ms of sound",
+        res.n_tokens,
+        samples / 16
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_log_line_of_a_hearing_holds_no_text() {
+        let mut r = crate::asr::AsrResult {
+            text: "xin chào".into(),
+            avg_logprob: -1.52,
+            n_tokens: 4,
+            ..Default::default()
+        };
+        assert_eq!(
+            heard_line(7, "vi", 36800, &r),
+            "heard: #7 vi score -1.52, 4 tokens, unsure, 2300 ms of sound"
+        );
+        r.sure = true;
+        assert!(heard_line(7, "vi", 16000, &r).contains(", sure, 1000 ms"));
+        r.text.clear();
+        assert!(heard_line(7, "vi", 16000, &r).contains(", nothing, "));
+        let ja = crate::asr::AsrResult {
+            text: "こんにちは".into(),
+            ..Default::default()
+        };
+        assert_eq!(
+            heard_line(8, "ja", 16000, &ja),
+            "heard: #8 ja score -, 0 tokens, text, 1000 ms of sound"
+        );
     }
 }
