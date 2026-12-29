@@ -508,6 +508,52 @@ impl Gray {
     }
 }
 
+impl Gray {
+    /// A shot of a screen, or a drawn page: edges that stay in one single row or column over a
+    /// fifth of the picture, at three places both ways. What a camera took has none, and a shot
+    /// is as straight as it can be: nothing in it is to be made straight.
+    pub fn is_shot(&self) -> bool {
+        const EDGE: i16 = 8;
+        let places = |n: usize, len: usize, at: &dyn Fn(usize, usize) -> i16| {
+            let (mut found, mut last) = (0, 0);
+            // the window's own frame does not count
+            for i in n / 20 + 2..n - n / 20 - 2 {
+                let edge = |i: usize, k: usize, sign: i16| {
+                    k < len && sign * (at(i, k) - at(i - 1, k)) >= EDGE
+                };
+                let long = |sign: i16| {
+                    let on = runs(len, |k| edge(i, k, sign));
+                    // on over the lines that cross it
+                    let mut own: Vec<(usize, usize)> = Vec::new();
+                    for r in on {
+                        match own.last_mut() {
+                            Some(l) if r.0 <= l.1 + 5 => l.1 = r.1,
+                            _ => own.push(r),
+                        }
+                    }
+                    // an edge that bends or leans goes on in the next row
+                    let on_beside = |from: usize| {
+                        let goes = |i| (from..from + 16).all(|k| edge(i, k, sign));
+                        goes(i - 1) || goes(i + 1)
+                    };
+                    own.iter().any(|r| {
+                        r.1 - r.0 + 1 >= (len / 5).max(60)
+                            && !on_beside(r.1 + 3)
+                            && !(r.0 >= 19 && on_beside(r.0 - 18))
+                    })
+                };
+                if (long(1) || long(-1)) && (found == 0 || i > last + 4) {
+                    found += 1;
+                    last = i;
+                }
+            }
+            found
+        };
+        places(self.h, self.w, &|y, x| self.px[y * self.w + x] as i16) >= 3
+            && places(self.w, self.h, &|x, y| self.px[y * self.w + x] as i16) >= 3
+    }
+}
+
 impl Read {
     /// The height of the print: most lines are not lower.
     pub fn letter_height(&self) -> f32 {
@@ -2380,6 +2426,23 @@ pub fn share_right(got: &str, want: &str) -> usize {
 mod tests {
     use super::*;
     use serde_json::Value;
+
+    #[test]
+    fn a_shot_of_a_screen_is_straight() {
+        let (w, h) = (640, 480);
+        let mut px = vec![250u8; w * h * 4];
+        for y in 0..h {
+            for x in 0..w {
+                let on = x > 60 && x < 580 && y > 60 && y < 420;
+                if on && (y % 90 == 70 || x % 130 == 80) {
+                    px[(y * w + x) * 4..][..4].fill(150);
+                }
+            }
+        }
+        let p = Picture { w, h, px };
+        assert!(p.gray().is_shot());
+        assert!(!p.levelled(0.7).gray().is_shot());
+    }
 
     #[test]
     fn rules_and_their_edges_go_print_stays() {

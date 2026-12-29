@@ -313,7 +313,8 @@ fn level(
     }
     let r = 8.max((1.1 * h) as usize);
     let flat = picture.gray().dark_on_light(r).flat(r);
-    if let Some(w) = warp::find(&flat, &read) {
+    let shot = picture.gray().is_shot();
+    if let Some(w) = warp::find(&flat, &read).filter(|_| !shot) {
         let straight = w.apply(&picture);
         let (again, _) = words(engine, &straight.gray().bmp(), 0)?;
         let again = again.levelled().0;
