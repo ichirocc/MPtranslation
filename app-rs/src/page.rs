@@ -506,6 +506,34 @@ impl Gray {
         all.map(|r| from as f32 + (r.0 + r.1) as f32 / 2.0)
             .collect()
     }
+
+    /// The upright stroke at `x`, `y` is the side of a box: at its top and at its bottom a line of
+    /// its colour runs on for `reach` to the left and to the right (two buttons that touch).
+    pub fn is_side(&self, x: usize, y: usize, reach: usize) -> bool {
+        if y >= self.h || x < reach || x + reach >= self.w {
+            return false;
+        }
+        let at = |x: usize, y: usize| self.px[y * self.w + x];
+        let color = at(x, y);
+        let like = |y: usize| at(x, y).abs_diff(color) <= 14;
+        let top = (0..=y).rev().take_while(|y| like(*y)).last();
+        let end = (y..self.h).take_while(|y| like(*y)).last();
+        // how far it stands out from the ground on both sides: a pale fringe of print does not
+        let out = [x - 3, x + 3].map(|x| at(x, y).abs_diff(color));
+        let out = out[0].min(out[1]);
+        let open = out > 12;
+        let line = |y: usize| {
+            (y.saturating_sub(1)..=(y + 1).min(self.h - 1)).any(|y| {
+                let mut all = (x - reach..x - 2).chain(x + 3..=x + reach);
+                all.all(|x| at(x, y).abs_diff(color) <= (out / 2).min(25))
+            })
+        };
+        // (the gap between two strokes runs on into the paper)
+        let (Some(top), Some(end)) = (top, end) else {
+            return false;
+        };
+        open && end - top < 3 * reach && line(top) && line(end)
+    }
 }
 
 impl Gray {
@@ -1116,7 +1144,11 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
             .collect();
         let lines = rows(b, &[]);
         let long = lines.len() >= LONG_CELL;
-        b = lines.into_iter().flatten().collect();
+        b = match long {
+            // a value in its own box beside its name (脈拍 62 回/分) is one line with it
+            true => lines.iter().filter_map(|l| paste::line_of(l)).collect(),
+            false => lines.into_iter().flatten().collect(),
+        };
         // one line in the copied table; a sentence that was only wrapped has no space. A long
         // cell keeps its paragraphs: in one line a heading ran into the sentence after it
         let mut t = paste::text_of(&b);
@@ -3312,6 +3344,42 @@ mod tests {
         r.cut_at_edges(&g);
         let n: Vec<usize> = r.lines.iter().map(Vec::len).collect();
         assert_eq!(n, [1, 2]);
+    }
+
+    #[test]
+    fn a_value_in_its_own_box_is_one_line_with_its_name() {
+        let one = |t: &str, x: f32, y: f32| {
+            let w = 14.0 * t.chars().count() as f32;
+            let (text, h) = (t.into(), 14.0);
+            vec![Boxed { text, x, y, w, h }]
+        };
+        let mut lines = vec![one("検温", 20.0, 20.0)];
+        for (i, (n, v)) in [
+            ("体温", "36"),
+            ("脈拍", "62"),
+            ("呼吸", "18"),
+            ("体重", "50"),
+            ("身長", "150"),
+        ]
+        .iter()
+        .enumerate()
+        {
+            let y = 20.0 + 20.0 * i as f32;
+            lines.push(one(n, 210.0, y));
+            lines.push(one(v, 260.0, y));
+        }
+        let read = Read {
+            lines,
+            ..Default::default()
+        };
+        let rules = Rules {
+            across: vec![10.0, 130.0, 250.0],
+            down: vec![10.0, 200.0, 400.0],
+        };
+        let t = compose(&read, &rules).text();
+        for l in ["体温36", "脈拍62", "身長150"] {
+            assert!(t.contains(l), "{t}");
+        }
     }
 
     #[test]
