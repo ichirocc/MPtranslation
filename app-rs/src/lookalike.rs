@@ -329,6 +329,8 @@ fn settle_with(usual: &CharModel, t: &str) -> (String, Vec<String>) {
                     && (is(before, |c| c.is_ascii_alphabetic())
                         || is(after, |c| c.is_ascii_alphabetic()))
             }
+            // よいしょっと is in no running text the model learned from
+            'ょ' => was[..i].ends_with(&['よ', 'い', 'し']),
             _ => false,
         }
     };

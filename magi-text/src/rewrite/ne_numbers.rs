@@ -26,6 +26,9 @@ struct Tables {
     you_ending: HashSet<&'static str>,
     answer: HashSet<&'static str>,
     first_person: HashSet<&'static str>,
+    asking: HashSet<&'static str>,
+    polite: Regex,
+    polite_next: Regex,
     medicine: HashSet<&'static str>,
     point: HashSet<&'static str>,
     /// several hundred, about a hundred: not one hundred and ...
@@ -81,6 +84,9 @@ static T: LazyLock<Tables> = LazyLock::new(|| {
         you_ending: words("YOU_ENDING"),
         answer: words("ANSWER"),
         first_person: words("FIRST_PERSON"),
+        asking: words("ASKING"),
+        polite: p("POLITE"),
+        polite_next: p("POLITE_NEXT"),
         medicine: words("MEDICINE"),
         point: words("POINT"),
         many: words("MANY"),
@@ -1143,7 +1149,19 @@ impl Run {
                         && !next.starts_with("बुबा")
                         && !T.answer.contains(next.as_str()))
             }) {
-                self.put(k, k, format!("तपाईं{ending}"));
+                // at the head with no polite verb and no question after it, it is the answer "yes"; as तपाईं it was read as "you"
+                let yes = ending.is_empty()
+                    && (k == 0 || !self.joined[k] || self.tok[k - 1] == "हजुर")
+                    && !self.asks_you(k + 1);
+                self.put(
+                    k,
+                    k,
+                    if yes {
+                        "हजुर,".to_string()
+                    } else {
+                        format!("तपाईं{ending}")
+                    },
+                );
             } else if (t == "बिहान" && (next.starts_with("बेलुका") || next == "साँझ"))
                 || (t == "साँझ" && next == "बिहान")
             {
@@ -1158,6 +1176,30 @@ impl Run {
             }
             k = end + 1;
         }
+    }
+
+    /// a polite verb (…नुहुन्छ, …नुभयो, सम्झिनु भयो) or a question among the words from k to the end of the sentence
+    fn asks_you(&self, k: usize) -> bool {
+        let mut j = k;
+        while j < self.tok.len() && self.joined[j] {
+            let t = &self.tok[j];
+            if T.polite.is_match(t).unwrap_or(false) || T.asking.contains(t.as_str()) {
+                return true;
+            }
+            if t.ends_with("नु")
+                && j + 1 < self.tok.len()
+                && self.joined[j + 1]
+                && T.polite_next.is_match(&self.tok[j + 1]).unwrap_or(false)
+            {
+                return true;
+            }
+            j += 1;
+        }
+        j > k
+            && self.s[self.spans[j - 1].1..]
+                .iter()
+                .find(|c| !java_is_whitespace(**c))
+                == Some(&'?')
     }
 
     fn result(&self) -> String {

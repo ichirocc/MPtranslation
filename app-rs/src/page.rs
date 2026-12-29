@@ -456,7 +456,7 @@ fn is_clipped(parts: &[Boxed]) -> bool {
 }
 
 /// The box around all of them.
-fn around(parts: &[Boxed]) -> Boxed {
+pub fn around(parts: &[Boxed]) -> Boxed {
     let min = |f: fn(&Boxed) -> f32| parts.iter().map(f).fold(f32::MAX, f32::min);
     let max = |f: fn(&Boxed) -> f32| parts.iter().map(f).fold(f32::MIN, f32::max);
     let (x, y) = (min(|b| b.x), min(|b| b.y));

@@ -212,6 +212,46 @@ im, truth = records.cut(records.PART, False, 5, 12, 13)
 save("record_part_upright", im, 55, [truth])
 im, truth = records.cut(records.PART, False, 7, 16, 18)
 save("record_upright", records.scale(im, 1.25), 83, [truth])
+
+
+
+def struck():
+    """Words crossed out as people do: what stands is the rest, and what was written instead."""
+    size = 28
+    rows = [("朝食後 アムロジピン", "5mg", "2.5mg 1錠", "double"), ("血圧 ", "188/82", "138/82 脈76", "red"),
+            ("お茶を", "200ml", "100ml 飲まれた", "double"), ("入浴は", "できます", "中止です", "black"),
+            ("夜間はトイレに二回", "", "起きました", "")]
+    im, d = page(640, 330)
+    want = []
+    for i, (a, gone, b, how) in enumerate(rows):
+        x, y = 30, 24 + i * 58
+        f = font(size)
+        d.text((x, y), a, font=f, fill="black")
+        x += f.getlength(a)
+        d.text((x, y), gone, font=f, fill="black")
+        w = f.getlength(gone)
+        if how == "double":
+            for k in (0.4, 0.66):
+                d.line([(x - 4, y + k * size), (x + w + 3, y + k * size + 1)], fill=(40, 40, 60), width=2)
+        elif how == "red":
+            d.line([(x - 4, y + 0.52 * size), (x + w + 3, y + 0.5 * size)], fill=(215, 30, 40), width=3)
+        elif how == "black":
+            d.rectangle([x, y - 2, x + w, y + size + 2], fill=(25, 25, 30))
+        d.text((x + w + (12 if gone else 0), y), b, font=f, fill="black")
+        want.append(a + b)
+    return im, want
+
+
+def tilted(im, degrees):
+    return im.rotate(degrees, Image.BICUBIC, expand=True, fillcolor="white")
+
+
+save("struck", *(lambda im, t: (im, 70, t))(*struck()))
+for name, turn in (("tilted_table", 3), ("tilted_table_down", -4)):
+    save(name, tilted(table(True), turn), 50, flat)
+im, truth = records.cut()
+save("tilted_record", tilted(im, 2.5), 50, [truth])
+
 # the whole screen, its tables in parts of it
 im, truth = records.desk()
 save("record_desk", im, 78, [truth])
@@ -220,3 +260,4 @@ save("record_desk_150", records.scale(im, 1.5), 78, [truth])
 im, truth = records.program()
 save("program", im, 40, [truth])
 save("program_150", records.scale(im, 1.5), 40, [truth])
+

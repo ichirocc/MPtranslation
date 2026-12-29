@@ -13,6 +13,7 @@ use std::sync::LazyLock;
 mod care;
 pub mod ja_tone;
 pub mod ne_digits;
+pub mod vi_unsaid;
 pub use care::care_fix;
 
 #[cfg(test)]

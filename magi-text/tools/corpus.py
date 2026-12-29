@@ -119,12 +119,17 @@ def app_lines(text):
         yield from (f"app:{kind}\t{text}" for kind in APP_NE)
 
 
+# made-up Vietnamese outputs with "tôi" for the unsaid-subject finish (ViUnsaidSubject)
+VI_OUT = ("Đầu tôi hơi đau.", "Tôi bị tức ngực.", "Sau bữa sáng tôi đã nôn.", "Cân nặng của tôi giảm.", "Hãy giúp tôi.", "tôi")
+
+
 def pair_lines(ja, ne):
     yield f"app:check_ne\t{ja}\t{ne}"
     yield f"app:check_ja\t{ne}\t{ja}"
     yield f"app:care_ne\t{ja}\t{ne}"
     yield f"app:particles\t{ja}\t{ne}"
     yield f"app:day\t{ja}\t{ne}"
+    yield f"app:unsaid\t{VI_OUT[len(ja) % len(VI_OUT)]}\t{ja}"
     yield f"app:pieces\t{ne}\t{ja}"
     yield f"app:pieces_out\t{ne}\t{ja}"
     yield f"app:finish_ja\t{ja}\t{ne}"
