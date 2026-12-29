@@ -167,9 +167,50 @@ def turn_lines(before, now):
         yield f"app:flipped\t{kind}\t{ne}\tvi"
 
 
+MY_WORDS = (("申し送り", "हस्तान्तरण", "bàn giao"), ("レク", "मनोरञ्जन", "giải trí"), ("目", "आँखा", "mắt"),
+            ("おはよう", "शुभ प्रभात", "chào buổi sáng"), ("家族会議", "परिवार बैठक", "buổi họp gia đình"))
+
+
+def my_lines(at, ja, ne):
+    """The user's own words (the rows Parity.java and examples/parity.rs give), in and out of the sentence."""
+    w, wne, wvi = MY_WORDS[at % len(MY_WORDS)]
+    held = f"{ja[:2]}\t{ne.split()[0]}\t1\t{w}\tx\t\t{w[:1]}\ty\t"
+    for text in (ja, f"{w}は{ja}", f"{w}{ja}", f"ア{w}ス{ja}"):
+        yield f"app:my_first\tt\tja\tne\t{text}\t{held}"
+        yield f"app:my_first\tt\tja\tvi\t{text}"
+        yield f"app:my_missing\tt\tja\tne\t{text}\t{ne}"
+        yield f"app:my_missing\tt\tja\tne\t{text}\t{wne[:-1]} {ne}"
+        yield f"app:my_missing\tt\tja\tvi\t{text}\t{wvi.split(' ', 1)[-1]} {ne}"
+    yield f"app:my_first\tt\tne\tja\t{wne} {ne}\t{held}"
+    yield f"app:my_missing\tt\tne\tja\t{wne} {ne}\t{ja}"
+    yield f"app:my_missing\tt\tne\tja\t{wne} {ne}\t{w}{ja}"
+    for text in (w, f" {w}。", f"{w}？", ja):
+        yield f"app:my_whole\tt\tja\tne\t{text}"
+        yield f"app:my_whole\tt\tja\tvi\t{text}"
+    yield f"app:my_whole\tt\tne\tja\t{wne}।"
+    yield f"app:my_whole\tt\tvi\tja\t{wvi.upper()}!"
+
+
+NE_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+NUMBER = re.compile(r"[0-9०-९]+")
+
+
+def zero_lines(ne):
+    """A number of the Nepali with a zero more or less asked back, as the validator reports the slip."""
+    for n in {m.group().translate(NE_DIGITS) for m in NUMBER.finditer(ne)}:
+        for lost in (n + "0", n + "000", n[:-1] if n.endswith("0") and len(n) > 1 else n + "00000", n, str(int(n) + 1)):
+            for setting in ("1", ""):
+                yield f"app:zeros\t{ne}\t{setting}\tlost\t1\t{lost}\tadded\t1\t{n}"
+        yield f"app:zeros\t{ne}\t1\tlost\t\t{n}0\tadded\t1\t{n}"
+        yield f"app:zeros\t{ne}\t1\tlost\t1\t{n}0"
+        yield f"app:zeros\t{ne}\t1\tlost\t1\t{n}0\tadded\t1\t{n}\tadded\t1\t7"
+
+
 with open(sys.argv[1], "w", encoding="utf-8") as out:
     out.writelines(line + "\n" for text in texts() for line in lines(text))
     out.writelines(line + "\n" for text in texts() for line in app_lines(text))
     out.writelines(line + "\n" for ja, ne in pairs() for line in pair_lines(ja, ne))
     both = [p for p in pairs() if p[0].strip() and p[1].strip()]
     out.writelines(line + "\n" for before, now in zip(both, both[1:]) for line in turn_lines(before, now))
+    out.writelines(line + "\n" for at, (ja, ne) in enumerate(both) for line in my_lines(at, ja, ne))
+    out.writelines(line + "\n" for _, ne in both for line in zero_lines(ne))
