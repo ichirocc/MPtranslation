@@ -107,7 +107,7 @@ ja-ne	右に曲がってください。	बायाँ मोड्नुहो
 ja-ne	朝ご飯です。	बेलुकाको खाना हो।	HARD ANTONYM_SWAPPED(朝/夜);
 ja-ne	お茶が熱いです。	चिया चिसो छ।	HARD ANTONYM_SWAPPED(熱/冷);
 ja-ne	3人来ました。	३ पटक आयो।	soft COUNTER_MISMATCH(3);
-ja-ne	5日休みます。	५ घण्टा आराम गर्छु।	soft COUNTER_MISMATCH(5);
+ja-ne	5日休みます。	५ घण्टा आराम गर्छु।	soft COUNTER_MISMATCH(5);HARD COUNTER_MISMATCH(5);
 ja-ne	十時に寝ます。	१० बजे सुत्छु।	
 ja-ne	私が片付けますね。	सफा गर्नुहोस्।	
 ja-ne	私が行ってきます。	जानुहोस्।	HARD PERSON_REVERSED;
