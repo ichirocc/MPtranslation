@@ -38,7 +38,7 @@ def variants(t):
 seen = set()
 with open(sys.argv[2], "w", encoding="utf-8") as out:
     for r in chosen:
-        at = 3 if r[0] in ("own", "terms", "book") else 2 if r[0] in ("app:contradicts", "app:with_subject") else 1
+        at = 3 if r[0] in ("own", "terms", "book") else 2 if r[0] in ("app:contradicts", "app:with_subject", "app:flipped") else 1
         for v in variants(r[at]):
             line = "\t".join(r[:at] + [v] + r[at + 1:])
             if "\n" not in v and "\t" not in v and line not in seen:

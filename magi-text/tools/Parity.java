@@ -138,6 +138,15 @@ public final class Parity {
             case "dropped": return yes(PlamoTranslator.droppedSentence(f[0], f[1], f[2].equals("ja")));
             case "contradicts": return yes(JaPerson.contradicts(JaPerson.Person.valueOf(f[0]), f[1]));
             case "with_subject": return JaPerson.withSubject(f[1], JaPerson.Person.valueOf(f[0]));
+            case "copied": { Integer at = PlamoTranslator.copiedTurn(f[0], f[1], turns(f)); return at == null ? "-" : at.toString(); }
+            case "copied_short": return yes(PlamoTranslator.repeatsLastShort(f[0], f[1], turns(f)));
+            case "chrf": return Long.toHexString(Double.doubleToLongBits(QualityScorer.chrF(f[0], f[1])));
+            case "score": return Long.toHexString(Double.doubleToLongBits(QualityScorer.score(f[0], f[1], f[2], java.util.Arrays.asList(f).subList(3, f.length))));
+            case "alt_word": { Alternatives.WordProblem w = Alternatives.wordProblem(f[0], f[1], f[2], f[3]); return w == null ? "-" : w.name(); }
+            case "alt_numbers": return yes(Alternatives.numbersKept(f[0], f[1], f[2], f[3]));
+            case "alt_i": return yes(Alternatives.newlyI(f[0], f[1], f[2]));
+            case "alt_agrees": return yes(Alternatives.agrees(f[0], java.util.Arrays.asList(f).subList(1, f.length)));
+            case "flipped": return yes(TranslationValidator.answerDirection(JaAnswer.Kind.valueOf(f[0]), f[1], f[2]) != null);
             case "over": return yes(SentenceEnd.complete(f[0], f[1]));
             case "alt_order": return yes(Alternatives.reordered(f[0], f[1]));
             case "check_ne": return checked(TranslationValidator.validateJaToNe(f[0], f[1], new ArrayList<>()));
@@ -147,6 +156,13 @@ public final class Parity {
     }
 
     private static String yes(boolean b) { return b ? "1" : ""; }
+
+    /** the turns after the input and the output, as source and translation; an unfinished turn has neither */
+    private static List<PlamoPrompt.Turn> turns(String[] f) {
+        List<PlamoPrompt.Turn> t = new ArrayList<>();
+        for (int i = 2; i + 1 < f.length; i += 2) t.add(f[i].isEmpty() ? new PlamoPrompt.Turn(null, null) : new PlamoPrompt.Turn(f[i], f[i + 1]));
+        return t;
+    }
 
     /** as TranslationValidator.check writes the issues for the Rust */
     private static String checked(List<TranslationValidator.Issue> v) {
