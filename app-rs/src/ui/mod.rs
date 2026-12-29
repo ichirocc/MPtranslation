@@ -140,6 +140,8 @@ pub struct App {
     lora_mark: String,
     /// the search for other wordings: its id and its bubble
     others: Option<(i64, u64)>,
+    /// the translation being put back into its first language: the id and the bubble
+    going_back: Option<(i64, u64)>,
     /// the bubble translated last: a doubt comes right after its translation
     last_done: Option<u64>,
     closing: bool,
@@ -1056,6 +1058,61 @@ impl App {
         self.chat.show_end_of(key);
     }
 
+    /// 「逆翻訳」 under a bubble: its translation in the language it was made from, or away with it.
+    fn show_back(&mut self, key: u64) {
+        let open = self.chat.get(key).is_some_and(|b| !b.back.is_empty());
+        self.close_others();
+        let Some(b) = self.chat.get(key) else { return };
+        if open {
+            b.back.clear();
+            b.invalidate();
+            self.chat.redraw();
+            return;
+        }
+        let Some(s) = &b.said else { return };
+        let id = engine::translate_back(&b.translated, &s.dst, &s.src);
+        if id <= 0 {
+            self.status("いまは、逆翻訳できません（モデルの準備が要ります）");
+            return;
+        }
+        b.back = "逆翻訳しています…".into();
+        b.invalidate();
+        self.going_back = Some((id, key));
+        self.chat.show_end_of(key);
+    }
+
+    fn on_back(&mut self, key: u64, found: Option<(String, String)>, over: bool) {
+        self.going_back = None;
+        let Some(b) = self.chat.get(key) else { return };
+        match found {
+            Some((t, _)) => {
+                let lang = b
+                    .said
+                    .as_ref()
+                    .map_or("元の言葉", |s| match s.src.as_str() {
+                        "ja" => "日本語",
+                        "ne" => "ネパール語",
+                        "vi" => "ベトナム語",
+                        _ => "元の言葉",
+                    });
+                b.back = format!("逆翻訳（{lang}に戻した目安）：{t}");
+            }
+            // a second press asks again
+            None => {
+                b.back.clear();
+                self.status(if over {
+                    "逆翻訳できませんでした"
+                } else {
+                    "話し声か、ほかの訳が入ったので、逆翻訳をやめました。もう一度押すと試せます"
+                });
+            }
+        }
+        if let Some(b) = self.chat.get(key) {
+            b.invalidate();
+        }
+        self.chat.show_end_of(key);
+    }
+
     /// 「言葉を選び直す」 under the other wordings: a window for one word of the sentence.
     fn show_word(&mut self, key: u64) -> Option<pick::Asked> {
         self.close_others();
@@ -1075,6 +1132,7 @@ impl App {
             return false;
         };
         b.translated = new.to_string();
+        b.back.clear();
         b.invalidate();
         self.chat.redraw();
         true
@@ -1084,6 +1142,10 @@ impl App {
         engine::stop_alternatives();
         pick::cut();
         self.others = None;
+        if let Some(b) = self.going_back.take().and_then(|g| self.chat.get(g.1)) {
+            b.back.clear();
+            b.invalidate();
+        }
         for b in &mut self.chat.bubbles {
             if b.others.take().is_some() {
                 b.invalidate();
@@ -1093,6 +1155,9 @@ impl App {
     }
 
     fn on_alternative(&mut self, id: i64, found: Option<(String, String)>, over: bool) {
+        if let Some((_, key)) = self.going_back.filter(|g| g.0 == id) {
+            return self.on_back(key, found, over);
+        }
         let Some((_, key)) = self.others.filter(|o| o.0 == id) else {
             return;
         };
@@ -2916,6 +2981,10 @@ impl App {
                 self.show_others(key);
                 return;
             }
+            Some(&Hit::Back(key)) => {
+                self.show_back(key);
+                return;
+            }
             Some(&Hit::Choose(key, i)) => {
                 self.choose_other(key, i);
                 return;
@@ -4275,6 +4344,7 @@ fn create(smoke: bool) -> Option<HWND> {
             lora: None,
             lora_mark: String::new(),
             others: None,
+            going_back: None,
             last_done: None,
             closing: false,
             quitting: false,
@@ -4863,6 +4933,29 @@ mod tests {
         })
         .unwrap();
         shoot(hwnd, "21_others");
+        // the translation back in Japanese, under the same bubble
+        with_app(|a| {
+            a.close_others();
+            assert!(a.chat.get(key).unwrap().can_go_back());
+            a.going_back = Some((4, key));
+            a.on_event(Event::Alternative {
+                id: 4,
+                found: Some(("夕食の後に薬を2錠飲ませてください。".into(), String::new())),
+                kept: true,
+                over: false,
+            });
+            // the end of it, and one that was given up, change nothing
+            for id in [4, 3] {
+                a.on_event(Event::Alternative {
+                    id,
+                    found: None,
+                    kept: true,
+                    over: true,
+                });
+            }
+            assert!(a.chat.get(key).unwrap().back.contains("2錠"));
+        });
+        shoot(hwnd, "23_back");
         apart(hwnd);
         let of = pick::Asked {
             key,

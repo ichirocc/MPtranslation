@@ -1348,6 +1348,40 @@ impl Translator {
         Ok(Some((c, kept)))
     }
 
+    /// A translation put back into the language it was made from, for the user to compare
+    /// (jane.Alternatives.backTranslation). The model is given only the translation: with the
+    /// conversation it would copy the source from there. None: not all of it came out.
+    pub fn back_translation(
+        &mut self,
+        shown: &str,
+        src: &str,
+        dst: &str,
+        valid: &dyn Fn() -> bool,
+    ) -> Result<Option<String>, crate::alternatives::Cut> {
+        let (from, to) = (lang_code(src), lang_code(dst));
+        let mut lines = Vec::new();
+        for line in text_util::sanitize_prompt_input(shown).trim().lines() {
+            let mut out = Vec::new();
+            for piece in back_pieces(line, from == "ja") {
+                // a number or a price stays as it is
+                if !piece.chars().any(char::is_alphabetic) {
+                    out.push(piece.to_string());
+                    continue;
+                }
+                let read = self.read_alone(from, to, piece);
+                let terms = crate::rewrite::hints::fixed(from, to, &read, Vec::new());
+                let t = self.write_alone(&read, (from, to, dst), &terms, None, valid)?;
+                if t.trim().is_empty() {
+                    return Ok(None);
+                }
+                out.push(ne_digits::shown(to, &t).into_owned());
+            }
+            lines.push(out.join(if to == "ja" { "" } else { " " }));
+        }
+        let all = lines.join("\n");
+        Ok((!all.trim().is_empty()).then_some(all))
+    }
+
     /// What the model reads for a sentence by itself: the rewriting of `translate` that needs
     /// no conversation.
     fn read_alone(&self, src: &str, dst: &str, text: &str) -> String {
@@ -1756,6 +1790,17 @@ impl Translator {
     }
 }
 
+/// A line of this many characters goes back in one piece, a longer one sentence by sentence.
+const BACK_LINE: usize = 200;
+
+fn back_pieces(line: &str, ja: bool) -> Vec<&str> {
+    let line = line.trim();
+    if line.chars().count() <= BACK_LINE {
+        return if line.is_empty() { vec![] } else { vec![line] };
+    }
+    retry::sentences(line, ja)
+}
+
 /// The model for `Translator::alternatives`: one sentence and what it was translated as.
 struct Wordings<'a> {
     t: &'a Translator,
@@ -1955,6 +2000,14 @@ mod tests {
         assert_eq!(left_open("Tôi không thể gập đầu"), "Tôi không thể gập đầu…");
         assert_eq!(left_open("薬を。"), "薬を…");
         assert_eq!(left_open("।"), "");
+    }
+
+    #[test]
+    fn only_a_long_line_goes_back_in_pieces() {
+        assert_eq!(super::back_pieces("飲みました。寝ました。", true).len(), 1);
+        assert!(super::back_pieces("  ", true).is_empty());
+        let long = "夕食の後に薬を飲みました。".repeat(20);
+        assert_eq!(super::back_pieces(&long, true).len(), 20);
     }
 
     #[test]
