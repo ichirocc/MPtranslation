@@ -205,6 +205,8 @@ pub struct Translator {
     cold: HashSet<String>,
     /// more translations wait: this one goes without the earlier turns, to catch up (the phone app's rule)
     rush: bool,
+    /// see `set_alone`
+    alone: bool,
     /// Short Vietnamese phrases (ja <-> vi)
     phrasebook: HashMap<&'static str, HashMap<&'static str, &'static str>>,
     /// Japanese <-> Nepali sentences answered without the model, also the examples
@@ -293,6 +295,7 @@ impl Translator {
             history: HashMap::new(),
             cold: HashSet::new(),
             rush: false,
+            alone: false,
             phrasebook: phrasebook(),
             phrases: PhraseBook::builtin(),
             vi_phrases: ViPhrases::builtin(),
@@ -447,6 +450,12 @@ impl Translator {
         self.rush = rush;
     }
 
+    /// The next texts are cells of a picture: translated without the conversation and not kept
+    /// as turns of it.
+    pub fn set_alone(&mut self, alone: bool) {
+        self.alone = alone;
+    }
+
     /// The tokens of the last prompt and of what the model wrote after it (for comparing
     /// engines on the prompts the app makes).
     pub fn last_tokens(&self) -> Vec<i32> {
@@ -532,6 +541,9 @@ impl Translator {
 
     /// Keeps a translation made without the model as a turn of the conversation.
     fn remember(&mut self, pair: &str, input: &str, out: &str, dst: &str) {
+        if self.alone {
+            return;
+        }
         let now = Instant::now();
         if dst == "ja" {
             // a question from the phrasebook is a question too
@@ -565,7 +577,9 @@ impl Translator {
         let dst_code = lang_code(dst);
         // The question the partner just asked is used up by this Japanese utterance, whatever
         // translates it; a new utterance of the partner replaces it.
-        let question = if src_code == "ja" {
+        let question = if self.alone {
+            None
+        } else if src_code == "ja" {
             self.last_question
                 .take()
                 .filter(|(_, ts)| now.duration_since(*ts) <= HISTORY_TTL)
@@ -685,7 +699,7 @@ impl Translator {
         let hist = {
             let h = self.history.entry(pair.clone()).or_default();
             prune(h, now);
-            if self.rush {
+            if self.rush || self.alone {
                 Vec::new()
             } else {
                 if self.cold.remove(&pair) {
@@ -1159,7 +1173,7 @@ impl Translator {
             res.err = TransErr::OutputTruncated;
             return res;
         }
-        if valid() {
+        if valid() && !self.alone {
             // what was said, as the Android app keeps it (the model may have read it
             // written out or rephrased)
             let h = self.history.entry(pair.clone()).or_default();

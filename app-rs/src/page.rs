@@ -279,7 +279,7 @@ impl Page {
     /// Letters of one shape (ロ and 口, O and 0) as their neighbours want them.
     pub fn by_neighbours(&mut self) {
         for f in &mut self.frames {
-            let (text, look) = crate::lookalike::settle(&f.text);
+            let (text, look) = crate::lookalike::settle(&sure_times(&f.text));
             // the spaces in SpO 298% can have been the doubt; its 2 is no number
             let before = broken_numbers(&f.text);
             f.doubt.retain(|d| !before.contains(d));
@@ -298,6 +298,7 @@ impl Page {
             t.chars().filter(one).collect()
         };
         for f in &mut self.frames {
+            f.text = sure_times(&f.text);
             let p = &f.place;
             let mut there = Vec::new();
             for l in &other.lines {
@@ -305,7 +306,8 @@ impl Page {
                     let (x, y) = (mid_x(b), mid_y(b));
                     (p.x..p.x + p.w).contains(&x) && (p.y..p.y + p.h).contains(&y)
                 });
-                there.push(inside.map(|b| b.text.as_str()).collect::<String>());
+                let line: String = inside.map(|b| b.text.as_str()).collect();
+                there.push(sure_times(&line));
             }
             there.retain(|n| n.contains(|c: char| c.is_ascii_digit()));
             if !exact {
@@ -1367,6 +1369,12 @@ pub fn tables(g: &Gray, raw: &Picture, letter: f32) -> Vec<Rules> {
 /// The lines of one table through the whole picture, or the tables in its parts. A thick bar and
 /// a few lines that happen to be as high as half the screen are no table through all of it.
 pub fn grids(g: &Gray, raw: &Picture, letter: f32) -> (Rules, Vec<Rules>) {
+    if raw.gray().is_shot() {
+        let exact = crate::shot::tables(raw, letter);
+        if !exact.is_empty() {
+            return (Rules::default(), exact);
+        }
+    }
     let whole = rules(g).closed(g, letter);
     if whole.is_grid() && whole.down.len() > 4 {
         return (whole, Vec::new());
@@ -2213,6 +2221,70 @@ impl Page {
     }
 }
 
+/// The number of a member of staff and the name in kana beneath it, as record programs show who
+/// wrote: 004417 ﾐﾎﾝ ﾋﾟﾉｷｵ.
+pub fn numbered_name(t: &str) -> Option<(String, String)> {
+    let t: String = t.chars().filter(|c| !c.is_whitespace()).collect();
+    let end = t.find(|c: char| !c.is_ascii_digit())?;
+    let (number, name) = t.split_at(end);
+    let kana = |c: char| matches!(c, '\u{30A1}'..='\u{30FC}' | '\u{FF66}'..='\u{FF9F}');
+    ((4..=8).contains(&end) && (2..=20).contains(&name.chars().count()) && name.chars().all(kana))
+        .then(|| (number.to_string(), name.to_string()))
+}
+
+impl Page {
+    /// One number has one name: read three ways (ヒ, ビ, ピ differ by a dot or two), each of its
+    /// cells gets the reading most of them have. What was not the same everywhere is marked
+    /// once, not in each row.
+    pub fn same_names(&mut self) {
+        let mut seen: Vec<(String, Vec<usize>)> = Vec::new();
+        for (i, f) in self.frames.iter().enumerate() {
+            if let Some((number, _)) = numbered_name(&f.text) {
+                match seen.iter_mut().find(|s| s.0 == number) {
+                    Some(s) => s.1.push(i),
+                    None => seen.push((number, vec![i])),
+                }
+            }
+        }
+        for (_, own) in seen.iter().filter(|s| s.1.len() > 1) {
+            let name = |i: usize| numbered_name(&self.frames[i].text).map(|n| n.1);
+            let votes = |i: usize| own.iter().filter(|&&k| name(k) == name(i)).count();
+            // the first of those with the most
+            let best = own.iter().copied().rev().max_by_key(|&i| votes(i));
+            let Some(best) = best else { continue };
+            let (text, sure) = (self.frames[best].text.clone(), 2 * votes(best) > own.len());
+            for &i in own {
+                self.frames[i].text.clone_from(&text);
+                self.frames[i].doubt.clear();
+            }
+            if !sure {
+                self.frames[own[0]].doubt.push(text.trim().to_string());
+            }
+        }
+    }
+}
+
+/// The minutes 圓 of a time are 00 and nothing else: the reader takes the two zeros of a pixel
+/// font for this one letter (08:圓). Written so without asking; not where a word follows.
+pub fn sure_times(t: &str) -> String {
+    let cs: Vec<char> = t.chars().collect();
+    let mut out = String::new();
+    for (i, c) in cs.iter().enumerate() {
+        let colon = i > 1 && matches!(cs[i - 1], ':' | '：');
+        let hour = |i: usize| -> String {
+            let own = cs[..i].iter().rev().take_while(|c| c.is_ascii_digit());
+            own.collect::<Vec<_>>().into_iter().rev().collect()
+        };
+        let whole = colon && hour(i - 1).parse::<u32>().is_ok_and(|h| h <= 24);
+        let ends = cs.get(i + 1).is_none_or(|n| !n.is_alphanumeric());
+        match "圓園囗".contains(*c) && whole && ends {
+            true => out.push_str("00"),
+            false => out.push(*c),
+        }
+    }
+    out
+}
+
 /// The hour and the minute of a time read from two boxes side by side: "06 45", "13 | 15".
 pub fn split_time(t: &str) -> Option<String> {
     let parts: Vec<&str> = t
@@ -2458,6 +2530,42 @@ pub fn share_right(got: &str, want: &str) -> usize {
 mod tests {
     use super::*;
     use serde_json::Value;
+
+    #[test]
+    fn sure_times_and_names_under_one_number() {
+        for (t, want) in [
+            ("08:圓", "08:00"),
+            ("12/29 6：圓 □", "12/29 6：00 □"),
+            ("10:圓形", "10:圓形"),
+            ("81:圓", "81:圓"),
+            ("水分2圓ml", "水分2圓ml"),
+            (":圓", ":圓"),
+        ] {
+            assert_eq!(sure_times(t), want);
+        }
+        let name = |t: &str| numbered_name(t).map(|n| n.1);
+        assert_eq!(name("004417\nﾐﾎﾝ ﾋﾟﾉｷｵ").as_deref(), Some("ﾐﾎﾝﾋﾟﾉｷｵ"));
+        assert!(name("36 ﾐﾎﾝ").is_none() && name("004417 入浴").is_none());
+        let frame = |t: &str| {
+            let mut p = Page::default();
+            p.push(&[], t.to_string(), None);
+            p.frames.remove(0)
+        };
+        let mut p = Page::default();
+        for t in [
+            "004417 ﾐﾎﾝ ﾋﾉｷｵ",
+            "004417 ﾐﾎﾝ ﾋﾟﾉｷｵ",
+            "004417 ﾐﾎﾝ ﾋﾟﾉｷｵ",
+            "004418 ﾀﾛｳ",
+        ] {
+            p.frames.push(frame(t));
+        }
+        p.marks();
+        assert_eq!(p.doubts().len(), 4);
+        p.same_names();
+        assert!(p.frames[..3].iter().all(|f| f.text == "004417 ﾐﾎﾝ ﾋﾟﾉｷｵ"));
+        assert_eq!(p.doubts(), ["ﾀﾛｳ"]);
+    }
 
     #[test]
     fn a_shot_of_a_screen_is_straight() {

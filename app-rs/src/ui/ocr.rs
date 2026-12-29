@@ -433,6 +433,7 @@ fn gaps(
             crate::settings::log(&format!("numbers not read again: {e}"));
         }
         page.marks();
+        page.same_names();
     };
     let mut page = compose(&read);
     let gaps = page::unread(&clear, &read);

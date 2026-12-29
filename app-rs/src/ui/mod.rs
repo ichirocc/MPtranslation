@@ -2571,7 +2571,10 @@ impl App {
                 true => crate::amount::to_translate(t),
                 false => t.to_string(),
             };
-            b.id = engine::translate(&t, &b.src, &b.dst);
+            b.id = match b.picture {
+                true => engine::translate_cell(&t, &b.src, &b.dst),
+                false => engine::translate(&t, &b.src, &b.dst),
+            };
             if b.id > 0 {
                 let s = format!("翻訳中... {}/{}文", b.job.position() + 1, b.job.total());
                 self.update_paste_button();

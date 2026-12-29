@@ -48,6 +48,142 @@ pub struct Piece {
     pub fixed: Option<&'static str>,
     /// the cell (or line) of the text it belongs to; empty ones do not count
     pub cell: usize,
+    /// the marks around all of it (＜体の様子＞), put back around the translation
+    around: Option<(char, char)>,
+}
+
+/// Marks in pairs that say something is a name, a heading or somebody's words.
+const MARKS: [(char, char); 10] = [
+    ('「', '」'),
+    ('『', '』'),
+    ('【', '】'),
+    ('＜', '＞'),
+    ('〈', '〉'),
+    ('《', '》'),
+    ('［', '］'),
+    ('〔', '〕'),
+    ('“', '”'),
+    ('<', '>'),
+];
+
+/// The marks around the whole of `t` and what is inside: the model lost one of them, or both.
+fn unwrapped(t: &str) -> Option<((char, char), &str)> {
+    let open = t.chars().next()?;
+    let m = *MARKS.iter().find(|m| m.0 == open)?;
+    let inside = t.strip_prefix(m.0)?.strip_suffix(m.1)?;
+    (!inside.contains([m.0, m.1]) && !inside.trim().is_empty()).then_some((m, inside.trim()))
+}
+
+/// The pairs of marks in a text, in order: where each of the two stands (in bytes), its own
+/// length, and whether it is a quotation mark or a bracket.
+type Pair = (std::ops::Range<usize>, std::ops::Range<usize>, bool);
+
+fn own_marks(t: &str) -> Vec<Pair> {
+    let mut out = Vec::new();
+    let mut open: Vec<(usize, (char, char))> = Vec::new();
+    for (i, c) in t.char_indices() {
+        if let Some(m) = MARKS.iter().find(|m| m.0 == c) {
+            open.push((i, *m));
+        } else if let Some(k) = open.iter().rposition(|o| o.1 .1 == c) {
+            let (from, m) = open.remove(k);
+            let quote = matches!(m.0, '「' | '『' | '“');
+            out.push((from..from + m.0.len_utf8(), i..i + c.len_utf8(), quote));
+        }
+    }
+    out.sort_by_key(|p| p.0.start);
+    out
+}
+
+/// The same in a translation, where the model writes 'x' and "x" for 「x」 and [x] for 【x】.
+fn models_marks(t: &str) -> Vec<Pair> {
+    let mut out = own_marks(t);
+    for (open, shut, quote) in [
+        ("[[", "]]", false),
+        ("[", "]", false),
+        ("‘", "’", true),
+        ("\"", "\"", true),
+        ("'", "'", true),
+    ] {
+        let taken =
+            |out: &[Pair], i: usize| out.iter().any(|p| p.0.contains(&i) || p.1.contains(&i));
+        let mut from = 0;
+        while let Some(a) = t[from..].find(open).map(|a| from + a) {
+            from = a + open.len();
+            // 'x' begins a word (it is no apostrophe)
+            let word = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric());
+            if taken(&out, a) || quote && word(t[..a].chars().next_back()) {
+                continue;
+            }
+            let Some(b) = t[from..].find(shut).map(|b| from + b) else {
+                break;
+            };
+            if taken(&out, b) {
+                continue;
+            }
+            out.push((a..from, b..b + shut.len(), quote));
+            from = b + shut.len();
+        }
+    }
+    out.sort_by_key(|p| p.0.start);
+    out
+}
+
+/// The translation `new` with the marks of `source` (『とろみA』, not 'x A'). Quotation marks
+/// and brackets each by themselves; only where the translation has as many of them.
+fn with_marks(source: &str, new: &str) -> String {
+    let (own, there) = (own_marks(source), models_marks(new));
+    let mut put: Vec<(std::ops::Range<usize>, &str)> = Vec::new();
+    for quote in [true, false] {
+        let of = |all: &[Pair]| all.iter().filter(|p| p.2 == quote).cloned().collect();
+        let (a, b): (Vec<Pair>, Vec<Pair>) = (of(&own), of(&there));
+        // all of one kind: it does not matter which is which
+        let one = a
+            .iter()
+            .all(|p| source[p.0.clone()] == source[a[0].0.clone()]);
+        if a.is_empty() || a.len() != b.len() && !one {
+            continue;
+        }
+        for (i, p) in b.iter().enumerate() {
+            let m = &a[i.min(a.len() - 1)];
+            put.push((p.0.clone(), &source[m.0.clone()]));
+            put.push((p.1.clone(), &source[m.1.clone()]));
+        }
+    }
+    put.sort_by_key(|p| std::cmp::Reverse(p.0.start));
+    let mut out = new.to_string();
+    for (at, mark) in put {
+        out.replace_range(at, mark);
+    }
+    out
+}
+
+/// A line cut at its arrows (とろみなし→【とろみA】に変更): the model left them out and made one
+/// thing of both sides. Not between numbers (36→37).
+fn at_arrows(t: String) -> Vec<String> {
+    let cs: Vec<char> = t.chars().collect();
+    let near = |c: Option<&char>| c.is_some_and(|c| !c.is_numeric());
+    let mut out = vec![String::new()];
+    for (i, c) in cs.iter().enumerate() {
+        let before = cs[..i].iter().rev().find(|c| !c.is_whitespace());
+        let after = cs[i + 1..].iter().find(|c| !c.is_whitespace());
+        if "→⇒➡".contains(*c) && near(before) && near(after) {
+            out.push(c.to_string());
+            out.push(String::new());
+        } else if let Some(l) = out.last_mut() {
+            l.push(*c);
+        }
+    }
+    let out = out.into_iter().map(|p| p.trim().to_string());
+    out.filter(|p| !p.is_empty()).collect()
+}
+
+/// The name of a program with its version (見本ソフト Ver3.01.0112): not translated, and the
+/// model shortened the number.
+fn has_version(t: &str) -> bool {
+    let t = t.to_ascii_lowercase();
+    let after = |w: &str| t.split_once(w).map(|p| p.1.trim_start_matches([' ', '.']));
+    let number = |r: &str| r.starts_with(|c: char| c.is_ascii_digit()) && r.contains('.');
+    after("ver").is_some_and(number) && t.chars().count() <= 60
 }
 
 fn is_ja(c: char) -> bool {
@@ -279,7 +415,11 @@ pub fn pieces(text: &str, src: &str, dst: &str) -> Vec<Piece> {
         for (i, cell) in cells.iter().enumerate() {
             let head = under.get(i) == Some(&true) && !heads(cell);
             let name = table && is_name(cell, head);
-            let all = sentences(cell).into_iter().flat_map(cut_long).collect();
+            let all = sentences(cell).into_iter().flat_map(cut_long);
+            let all = match src {
+                "ja" => all.flat_map(at_arrows).collect(),
+                _ => all.collect(),
+            };
             for (t, count) in together(all, src) {
                 let mut lead = String::new();
                 if !out.is_empty() {
@@ -287,7 +427,12 @@ pub fn pieces(text: &str, src: &str, dst: &str) -> Vec<Piece> {
                 }
                 lead.extend(std::iter::repeat_n('\t', tabs));
                 (breaks, tabs) = (0, 0);
-                let copy = name || !to_translate(&t, src) || misread_time(&t);
+                let signed = src == "ja" && crate::page::numbered_name(cell).is_some();
+                let copy =
+                    name || signed || !to_translate(&t, src) || misread_time(&t) || has_version(&t);
+                let bare = unwrapped(&t).filter(|_| src == "ja" && !copy);
+                let around = bare.map(|b| b.0);
+                let t = bare.map_or_else(|| t.clone(), |b| b.1.to_string());
                 let fixed = (table && !name).then(|| heading(&t, dst)).flatten();
                 out.push(Piece {
                     lead,
@@ -296,6 +441,7 @@ pub fn pieces(text: &str, src: &str, dst: &str) -> Vec<Piece> {
                     fixed,
                     count,
                     cell: filled,
+                    around,
                 });
             }
             filled += !cell.trim().is_empty() as usize;
@@ -321,6 +467,10 @@ pub struct Job {
     parts: Vec<String>,
     /// pieces whose translation the checks doubt, and what in it
     doubt: Vec<(usize, String)>,
+    /// the original is Japanese
+    ja: bool,
+    /// the piece the model translated last
+    asked: usize,
 }
 
 impl Job {
@@ -334,6 +484,8 @@ impl Job {
             lost: Vec::new(),
             parts: Vec::new(),
             doubt: Vec::new(),
+            ja: src == "ja",
+            asked: 0,
         };
         j.copy_on();
         j
@@ -401,11 +553,6 @@ impl Job {
         out
     }
 
-    /// The sentence translated last (copied ones do not count).
-    fn last_translated(&self) -> Option<usize> {
-        self.pieces[..self.at].iter().rposition(|p| !p.copy)
-    }
-
     fn add(&mut self, t: &str) {
         let lead = &self.pieces[self.at].lead;
         if !lead.is_empty() {
@@ -419,31 +566,64 @@ impl Job {
     }
 
     fn copy_on(&mut self) {
-        while let Some(p) = self.pieces.get(self.at).filter(|p| p.copy) {
-            let t = p.fixed.map_or_else(|| p.text.clone(), str::to_string);
+        while let Some(p) = self.pieces.get(self.at) {
+            if p.copy {
+                let t = p.fixed.map_or_else(|| p.text.clone(), str::to_string);
+                self.add(&t);
+                continue;
+            }
+            // said before in this text (the name of a row, a button): the same words
+            let same = |i: &usize| {
+                let o = &self.pieces[*i];
+                !o.copy && o.text == p.text && o.around == p.around && !self.lost.contains(i)
+            };
+            let Some(i) = (0..self.at).find(same) else {
+                return;
+            };
+            let again = self.doubt.iter().filter(|d| d.0 == i).map(|d| d.1.clone());
+            let again: Vec<String> = again.collect();
+            self.doubt.extend(again.into_iter().map(|d| (self.at, d)));
+            let t = self.parts[i].clone();
             self.add(&t);
         }
     }
 
     /// The translation of `current`; an empty one leaves the original, marked.
     pub fn done(&mut self, translated: &str) {
-        let Some(now) = self.current() else { return };
+        let Some(now) = self.current().map(str::to_string) else {
+            return;
+        };
         let t = translated.trim();
+        self.asked = self.at;
         if t.is_empty() {
             let t = format!("〔訳せませんでした：{now}〕");
             self.failed += 1;
             self.lost.push(self.at);
             self.add(&t);
         } else {
-            self.add(t);
+            let p = &self.pieces[self.at];
+            let t = match self.ja {
+                true => with_marks(&p.text, t),
+                false => t.to_string(),
+            };
+            let t = match p.around {
+                Some((a, b)) => format!("{a}{t}{b}"),
+                None => t,
+            };
+            self.add(&t);
         }
         self.copy_on();
     }
 
     /// The checks doubt `what` (否定・数字) in the sentence translated last.
     pub fn doubted(&mut self, what: &str) {
-        if let Some(at) = self.last_translated() {
-            self.doubt.push((at, what.to_string()));
+        // and wherever the same sentence got the same translation since
+        let text = self.pieces.get(self.asked).map(|p| p.text.clone());
+        for at in self.asked..self.at {
+            let p = &self.pieces[at];
+            if !p.copy && Some(&p.text) == text.as_ref() {
+                self.doubt.push((at, what.to_string()));
+            }
         }
     }
 
@@ -993,6 +1173,50 @@ mod tests {
         }
         assert_eq!(j.out, "10:圓\ta\n17:0口\tb\nc\td");
         assert_eq!(crate::page::broken_numbers("10:圓"), ["10:圓"]);
+    }
+
+    #[test]
+    fn marks_arrows_and_the_same_words_again() {
+        let m = with_marks;
+        assert_eq!(
+            m("『甲A』と『乙B』", "'ka A' र 'kha B'"),
+            "『ka A』 र 『kha B』"
+        );
+        assert_eq!(m("「はい」と言う", "\"हो\" भन्छ"), "「हो」 भन्छ");
+        assert_eq!(m("【甲】に変更", "[[ka]] मा"), "【ka】 मा");
+        assert_eq!(m("『甲』と【乙】", "[kha] र 'ka'"), "【kha】 र 『ka』");
+        // one lost: nothing is guessed where they differ in kind
+        assert_eq!(m("『甲』と「乙」", "'ka' र kha"), "'ka' र kha");
+        assert_eq!(m("甲", "it's 'ka'"), "it's 'ka'");
+        assert_eq!(m("「甲」", "it's Tom's"), "it's Tom's");
+
+        let mut j = Job::new(
+            "＜体の様子＞\n甲なし→【甲A】に変更\n体温36→37に",
+            "ja",
+            "ne",
+        );
+        assert_eq!(j.current(), Some("体の様子"));
+        j.done("अवस्था");
+        assert_eq!(j.current(), Some("甲なし"));
+        j.done("ka छैन");
+        assert_eq!(j.current(), Some("【甲A】に変更"));
+        j.done("[ka A] मा");
+        assert_eq!(j.current(), Some("体温36→37に"));
+        j.done("x");
+        assert_eq!(j.out, "＜अवस्था＞\nka छैन → 【ka A】 मा\nx");
+
+        // the same sentence is asked for once, and doubted everywhere
+        let mut j = Job::new("検温する。\n入浴\n検温する。\n検温する。", "ja", "ne");
+        j.done("a");
+        j.doubted("数字");
+        assert_eq!(j.current(), Some("入浴"));
+        j.done("b");
+        assert_eq!((j.current(), j.out.as_str()), (None, "a\nb\na\na"));
+        assert_eq!(j.doubts().map(|d| d.0).collect::<Vec<_>>(), [0, 2, 3]);
+
+        let kept = |t: &str| Job::new(t, "ja", "ne").current().is_none();
+        assert!(kept("見本ソフト Ver3.01.0112") && kept("004417 ﾐﾎﾝ ﾋﾟﾉｷｵ"));
+        assert!(!kept("見本ソフト") && !kept("004417 入浴"));
     }
 
     fn b(text: &str, x: f32, y: f32, w: f32, h: f32) -> Boxed {

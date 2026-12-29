@@ -337,6 +337,11 @@ pub fn translate(text: &str, src: &str, dst: &str) -> i64 {
     let (t, a, b) = (cs(text), cs(src), cs(dst));
     unsafe { core::magi_translate_text(t.as_ptr(), a.as_ptr(), b.as_ptr()) }
 }
+/// The same for a cell of a picture: without the conversation, and not part of it.
+pub fn translate_cell(text: &str, src: &str, dst: &str) -> i64 {
+    let (t, a, b) = (cs(text), cs(src), cs(dst));
+    unsafe { core::magi_translate_cell(t.as_ptr(), a.as_ptr(), b.as_ptr()) }
+}
 /// Looks for other wordings of a translation: the id they come with, 0 when it cannot.
 pub fn find_alternatives(text: &str, src: &str, dst: &str, shown: &str) -> i64 {
     let (t, a, b, s) = (cs(text), cs(src), cs(dst), cs(shown));
