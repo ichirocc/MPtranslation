@@ -384,10 +384,14 @@ fn fell(t: &str) -> String {
         });
         // the same with what is told of the one in care (夕食は半分食べました, お風呂に入らず)
         let m = fallen.or_else(|| cared.find(s).ok().flatten());
-        // ますが、 joins two clauses, 自分で is how the one in care does it, うがい and 歯みがき
-        // have no subject
+        // ますが、 joins two clauses (田中さんが、 names one), 自分で is how the one in care does it,
+        // うがい and 歯みがき have no subject
         let bare = s
-            .replace("が、", "、")
+            .replace("すが、", "す、")
+            .replace("たが、", "た、")
+            .replace("だが、", "だ、")
+            .replace("るが、", "る、")
+            .replace("いが、", "い、")
             .replace("自分で", "")
             .replace("うがい", "")
             .replace("みがき", "");
