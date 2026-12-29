@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator d7657587; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator 0aa4471e; do not edit by hand.
 # name	kind (p: pattern, w: words, m: key => value)	value(s)
 SourceWords.NOT_SURELY_NOT	p	(?:(?<=\p{IsHan}\p{IsHiragana}?)([かがさたなばまわら])|(し)|(?<=[べれけげせてでめえねび見出寝着起]))ないとは限ら?(りません|ないです|ない)
 HintWords.VI_NOT_BEFORE	m	bằng kéo => nhạc|đàn|vĩ|dài|lưới|xe	cởi tất => cả|bật|nhiên|yếu	dịch truyền => nhiễm	lão thị => trấn|xã|dân	mang tất => cả|bật|nhiên|yếu	mang xe lăn đến => phòng|tầng|khu|sảnh|cửa|nhà|giường	măng => tô|sét|sông	người sử dụng => thuốc|nó|biện pháp|những|chiếc|xe|ma túy|mạng|điện thoại|internet|sản phẩm|phần mềm|ứng dụng|thực hiện|duy nhất	tháo tất => cả|bật|nhiên|yếu	vàng da => cam|bò|trời|đất	đem xe lăn đến => phòng|tầng|khu|sảnh|cửa|nhà|giường	đi tất => cả|bật|nhiên|yếu
@@ -42,6 +42,7 @@ JaRequests.CALLED_BY	p	(?<=^|[。！!、])([^。、！!？?「」はがもをに
 JaRequests.PATIENT	p	(?<=^|[。、！!？?…\s])(?=(?:まだ|今は|いまは|今も)?、?意識[はが](?:あり?ます(?!か)|ある(?=[。！!よ]|けど|$))|(?:早く|はやく|もう)?(?:お?うち|家|自宅|国|故郷|実家)[にへ]帰りたいと言って)
 JaRequests.BESIDE	p	(?<=^|[。、！!？?…\s])(?=(?:ずっと|いつも|いつでも|すぐ)?(?:そば|側|隣|となり|近く|横|そこ)に(?:ずっと)?(?:い|おり)ますから)
 JaRequests.ALONE	p	(?<=^|[。、！!？?…\s])(?=(?:夜は|夜中に|絶対に|決して)?、?(?:一人|1人|１人|ひとり|独り)で[^。、を！!？?]{0,8}(?:行かせ|歩かせ|入らせ|出さ|立たせ|食べさせ|飲ませ|入浴させ|外出させ)ないで)
+JaRequests.WOKEN	p	(?<=^|[。、！!？?…\s])(?:(?:朝|夜中に|夜中|朝方)、?)?(?:起き|目が覚め|目を覚まし)(?=たら、?(?:すぐ(?:に)?)?、?(?:教え|知らせ|呼ん|連絡し)て(?:ください|下さい|ね|ほしい|もらえ))
 JaRequests.CALLED	p	(?<![をがはもに])(?:呼びかけて|呼んで)も(?=、?(?:返事|反応|応答|答え|目を(?:開け|あけ)))
 JaRequests.WITHOUT	p	(ブレーキを(?:かけ|掛け)|手を洗わ|手袋を(?:し|せ|つけ|着け|はめ))(?:ないで|ずに)、?(?:(?:そば|側)を(?=離れ))?(?=[^、。！!？?]{0,12}(?:離れ|食べ|触ら|さわら|触れ|料理|調理|立た)[^、。！!？?]{0,4}ないで)
 JaRequests.LOCK	p	(鍵を(?:かけ|掛け|閉め))(?:ないで|ずに)(出かけ|外出し)ないで(?=(?:ください|下さい)(?!ま)|[ね。！!]|$)

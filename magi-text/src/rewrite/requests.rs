@@ -31,6 +31,7 @@ struct Ja {
     beside: Regex,
     alone: Regex,
     called: Regex,
+    woken: Regex,
     leave: Regex,
     so_that_not: Regex,
     quit: Regex,
@@ -79,6 +80,7 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
         beside: p("BESIDE"),
         alone: p("ALONE"),
         called: p("CALLED"),
+        woken: p("WOKEN"),
         leave: p("LEAVE"),
         so_that_not: p("SO_THAT_NOT"),
         quit: p("QUIT"),
@@ -268,7 +270,9 @@ pub fn ja_for_vi(ja: &str) -> String {
     t = j::replace(&r.patient, &t, "本人は", 0);
     t = j::replace(&r.beside, &t, "私は", 0);
     t = j::replace(&r.alone, &t, "この人を", 0);
-    t = j::replace(&r.called, &t, "声をかけても", 0).replace("離設", "無断外出");
+    t = j::replace(&r.called, &t, "声をかけても", 0);
+    t = j::replace_all_with(&r.woken, &t, |c| format!("{}たのが分かっ", j::group(c, 0)))
+        .replace("離設", "無断外出");
     if t.contains("お願い") {
         t = j::replace(&r.bathe, &t, "をお風呂に入れてください", 0);
         t = j::replace(&r.feed, &t, "の食事介助をお願い", 0);
