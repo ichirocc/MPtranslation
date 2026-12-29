@@ -201,6 +201,14 @@ public final class Parity {
 
     /** in, out[, a files dir with user_dict/overlay, where to write the dictionaries with those changes in them] */
     public static void main(String[] a) throws Exception {
+        // -Dmagi.compare: every rule also through the app's own Rust entry (MagiText, the mode of the setting rustTextCompare), by
+        // the fields the app's code gives it; needs the library of tools/jni-host on java.library.path
+        boolean compare = System.getProperty("magi.compare") != null;
+        if (compare) {
+            MagiText.onDiff = (kind, in) -> System.err.println("differs\t" + kind + "\t" + in.replace("\n", "\\n"));
+            MagiText.configure(MagiText.COMPARE);
+            if (MagiText.mode() != MagiText.COMPARE) throw new IllegalStateException("not compared: " + MagiText.line());
+        }
         List<UserGlossary.Row> mine = new ArrayList<>();
         for (String[] r : MY_WORDS) mine.add(new UserGlossary.Row(r[0], r[1], r[2], r[3]));
         UserGlossary.set(mine);
@@ -216,5 +224,6 @@ public final class Parity {
         List<String> out = java.util.Arrays.stream(new String(Files.readAllBytes(Paths.get(a[0])), StandardCharsets.UTF_8).split("\n")).parallel()
                 .filter(l -> !l.isEmpty()).map(l -> l + "\t" + run(l)).collect(java.util.stream.Collectors.toList());
         Files.write(Paths.get(a[1]), out, StandardCharsets.UTF_8);
+        if (compare) System.err.println("compared\t" + MagiText.line());
     }
 }
