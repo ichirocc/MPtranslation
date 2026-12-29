@@ -71,15 +71,22 @@ fn main() {
             .map_or_else(|| "?".to_string(), |l| format!("{}:{}", l.file(), l.line()));
         settings::log(&format!("panic at {at}"))
     }));
-    let code = ui::run(smoke);
-    if !smoke {
-        // the setup does not start while this lock is held
+    // the setup does not start while this lock is held
+    let unlock = || {
         if let Ok(h) = _mutex {
             unsafe {
                 let _ = windows::Win32::System::Threading::ReleaseMutex(h);
                 let _ = windows::Win32::Foundation::CloseHandle(h);
             }
         }
+    };
+    // a new version that waited for the app to be closed: now, and the setup starts the app again
+    if !smoke && update::install_at_start(settings::Settings::load().auto_update, unlock) {
+        return;
+    }
+    let code = ui::run(smoke);
+    if !smoke {
+        unlock();
         update::install_if_ready(settings::Settings::load().auto_update);
     }
     std::process::exit(code);

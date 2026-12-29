@@ -90,6 +90,7 @@ fn tidy(dir: &Path, keep: Option<&str>) {
     for e in rd.flatten() {
         let name = e.file_name().to_string_lossy().into_owned();
         if name != "last_check" && Some(name.as_str()) != keep && name != "ready.json" {
+            // (the mark of a start's try goes too: it belongs to the setup that goes)
             let _ = std::fs::remove_file(e.path());
         }
     }
@@ -220,6 +221,39 @@ pub fn start() {
     });
 }
 
+/// Whether the start may install `build` first: once for each build. A setup that failed must not
+/// keep the app from starting, so the second start goes on with the old version (the setup is then
+/// tried again when the app is closed).
+fn first_try_at_start(dir: &Path, build: u64) -> bool {
+    let mark = dir.join("start_tried");
+    let tried = std::fs::read_to_string(&mark)
+        .ok()
+        .and_then(|s| s.trim().parse::<u64>().ok());
+    if tried == Some(build) {
+        return false;
+    }
+    std::fs::write(&mark, build.to_string()).is_ok()
+}
+
+/// At the start, before any window: a setup that waits (the PC was shut down with the app open, or
+/// the app waits beside the clock and is never closed) is installed now, and the setup starts the
+/// app again. True: the setup runs, this process has to end. `unlock` lets the one-instance lock go.
+#[cfg(windows)]
+pub fn install_at_start(on: bool, unlock: impl FnOnce()) -> bool {
+    if !on {
+        return false;
+    }
+    let Some((build, setup)) = ready() else {
+        return false;
+    };
+    if !first_try_at_start(&dir(), build) {
+        return false;
+    }
+    crate::settings::log(&format!("update: installing build {build} at the start"));
+    unlock();
+    run_setup(&setup, true)
+}
+
 /// After the window is gone and the one-instance lock is let go: the downloaded setup,
 /// silently. Not while Windows shuts down or the user signs out.
 #[cfg(windows)]
@@ -232,13 +266,25 @@ pub fn install_if_ready(on: bool) {
         return;
     };
     crate::settings::log(&format!("update: installing build {build}"));
-    // the same folder and the same way (for this user / for all) as before: Inno Setup keeps
-    // them; an installation for all users asks Windows once (UAC)
-    let r = std::process::Command::new(&setup)
-        .args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-"])
-        .spawn();
-    if let Err(e) = r {
-        crate::settings::log(&format!("update: could not start the setup: {e}"));
+    run_setup(&setup, false);
+}
+
+/// The same folder and the same way (for this user / for all) as before: Inno Setup keeps them; an
+/// installation for all users asks Windows once (UAC). `/MAGISTART=1`: the setup starts the app
+/// when it is done (installer/*.iss, [Run]).
+#[cfg(windows)]
+fn run_setup(setup: &Path, start_after: bool) -> bool {
+    let mut c = std::process::Command::new(setup);
+    c.args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-"]);
+    if start_after {
+        c.arg("/MAGISTART=1");
+    }
+    match c.spawn() {
+        Ok(_) => true,
+        Err(e) => {
+            crate::settings::log(&format!("update: could not start the setup: {e}"));
+            false
+        }
     }
 }
 
@@ -309,6 +355,20 @@ mod tests {
         std::fs::write(d.join("old.exe"), b"x").unwrap();
         tidy(&d, Some("s.exe"));
         assert!(!d.join("old.exe").exists() && d.join("s.exe").exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn the_start_tries_a_build_only_once() {
+        let d = std::env::temp_dir().join(format!("magi_update_start_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        assert!(first_try_at_start(&d, 130));
+        assert!(!first_try_at_start(&d, 130)); // it failed: the app starts as it is
+        assert!(first_try_at_start(&d, 131)); // a newer one is tried again
+        assert!(!first_try_at_start(&d, 131));
+        // no folder to write the mark into: no try (it could be tried forever)
+        assert!(!first_try_at_start(&d.join("none"), 132));
         let _ = std::fs::remove_dir_all(&d);
     }
 }

@@ -80,7 +80,11 @@ fn answer(c: &[&str]) -> Option<String> {
             let t = hints::fixed(c[1], c[2], c[3], vec![]);
             let t = hints::own(c[1], c[2], c[3], t);
             let t = names::add(c[1], c[2], c[3], t);
-            terms(&hints::everyday(c[1], c[2], c[3], t))
+            let t = hints::everyday(c[1], c[2], c[3], t);
+            // FixedTerms.add ends with the user's own words
+            let (_, rows) = MY_WORDS.split_once('\n').expect("the stamp");
+            let mine = magi_text::word_table::WordTable::parse([rows]);
+            terms(&mine.first(c[1], c[2], c[3], t))
         }
         "surname" => {
             let kana = surnames::to_katakana(c[1], |_| false);
@@ -124,8 +128,18 @@ const TABLES: [&str; 15] = [
     "phrases_ja_vi",
 ];
 
+/// The user's own words for the my_ kinds: the stamp, then made-up rows, the same as MY_WORDS of Parity.java.
+const MY_WORDS: &str = "t
+申し送り\tもうしおくり\tहस्तान्तरण\tbàn giao
+レク\tれく\tमनोरञ्जन\tgiải trí
+目\tめ\tआँखा\tmắt
+おはよう\t\tशुभ प्रभात\tchào buổi sáng
+家族会議\tかぞくかいぎ\tपरिवार बैठक\tbuổi họp gia đình
+";
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
+    assert!(magi_text::use_table("given_my_words", Some(MY_WORDS)));
     // the dictionaries as the user changed them, written by Parity.java
     for id in TABLES {
         if let Some(dir) = a.get(3) {

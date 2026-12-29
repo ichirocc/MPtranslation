@@ -72,6 +72,73 @@ if ($line -match "whisper=1" -or $line -match "vietnamese=1") {
     Remove-Item Env:MAGI_NO_AVX512, Env:MAGI_NN_KERNEL -ErrorAction SilentlyContinue
 }
 
+# The app's own update (app-rs/src/update.rs), with this same setup standing in for a newer one:
+# at the start the app runs the setup that waits and is started again by it; when it is closed,
+# it runs it once more. Each time a file taken away from the installation must come back, in the
+# same folder, without a question. Only for a build with a number (a build without one never updates).
+$own = 0
+if ([int]::TryParse($env:GITHUB_RUN_NUMBER, [ref]$own) -and $own -gt 0) {
+    Add-Type -Namespace Magi -Name Win -MemberDefinition @"
+[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+"@
+    $upd = Join-Path $env:LOCALAPPDATA "MagiTranslator\update"
+    New-Item -ItemType Directory -Force $upd | Out-Null
+    $next = $own + 1
+    $name = "MagiTranslator-Update-b$next.exe"
+    Copy-Item $setup (Join-Path $upd $name) -Force
+    $offer = @{ build = $next; file = $name; size = (Get-Item $setup).Length; sha256 = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower() }
+    [System.IO.File]::WriteAllText((Join-Path $upd "ready.json"), ($offer | ConvertTo-Json -Compress))
+    $probe = Get-ChildItem $InstallDir -File -Recurse |
+        Where-Object { $_.Name -notmatch '^(MagiTranslator\.exe|unins)' -and $_.Length -lt 5MB } | Select-Object -First 1
+    if (!$probe) { throw "Update test: no file to take away in $InstallDir" }
+    function Wait-Back([string]$what) {
+        for ($i = 0; $i -lt 180 -and !(Test-Path $probe.FullName); $i++) { Start-Sleep -Seconds 1 }
+        if (!(Test-Path $probe.FullName)) {
+            Get-ChildItem (Join-Path $env:LOCALAPPDATA "MagiTranslator\logs") -Filter *.log -ErrorAction SilentlyContinue | Get-Content -Tail 20
+            throw "Update test ($what): the setup did not run ($($probe.Name) did not come back)"
+        }
+        # until the setup is done
+        for ($i = 0; $i -lt 180 -and (Get-Process | Where-Object { $_.Name -like "MagiTranslator-Update-*" }); $i++) { Start-Sleep -Seconds 1 }
+    }
+    function Running { Get-Process -Name "MagiTranslator" -ErrorAction SilentlyContinue }
+
+    # 1. at the start
+    Remove-Item $probe.FullName -Force
+    Remove-Item Env:MAGI_SMOKE_OUT -ErrorAction SilentlyContinue
+    $first = Start-Process -FilePath $exe -PassThru
+    if (!$first.WaitForExit(60000)) {
+        Stop-Process -Id $first.Id -Force -ErrorAction SilentlyContinue
+        throw "Update test (start): the app did not give way to the setup"
+    }
+    Wait-Back "start"
+    for ($i = 0; $i -lt 60 -and !(Running); $i++) { Start-Sleep -Seconds 1 }
+    $again = Running
+    if (!$again) { throw "Update test (start): the setup did not start the app again" }
+    if ((Get-Content (Join-Path $upd "start_tried") -Raw).Trim() -ne "$next") { throw "Update test (start): no mark of the try" }
+    Write-Host "Update at the start: OK (setup ran in $InstallDir, app started again)"
+    $summary += "- Update at the start (same setup as a newer build): OK"
+
+    # 2. when the app is closed (the mark keeps this start from running the setup again)
+    Start-Sleep -Seconds 15
+    $again = Running
+    if (!$again) { throw "Update test (close): the app that was started again is gone" }
+    Remove-Item $probe.FullName -Force
+    foreach ($a in $again) {
+        if ($a.MainWindowHandle -ne [IntPtr]::Zero) { [Magi.Win]::PostMessage($a.MainWindowHandle, 0x0010, [IntPtr]1, [IntPtr]::Zero) | Out-Null }
+    }
+    for ($i = 0; $i -lt 60 -and (Running); $i++) { Start-Sleep -Seconds 1 }
+    if (Running) {
+        Running | Stop-Process -Force -ErrorAction SilentlyContinue
+        throw "Update test (close): the app did not close"
+    }
+    Wait-Back "close"
+    Start-Sleep -Seconds 5
+    if (Running) { Running | Stop-Process -Force; throw "Update test (close): the setup started the app, which only the start's setup may do" }
+    Write-Host "Update when closed: OK"
+    $summary += "- Update when the app is closed: OK"
+    Remove-Item $upd -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 Write-Host "Uninstalling ..."
 $unins = Join-Path $InstallDir "unins000.exe"
 if (Test-Path $unins) {

@@ -283,7 +283,11 @@ pub fn run(kind: &str, a: &[&str]) -> Option<String> {
             let given = given(&a[4..])?;
             let t = given.iter().map(|g| g.0.clone()).collect();
             let mine = crate::word_table::given(f(0)?)?;
-            with_flags(mine.first(f(1)?, f(2)?, f(3)?, t), &given)
+            // the user's rows stand in front as hints, also one that is a given term to hold
+            let own = mine.first(f(1)?, f(2)?, f(3)?, Vec::new()).len();
+            let mut out = mine.first(f(1)?, f(2)?, f(3)?, t);
+            let rest = out.split_off(own.min(out.len()));
+            with_flags(out, &[]) + &with_flags(rest, &given)
         }
         "my_whole" => {
             let mine = crate::word_table::given(f(0)?)?;

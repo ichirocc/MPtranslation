@@ -147,6 +147,22 @@ public final class Parity {
             case "alt_i": return yes(Alternatives.newlyI(f[0], f[1], f[2]));
             case "alt_agrees": return yes(Alternatives.agrees(f[0], java.util.Arrays.asList(f).subList(1, f.length)));
             case "flipped": return yes(TranslationValidator.answerDirection(JaAnswer.Kind.valueOf(f[0]), f[1], f[2]) != null);
+            case "my_first": {
+                List<Glossary.Term> given = new ArrayList<>();
+                for (int i = 4; i + 2 < f.length; i += 3) given.add(new Glossary.Term(f[i], f[i + 1], f[i + 2].equals("1")));
+                StringBuilder b = new StringBuilder();
+                for (Glossary.Term t : UserGlossary.first(f[1], f[2], f[3], given)) b.append(t.source).append('\t').append(t.target).append('\t').append(t.required ? "1" : "").append('\n');
+                return b.toString();
+            }
+            case "my_whole": { String w = UserGlossary.whole(f[1], f[2], f[3]); return w == null ? "-" : w; }
+            case "my_missing": return String.valueOf(UserGlossary.missing(f[1], f[2], f[3], f[4]));
+            case "zeros": {
+                List<TranslationValidator.Issue> issues = new ArrayList<>();
+                for (int i = 2; i + 2 < f.length; i += 3) issues.add(new TranslationValidator.Issue(
+                        f[i].equals("lost") ? TranslationValidator.Kind.NUMBER_LOST : TranslationValidator.Kind.NUMBER_ADDED, f[i + 1].equals("1"), f[i + 2]));
+                String out = NumberRepair.repair(f[0], issues, f[1].equals("1"));
+                return out == null ? "-" : out;
+            }
             case "over": return yes(SentenceEnd.complete(f[0], f[1]));
             case "alt_order": return yes(Alternatives.reordered(f[0], f[1]));
             case "check_ne": return checked(TranslationValidator.validateJaToNe(f[0], f[1], new ArrayList<>()));
@@ -156,6 +172,15 @@ public final class Parity {
     }
 
     private static String yes(boolean b) { return b ? "1" : ""; }
+
+    /** The user's own words for the my_ kinds: made-up rows, the same as MY_WORDS of examples/parity.rs (stamp "t"). */
+    private static final String[][] MY_WORDS = {
+            {"申し送り", "もうしおくり", "हस्तान्तरण", "bàn giao"},
+            {"レク", "れく", "मनोरञ्जन", "giải trí"},
+            {"目", "め", "आँखा", "mắt"},
+            {"おはよう", "", "शुभ प्रभात", "chào buổi sáng"},
+            {"家族会議", "かぞくかいぎ", "परिवार बैठक", "buổi họp gia đình"},
+    };
 
     /** the turns after the input and the output, as source and translation; an unfinished turn has neither */
     private static List<PlamoPrompt.Turn> turns(String[] f) {
@@ -176,6 +201,9 @@ public final class Parity {
 
     /** in, out[, a files dir with user_dict/overlay, where to write the dictionaries with those changes in them] */
     public static void main(String[] a) throws Exception {
+        List<UserGlossary.Row> mine = new ArrayList<>();
+        for (String[] r : MY_WORDS) mine.add(new UserGlossary.Row(r[0], r[1], r[2], r[3]));
+        UserGlossary.set(mine);
         if (a.length > 3) {
             DictOverlay.init(new java.io.File(a[2]));
             for (DictOverlay.Dict d : new DictOverlay.Dict[]{DictOverlay.ASR_CARE_FIX, DictOverlay.HINT_WORDS, DictOverlay.NAME_KANJI, DictOverlay.PLACE_KANJI, DictOverlay.NAME_FIX,
