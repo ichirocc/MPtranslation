@@ -139,7 +139,7 @@ Android 版 magi.496 から写した 3 つです。実際のマイクではま�
 
 同じ音やよく似た音のふだんの言葉になった介護の言葉（「水様便」が「水曜便」、「副食」が「服飾」など）は、すぐ隣の言葉で直します。「解除お願いします」の「介助」のように、その文だけでは決められない言葉は、直前の日本語の発言 3 つに、体を支える話や歯みがきの話があるときだけ直します。どの日本語モデルでも働き、直した発言には「校正」マークが付きます。
 
-決まりは `core/data/` の `asr_care_fix.tsv`・`asr_care_context.tsv`・`care_frame_words.tsv`・`asr_context_fix.tsv` で、Android 版（magi.546、PR 289 まで）と同じものです。計算は `core-rs/src/terms/heard.rs` にあります。
+決まりは `magi-text/src/rules/` の `asr_care_fix.tsv`・`asr_care_context.tsv`・`care_frame_words.tsv`・`asr_context_fix.tsv` で、Android 版（magi.623 まで）と同じ部品をそのまま使います。計算は `magi-text/src/heard.rs` にあります。
 
 ## 介護・医療用語集（日本語↔ネパール語）
 

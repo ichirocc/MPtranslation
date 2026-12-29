@@ -762,3 +762,5 @@ SpO2	अक्सिजनको मात्रा (SpO2)
 内出血	छालामुनि रगत जमेको अवस्था
 # 2026-12-29, own care sentences: 胃ろうからの注入 came out as "filling blood"
 胃ろうからの注入	पेटको नलीबाट पोषण (दूध) दिने
+# 2026-12-29, own sentences: さっきから came out as "from now on"
+さっきから	केही बेरअघिदेखि

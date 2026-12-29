@@ -56,6 +56,8 @@ static PHRASES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
 });
 // 8時10分前 = 7時50分, as the clock is read; 8時10分前後 is about ten past eight
 static BEFORE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.BEFORE"));
+static KANJI_BEFORE: LazyLock<Regex> =
+    LazyLock::new(|| tables::pattern("JaNumberPhrases.KANJI_BEFORE"));
 static NOT_YET: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.NOT_YET"));
 static TENTHS: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.TENTHS"));
 static SHARE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.SHARE"));
@@ -70,6 +72,12 @@ pub fn ja_input(ja: &str) -> String {
         t = j::replace_java(r, &t, with, 0);
     }
     let num = |s: &str| s.parse::<u32>().unwrap_or(0);
+    // 八時十分前 in kanji: Vietnamese got "before 8:10"
+    if t.contains("分前") {
+        t = j::replace_all_with(&KANJI_BEFORE, &t, |c| {
+            crate::check::numbers::to_digits(j::group(c, 0))
+        });
+    }
     let t = j::replace_all_with(&BEFORE, &t, |c| {
         let (h, m) = (num(j::group(c, 1)), num(j::group(c, 2)));
         // only the round minutes that are said this way (8時13分前 is a moment before 8:13)

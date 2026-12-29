@@ -465,3 +465,6 @@ SpO2	SpO2 (độ bão hòa oxy)
 拘縮	co cứng khớp
 経管栄養	cho ăn qua ống
 胃ろうからの注入	bơm sữa dinh dưỡng qua ống mở thông dạ dày
+# 2026-12-29, own sentences: 点滴はあと三十分で終わります came out garbled; さっきから as "since this morning"
+点滴	truyền dịch
+さっきから	từ lúc nãy
