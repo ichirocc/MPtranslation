@@ -814,7 +814,7 @@ pub fn rules(g: &Gray) -> Rules {
             s.at(i);
         } else if s.last > 0
             && (i <= s.line + thick + 2 && p.abs_diff(s.color) <= 12
-                || i <= s.line + 4 * thick && p.abs_diff(s.color) <= 2)
+                || i <= s.line + 12 * thick && p.abs_diff(s.color) <= 2)
         {
             // where another line crosses, or print touches it, there is no paper beside it
             s.at(i);
@@ -1250,6 +1250,16 @@ pub fn tables(g: &Gray, raw: &Picture, letter: f32) -> Vec<Rules> {
             }
             to.sort_by(f32::total_cmp);
         };
+        // and leaves the shadow of one a little beside it
+        let shadow = |v: &f32| {
+            let v = *v + place.y;
+            let within = up.last().is_some_and(|l| v < l + 0.5 * letter)
+                || below.first().is_some_and(|f| v > f - 0.5 * letter);
+            let mut all = plain.across.iter().map(|p| p + place.y);
+            let seen = all.any(|p| (p - v).abs() <= 3.0);
+            within && !seen && edges.iter().all(|e| (e - v).abs() > 3.0)
+        };
+        r.across.retain(|v| !shadow(v));
         add(&mut r.down, plain.down);
         add(&mut r.across, plain.across);
         r.down.iter_mut().for_each(|v| *v += place.x);
@@ -1274,6 +1284,24 @@ pub fn tables(g: &Gray, raw: &Picture, letter: f32) -> Vec<Rules> {
         }
     }
     found.into_iter().map(|f| f.1).collect()
+}
+
+/// The lines of one table through the whole picture, or the tables in its parts. A thick bar and
+/// a few lines that happen to be as high as half the screen are no table through all of it.
+pub fn grids(g: &Gray, raw: &Picture, letter: f32) -> (Rules, Vec<Rules>) {
+    let whole = rules(g).closed(g, letter);
+    if whole.is_grid() && whole.down.len() > 4 {
+        return (whole, Vec::new());
+    }
+    let parts = tables(g, raw, letter);
+    if whole.is_grid() {
+        let most = parts.iter().map(|t| t.down.len()).max().unwrap_or(0);
+        if parts.len() < 2 || most <= whole.down.len() {
+            return (whole, Vec::new());
+        }
+        return (Rules::default(), parts);
+    }
+    (whole, parts)
 }
 
 /// `compose` for a picture with tables in parts of it: the words of each table by themselves,
@@ -2033,6 +2061,9 @@ impl Page {
                     *f = o.clone();
                     f.cell = at;
                     used += 1;
+                } else if let Some((t, shown)) = crate::amount::lost_zeros(&f.text, &o.text) {
+                    f.text = t;
+                    f.doubt.extend(shown);
                 }
             }
         }

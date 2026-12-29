@@ -959,9 +959,11 @@ mod tests {
             let t = std::time::Instant::now();
             let (read, other) = r.read(&p).unwrap();
             let ms = t.elapsed().as_millis();
-            let rules = crate::page::rules(&p.gray());
-            let flat = p.gray().dark_on_light(16).flat(16).evened(16);
-            let tables = crate::page::tables(&flat, &p, read.letter_height());
+            // as `ui::ocr` does it
+            let h = read.level_height();
+            let r = 8.max((1.1 * h) as usize);
+            let flat = p.gray().dark_on_light(r).flat(r).evened(r);
+            let (rules, tables) = crate::page::grids(&flat, &p, h);
             let mut page = crate::page::compose_parts(&read, &rules, &tables);
             page.compare(&other, true);
             page.by_neighbours();

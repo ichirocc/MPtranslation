@@ -372,12 +372,7 @@ fn gaps(
             score(new) > score(old) && digits(new) >= digits(old)
         });
     }
-    let rules = page::rules(&clear).closed(&clear, h);
-    let tables = if rules.is_grid() {
-        Vec::new()
-    } else {
-        page::tables(&clear, &picture, h)
-    };
+    let (rules, tables) = page::grids(&clear, &picture, h);
     if !tables.is_empty() {
         crate::settings::log(&format!("tables in parts of the picture: {}", tables.len()));
     }
