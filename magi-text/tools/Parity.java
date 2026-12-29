@@ -11,6 +11,7 @@ public final class Parity {
     private static String run(String line) {
         String[] c = line.split("\t", -1);
         if (c[0].startsWith("app:")) return escaped(app(c[0].substring(4), java.util.Arrays.copyOfRange(c, 1, c.length)));
+        if (c[0].equals("flow")) return flow(c[1], c[2], c[3]);
         switch (c[0]) {
             case "phr": return JaNumberPhrases.apply(c[1]);
             case "nenum": return NeNumberNormalizer.normalize(c[1]);
@@ -97,6 +98,37 @@ public final class Parity {
                 : tgt.equals("vi") ? Glossary.longestHints(text, Books.B.jaVi) : Books.B.glossary.termsJaNe(text, null, 24);
         return t.stream().sorted(java.util.Comparator.comparing((Glossary.Term x) -> x.source)).map(x -> x.source + "=" + x.target)
                 .collect(java.util.stream.Collectors.joining("|"));
+    }
+
+    /**
+     * A sentence as the app prepares it for the translation model, in the app's order (PlamoTranslator.jaToNe and neToJa,
+     * Translator.jaViRead): the text the model reads, its hints, and the call taken off a Nepali sentence. Without the
+     * conversation, the phrase book and the model. Before and after a change of the rules: tools/changed.sh.
+     */
+    private static String flow(String src, String tgt, String said) {
+        String x = said, call = "";
+        List<Glossary.Term> terms;
+        if (src.equals("ja") && tgt.equals("ne")) {
+            x = JaNormalizer.normalize(ShinshuDialect.toStandard(x));
+            x = JaNumberPhrases.forNepali(JaBelowZero.apply(JaIdioms.rewrite(JaNormalizer.modernize(JaAnswer.declines(x)))));
+            x = JaSubject.withoutBack(x);
+            terms = FixedTerms.add("ja", "ne", x, PlamoTranslator.withSurnames(x, Books.B.glossary.termsJaNe(x, null, PlamoTranslator.MAX_TERMS)));
+        } else if (src.equals("ja")) {
+            x = JaNumberPhrases.forVietnamese(ShinshuDialect.toStandard(x));
+            terms = FixedTerms.add("ja", "vi", x, Glossary.longestHints(x, Books.B.jaVi));
+        } else if (src.equals("ne")) {
+            x = JaIdioms.hindiToNe(java.text.Normalizer.normalize(x, java.text.Normalizer.Form.NFC).replace('|', '।').trim());
+            String[] spokenTo = NeCalls.split(NeNumberNormalizer.forNeJa(PlamoTranslator.written(x)));
+            call = spokenTo[0];
+            x = NeQuotes.mark(SourceWords.neInput(PlamoTranslator.deliberative(spokenTo[1])));
+            terms = FixedTerms.add("ne", "ja", x, Books.B.glossary.termsNeJa(x, PlamoTranslator.MAX_TERMS));
+        } else {
+            x = ViNormalizer.forViJa(x);
+            terms = FixedTerms.add("vi", "ja", x, new ArrayList<>());
+        }
+        StringBuilder hints = new StringBuilder();
+        for (Glossary.Term t : terms) hints.append(hints.length() > 0 ? ";" : "").append(t.source).append('=').append(t.target).append(t.required ? "!" : "");
+        return escaped(x) + "\t" + escaped(hints.toString()) + "\t" + escaped(call);
     }
 
     private static String issues(List<TranslationValidator.Issue> v) {
@@ -204,6 +236,12 @@ public final class Parity {
         // -Dmagi.compare: every rule also through the app's own Rust entry (MagiText, the mode of the setting rustTextCompare), by
         // the fields the app's code gives it; needs the library of tools/jni-host on java.library.path
         boolean compare = System.getProperty("magi.compare") != null;
+        // -Dmagi.rust: the Rust's answers are the ones used (the setting rustText): the output of this run against a run
+        // without it shows what the switch would change, the reading back of an answer included
+        if (System.getProperty("magi.rust") != null) {
+            MagiText.configure(MagiText.ON);
+            if (MagiText.mode() != MagiText.ON) throw new IllegalStateException("not on: " + MagiText.line());
+        }
         if (compare) {
             MagiText.onDiff = (kind, in) -> System.err.println("differs\t" + kind + "\t" + in.replace("\n", "\\n"));
             MagiText.configure(MagiText.COMPARE);
@@ -224,6 +262,6 @@ public final class Parity {
         List<String> out = java.util.Arrays.stream(new String(Files.readAllBytes(Paths.get(a[0])), StandardCharsets.UTF_8).split("\n")).parallel()
                 .filter(l -> !l.isEmpty()).map(l -> l + "\t" + run(l)).collect(java.util.stream.Collectors.toList());
         Files.write(Paths.get(a[1]), out, StandardCharsets.UTF_8);
-        if (compare) System.err.println("compared\t" + MagiText.line());
+        if (compare || MagiText.mode() == MagiText.ON) System.err.println("compared\t" + MagiText.line());
     }
 }

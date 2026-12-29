@@ -197,6 +197,8 @@ struct OtherTask {
     shown: String,
     /// a word of the text and its translation (`write_with_word`), instead of a search
     word: Option<(String, String)>,
+    /// `text` is a translation that goes back into `dst` (`translate_back`), instead of a search
+    back: bool,
 }
 /// what the translation worker does next
 enum Work {
@@ -1065,7 +1067,17 @@ impl Runtime {
         {
             return 0;
         }
-        self.ask_other(text, src, dst, shown, None)
+        self.ask_other(text, src, dst, shown, None, false)
+    }
+
+    /// Puts the translation `shown` (in `src`) back into the language it was made from (`dst`),
+    /// for the user to compare, once nothing is to be translated. The result comes as those of
+    /// `find_alternatives`, which it ends; 0 when it cannot be done.
+    pub fn translate_back(&self, shown: &str, src: &str, dst: &str) -> i64 {
+        if !self.workers_running.load(Ordering::SeqCst) || shown.trim().is_empty() || src == dst {
+            return 0;
+        }
+        self.ask_other(shown, src, dst, "", None, true)
     }
 
     /// Translates `text` once more with `chosen` for its word `word`. The result comes as those
@@ -1083,7 +1095,14 @@ impl Runtime {
         {
             return 0;
         }
-        self.ask_other(text, src, dst, "", Some((word.into(), chosen.into())))
+        self.ask_other(
+            text,
+            src,
+            dst,
+            "",
+            Some((word.into(), chosen.into())),
+            false,
+        )
     }
 
     fn ask_other(
@@ -1093,6 +1112,7 @@ impl Runtime {
         dst: &str,
         shown: &str,
         word: Option<(String, String)>,
+        back: bool,
     ) -> i64 {
         let mut st = lock(&self.state);
         let id = self.other_ids.fetch_add(1, Ordering::SeqCst) + 1;
@@ -1104,6 +1124,7 @@ impl Runtime {
             dst: dst.to_string(),
             shown: shown.to_string(),
             word,
+            back,
         });
         drop(st);
         self.trans_cv.notify_all();
@@ -1661,6 +1682,15 @@ impl Runtime {
             let mut llm = lock(&self.llm);
             let tr = llm.as_mut()?;
             tr.set_tone(self.ja_tone.load(Ordering::SeqCst));
+            if o.back {
+                let r = tr.back_translation(&o.text, &o.src, &o.dst, &valid);
+                return r.ok().map(|t| {
+                    t.map_or(0, |t| {
+                        tell(&t, "", 0);
+                        1
+                    })
+                });
+            }
             if let Some((word, chosen)) = &o.word {
                 let r = tr.with_word(&o.text, &o.src, &o.dst, (word, chosen), &valid);
                 return r.ok().map(|c| {

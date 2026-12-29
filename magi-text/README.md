@@ -41,3 +41,10 @@ While the Java is still the source (until the app's default is the Rust, issue 3
    app's JNI entry built for the desktop in `tools/jni-host`): each rule is asked of the Rust by the fields the app's
    own code gives, and `MagiText` counts the differences. A new `MagiText.pick` / `test` call needs its kind in
    `src/parity.rs` and a line in `tools/Parity.java` that reaches it.
+7. `tools/parity.sh` then takes whole sentences through the app's order (the kind `flow` of `tools/Parity.java`: the
+   text for the model, the hints, the call), once comparing each rule and once with the Rust's answers in use
+   (`-Dmagi.rust`, the setting rustText): the two outputs must be equal. Sentences of a direction go in
+   `tools/sentences/<src>-<tgt>.tsv` (made-up sentences only).
+8. `sh magi-text/tools/changed.sh [table ...]` lists the sentences whose text for the model, hints or call differ
+   between `origin/main` and this checkout (`BASE=<ref>` for another commit). A table is lines of src, tgt, sentence;
+   sentences that may not be in the repository are given this way and stay outside it.
