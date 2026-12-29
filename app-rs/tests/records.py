@@ -271,3 +271,60 @@ def cut(rows=CUT, names=True, space=1, size=15, pitch=16):
 def scale(im, k):
     """the screen shown enlarged by the program and captured again"""
     return im.resize((int(im.width * k), int(im.height * k)), Image.BILINEAR)
+
+
+BUTTONS = ["終了", "利用者", "計画", "体操", "食事", "排せつ", "日報", "集計"]
+DAY = [
+    ["見本　花子", "07:20", "主食：10/10、副食：9/10、飲み物：180、汁：10/10\n手伝いにて全部召し上がる。"],
+    ["", "09:40", "部屋で麦茶200mlとゼリーを召し上がる。"],
+    ["", "11:50", "主食：8/10、副食：6/10、飲み物：150、汁：4/10\n持ってこられたみかんジュース125mlを召し上がる。"],
+    ["", "15:30", "ご家族と会われる。\n次は靴下を持って来て下さる。"],
+    ["例田　一郎", "16:10", "ご家族と会われる。"],
+    ["試験　一子", "14:10", "水分名：お茶、水分量：200\n部屋へ行くと明るい顔で過ごされている。お茶を飲みますかとお聞きすると「いいの、うれしいね」と笑われる。庭の花の話をされ、昔は畑で豆を作っていたとのこと。残りのお茶もゆっくり飲まれ、「また来てね」と話される。"],
+]
+
+
+def desk(size=14, pitch=16):
+    """The whole screen of such a program: buttons, an empty table on the left, the day's records in the right half.
+    No line of a table is longer than half the picture."""
+    global F
+    F = ImageFont.truetype(path_, size)
+    im = Image.new("RGB", (1360, 768), (240, 243, 248))
+    d = ImageDraw.Draw(im)
+    d.fontmode = "1"
+    d.rectangle([0, 0, 1360, 26], fill=(40, 100, 220))
+    text(d, 500, 6, "日々の記録", "white")
+    truth = ["日々の記録", "\t".join(BUTTONS)]
+    for k, b in enumerate(BUTTONS):
+        d.rectangle([10 + 100 * k, 40, 100 + 100 * k, 66], fill=(215, 225, 245), outline=(110, 120, 150))
+        text(d, 22 + 100 * k, 46, b, "black")
+    line = (60, 60, 80)
+    for y in (150, 172, 300, 430):
+        d.line([(10, y), (560, y)], fill=line)
+    for x in (10, 200, 270, 560):
+        d.line([(x, 150), (x, 430)], fill=line)
+    xs = [600, 710, 770, 1160]
+    y = 150
+    d.rectangle([600, y, 1160, y + 40], fill=(120, 170, 235))
+    text(d, 850, y + 3, "利用者の様子", "black")
+    for x, t in zip(xs, HEAD):
+        text(d, x + 12, y + 23, t, "black")
+    d.line([(600, y), (1160, y)], fill=line)
+    d.line([(600, y + 20), (1160, y + 20)], fill=line)
+    truth += ["利用者の様子", "\t".join(HEAD)]
+    y += 40
+    top = y
+    for name, time, note in DAY:
+        d.line([(600 if name else 710, y), (1160, y)], fill=line)
+        lines = wrap(note, 23)
+        text(d, 603, y + 2, name, "black")
+        text(d, 714, y + 2, time, "black")
+        for i, l in enumerate(lines):
+            text(d, 773, y + 2 + i * pitch, l, "black")
+        truth.append("\t".join(c for c in (name, time, note.replace("\n", " ")) if c))
+        y += len(lines) * pitch + 3
+    d.line([(600, y), (1160, y)], fill=line)
+    for x in xs:
+        d.line([(x, 170 if x not in (600, 1160) else 150), (x, y)], fill=line)
+    F = ImageFont.truetype(path_, SIZE)
+    return im, "\n".join(truth)

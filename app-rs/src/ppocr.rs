@@ -902,7 +902,9 @@ mod tests {
             let (read, other) = r.read(&p).unwrap();
             let ms = t.elapsed().as_millis();
             let rules = crate::page::rules(&p.gray());
-            let mut page = crate::page::compose(&read, &rules);
+            let flat = p.gray().dark_on_light(16).flat(16).evened(16);
+            let tables = crate::page::tables(&flat, read.letter_height());
+            let mut page = crate::page::compose_parts(&read, &rules, &tables);
             page.compare(&other, true);
             page.by_neighbours();
             let high = read.letter_height();
