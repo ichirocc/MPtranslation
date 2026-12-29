@@ -329,6 +329,68 @@ vi	ja	(?<!\p{L})(?:mắc|nghẹn|kẹt|hóc) (?:lại )?ở cổ(?!\p{L}| (?:tay
 vi	ja	(?<!\p{L})ở dưới sàn(?!\p{L}| (?:xe|nhảy))	床の上にいる	rơi|đổ|nhặt
 # 越→日（公開モデル fix_1、2026-12-28 の Nano との比べ）：「chị đến giúp em với」（来て手伝って）が「私が助けに行きます」と逆になった
 vi	ja	(?<!\p{L})(?:[Cc]hị|[Aa]nh|[Cc]ô) (?:đến|tới|qua) giúp (?:em|tôi)(?: với| nhé| ngay| đi| ngay đi)(?=[,.!?]|$)	手伝いに来てください	
+# 日→越・越→日（公開モデル fix_1、4 回目の読み合わせ、2026-12-29）：柵を外そうと＝「hàng rào」（垣根、FixedTerms.BED_RAIL へ）、短い返事「Chưa ạ.」＝「いいえ」
+vi	ja	^(?:Dạ,? )?[Cc]hưa ạ(?=[.!]?$)	まだです	
+# 越→日（公開モデル fix_1、2026-12-29）：順番の thứ が曜日に。ngày thứ bảy sau mổ＝「土曜日」、tháng thứ ba＝「3月」、bữa thứ bảy＝「土曜日の食事」、hàng thứ bảy＝「7番線」。
+# ngày は後ろが sau / nằm viện / kể từ などのときだけ（ngày thứ sáu tuần sau は金曜）
+vi	ja	(?<!\p{L})[Nn]gày thứ hai(?= (?:sau|nằm viện|nhập viện|ở viện|ở bệnh viện|kể từ|điều trị|dùng thuốc|uống thuốc|dùng kháng sinh|tiêm|truyền)(?!\p{L}))	2日目	
+vi	ja	(?<!\p{L})[Nn]gày thứ ba(?= (?:sau|nằm viện|nhập viện|ở viện|ở bệnh viện|kể từ|điều trị|dùng thuốc|uống thuốc|dùng kháng sinh|tiêm|truyền)(?!\p{L}))	3日目	
+vi	ja	(?<!\p{L})[Nn]gày thứ tư(?= (?:sau|nằm viện|nhập viện|ở viện|ở bệnh viện|kể từ|điều trị|dùng thuốc|uống thuốc|dùng kháng sinh|tiêm|truyền)(?!\p{L}))	4日目	
+vi	ja	(?<!\p{L})[Nn]gày thứ bốn(?= (?:sau|nằm viện|nhập viện|ở viện|ở bệnh viện|kể từ|điều trị|dùng thuốc|uống thuốc|dùng kháng sinh|tiêm|truyền)(?!\p{L}))	4日目	
+vi	ja	(?<!\p{L})[Nn]gày thứ năm(?= (?:sau|nằm viện|nhập viện|ở viện|ở bệnh viện|kể từ|điều trị|dùng thuốc|uống thuốc|dùng kháng sinh|tiêm|truyền)(?!\p{L}))	5日目	
+vi	ja	(?<!\p{L})[Nn]gày thứ sáu(?= (?:sau|nằm viện|nhập viện|ở viện|ở bệnh viện|kể từ|điều trị|dùng thuốc|uống thuốc|dùng kháng sinh|tiêm|truyền)(?!\p{L}))	6日目	
+vi	ja	(?<!\p{L})[Nn]gày thứ (?:bảy|bẩy)(?= (?:sau|nằm viện|nhập viện|ở viện|ở bệnh viện|kể từ|điều trị|dùng thuốc|uống thuốc|dùng kháng sinh|tiêm|truyền)(?!\p{L}))	7日目	
+vi	ja	(?<!\p{L})[Nn]gày thứ tám(?= (?:sau|nằm viện|nhập viện|ở viện|ở bệnh viện|kể từ|điều trị|dùng thuốc|uống thuốc|dùng kháng sinh|tiêm|truyền)(?!\p{L}))	8日目	
+vi	ja	(?<!\p{L})[Nn]gày thứ chín(?= (?:sau|nằm viện|nhập viện|ở viện|ở bệnh viện|kể từ|điều trị|dùng thuốc|uống thuốc|dùng kháng sinh|tiêm|truyền)(?!\p{L}))	9日目	
+vi	ja	(?<!\p{L})[Nn]gày thứ mười(?= (?:sau|nằm viện|nhập viện|ở viện|ở bệnh viện|kể từ|điều trị|dùng thuốc|uống thuốc|dùng kháng sinh|tiêm|truyền)(?!\p{L}))	10日目	
+vi	ja	(?<!\p{L})[Tt]háng thứ hai(?!\p{L})	2か月目	
+vi	ja	(?<!\p{L})[Bb]ữa(?: ăn)? thứ hai(?!\p{L})	2回目の食事	
+vi	ja	(?<!\p{L})[Hh]àng thứ hai(?!\p{L})	2列目	
+vi	ja	(?<!\p{L})[Tt]háng thứ ba(?!\p{L})	3か月目	
+vi	ja	(?<!\p{L})[Bb]ữa(?: ăn)? thứ ba(?!\p{L})	3回目の食事	
+vi	ja	(?<!\p{L})[Hh]àng thứ ba(?!\p{L})	3列目	
+vi	ja	(?<!\p{L})[Tt]háng thứ tư(?!\p{L})	4か月目	
+vi	ja	(?<!\p{L})[Bb]ữa(?: ăn)? thứ tư(?!\p{L})	4回目の食事	
+vi	ja	(?<!\p{L})[Hh]àng thứ tư(?!\p{L})	4列目	
+vi	ja	(?<!\p{L})[Tt]háng thứ bốn(?!\p{L})	4か月目	
+vi	ja	(?<!\p{L})[Bb]ữa(?: ăn)? thứ bốn(?!\p{L})	4回目の食事	
+vi	ja	(?<!\p{L})[Hh]àng thứ bốn(?!\p{L})	4列目	
+vi	ja	(?<!\p{L})[Tt]háng thứ năm(?!\p{L})	5か月目	
+vi	ja	(?<!\p{L})[Bb]ữa(?: ăn)? thứ năm(?!\p{L})	5回目の食事	
+vi	ja	(?<!\p{L})[Hh]àng thứ năm(?!\p{L})	5列目	
+vi	ja	(?<!\p{L})[Tt]háng thứ sáu(?!\p{L})	6か月目	
+vi	ja	(?<!\p{L})[Bb]ữa(?: ăn)? thứ sáu(?!\p{L})	6回目の食事	
+vi	ja	(?<!\p{L})[Hh]àng thứ sáu(?!\p{L})	6列目	
+vi	ja	(?<!\p{L})[Tt]háng thứ (?:bảy|bẩy)(?!\p{L})	7か月目	
+vi	ja	(?<!\p{L})[Bb]ữa(?: ăn)? thứ (?:bảy|bẩy)(?!\p{L})	7回目の食事	
+vi	ja	(?<!\p{L})[Hh]àng thứ (?:bảy|bẩy)(?!\p{L})	7列目	
+vi	ja	(?<!\p{L})[Tt]háng thứ tám(?!\p{L})	8か月目	
+vi	ja	(?<!\p{L})[Bb]ữa(?: ăn)? thứ tám(?!\p{L})	8回目の食事	
+vi	ja	(?<!\p{L})[Hh]àng thứ tám(?!\p{L})	8列目	
+vi	ja	(?<!\p{L})[Tt]háng thứ chín(?!\p{L})	9か月目	
+vi	ja	(?<!\p{L})[Bb]ữa(?: ăn)? thứ chín(?!\p{L})	9回目の食事	
+vi	ja	(?<!\p{L})[Hh]àng thứ chín(?!\p{L})	9列目	
+vi	ja	(?<!\p{L})[Tt]háng thứ mười(?!\p{L})	10か月目	
+vi	ja	(?<!\p{L})[Bb]ữa(?: ăn)? thứ mười(?!\p{L})	10回目の食事	
+vi	ja	(?<!\p{L})[Hh]àng thứ mười(?!\p{L})	10列目	
+# 越→日（公開モデル fix_1、6 回目の読み合わせ、2026-12-29）：đêm thứ ba ở viện＝「火曜日の夜」、giường số năm＝「5年寝込む」、vỉ thuốc hạ sốt＝「破傷風の薬」
+vi	ja	(?<!\p{L})[Đđ]êm thứ hai(?= (?:ở (?:bệnh )?viện|nằm viện|nhập viện|sau (?:mổ|khi|phẫu thuật|sinh)|kể từ)(?!\p{L}))	2日目の夜	
+vi	ja	(?<!\p{L})[Đđ]êm thứ ba(?= (?:ở (?:bệnh )?viện|nằm viện|nhập viện|sau (?:mổ|khi|phẫu thuật|sinh)|kể từ)(?!\p{L}))	3日目の夜	
+vi	ja	(?<!\p{L})[Đđ]êm thứ tư(?= (?:ở (?:bệnh )?viện|nằm viện|nhập viện|sau (?:mổ|khi|phẫu thuật|sinh)|kể từ)(?!\p{L}))	4日目の夜	
+vi	ja	(?<!\p{L})[Đđ]êm thứ bốn(?= (?:ở (?:bệnh )?viện|nằm viện|nhập viện|sau (?:mổ|khi|phẫu thuật|sinh)|kể từ)(?!\p{L}))	4日目の夜	
+vi	ja	(?<!\p{L})[Đđ]êm thứ năm(?= (?:ở (?:bệnh )?viện|nằm viện|nhập viện|sau (?:mổ|khi|phẫu thuật|sinh)|kể từ)(?!\p{L}))	5日目の夜	
+vi	ja	(?<!\p{L})[Đđ]êm thứ sáu(?= (?:ở (?:bệnh )?viện|nằm viện|nhập viện|sau (?:mổ|khi|phẫu thuật|sinh)|kể từ)(?!\p{L}))	6日目の夜	
+vi	ja	(?<!\p{L})[Đđ]êm thứ (?:bảy|bẩy)(?= (?:ở (?:bệnh )?viện|nằm viện|nhập viện|sau (?:mổ|khi|phẫu thuật|sinh)|kể từ)(?!\p{L}))	7日目の夜	
+vi	ja	(?<!\p{L})[Đđ]êm thứ tám(?= (?:ở (?:bệnh )?viện|nằm viện|nhập viện|sau (?:mổ|khi|phẫu thuật|sinh)|kể từ)(?!\p{L}))	8日目の夜	
+vi	ja	(?<!\p{L})[Đđ]êm thứ chín(?= (?:ở (?:bệnh )?viện|nằm viện|nhập viện|sau (?:mổ|khi|phẫu thuật|sinh)|kể từ)(?!\p{L}))	9日目の夜	
+vi	ja	(?<!\p{L})[Đđ]êm thứ mười(?= (?:ở (?:bệnh )?viện|nằm viện|nhập viện|sau (?:mổ|khi|phẫu thuật|sinh)|kể từ)(?!\p{L}))	10日目の夜	
+vi	ja	(?<!\p{L})(?:giường|phòng|bàn|tầng|ghế) số năm(?!\p{L})	5番	
+vi	ja	(?<!\p{L})thuốc hạ sốt(?!\p{L})	解熱剤	
+vi	ja	^Mai(?= (?!là |ơi)[^.!?]*(?<!\p{L})(?:hôm qua|tối qua|đêm qua|hôm nay)(?!\p{L}))	マイさん	
+# 日→越（公開モデル fix_1、5 回目の読み合わせ、2026-12-29）：左の膝が痛い＝「Đùi」（太もも）、酸素は外さないで＝「thả oxy」（放す）
+ja	vi	(?<!\p{IsHan})(?:膝|ひざ)(?=が痛|を痛|の痛)	đầu gối	
+ja	vi	酸素(?=は(?:外|はず)[さしすせそ])	ống thở oxy	
+ja	vi	酸素を(?:外|はず)(?=[さしすせそ])	tháo ống thở oxy	
 # とろみ剤・ブレーキが別の物に、足元・飲み込みが崩れた言葉に（公開モデル、2026-12-29。Windows 版の再検証から）
 ne	ja	(?<!\p{L})(?:थिकनर|थिकनेर|थिक्नर)	とろみ剤	
 ne	ja	(?<!\p{L})ब्रेक (?:नलगाई(?:कन)?|नलगाइकन|नलगाएर)(?= )(?![^।.!?]* न[^ ।.!?]*नु)	ブレーキをかけずに	
