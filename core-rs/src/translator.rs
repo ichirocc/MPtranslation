@@ -21,7 +21,7 @@ pub const HISTORY_TTL: Duration = Duration::from_secs(180);
 const N_CTX: i32 = 1536;
 const MAX_PROMPT_TOKENS: usize = 1200;
 const HARD_PROMPT_LIMIT: usize = 1280;
-const MAX_GEN: usize = 384;
+const MAX_GEN: usize = 512;
 const MAX_HISTORY: usize = 3;
 /// Examples given after the conversation: at most this many, at least this similar
 /// (Dice on character bigrams): the Android app's setting (ja -> ne chrF++ up on all
@@ -252,8 +252,18 @@ pub type SlowSink = Box<dyn Fn() + Send>;
 /// it follows the most tokens the text can need. After that the reader is told, and nothing is cut
 /// off: Nepali and Japanese say "not" with the last word, so half a sentence can mean the opposite.
 fn time_limit(text: &str) -> std::time::Duration {
-    let tokens = MAX_GEN.min(retry::max_tokens(text)) as u64;
+    let tokens = retry::max_tokens(text).min(384) as u64;
     std::time::Duration::from_millis(2_500 + 50 * tokens)
+}
+
+/// The most tokens a translation of `text` may take (PlamoTranslator.maxTokens). A line of a record (times, figures,
+/// medicines) takes more of them per letter than speech: on the phone, 48 letters met the cap of 192 and were cut off.
+fn most_tokens(text: &str, dst_code: &str) -> usize {
+    if dst_code == "ja" {
+        retry::max_tokens(text)
+    } else {
+        (48 + 5 * text.encode_utf16().count()).min(512)
+    }
 }
 
 /// A translation that was cut off must not look like a finished sentence.
@@ -1671,7 +1681,7 @@ impl Translator {
         // does not see (one without spaces)
         let max_gen = MAX_GEN
             .min(N_CTX as usize - nt)
-            .min(retry::max_tokens(text));
+            .min(most_tokens(text, dst_code));
         let end = self
             .plamo
             .borrow_mut()
@@ -1945,5 +1955,14 @@ mod tests {
         assert_eq!(left_open("Tôi không thể gập đầu"), "Tôi không thể gập đầu…");
         assert_eq!(left_open("薬を。"), "薬を…");
         assert_eq!(left_open("।"), "");
+    }
+
+    #[test]
+    fn a_line_of_a_record_may_take_more_tokens() {
+        let cell = "あ".repeat(48);
+        assert_eq!(super::most_tokens(&cell, "ne"), 288);
+        assert_eq!(super::most_tokens(&cell, "vi"), 288);
+        assert_eq!(super::most_tokens(&cell, "ja"), 192);
+        assert_eq!(super::most_tokens(&"あ".repeat(300), "ne"), 512);
     }
 }
