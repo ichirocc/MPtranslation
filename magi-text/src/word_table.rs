@@ -223,11 +223,12 @@ fn places(src: &str, text: &[char], word: &str) -> Vec<(usize, usize)> {
         }
         let before = i.checked_sub(1).map(|k| hay[k]);
         let after = hay.get(end).copied();
+        // Java looks at one UTF-16 unit beside it: half of 𠮷 is no letter there
         let inside = if src == "vi" {
             [before, after]
                 .iter()
                 .flatten()
-                .any(|c| c.is_alphanumeric())
+                .any(|c| c.len_utf16() == 1 && c.is_alphanumeric())
         } else {
             inside_word(&w, before, after)
         };
@@ -382,6 +383,8 @@ mod tests {
             ("ja", "ne", "会社に電話します。", ""),
             ("ja", "ne", "会は中止です。", "会=सभा;"),
             ("vi", "ja", "Tôi thấy rời giường1.", ""),
+            // as in Java, which sees half of 𠮷
+            ("vi", "ja", "𠮷họp sáng.", "họp sáng=朝の会;"),
         ] {
             assert_eq!(hints(src, tgt, text, &[]), want, "{text}");
         }
