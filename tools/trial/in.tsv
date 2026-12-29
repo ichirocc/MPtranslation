@@ -2,64 +2,38 @@ vi	ja	Ông không có mạch.
 vi	ja	Không có mạch.
 vi	ja	Bà không còn mạch nữa.
 vi	ja	Bệnh nhân mất mạch rồi.
-vi	ja	Tôi không thấy mạch của ông.
-vi	ja	Ông không có mạch đập.
 vi	ja	Ông không thở, không có mạch.
 vi	ja	Mạch không đập nữa.
+vi	ja	Ông có mạch không?
+vi	ja	Có mạch nhưng không thở.
+vi	ja	Phòng này không có mạch điện.
 ne	ja	पानीमा थिकनर नहाली खुवाएँ।
-ne	ja	पानीमा थिकनर नहालिकन खुवाएँ।
-ne	ja	पानीमा थिकनर नहालेर खुवाएँ।
-ne	ja	थिकनर बिना पानी खुवाएँ।
-ne	ja	पानीमा थिकनर हालेको छैन। त्यसै खुवाएँ।
-ne	ja	पानी बाक्लो नबनाई दिएँ।
-ne	ja	पानी बाक्लो नबनाइकन दिएँ।
+ne	ja	चियामा थिकनर नहालेर दिएँ।
 ne	ja	पानीमा थिकनर हालेर खुवाएँ।
-ne	ja	हात नधोई खाना दिएँ।
-ne	ja	हात नधोइकन खाना दिएँ।
-ne	ja	पञ्जा नलगाई सफा गरेँ।
-ne	ja	पञ्जा नलगाइकन सफा गरेँ।
+ne	ja	पानीमा थिकनर हाल्नुहोस्।
+ne	ja	थिकनर कति हाल्ने?
+ne	ja	पानी बाक्लो नबनाई दिएँ।
 ne	ja	ब्रेक नलगाई ह्वीलचेयरबाट उठाएँ।
-ne	ja	ब्रेक नलगाइकन ह्वीलचेयरबाट उठाएँ।
-ne	ja	नसोधी औषधि दिएँ।
-ne	ja	नसोधिकन औषधि दिएँ।
-ne	ja	केही नखाई औषधि खानुभयो।
-ne	ja	केही नखाइकन औषधि खानुभयो।
+ne	ja	ब्रेक नलगाई नउठाउनुहोस्।
 vi	ja	Phòng 302, hai viên.
-vi	ja	Phòng 302, hai viên thuốc.
-vi	ja	Phòng 302 uống hai viên.
-vi	ja	Hai viên ạ.
 vi	ja	Bà Suzuki, ba viên.
 vi	ja	Phòng 302, 2 viên.
-vi	ja	Sáng một viên, tối hai viên.
+vi	ja	Phòng 302, hai viên ạ.
+vi	ja	Bà Suzuki, sáng một viên, tối hai viên.
 ja	vi	水を200ml飲ませてください。
-ja	vi	利用者さんに水を200ml飲ませてください。
 ja	ne	水を200ml飲ませてください。
-ja	ne	利用者さんに水を200ml飲ませてください。
 ja	vi	朝も5mg、昼も5mg、夜も5mg飲ませてください。
-ja	vi	利用者さんに、朝も5mg、昼も5mg、夜も5mg飲ませてください。
-ja	ne	利用者さんに、朝も5mg、昼も5mg、夜も5mg飲ませてください。
+ja	ne	朝も5mg、昼も5mg、夜も5mg飲ませてください。
 ja	vi	朝は2錠、夜は1錠飲ませてください。
-ja	vi	利用者さんに、朝は2錠、夜は1錠飲ませてください。
 ja	ne	朝は2錠、夜は1錠飲ませてください。
+ja	vi	痛み止めを6時間おきに1錠飲ませてください。
+ja	ne	痛み止めを6時間おきに1錠飲ませてください。
 ja	vi	飲み込みが悪いです。
 ja	vi	うまく飲み込めません。
-ja	vi	利用者さんは、うまく飲み込めません。
-ja	ne	飲み込みが悪いです。
-ja	ne	利用者さんは、飲み込みが悪いです。
+ja	vi	田中さんは飲み込みが悪いです。
 ja	vi	足元に気をつけてください。
 ja	vi	足元に注意してください。
 ja	vi	足元に気をつけて歩いてください。
 ja	vi	ろれつが回っていません。
 ja	ne	ろれつが回っていません。
-ja	vi	利用者さんは、ろれつが回っていません。
-ja	ne	利用者さんは、ろれつが回っていません。
-ja	vi	今朝から尿が出ていません。
-ja	ne	今朝から尿が出ていません。
-ja	vi	利用者さんは、今朝から尿が出ていません。
-ja	vi	うんちが3日出ていません。
-ja	ne	うんちが3日出ていません。
-ja	vi	利用者さんは、うんちが3日出ていません。
-ja	ne	廊下で転びました。
-ja	vi	廊下で転びました。
-ja	ne	夜中に一度も起きませんでした。
-ja	vi	夜中に一度も起きませんでした。
+ja	vi	さっきから、ろれつが回っていません。

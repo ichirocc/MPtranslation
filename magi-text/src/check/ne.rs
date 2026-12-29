@@ -75,7 +75,14 @@ const NOT_NEGATION: &[&str] = &[
     "नलबाट",
     "नलका",
     "नलले",
-    "नसा",
+    "नसाको",
+    "नसामा",
+    "नसाबाट",
+    "नसाले",
+    "नसालाई",
+    "नसाह",
+    "नसाका",
+    "नसाकी",
     "नक्कली",
     "नतिजा",
     "नर्सरी",
@@ -241,7 +248,11 @@ pub fn has_negation(ne: &str) -> bool {
         {
             return true;
         }
-        if len >= 3 && j::is_match(&NEG_PREFIX, w) && !NOT_NEGATION.iter().any(|x| w.starts_with(x))
+        // नसा, a vein; not नसाट्नुहोस् (do not mix up), नसार्नुहोस्
+        if len >= 3
+            && j::is_match(&NEG_PREFIX, w)
+            && w != "नसा"
+            && !NOT_NEGATION.iter().any(|x| w.starts_with(x))
         {
             return true;
         }
