@@ -1,6 +1,7 @@
 //! The text of a picture with its layout: from the reader's words and their places, the
 //! cells of a table, its rows, columns of text and vertical lines, in reading order
 //! (docs/picture-translation.md, 3.1). Nothing here depends on the reader.
+use crate::overlay::Picture;
 use crate::paste::{self, Boxed};
 
 /// Space between two things on one line that are separate (cells), in character heights.
@@ -307,6 +308,13 @@ impl Page {
                 there.push(inside.map(|b| b.text.as_str()).collect::<String>());
             }
             there.retain(|n| n.contains(|c: char| c.is_ascii_digit()));
+            if !exact {
+                if let Some((text, shown)) = crate::amount::lost_zeros(&f.text, &there.join("、"))
+                {
+                    f.text = text;
+                    f.doubt.extend(shown);
+                }
+            }
             let own = numbers(&f.text);
             // an exact one has some of the lines only: those it read twice
             // for the eye, with gaps between the numbers
@@ -474,6 +482,78 @@ fn mid_y(b: &Boxed) -> f32 {
     b.y + b.h / 2.0
 }
 
+impl Gray {
+    /// Upright strokes and edges of boxes between the columns `x` that go through all of the
+    /// rows `y` (from, to; `y.1` inside the picture).
+    pub fn edges(&self, x: (usize, usize), y: (usize, usize)) -> Vec<f32> {
+        const STEP: usize = 2;
+        let through = |x: usize| {
+            let at = |x: usize, y: usize| self.px[y * self.w + x];
+            let beside = |y: &usize| {
+                let p = at(x, *y);
+                p.abs_diff(at(x - STEP, *y)) > 12 || p.abs_diff(at(x + STEP, *y)) > 12
+            };
+            // of one colour: letters of close lines above each other are not
+            let mut own: Vec<u8> = (y.0..y.1).map(|y| at(x, y)).collect();
+            own.sort_unstable();
+            let color = own.get(own.len() / 2).copied().unwrap_or(0);
+            let like = |y: &usize| beside(y) && at(x, *y).abs_diff(color) <= 14;
+            y.1 > y.0 && 10 * (y.0..y.1).filter(like).count() >= 9 * (y.1 - y.0)
+        };
+        let (from, to) = (x.0.max(STEP), x.1.min(self.w.saturating_sub(STEP)));
+        let all = runs(to.saturating_sub(from), |i| through(from + i));
+        let all = all.into_iter();
+        all.map(|r| from as f32 + (r.0 + r.1) as f32 / 2.0)
+            .collect()
+    }
+}
+
+impl Gray {
+    /// A shot of a screen, or a drawn page: edges that stay in one single row or column over a
+    /// fifth of the picture, at three places both ways. What a camera took has none, and a shot
+    /// is as straight as it can be: nothing in it is to be made straight.
+    pub fn is_shot(&self) -> bool {
+        const EDGE: i16 = 8;
+        let places = |n: usize, len: usize, at: &dyn Fn(usize, usize) -> i16| {
+            let (mut found, mut last) = (0, 0);
+            // the window's own frame does not count
+            for i in n / 20 + 2..n - n / 20 - 2 {
+                let edge = |i: usize, k: usize, sign: i16| {
+                    k < len && sign * (at(i, k) - at(i - 1, k)) >= EDGE
+                };
+                let long = |sign: i16| {
+                    let on = runs(len, |k| edge(i, k, sign));
+                    // on over the lines that cross it
+                    let mut own: Vec<(usize, usize)> = Vec::new();
+                    for r in on {
+                        match own.last_mut() {
+                            Some(l) if r.0 <= l.1 + 5 => l.1 = r.1,
+                            _ => own.push(r),
+                        }
+                    }
+                    // an edge that bends or leans goes on in the next row
+                    let on_beside = |from: usize| {
+                        let goes = |i| (from..from + 16).all(|k| edge(i, k, sign));
+                        goes(i - 1) || goes(i + 1)
+                    };
+                    own.iter().any(|r| {
+                        r.1 - r.0 + 1 >= (len / 5).max(60)
+                            && !on_beside(r.1 + 3)
+                            && !(r.0 >= 19 && on_beside(r.0 - 18))
+                    })
+                };
+                if (long(1) || long(-1)) && (found == 0 || i > last + 4) {
+                    found += 1;
+                    last = i;
+                }
+            }
+            found
+        };
+        places(self.h, self.w, &|y, x| self.px[y * self.w + x] as i16) >= 3
+            && places(self.w, self.h, &|x, y| self.px[y * self.w + x] as i16) >= 3
+    }
+}
+
 impl Read {
     /// The height of the print: most lines are not lower.
     pub fn letter_height(&self) -> f32 {
@@ -574,6 +654,31 @@ impl Read {
             ..*self
         };
         (level, if in_picture { 0.0 } else { self.angle })
+    }
+
+    /// Buttons and tabs that touch each other are read as one line (取込印刷削除): cut where the
+    /// edge of a box stands between two words. It is higher than the print beside it, which no
+    /// stroke of a letter is. `g`: the picture in the same measure.
+    pub fn cut_at_edges(&mut self, g: &Gray) {
+        let edge = |a: &Boxed, b: &Boxed| {
+            let h = a.h.max(b.h);
+            let top = (a.y.min(b.y) - 0.3 * h).max(0.0) as usize;
+            let end = ((a.y + a.h).max(b.y + b.h) + 0.3 * h) as usize;
+            let (from, to) = ((a.x + a.w) as usize, b.x.max(0.0) as usize);
+            end < g.h && !g.edges((from, to), (top, end)).is_empty()
+        };
+        let mut out = Vec::new();
+        for l in std::mem::take(&mut self.lines) {
+            let mut own: Vec<Boxed> = Vec::new();
+            for b in l {
+                if own.last().is_some_and(|a| edge(a, &b)) {
+                    out.push(std::mem::take(&mut own));
+                }
+                own.push(b);
+            }
+            out.push(own);
+        }
+        self.lines = out;
     }
 
     /// Takes over the lines of a second reading that stand where nothing had been read.
@@ -753,8 +858,11 @@ pub fn rules(g: &Gray) -> Rules {
         if lighter(near, 0.94) || p < 128 && lighter(far, 0.7) {
             (s.color, s.line) = (p, i);
             s.at(i);
-        } else if s.last > 0 && i <= s.line + thick + 2 && p.abs_diff(s.color) <= 12 {
-            // where another line crosses there is no paper beside it
+        } else if s.last > 0
+            && (i <= s.line + thick + 2 && p.abs_diff(s.color) <= 12
+                || i <= s.line + 12 * thick && p.abs_diff(s.color) <= 2)
+        {
+            // where another line crosses, or print touches it, there is no paper beside it
             s.at(i);
         }
     };
@@ -1021,10 +1129,69 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
     page
 }
 
+/// Where the colour of the ground changes all along a table (`x`: from, to) that was found from
+/// `y.0` to `y.1`: the edges of its coloured rows and of its heading, above and below. A change
+/// that goes on beside the table belongs to the window, not to it.
+fn bands(p: &Picture, x: (usize, usize), y: (usize, usize), letter: f32) -> (Vec<f32>, Vec<f32>) {
+    const NEAR: usize = 2;
+    let far = (12.0 * letter) as usize;
+    let changes = |x: usize, y: usize| {
+        let at = |y: usize| &p.px[4 * (y * p.w + x)..4 * (y * p.w + x) + 3];
+        let (a, b) = (at(y - NEAR), at(y + NEAR));
+        a.iter().zip(b).any(|(a, b)| a.abs_diff(*b) > 24)
+    };
+    let edge = |y: usize| {
+        if y < NEAR || y + NEAR >= p.h || x.1 >= p.w || x.1 <= x.0 {
+            return false;
+        }
+        let beside = [x.0.checked_sub(5), Some(x.1 + 5).filter(|x| *x < p.w)];
+        let own = beside.iter().flatten().filter(|x| changes(**x, y)).count() < 2;
+        own && 10 * (x.0..=x.1).filter(|x| changes(*x, y)).count() >= 8 * (x.1 - x.0)
+    };
+    let from = y.0.saturating_sub(4 * far);
+    let to = (y.1 + 4 * far).min(p.h);
+    let all: Vec<usize> = runs(to - from, |i| edge(from + i))
+        .into_iter()
+        .map(|r| from + (r.0 + r.1) / 2)
+        .collect();
+    // the ground between two edges is not that of the window beside the table
+    let coloured = |a: usize, b: usize| {
+        let y = (a + b) / 2;
+        let at = |x: usize| &p.px[4 * (y * p.w + x)..4 * (y * p.w + x) + 3];
+        let usual = |c: usize| {
+            let mut v: Vec<u8> = (x.0..=x.1).map(|x| at(x)[c]).collect();
+            v.sort_unstable();
+            v[v.len() / 2]
+        };
+        let own = [usual(0), usual(1), usual(2)];
+        let beside = [x.0.checked_sub(5), Some(x.1 + 5).filter(|x| *x < p.w)];
+        let other = |x: &usize| at(*x).iter().zip(own).any(|(a, b)| a.abs_diff(b) > 12);
+        beside.iter().flatten().any(other)
+    };
+    let (mut top, mut bottom) = (y.0, y.1);
+    let (mut up, mut below) = (Vec::new(), Vec::new());
+    for &v in all.iter().rev().filter(|v| **v < y.1) {
+        if v + far < top || v + NEAR < top && !coloured(v, top) {
+            break;
+        }
+        top = top.min(v);
+        up.insert(0, v as f32);
+    }
+    for &v in all.iter().filter(|v| **v >= y.1) {
+        if v > bottom + far || v > bottom + NEAR && !coloured(bottom, v) {
+            break;
+        }
+        bottom = v;
+        below.push(v as f32);
+    }
+    (up, below)
+}
+
 /// The tables that take up only a part of the picture (the record in a whole screen): long
 /// strokes both ways that meet are one table, and its lines are looked for in that part alone.
-/// `g`: evened print; `letter`: its height. None where they fill the picture (`rules` finds those).
-pub fn tables(g: &Gray, letter: f32) -> Vec<Rules> {
+/// `g`: evened print; `raw`: the same as it was; `letter`: its height. None where they fill the
+/// picture (`rules` finds those).
+pub fn tables(g: &Gray, raw: &Picture, letter: f32) -> Vec<Rules> {
     const DARK: u8 = 170;
     /// how far apart two strokes may end that meet in a corner
     const MEET: usize = 4;
@@ -1106,6 +1273,11 @@ pub fn tables(g: &Gray, letter: f32) -> Vec<Rules> {
             (from.unwrap_or(0), to.unwrap_or(0))
         };
         let ((x0, x1), (y0, y1)) = (ends(&d, &a), ends(&a, &d));
+        // coloured rows and bands above and below, as wide as the table: evening takes them away
+        let (up, below) = bands(raw, (x0, x1), (y0, y1), letter);
+        let edges = [up.clone(), below.clone()].concat();
+        let y0 = up.first().map_or(y0, |v| y0.min(*v as usize));
+        let y1 = below.last().map_or(y1, |v| y1.max(*v as usize));
         let place = Boxed {
             text: String::new(),
             x: x0.saturating_sub(MARGIN) as f32,
@@ -1114,8 +1286,31 @@ pub fn tables(g: &Gray, letter: f32) -> Vec<Rules> {
             h: (y1 + MARGIN + 1 - y0.saturating_sub(MARGIN)) as f32,
         };
         let mut r = rules(&g.cut(&place, 0));
+        // evening fades a line beside a coloured row, and takes that row's edge away
+        let plain = rules(&raw.gray().cut(&place, 0));
+        let add = |to: &mut Vec<f32>, more: Vec<f32>| {
+            for v in more {
+                if to.iter().all(|t| (t - v).abs() > 0.8 * letter) {
+                    to.push(v);
+                }
+            }
+            to.sort_by(f32::total_cmp);
+        };
+        // and leaves the shadow of one a little beside it
+        let shadow = |v: &f32| {
+            let v = *v + place.y;
+            let within = up.last().is_some_and(|l| v < l + 0.5 * letter)
+                || below.first().is_some_and(|f| v > f - 0.5 * letter);
+            let mut all = plain.across.iter().map(|p| p + place.y);
+            let seen = all.any(|p| (p - v).abs() <= 3.0);
+            within && !seen && edges.iter().all(|e| (e - v).abs() > 3.0)
+        };
+        r.across.retain(|v| !shadow(v));
+        add(&mut r.down, plain.down);
+        add(&mut r.across, plain.across);
         r.down.iter_mut().for_each(|v| *v += place.x);
         r.across.iter_mut().for_each(|v| *v += place.y);
+        add(&mut r.across, edges);
         if r.is_grid() {
             found.push((place, r));
         }
@@ -1125,8 +1320,34 @@ pub fn tables(g: &Gray, letter: f32) -> Vec<Rules> {
     };
     let all: Vec<Boxed> = found.iter().map(|f| f.0.clone()).collect();
     found.retain(|f| !all.iter().any(|b| *b != f.0 && inside(&f.0, b)));
-    found.sort_by(|a, b| (a.0.y, a.0.x).partial_cmp(&(b.0.y, b.0.x)).unwrap());
+    found.sort_by(|a, b| a.0.y.total_cmp(&b.0.y));
+    // tables side by side are read from the left, though one begins a little higher
+    let mut from = 0;
+    for i in 1..=found.len() {
+        if i == found.len() || mid_y(&found[from].0) < found[i].0.y {
+            found[from..i].sort_by(|a, b| a.0.x.total_cmp(&b.0.x));
+            from = i;
+        }
+    }
     found.into_iter().map(|f| f.1).collect()
+}
+
+/// The lines of one table through the whole picture, or the tables in its parts. A thick bar and
+/// a few lines that happen to be as high as half the screen are no table through all of it.
+pub fn grids(g: &Gray, raw: &Picture, letter: f32) -> (Rules, Vec<Rules>) {
+    let whole = rules(g).closed(g, letter);
+    if whole.is_grid() && whole.down.len() > 4 {
+        return (whole, Vec::new());
+    }
+    let parts = tables(g, raw, letter);
+    if whole.is_grid() {
+        let most = parts.iter().map(|t| t.down.len()).max().unwrap_or(0);
+        if parts.len() < 2 || most <= whole.down.len() {
+            return (whole, Vec::new());
+        }
+        return (Rules::default(), parts);
+    }
+    (whole, parts)
 }
 
 /// `compose` for a picture with tables in parts of it: the words of each table by themselves,
@@ -1886,6 +2107,9 @@ impl Page {
                     *f = o.clone();
                     f.cell = at;
                     used += 1;
+                } else if let Some((t, shown)) = crate::amount::lost_zeros(&f.text, &o.text) {
+                    f.text = t;
+                    f.doubt.extend(shown);
                 }
             }
         }
@@ -2202,6 +2426,23 @@ pub fn share_right(got: &str, want: &str) -> usize {
 mod tests {
     use super::*;
     use serde_json::Value;
+
+    #[test]
+    fn a_shot_of_a_screen_is_straight() {
+        let (w, h) = (640, 480);
+        let mut px = vec![250u8; w * h * 4];
+        for y in 0..h {
+            for x in 0..w {
+                let on = x > 60 && x < 580 && y > 60 && y < 420;
+                if on && (y % 90 == 70 || x % 130 == 80) {
+                    px[(y * w + x) * 4..][..4].fill(150);
+                }
+            }
+        }
+        let p = Picture { w, h, px };
+        assert!(p.gray().is_shot());
+        assert!(!p.levelled(0.7).gray().is_shot());
+    }
 
     #[test]
     fn rules_and_their_edges_go_print_stays() {
@@ -3041,6 +3282,71 @@ mod tests {
     }
 
     #[test]
+    fn buttons_that_touch_are_read_apart() {
+        let mut g = Gray {
+            w: 300,
+            h: 60,
+            px: vec![230; 300 * 60],
+        };
+        for y in 10..40 {
+            g.px[y * 300 + 60] = 120; // the edge of a button
+        }
+        for y in 20..32 {
+            g.px[y * 300 + 100] = 0; // a stroke of a letter
+        }
+        let word = |t: &str, x: f32| Boxed {
+            text: t.into(),
+            x,
+            y: 18.0,
+            w: 28.0,
+            h: 14.0,
+        };
+        let mut r = Read {
+            lines: vec![vec![
+                word("印刷", 28.0),
+                word("削除", 65.0),
+                word("取込", 104.0),
+            ]],
+            ..Default::default()
+        };
+        r.cut_at_edges(&g);
+        let n: Vec<usize> = r.lines.iter().map(Vec::len).collect();
+        assert_eq!(n, [1, 2]);
+    }
+
+    #[test]
+    fn a_coloured_heading_and_row_belong_to_the_table() {
+        let (w, h) = (700, 500);
+        let mut p = Picture {
+            w,
+            h,
+            px: vec![255; 4 * w * h],
+        };
+        let mut fill = |x: (usize, usize), y: (usize, usize), c: [u8; 3]| {
+            for y in y.0..y.1 {
+                for x in x.0..x.1 {
+                    p.px[4 * (y * w + x)..4 * (y * w + x) + 3].copy_from_slice(&c);
+                }
+            }
+        };
+        fill((0, 700), (60, 80), [220, 100, 40]); // the window's own band
+        fill((100, 400), (100, 120), [200, 230, 190]); // buttons above the table
+        fill((100, 400), (150, 180), [50, 120, 235]);
+        fill((100, 400), (180, 240), [240, 175, 110]);
+        let (up, below) = bands(&p, (100, 399), (240, 400), 14.0);
+        assert_eq!(up.len(), 3, "{up:?}");
+        for (v, want) in up.iter().zip([150.0f32, 180.0, 240.0]) {
+            assert!((v - want).abs() <= 1.0, "{up:?}");
+        }
+        assert!(below.is_empty(), "{below:?}");
+    }
+
+    fn colour(g: &Gray) -> Picture {
+        let px = g.px.iter().flat_map(|&v| [v, v, v, 255]).collect();
+        Picture { w: g.w, h: g.h, px }
+    }
+
+    #[test]
     fn a_table_in_a_part_of_a_screen() {
         // a whole screen: a line of the window through all of it, a table of the left half
         // without print, one on the right with the name, the time and the note of three rows
@@ -3068,7 +3374,7 @@ mod tests {
         // the third row: its name stands in the row above
         across(&mut g, 250, 570, 860);
         assert!(!rules(&g).is_grid());
-        let found = tables(&g, 12.0);
+        let found = tables(&g, &colour(&g), 12.0);
         assert_eq!(found.len(), 2, "{found:?}");
         assert_eq!(found[1].across, [150.0, 200.0, 250.0, 300.0]);
         assert_eq!(found[1].down, [500.0, 570.0, 860.0]);

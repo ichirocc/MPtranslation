@@ -1982,10 +1982,30 @@ impl App {
         let key = self.new_bubble("（画像）", logic::READING, true, true);
         self.reading = Some(key);
         self.update_paste_button();
-        self.status(logic::READING);
+        // the finer reader comes with the first picture (the user's choice, 2026-12-30); without
+        // a network this picture is read by Windows alone, and the next start tries again
+        let get = self.can_get_hand_reader() && !std::mem::replace(&mut self.hand_asked, true);
+        if get {
+            self.hand_loading = true;
+        }
+        self.status(match get {
+            true => "細かい読み取り（約 21 MB）を一度だけ取り込んでから読みます...",
+            false => logic::READING,
+        });
         self.chat.scroll_to_bottom();
         let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
         std::thread::spawn(move || {
+            if get {
+                let (done, wait) = std::sync::mpsc::channel();
+                let to = dir.clone();
+                std::thread::spawn(move || {
+                    let r = fetch(&to, models::GROUP_HAND, FINE);
+                    let _ = done.send(());
+                    engine::post(Event::HandReader(r));
+                });
+                // a slow line does not keep the user from this picture
+                let _ = wait.recv_timeout(std::time::Duration::from_secs(40));
+            }
             let _held = ocr::Com::hold();
             let page = ocr::read(&bytes, hand_reader(&dir).as_deref());
             engine::post(Event::PictureRead { key, page });
@@ -2128,23 +2148,21 @@ impl App {
         self.hand_loading = true;
         self.show_prefs();
         let dir = models::writable_model_dir(Path::new(&self.settings.model_dir));
-        self.status("手書き用の読み取りをダウンロード中...");
+        self.status(&format!("{FINE}をダウンロード中..."));
         std::thread::spawn(move || {
-            engine::post(Event::HandReader(fetch(
-                &dir,
-                models::GROUP_HAND,
-                "手書き用の読み取り",
-            )));
+            engine::post(Event::HandReader(fetch(&dir, models::GROUP_HAND, FINE)));
         });
     }
 
     fn on_hand_reader(&mut self, r: Result<(), String>) {
         self.hand_loading = false;
-        let t = match r {
-            Ok(()) => "手書き用の読み取りが入りました。画像をもう一度貼ると、両方で読みます".into(),
-            Err(e) => e,
-        };
-        self.status(&t);
+        // while a picture is read or translated, that has the line of the status
+        if self.reading.is_none() && self.batch.is_none() {
+            self.status(&match r {
+                Ok(()) => format!("{FINE}が入りました。画像をもう一度貼ると、両方で読みます"),
+                Err(e) => e,
+            });
+        }
         self.show_prefs();
     }
 
@@ -3037,6 +3055,9 @@ impl App {
     }
 }
 
+/// What the reader for handwriting and small print is called on the screen.
+const FINE: &str = "細かい読み取り";
+
 /// The reader for handwriting, loaded once, when a picture comes and its files are there.
 fn hand_reader(dir: &Path) -> Option<Arc<ppocr::Reader>> {
     static LOADED: Mutex<Option<Arc<ppocr::Reader>>> = Mutex::new(None);
@@ -3078,7 +3099,7 @@ fn ask_voices(hwnd: HWND) {
 
 /// Nothing of App is borrowed while the question is open.
 fn ask_hand_reader(hwnd: HWND) {
-    let q = "手書きの字を読みやすくする読み取り（PP-OCR、約 21 MB）をダウンロードしますか？\n\n\
+    let q = "手書きの字と小さい字を読みやすくする読み取り（PP-OCR、約 21 MB）をダウンロードしますか？\n\n\
              ・このパソコンの中だけで動き、画像は外へ出ません\n\
              ・入れると、Windows の読み取りと両方で読み、数字が食い違った所に印を付けます\n\
              ・1 枚に 1 秒ほど長くかかります";

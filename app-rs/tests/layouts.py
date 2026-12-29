@@ -216,3 +216,7 @@ save("record_upright", records.scale(im, 1.25), 83, [truth])
 im, truth = records.desk()
 save("record_desk", im, 78, [truth])
 save("record_desk_150", records.scale(im, 1.5), 78, [truth])
+# the same program at its full size: two tables with thin lines, a coloured row, boxes in the cells
+im, truth = records.program()
+save("program", im, 40, [truth])
+save("program_150", records.scale(im, 1.5), 40, [truth])
