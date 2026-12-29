@@ -124,7 +124,19 @@ if ((Get-Item $setup).Length -gt 400MB) {
     $summary += "- Update at the start (same setup as a newer build): OK"
 
     # 2. when the app is closed (the mark keeps this start from running the setup again)
-    Start-Sleep -Seconds 15
+    # without the models the app fetches them by itself, without a question
+    $from = @((Join-Path $InstallDir "models"), (Join-Path $env:LOCALAPPDATA "MagiTranslator\models"))
+    $got = 0
+    for ($i = 0; $i -lt 60 -and $got -lt 20MB; $i++) {
+        Start-Sleep -Seconds 1
+        $got = [long](Get-ChildItem $from -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*.part" -or $_.Length -gt 5MB } | Measure-Object Length -Sum).Sum
+    }
+    if ($got -lt 20MB) {
+        Get-ChildItem (Join-Path $env:LOCALAPPDATA "MagiTranslator\logs") -Filter *.log -ErrorAction SilentlyContinue | Get-Content -Tail 20
+        throw "The app does not fetch its models by itself ($got bytes)"
+    }
+    Write-Host "Models fetched without a question: OK ($([math]::Round($got / 1MB)) MB so far)"
+    $summary += "- Models fetched without a question: OK"
     $again = Running
     if (!$again) { throw "Update test (close): the app that was started again is gone" }
     Remove-Item $probe.FullName -Force

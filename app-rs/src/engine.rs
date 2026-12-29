@@ -63,6 +63,10 @@ pub enum Event {
     /// the voice model was downloaded, or why not
     VoiceModel(Result<(), String>),
     DownloadDone(Result<std::path::PathBuf, String>),
+    /// the models fetched behind the conversation are there
+    PartsDone(Result<(), String>),
+    /// the models could not be fetched a minute ago
+    TryModels,
     /// the downloaded models are deleted; the names of those that are still there
     ModelsDeleted(Vec<String>),
     /// the look for a new version that the user asked for has ended

@@ -29,6 +29,8 @@ windows = { version = "0.62", features = [
     "Globalization",
     "Graphics_Imaging",
     "Media_Ocr",
+    "Networking",
+    "Networking_Connectivity",
     "Storage_Streams",
     "Win32_Foundation",
     "Win32_Globalization",

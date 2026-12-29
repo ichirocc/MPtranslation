@@ -144,7 +144,7 @@ impl View {
             ),
             ID_UPDATE => (
                 Kind::Switch(s.auto_update),
-                on_off(s.auto_update, "新しい版を自動で入れる"),
+                on_off(s.auto_update, "新しい版とモデルを自動で入れる"),
                 true,
             ),
             ID_NEW => match s.new {
@@ -370,8 +370,8 @@ impl View {
                 "版",
                 vec![
                     item(
-                        "新しい版を自動で入れる",
-                        "3時間ごとに確かめ、アプリを終了したときに入れます",
+                        "新しい版とモデルを自動で入れる",
+                        "版は3時間ごとに確かめて終了時に入れ、足りないモデルは使っている間に取り込みます",
                         &[ID_UPDATE],
                     ),
                     item("今の版", &version, new_ids),
