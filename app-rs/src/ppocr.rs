@@ -520,7 +520,16 @@ fn boxes_apart(strips: Vec<Strip>, g: &crate::page::Gray) -> Vec<Strip> {
             out.push(s);
             continue;
         }
-        let cut = g.edges((x.max(0.0) as usize, (x + w) as usize), (top, end));
+        let across = (x.max(0.0) as usize, (x + w) as usize);
+        let mut cut = g.edges(across, (top, end));
+        // the side of a button is not higher than the place either: its top and bottom go on
+        let (mid, part) = (s.at.1 + 0.5 * h, 0.38 * h);
+        for c in g.edges(across, ((mid - part) as usize, (mid + part) as usize)) {
+            if g.is_side(c as usize, mid as usize, (0.8 * h) as usize) {
+                cut.push(c);
+            }
+        }
+        cut.sort_by(f32::total_cmp);
         // what is left of a letter's height at an end is the margin around the print
         let mut from = x;
         let mut ends: Vec<f32> = cut.into_iter().filter(|c| *c > x + 0.4 * h).collect();
@@ -924,6 +933,24 @@ mod tests {
             g.px[y * 300 + 80] = 0;
         }
         assert_eq!(boxes_apart(vec![line(70.0)], &g).len(), 1);
+        // two buttons not higher than the place that was found
+        let mut g = crate::page::Gray {
+            w: 300,
+            h: 60,
+            px: vec![230; 300 * 60],
+        };
+        for x in 30..220 {
+            (g.px[14 * 300 + x], g.px[38 * 300 + x]) = (110, 110);
+        }
+        for y in 14..39 {
+            g.px[y * 300 + 120] = 110;
+        }
+        let place = |x: f32| Strip {
+            at: (x, 12.0),
+            along: (160.0, 0.0),
+            down: (0.0, 28.0),
+        };
+        assert_eq!(boxes_apart(vec![place(40.0)], &g).len(), 2);
     }
 
     #[test]
