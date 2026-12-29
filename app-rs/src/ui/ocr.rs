@@ -386,8 +386,11 @@ fn gaps(
         true => vec![&rules],
         false => tables.iter().collect(),
     };
+    let gray = picture.gray();
     let compose = |read: &Read| {
-        let mut p = page::compose_parts(read, &rules, &tables);
+        let mut read = read.clone();
+        read.cut_at_edges(&gray);
+        let mut p = page::compose_parts(&read, &rules, &tables);
         if let Some((windows, leaning)) = &other {
             p.compare(leaning, true);
             p.compare(windows, false);

@@ -356,9 +356,13 @@ def program(line=(150, 160, 190), band=False):
     d.rectangle([0, 26, 1366, 48], fill=(40, 100, 220))
     t(480, 30, "見本の里", "white")
     truth = ["見本の里", "\t".join(BUTTONS)]
+    # buttons that touch each other
+    x = 200
     for k, b in enumerate(BUTTONS):
-        d.rectangle([10 + 100 * k, 60, 100 + 100 * k, 90], fill=(215, 225, 245), outline=(110, 120, 150))
-        t(22 + 100 * k, 68, b)
+        w = 14 * len(b) + 14
+        d.rectangle([x, 60, x + w, 84], fill=(215, 225, 245) if k % 3 else (190, 235, 205), outline=(110, 120, 150))
+        t(x + 7, 65, b)
+        x += w + 1
     people = ["見本　花子", "例田　一郎", "試験　一子", "例山　花代", "見本　太郎", "田中　例子"]
     for k, n in enumerate(people):
         y = 246 + 41 * k

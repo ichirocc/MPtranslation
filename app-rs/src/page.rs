@@ -482,6 +482,32 @@ fn mid_y(b: &Boxed) -> f32 {
     b.y + b.h / 2.0
 }
 
+impl Gray {
+    /// Upright strokes and edges of boxes between the columns `x` that go through all of the
+    /// rows `y` (from, to; `y.1` inside the picture).
+    pub fn edges(&self, x: (usize, usize), y: (usize, usize)) -> Vec<f32> {
+        const STEP: usize = 2;
+        let through = |x: usize| {
+            let at = |x: usize, y: usize| self.px[y * self.w + x];
+            let beside = |y: &usize| {
+                let p = at(x, *y);
+                p.abs_diff(at(x - STEP, *y)) > 12 || p.abs_diff(at(x + STEP, *y)) > 12
+            };
+            // of one colour: letters of close lines above each other are not
+            let mut own: Vec<u8> = (y.0..y.1).map(|y| at(x, y)).collect();
+            own.sort_unstable();
+            let color = own.get(own.len() / 2).copied().unwrap_or(0);
+            let like = |y: &usize| beside(y) && at(x, *y).abs_diff(color) <= 14;
+            y.1 > y.0 && 10 * (y.0..y.1).filter(like).count() >= 9 * (y.1 - y.0)
+        };
+        let (from, to) = (x.0.max(STEP), x.1.min(self.w.saturating_sub(STEP)));
+        let all = runs(to.saturating_sub(from), |i| through(from + i));
+        let all = all.into_iter();
+        all.map(|r| from as f32 + (r.0 + r.1) as f32 / 2.0)
+            .collect()
+    }
+}
+
 impl Read {
     /// The height of the print: most lines are not lower.
     pub fn letter_height(&self) -> f32 {
@@ -582,6 +608,31 @@ impl Read {
             ..*self
         };
         (level, if in_picture { 0.0 } else { self.angle })
+    }
+
+    /// Buttons and tabs that touch each other are read as one line (取込印刷削除): cut where the
+    /// edge of a box stands between two words. It is higher than the print beside it, which no
+    /// stroke of a letter is. `g`: the picture in the same measure.
+    pub fn cut_at_edges(&mut self, g: &Gray) {
+        let edge = |a: &Boxed, b: &Boxed| {
+            let h = a.h.max(b.h);
+            let top = (a.y.min(b.y) - 0.3 * h).max(0.0) as usize;
+            let end = ((a.y + a.h).max(b.y + b.h) + 0.3 * h) as usize;
+            let (from, to) = ((a.x + a.w) as usize, b.x.max(0.0) as usize);
+            end < g.h && !g.edges((from, to), (top, end)).is_empty()
+        };
+        let mut out = Vec::new();
+        for l in std::mem::take(&mut self.lines) {
+            let mut own: Vec<Boxed> = Vec::new();
+            for b in l {
+                if own.last().is_some_and(|a| edge(a, &b)) {
+                    out.push(std::mem::take(&mut own));
+                }
+                own.push(b);
+            }
+            out.push(own);
+        }
+        self.lines = out;
     }
 
     /// Takes over the lines of a second reading that stand where nothing had been read.
@@ -1057,17 +1108,31 @@ fn bands(p: &Picture, x: (usize, usize), y: (usize, usize), letter: f32) -> (Vec
         .into_iter()
         .map(|r| from + (r.0 + r.1) / 2)
         .collect();
+    // the ground between two edges is not that of the window beside the table
+    let coloured = |a: usize, b: usize| {
+        let y = (a + b) / 2;
+        let at = |x: usize| &p.px[4 * (y * p.w + x)..4 * (y * p.w + x) + 3];
+        let usual = |c: usize| {
+            let mut v: Vec<u8> = (x.0..=x.1).map(|x| at(x)[c]).collect();
+            v.sort_unstable();
+            v[v.len() / 2]
+        };
+        let own = [usual(0), usual(1), usual(2)];
+        let beside = [x.0.checked_sub(5), Some(x.1 + 5).filter(|x| *x < p.w)];
+        let other = |x: &usize| at(*x).iter().zip(own).any(|(a, b)| a.abs_diff(b) > 12);
+        beside.iter().flatten().any(other)
+    };
     let (mut top, mut bottom) = (y.0, y.1);
     let (mut up, mut below) = (Vec::new(), Vec::new());
     for &v in all.iter().rev().filter(|v| **v < y.1) {
-        if v + far < top {
+        if v + far < top || v + NEAR < top && !coloured(v, top) {
             break;
         }
         top = top.min(v);
         up.insert(0, v as f32);
     }
     for &v in all.iter().filter(|v| **v >= y.1) {
-        if v > bottom + far {
+        if v > bottom + far || v > bottom + NEAR && !coloured(bottom, v) {
             break;
         }
         bottom = v;
@@ -3123,6 +3188,39 @@ mod tests {
     }
 
     #[test]
+    fn buttons_that_touch_are_read_apart() {
+        let mut g = Gray {
+            w: 300,
+            h: 60,
+            px: vec![230; 300 * 60],
+        };
+        for y in 10..40 {
+            g.px[y * 300 + 60] = 120; // the edge of a button
+        }
+        for y in 20..32 {
+            g.px[y * 300 + 100] = 0; // a stroke of a letter
+        }
+        let word = |t: &str, x: f32| Boxed {
+            text: t.into(),
+            x,
+            y: 18.0,
+            w: 28.0,
+            h: 14.0,
+        };
+        let mut r = Read {
+            lines: vec![vec![
+                word("印刷", 28.0),
+                word("削除", 65.0),
+                word("取込", 104.0),
+            ]],
+            ..Default::default()
+        };
+        r.cut_at_edges(&g);
+        let n: Vec<usize> = r.lines.iter().map(Vec::len).collect();
+        assert_eq!(n, [1, 2]);
+    }
+
+    #[test]
     fn a_coloured_heading_and_row_belong_to_the_table() {
         let (w, h) = (700, 500);
         let mut p = Picture {
@@ -3138,6 +3236,7 @@ mod tests {
             }
         };
         fill((0, 700), (60, 80), [220, 100, 40]); // the window's own band
+        fill((100, 400), (100, 120), [200, 230, 190]); // buttons above the table
         fill((100, 400), (150, 180), [50, 120, 235]);
         fill((100, 400), (180, 240), [240, 175, 110]);
         let (up, below) = bands(&p, (100, 399), (240, 400), 14.0);
