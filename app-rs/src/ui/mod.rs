@@ -509,6 +509,7 @@ impl App {
             look: s.look.clone(),
             over: s.over_apps,
             auto_update: s.auto_update,
+            new: crate::update::now_state(),
             over_key: s.over_key,
             refine: s.ja_refine_enabled,
             tone: s.ja_tone,
@@ -982,6 +983,7 @@ impl App {
             }
             Event::LoraDone { rc, path } => self.on_lora_done(rc, path),
             Event::ModelsDeleted(left) => return Some(Ask::ModelsDeleted(left)),
+            Event::LookedForNew => self.show_prefs(),
         }
         None
     }
@@ -2888,6 +2890,18 @@ impl App {
     fn set_auto_update(&mut self, on: bool) {
         self.settings.auto_update = on;
         self.settings.save();
+        self.show_prefs();
+    }
+
+    /// The button beside this version: a look for a newer one, or the one that is ready goes in now
+    /// (the app closes, the setup starts it again).
+    fn new_version(&mut self, now: crate::update::Now) {
+        if let crate::update::Now::Ready(_) = now {
+            crate::update::ask_install();
+            self.close();
+            return;
+        }
+        crate::update::look_now(|| engine::post(Event::LookedForNew));
         self.show_prefs();
     }
 
@@ -5003,6 +5017,7 @@ mod tests {
             on.lora = "models/personal_lora.gguf".into();
             on.lora_on = true;
             on.lora_mark = "29.6 MB・54f86031".into();
+            on.new = crate::update::Now::Ready(310);
             on
         })
         .unwrap();
