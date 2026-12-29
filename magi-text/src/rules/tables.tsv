@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator a2cea922; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator fcb9b17b; do not edit by hand.
 # name	kind (p: pattern, w: words, m: key => value)	value(s)
 SourceWords.NOT_SURELY_NOT	p	(?:(?<=\p{IsHan}\p{IsHiragana}?)([かがさたなばまわら])|(し)|(?<=[べれけげせてでめえねび見出寝着起]))ないとは限ら?(りません|ないです|ない)
 HintWords.VI_NOT_BEFORE	m	bằng kéo => nhạc|đàn|vĩ|dài|lưới|xe	cởi tất => cả|bật|nhiên|yếu	dịch truyền => nhiễm	lão thị => trấn|xã|dân	mang tất => cả|bật|nhiên|yếu	mang xe lăn đến => phòng|tầng|khu|sảnh|cửa|nhà|giường	măng => tô|sét|sông	người sử dụng => thuốc|nó|biện pháp|những|chiếc|xe|ma túy|mạng|điện thoại|internet|sản phẩm|phần mềm|ứng dụng|thực hiện|duy nhất	tháo tất => cả|bật|nhiên|yếu	vàng da => cam|bò|trời|đất	đem xe lăn đến => phòng|tầng|khu|sảnh|cửa|nhà|giường	đi tất => cả|bật|nhiên|yếu
@@ -53,12 +53,13 @@ JaRequests.MEAL	p	ご飯|ごはん|食事|朝食|昼食|夕食|おやつ|お茶|
 JaRequests.NAMED	p	が|私|わたし|僕|ぼく|俺|自分|本人|あなた|[？?]|(?:さん|様|さま|ちゃん|くん|君|方|人|者|夫|妻|母|父|息子|娘|孫|職員|看護師|先生|女性|男性|子|たち|達)(?:は|も|に)
 JaRequests.SENTENCE	p	(?<=[。！!？?])
 JaRequests.ONE_EACH	p	([一1１])回(?:に)?([一1１])(個|錠|枚|包|本)まで(?:です|になります)
+JaRequests.AIRCON	p	エアコンを([一二三1-3１-３])度(上げ|下げ)
 JaRequests.NEXT_DOSE	p	([0-9０-９一二三四五六七八九十]+時間)(?:を)?(?:あけ|空け|たた|経た)ないと、?次(?:を|は|の(?:薬|分)(?:を|は)?)?飲め(?:ません|ないです)
 JaRequests.ONLY_HERE	p	(?<!(?:人|ひとり|自分|職員|スタッフ|家族|手|力|勘|見た目|言葉|それ|これ))だけで、(?=[^。]{1,12}(?:は|に)[^。]{0,16}(?:ないでください|ないで下さい|ません))
 JaRequests.OXYGEN_NOW	p	酸素(?:は|を|、)([0-9０-９.．一二三四五六七八九十]+)リットル(?:で)?流して(?:い)?ます
 JaRequests.OXYGEN_SET	p	酸素(?:は|を)([0-9０-９.．一二三四五六七八九十]+)リットル(?:で流して|にして)ください
-JaRequests.CARED	p	(?:朝食|昼食|夕食|朝ご飯|昼ご飯|夕ご飯|おやつ|汁物|主食|副食|おかず)は(?:半分|全部|[一二三四五六七八九十0-9]+割|少し|ほとんど)|(?:何度も|何回も|同じことを)[^。、]{0,10}(?:聞いて|言って)(?:きま|くる)|(?:着替え|食事|トイレ|歯磨き|歩行|移乗|入浴|洗顔|排泄)は自分で[^。、]{0,10}でき(?:る|ます)?(?:ので|から)|(?:疲れ|痛が|嫌が|眠くなっ|むせ)たら(?=[^。]{0,20}(?:乗せ|休ませ|寝かせ|座らせ|戻し|連れ)て)|(?:お?風呂|シャワー)(?:に|には)入らず|(?:体操|レク|レクリエーション|行事|散歩|集まり|カラオケ)(?:に|には|にも)参加(?:しませんでした|しなかった|されませんでした)|うがい(?:は|が)(?:でき|し)ませんでした|(?:入浴|お風呂|食事|水分|運動|散歩|外出)(?:は|を)控えるように言われ|(?:財布|お金|物|眼鏡|メガネ|通帳|指輪|服)を盗まれたと言っ|(?:朝|昼|夜|夕方?|寝る前|食前|食後|朝食後|昼食後|夕食後)のお?薬は、?(?:もう|すでに)?飲(?:みました|んでいます|んだ)|頭を(?:強く)?(?:打っ|ぶつけ)(?:た|ている|ています)(?:ので|から)(?=[^。！!？?]{0,40}(?:入れ|動かさ|起こさ|立たせ|歩かせ|寝かせ|座らせ|飲ませ|食べさせ|冷や|呼ん|見守|見てい|様子を見|安静に|離れ)[^。！!？?]{0,16}(?:ください|下さい))
-JaRequests.SAYS_IF	p	(?<=^|[。、！!？?\s])((?:息が苦しい|苦しい|胸が痛い|お腹が痛い|おなかが痛い|頭が痛い|気分が悪い|気持ちが悪い|吐きそう|めまいがする)と言(?:ったら|えば))
+JaRequests.CARED	p	(?:朝食|昼食|夕食|朝ご飯|昼ご飯|夕ご飯|おやつ|汁物|主食|副食|おかず)は(?:半分|全部|[一二三四五六七八九十0-9]+割|少し|ほとんど)|(?:何度も|何回も|同じことを)[^。、]{0,10}(?:聞いて|言って)(?:きま|くる)|(?:着替え|食事|トイレ|歯磨き|歩行|移乗|入浴|洗顔|排泄)は自分で[^。、]{0,10}でき(?:る|ます)?(?:ので|から)|(?:疲れ|痛が|嫌が|眠くなっ|むせ)たら(?=[^。]{0,20}(?:乗せ|休ませ|寝かせ|座らせ|戻し|連れ)て)|(?:お?風呂|シャワー)(?:に|には)入らず|(?:体操|レク|レクリエーション|行事|散歩|集まり|カラオケ)(?:に|には|にも)参加(?:しませんでした|しなかった|されませんでした)|うがい(?:は|が)(?:でき|し)ませんでした|(?:入浴|お風呂|食事|水分|運動|散歩|外出)(?:は|を)控えるように言われ|(?:財布|お金|物|眼鏡|メガネ|通帳|指輪|服)を盗まれたと言っ|(?:朝|昼|夜|夕方?|寝る前|食前|食後|朝食後|昼食後|夕食後)のお?薬は、?(?:もう|すでに)?飲(?:みました|んでいます|んだ)(?![かの？?])|(?:柵|点滴|管|チューブ|おむつ|オムツ|ベルト|胃ろう|マスク)を(?:外|はず|抜|取)そうと|自分で(?:スプーン|箸|はし|コップ|歯ブラシ)を持て|(?:外に出よ|出て行こ|出ていこ)うと(?:する|して)|(?:入れ歯|眼鏡|メガネ|補聴器)を(?:外し|はずし|つけ|付け)たまま(?:寝|眠)|頭を(?:強く)?(?:打っ|ぶつけ)(?:た|ている|ています)(?:ので|から)(?=[^。！!？?]{0,40}(?:入れ|動かさ|起こさ|立たせ|歩かせ|寝かせ|座らせ|飲ませ|食べさせ|冷や|呼ん|見守|見てい|様子を見|安静に|離れ)[^。！!？?]{0,16}(?:ください|下さい))
+JaRequests.SAYS_IF	p	(?<=^|[。、！!？?\s])(?<![がは]、)((?:息が苦しい|苦しい|胸が痛い|お腹が痛い|おなかが痛い|頭が痛い|気分が悪い|気持ちが悪い|吐きそう|めまいがする)と言(?:ったら|えば))
 JaRequests.SHOCK	p	(?<=^|[。！!？?\s])(?=(?:今から|これから)?、?電気ショックを(?:し|行い|かけ)ます)
 JaRequests.LEFT_ALONE	p	(?<=(?:さん|さま|様|方)を)([^。！!？?]{0,20}?)(?:一|1|１)人に(?=しないで)
 JaRequests.LEFT_THERE	p	(?<=^|[。！!？?\s])((?:お?風呂|浴室|トイレ|車(?:椅子|いす|イス)|ベッド|食堂|ホール|廊下)[^。、！!？?をがは]{0,12}(?:で|まま|中|とき|時)(?:は|に|には)?、?)(?:一|1|１)人に(?=しないで)
@@ -346,6 +347,7 @@ ViNormalizer.NOT_YET_VERB	w	buông	bôi	bước	bấm	bật	bế	bỏ	cho	chạm
 ViNormalizer.NOT_YET_END	w	chờ	khi	kẻo	mà	nghe	nghen	nha	nhá	nhé	nếu	rồi	trước	vì	vội	đã	để	đợi	ạ
 ViNormalizer.DRILLED	w	bê	giếng	gỗ	lỗ	răng	sắt	tường	ván	xương	đá	đất
 ViNormalizer.HOLDER	w	anh	bà	bác	bạn	bố	cháu	chú	chị	con	cô	cụ	em	hãy	mẹ	nên	thì	ông
+ViNormalizer.YESTERDAY_TODAY	p	(?<!\p{L})(?:[Hh]ôm qua|[Tt]ối qua|[Đđ]êm qua|[Hh]ôm nay)(?!\p{L})
 ViNormalizer.NOT_TOMORROW	w	ban	chiều	cành	cây	hoa	khuya	kia	mỉa	mối	mốt	nay	ngày	pho	phó	phô	sau	sáng	sương	sớm	trưa	táng	đêm	ơi
 ViNormalizer.POLITE_END	w		nha	nhá	nhé	ạ
 ViNormalizer.LINK	w	cứ	mà	nhưng	thì	vì
@@ -357,7 +359,7 @@ ViNormalizer.SURELY_YEAR	p	(?i)(?<!\p{L})(?:sinh|tháng (?:\d{1,2}|mười(?: m�
 ViNormalizer.FIVE	p	(?i)(?<!\p{L})(?:(?:(?:không|một|hai|ba|bốn|tư|năm|sáu|bảy|bẩy|tám|chín)|mốt|lăm|nhăm|\d+|số) |(?:điện thoại|số (?:phòng|máy|nhà|hồ sơ|thẻ|bảo hiểm|tài khoản)|phòng số|gọi|bấm)(?!\p{L})[^.,!?;\n]*(?<!\p{L}))năm $
 ViNormalizer.MORE_DIGITS	p	(?i)^ (?:(?:không|một|hai|ba|bốn|tư|năm|sáu|bảy|bẩy|tám|chín)|mốt|lăm|nhăm|\d)(?!\p{L})
 ViNormalizer.TOLD_NUMBER	p	(?i)(?<!\p{L})((?:điện thoại|số (?:máy|phòng|nhà|hồ sơ|thẻ|bảo hiểm|tài khoản)|phòng số)(?!\p{L})[^.,!?;\n0-9]{0,30}? là |gọi [^.,!?;\n0-9]{0,30}?(?<!\p{L})số )((?:không|một|hai|ba|bốn|tư|năm|sáu|bảy|bẩy|tám|chín)(?!\p{L})(?: (?:không|một|hai|ba|bốn|tư|năm|sáu|bảy|bẩy|tám|chín)(?!\p{L})){0,14}+(?! (?:mươi|mốt|lăm|trăm|nghìn|ngàn|triệu|rưỡi|giờ|phút|giây|tiếng|ngày|tuần|tháng|tuổi|lần|người|viên|bữa|bà|ông|cô|chú|bác|cái|con)(?!\p{L}))(?:, (?:không|một|hai|ba|bốn|tư|năm|sáu|bảy|bẩy|tám|chín)(?= (?:không|một|hai|ba|bốn|tư|năm|sáu|bảy|bẩy|tám|chín)(?!\p{L}))(?: (?:không|một|hai|ba|bốn|tư|năm|sáu|bảy|bẩy|tám|chín)(?!\p{L})){0,14}+(?! (?:mươi|mốt|lăm|trăm|nghìn|ngàn|triệu|rưỡi|giờ|phút|giây|tiếng|ngày|tuần|tháng|tuổi|lần|người|viên|bữa|bà|ông|cô|chú|bác|cái|con)(?!\p{L})))*+)
-ViNormalizer.TENS	p	(?i)(?<!\p{L})(?<!(?:thứ|tháng|chủ|số) )(?<!(?:anh|chị|chú|cô|bác|dì|cậu|mợ|thím|dượng|ông|bà|em) )(?!ba mười (?:phút|ngày|tiếng) nữa(?: (?:là|thì|sẽ|mới))? (?:về|đến|tới|đi|qua|sang|gọi|ra|vào|lên|xuống|làm|xong)(?!\p{L}))((?:hai|ba|bốn|sáu|bảy|bẩy|tám|chín)|(?<=trăm )năm) mười(?!\p{L})(?! giờ| rưỡi)|(?<!\p{L})(?<!(?:thứ|tháng) )(hai) mười(?= giờ)
+ViNormalizer.TENS	p	(?i)(?<!\p{L})(?<!(?:thứ|tháng|chủ|số) )(?<!(?:không|một|hai|ba|bốn|lăm|sáu|bảy|bẩy|tám|chín) )(?<!(?:anh|chị|chú|cô|bác|dì|cậu|mợ|thím|dượng|ông|bà|em) )(?!ba mười (?:phút|ngày|tiếng) nữa(?: (?:là|thì|sẽ|mới))? (?:về|đến|tới|đi|qua|sang|gọi|ra|vào|lên|xuống|làm|xong)(?!\p{L}))((?:hai|ba|bốn|sáu|bảy|bẩy|tám|chín)|(?<=trăm )năm) mười(?!\p{L})(?! giờ| rưỡi)|(?<!\p{L})(?<!(?:thứ|tháng) )(hai) mười(?= giờ)
 ViNormalizer.TENS_ONE	p	(?i)(?<=(?<!\p{L})(?:hai|ba|bốn|năm|sáu|bảy|bẩy|tám|chín) mươi )một(?!\p{L})(?! (?:trăm|nghìn|ngàn|triệu|chút|ít|lần nữa))
 ViNormalizer.TENS_FIVE	p	(?i)(?<=(?<!\p{L})m[ưu][ờơ]i )năm(?= (?:phút|giây|độ|phẩy|trên(?= (?:\d|một|hai|ba|bốn|năm|sáu|bảy|bẩy|tám|chín|mười)(?!\p{L}))|mi ?-?li|ml|mg|cc|gam|gram|viên|giọt|đơn vị|phần trăm|tuổi|mét|xen ?-?ti|cm|km|ki ?-?lô|ký|kí|cân|nghìn|ngàn|triệu|người|tháng (?:một|hai|ba|tư|năm|sáu|bảy|tám|chín|mười|chạp|giêng|này|sau|tới|\d))(?!\p{L}))|(?<=(?<!\p{L})ngày (?:hai )?m[ưu][ờơ]i )năm(?!\p{L})
 ViNormalizer.YEAR_OH_FIVE	p	(?i)(?<!\p{L})((?:một|hai) (?:nghìn|ngàn) không trăm) năm(?!\p{L})(?! (?:m[ưu][ờơ]i|lăm|nhăm|mốt)(?!\p{L}))
