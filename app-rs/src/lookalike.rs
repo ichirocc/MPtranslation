@@ -75,7 +75,6 @@ pub fn usual() -> Option<&'static CharModel> {
 /// at (0かO).
 pub fn settle(t: &str) -> (String, Vec<String>) {
     let (t, mut look) = signs(&litres(&oxygen(t)));
-    look.extend(bare_m(&t));
     match &*USUAL {
         Some(m) => {
             let (t, more) = settle_with(m, &t);
@@ -218,63 +217,6 @@ fn litres(t: &str) -> String {
         }
     }
     out
-}
-
-/// 180m where something is drunk, dripped or measured as urine: the small l of ml can vanish
-/// without a trace, and 180 metres would then be translated. Nothing is changed (the letter is
-/// not there to be seen); the line is only to be looked at. Not where the line speaks of a way.
-fn bare_m(t: &str) -> Option<String> {
-    const LIQUID: [&str; 16] = [
-        "飲",
-        "水",
-        "茶",
-        "尿",
-        "点滴",
-        "輸液",
-        "摂取",
-        "牛乳",
-        "ジュース",
-        "スープ",
-        "汁",
-        "注入",
-        "経管",
-        "吸引",
-        "補液",
-        "量",
-    ];
-    const WAY: [&str; 9] = [
-        "歩",
-        "距離",
-        "長さ",
-        "高さ",
-        "幅",
-        "走",
-        "離",
-        "メートル",
-        "先",
-    ];
-    for line in t.split('\n') {
-        if !LIQUID.iter().any(|w| line.contains(w)) || WAY.iter().any(|w| line.contains(w)) {
-            continue;
-        }
-        let cs: Vec<char> = line.chars().collect();
-        for i in 1..cs.len() {
-            if cs[i] != 'm' {
-                continue;
-            }
-            let mut b = i;
-            while b > 0 && cs[b - 1] == ' ' {
-                b -= 1;
-            }
-            let after = cs.get(i + 1).copied();
-            let goes_on = after
-                .is_some_and(|c| c.is_ascii_alphanumeric() || "²³㎡ⅠℓLl".contains(c) || c == '/');
-            if b > 0 && cs[b - 1].is_ascii_digit() && !goes_on {
-                return Some("mかml".into());
-            }
-        }
-    }
-    None
 }
 
 /// SpO2 98%, however its letters were spaced and its O was read: SpO 298% would be a wrong
@@ -460,27 +402,6 @@ mod tests {
         }
         assert_eq!(settle("酸素2l").1, ["lか1"]);
         assert!(settle("酸素2L、500ml").1.is_empty());
-        // the l of ml gone without a trace: to be looked at where something is drunk or measured
-        for doubt in [
-            "お茶を180m飲みました",
-            "尿量 350 m",
-            "水分 200m、とろみあり",
-            "点滴500m 1本",
-        ] {
-            assert_eq!(settle(doubt).1, ["mかml"], "{doubt}");
-        }
-        for sure in [
-            "お茶を180ml飲みました",
-            "廊下を30m歩きました",
-            "お茶を飲んでから50m歩いた",
-            "幅2mの廊下",
-            "水分 200mL",
-            "尿 5mg/dl",
-            "水の深さ1m20cm",
-            "体重は50kgです。水を飲む",
-        ] {
-            assert!(!settle(sure).1.iter().any(|l| l == "mかml"), "{sure}");
-        }
     }
 
     /// Text of the app itself with every such letter read as another one of its shape.
