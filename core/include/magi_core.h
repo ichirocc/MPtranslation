@@ -121,6 +121,8 @@ MAGI_API void    MAGI_CALL magi_unload_models(void);
 MAGI_API int32_t MAGI_CALL magi_start_listening(const char* source_lang, const char* target_lang);
 MAGI_API void    MAGI_CALL magi_stop_listening(void);
 MAGI_API int64_t MAGI_CALL magi_translate_text(const char* text_utf8, const char* source_lang, const char* target_lang);
+/* The same for a cell of a picture: without the conversation history, and not kept in it. */
+MAGI_API int64_t MAGI_CALL magi_translate_cell(const char* text_utf8, const char* source_lang, const char* target_lang);
 MAGI_API int32_t MAGI_CALL magi_load_lora(const char* lora_path_utf8);
 MAGI_API int64_t MAGI_CALL magi_clear_history(void);
 MAGI_API void    MAGI_CALL magi_shutdown(void);

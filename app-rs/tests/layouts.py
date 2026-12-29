@@ -260,4 +260,8 @@ save("record_desk_150", records.scale(im, 1.5), 78, [truth])
 im, truth = records.program()
 save("program", im, 40, [truth])
 save("program_150", records.scale(im, 1.5), 40, [truth])
+# one more: rows parted by very pale lines, bevelled buttons, names in half-width kana
+im, truth = records.pale()
+save("pale", im, 40, [truth])
+save("pale_150", records.scale(im, 1.5), 40, [truth])
 

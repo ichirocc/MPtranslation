@@ -404,6 +404,30 @@ pub unsafe extern "C" fn magi_translate_text(
             &text(text_utf8),
             &text_or(source_lang, "ja"),
             &text_or(target_lang, "ne"),
+            false,
+        )
+    })
+}
+
+/// `magi_translate_text` for a cell of a picture: without the conversation, and not part of it.
+///
+/// # Safety
+/// As `magi_translate_text`.
+#[no_mangle]
+pub unsafe extern "C" fn magi_translate_cell(
+    text_utf8: *const c_char,
+    source_lang: *const c_char,
+    target_lang: *const c_char,
+) -> i64 {
+    guarded(-1, || {
+        if text_utf8.is_null() {
+            return -1;
+        }
+        rt().translate_text(
+            &text(text_utf8),
+            &text_or(source_lang, "ja"),
+            &text_or(target_lang, "ne"),
+            true,
         )
     })
 }

@@ -187,6 +187,8 @@ struct TransTask {
     dst: String,
     /// A Japanese translation of this task may become refine context (spec 4.4).
     ctx_ok: bool,
+    /// A cell of a picture: neither with the conversation nor part of it.
+    alone: bool,
 }
 /// a search for other wordings
 struct OtherTask {
@@ -1021,7 +1023,9 @@ impl Runtime {
 
     // ---- text input / clear ----------------------------------------------
 
-    pub fn translate_text(&self, txt: &str, s: &str, d: &str) -> i64 {
+    /// `alone`: a cell of a picture. The lines before it say nothing about it (とろみA after
+    /// とろみなし came out as "not thickened A") and cost half of the time.
+    pub fn translate_text(&self, txt: &str, s: &str, d: &str, alone: bool) -> i64 {
         if !self.initialized.load(Ordering::SeqCst) || txt.is_empty() {
             return -1;
         }
@@ -1040,7 +1044,7 @@ impl Runtime {
             st.note_ctx_pair(if s == "ja" { d } else { s });
             // Typed Japanese is reliable context; typed text of the other side did
             // not go through ASR, so its translation may be context too.
-            if s == "ja" {
+            if s == "ja" && !alone {
                 st.push_ctx(&clean, CTX_TYPED);
             }
             st.trans_queue.push_back(TransTask {
@@ -1049,7 +1053,8 @@ impl Runtime {
                 text: clean,
                 src: s.into(),
                 dst: d.into(),
-                ctx_ok: s != "ja",
+                ctx_ok: s != "ja" && !alone,
+                alone,
             });
             id
         };
@@ -1535,6 +1540,7 @@ impl Runtime {
             src: task.src,
             dst: task.dst,
             ctx_ok,
+            alone: false,
         });
         self.update_status();
     }
@@ -1729,6 +1735,7 @@ impl Runtime {
                 Some(tr) if valid() => {
                     tr.sync_history(task.hist_gen);
                     tr.set_rush(rush);
+                    tr.set_alone(task.alone);
                     let c = self.callbacks();
                     tr.set_draft(c.draft.map(|f| {
                         let (id, src) = (task.id, cs(&task.text));

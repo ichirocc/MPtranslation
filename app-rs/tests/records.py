@@ -429,3 +429,110 @@ def program(line=(150, 160, 190), band=False):
     truth += ["私の一日の予定", "時間\t生活リズム\t手伝いの必要なこと"] + left
     truth += ["日々の記録", "実日時\t生活リズム\tデータ\tその時の様子\t記録者\t日報"] + right + people
     return im, "\n".join(truth)
+
+
+DAYS = [
+    ("06:00", "めざめ", ["・ノックをして部屋に入る。", "・朝が来たことを伝える。"], [], "", 72),
+    ("06:00", "カーテン\n・電気", ["・カーテンと明かりの希望を聞く。", "・ラジオをつける（本人の希望）。"], [], "", 72),
+    ("06:00", "健康状態", ["・顔色の確認", "・体温と脈拍の測定"],
+     [("体温", "36.4", "℃"), ("血圧(高/低)", "", ""), ("", "/", "mmHg"), ("SPO2", "", "%"), ("血糖値", "", "mg/dl"),
+      ("不整脈", "", "回/分"), ("脈拍", "62", "回/分"), ("呼吸", "", "回/分")],
+     "体温と脈拍を測定する。あいさつをして\n「おはようございます。よく眠れましたか。」\nと声をかける。", 146),
+    ("06:00", "体操", ["・いすに座って行う。　2分×1回", "・廊下　20歩×6回"], [], "", 74),
+    ("06:30", "ベッドか\nら起きる", ["・ベッドの柵を持っていただく。", "・いすのひじ掛けをつかんでもらい、\n　ゆっくり移る。"],
+     [], "手伝ってベッドから車いすに移る。", 72),
+    ("06:35", "整容（\n朝）", ["・洗面台まで一緒に歩く。"], [], "寒いため、ひざ掛けを使っていただいた。", 40),
+]
+TABS = ["聞き取り", "シート", "シート一覧表", "記録", "記録の履歴", "日報", "測定表", "統計"]
+WORK = ["保存", "絞込み", "印刷", "削除"]
+
+
+def pale():
+    """A whole screen as `program`, but its rows parted by very pale lines, its columns only by their headings; the
+    yellow bar stands at the left of the note, which begins further left where a row has no data; buttons with
+    bevelled edges and gaps between them; the same person's name in half-width kana under a number in each row."""
+    f = lambda s: ImageFont.truetype(path_, s)
+    im = Image.new("RGB", (1366, 768), (236, 233, 240))
+    d = ImageDraw.Draw(im)
+    d.fontmode = "1"
+    faint, dark = (214, 221, 233), (70, 70, 80)
+
+    def t(x, y, s, fill="black", size=14):
+        for k, l in enumerate(s.split("\n")):
+            d.text((x, y + k * (size + 1)), l, font=f(size), fill=fill)
+
+    def button(x, y, w, s, ground):
+        d.rectangle([x, y, x + w, y + 22], fill=ground, outline=(120, 120, 130))
+        d.line([(x + 1, y + 1), (x + w - 1, y + 1)], fill="white")
+        d.line([(x + 1, y + 1), (x + 1, y + 21)], fill="white")
+        d.line([(x + 1, y + 21), (x + w - 1, y + 21)], fill=(160, 160, 170))
+        t(x + 8, y + 5, s)
+
+    d.rectangle([0, 0, 1366, 22], fill="white")
+    t(8, 4, "見本ソフト Ver3.01.0112")
+    d.rectangle([0, 23, 1366, 48], fill=(30, 60, 210))
+    x = 220
+    for k, b in enumerate(TABS):
+        w = 14 * len(b) + 18
+        button(x, 58, w, b, "white" if k != 3 else (130, 180, 240))
+        x += w + 4
+    x = 500
+    for k, b in enumerate(WORK):
+        w = 14 * len(b) + 18
+        button(x, 86, w, b, [(240, 170, 210), (190, 225, 205), (245, 140, 60), (190, 190, 195)][k])
+        x += w + 5
+    truth = ["見本ソフト Ver3.01.0112", "\t".join(TABS), "\t".join(WORK)]
+    top, bottom = 180, 700
+    L, R = [174, 230, 296, 588], [598, 670, 740, 865, 1162, 1258, 1290]
+    for (v, c, e) in ((L, (120, 175, 245), 588), (R, (240, 125, 60), 1290)):
+        d.rectangle([v[0], top, e, bottom], fill="white")
+        d.rectangle([v[0], top, e, top + 34], fill=c)
+        d.line([(v[0], top + 17), (e, top + 17)], fill=dark)
+        for x in v[1:-1]:
+            d.line([(x, top + 17), (x, top + 34)], fill=dark)
+    t(466, top + 1, "一日の予定")
+    t(880, top + 1, "日々の記録")
+    for v, names in ((L, ("時間", "リズム", "手伝いの必要なこと")), (R, ("実日時", "リズム", "データ", "その時の様子", "記録者", "日報"))):
+        for x, n in zip(v, names):
+            t(x + 3 + 40 * (n in ("手伝いの必要なこと", "データ", "その時の様子")), top + 19, n)
+    y = top + 35
+    left, right = [], []
+    for k, (time, rhythm, plan, data, note, h) in enumerate(DAYS):
+        ground = (70, 150, 240) if k == 0 else "white"
+        d.rectangle([L[0], y, L[-1], y + h - 1], fill=ground)
+        d.rectangle([R[0], y, R[-1], y + h - 1], fill=ground)
+        d.line([(L[0], y + h - 1), (L[-1], y + h - 1)], fill=faint)
+        d.line([(R[0], y + h - 1), (R[4], y + h - 1)], fill=faint)
+        d.line([(R[4], y + h - 2), (R[-1], y + h - 2)], fill=faint)
+        t(L[0] + 8, y + 3, time)
+        t(L[1] + 2, y + 3, rhythm)
+        t(L[2] + 6, y + 3, "\n".join(plan))
+        t(R[0] + 4, y + 3, "12/29")
+        d.rectangle([R[0] + 50, y + 3, R[0] + 64, y + 17], fill=(200, 205, 215))
+        t(R[0] + 22, y + 21, time)
+        if h > 60:
+            d.rectangle([R[0] + 26, y + 46, R[0] + 40, y + 60], outline=(60, 60, 60))
+        t(R[1] + 2, y + 3, rhythm)
+        for i, (a, b, c) in enumerate(data):
+            t(R[2] + 2, y + 3 + 17 * i, a)
+            if c:
+                d.rectangle([R[2] + 52, y + 2 + 17 * i, R[2] + 84, y + 17 + 17 * i], outline=faint)
+                t(R[2] + 54, y + 3 + 17 * i, b)
+                t(R[2] + 86, y + 3 + 17 * i, c)
+        x = R[3] + 2 if data else R[2] + 10
+        d.rectangle([x, y, x + 13, y + h - 3], fill=YEL)
+        t(x + 17, y + 3, note)
+        d.rectangle([R[4] + 2, y, R[4] + 11, y + h - 3], fill=YEL)
+        t(R[4] + 16, y + 3, "004417")
+        if h > 60:
+            t(R[4] + 16, y + 20, "ﾐﾎﾝ\nﾋﾟﾉｷｵ")
+            d.rectangle([R[5] + 10, y + 26, R[5] + 22, y + 38], outline=(60, 60, 60))
+        one = lambda s: s.replace("\n", "")
+        left.append("\t".join([time, one(rhythm), " ".join(one(p) for p in plan)]))
+        values = "\n".join("".join(r) for r in data)
+        who = "004417 ﾐﾎﾝ ﾋﾟﾉｷｵ" if h > 60 else "004417"
+        right.append("\t".join(v for v in ("12/29 " + time, one(rhythm), values, one(note), who) if v))
+        y += h
+    truth += ["一日の予定", "時間\tリズム\t手伝いの必要なこと"] + left
+    truth += ["日々の記録", "実日時\tリズム\tデータ\tその時の様子\t記録者\t日報"] + right
+    return im, "\n".join(truth)
