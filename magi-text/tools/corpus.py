@@ -1,6 +1,7 @@
 """The lines for tools/parity.sh: every Japanese, Nepali and Vietnamese text of the repository (the strings of the
 Java tests, the training and test sets, the rule tables), once for each entry point that takes such a text."""
 import glob
+import os
 import json
 import re
 import sys
@@ -214,3 +215,42 @@ with open(sys.argv[1], "w", encoding="utf-8") as out:
     out.writelines(line + "\n" for before, now in zip(both, both[1:]) for line in turn_lines(before, now))
     out.writelines(line + "\n" for at, (ja, ne) in enumerate(both) for line in my_lines(at, ja, ne))
     out.writelines(line + "\n" for _, ne in both for line in zero_lines(ne))
+
+
+def flow_lines(tables):
+    """Sentences for the whole way to the model (Parity.java's flow): the pairs, magi-text/tools/sentences/<src>-<tgt>.tsv
+    (a sentence a line, # for a note) and tables of src, tgt, sentence given by hand (those that may not be in the repository)."""
+    for ja, ne in both:
+        yield f"flow\tja\tne\t{ja}"
+        yield f"flow\tja\tvi\t{ja}"
+        yield f"flow\tne\tja\t{ne}"
+    for path in sorted(glob.glob("magi-text/tools/sentences/*-*.tsv")):
+        src, tgt = os.path.basename(path)[:-4].split("-")
+        for line in open(path, encoding="utf-8"):
+            text = line.rstrip("\n").split("\t")[-1].strip()
+            if text and not line.startswith("#"):
+                yield f"flow\t{src}\t{tgt}\t{text}"
+    for path in tables:
+        for line in open(path, encoding="utf-8"):
+            f = line.rstrip("\n").split("\t")
+            if len(f) >= 3 and f[2].strip() and not line.startswith("#"):
+                yield f"flow\t{f[0]}\t{f[1]}\t{f[2]}"
+
+
+def neg_lines():
+    """NegRequest.repair: the pairs that the rule's own test rows hold (few other pairs reach it), and all the others."""
+    for line in open("magi-text/src/rewrite/java_parity.tsv", encoding="utf-8"):
+        f = line.rstrip("\n").split("\t")
+        if f[0] == "neg" and len(f) == 4:
+            yield f"neg\t{f[1]}\t{f[2]}"
+    for ja, ne in both:
+        yield f"neg\t{ja}\t{ne}"
+
+
+with open(sys.argv[1], "a", encoding="utf-8") as out:
+    out.writelines(line + "\n" for line in sorted(set(neg_lines())))
+
+# corpus.py out.tsv [flow.tsv [table ...]]
+if len(sys.argv) > 2:
+    with open(sys.argv[2], "w", encoding="utf-8") as out:
+        out.writelines(line + "\n" for line in sorted(set(flow_lines(sys.argv[3:]))))

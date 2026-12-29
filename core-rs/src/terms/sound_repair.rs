@@ -1032,4 +1032,57 @@ mod tests {
             ("体交を", "太鼓を")
         );
     }
+
+    /// falling asleep (入眠) and going to hospital (入院), with the tables of the app: the dictionary, whose words are favoured
+    /// while decoding, has both, so neither is written for the other; what is no term there (休眠) is put right
+    #[test]
+    fn asleep_or_in_hospital() {
+        let dictionary: Vec<&str> = include_str!("../../../magi-text/data/glossary_ja_ne.tsv")
+            .lines()
+            .filter_map(|l| l.split('\t').next())
+            .collect();
+        for word in ["入眠", "入院"] {
+            assert!(dictionary.contains(&word), "{word}");
+        }
+        let (terms, guard, cues) = (
+            include_str!("../../../core/data/asr_sound_terms.tsv"),
+            include_str!("../../../core/data/asr_sound_guard.txt"),
+            include_str!("../../../core/data/asr_sound_context.tsv"),
+        );
+        let vocab: Vec<String> = ["入", "院", "眠", "休", "中", "で", "す"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let nv = vocab.len() + 1;
+        let t = SoundTerms::new(terms, guard, cues, &vocab);
+        // two characters written, and the two of the other word nearly as sure
+        let heard = |said: [usize; 2], other: [usize; 2]| {
+            let row = |hot: usize, second: usize| {
+                let mut r = vec![-30f32; nv];
+                r[second] = -0.4;
+                r[hot] = -0.1;
+                r
+            };
+            let lp = [
+                row(said[0], other[0]),
+                row(said[1], other[1]),
+                row(4, 4),
+                row(5, 5),
+                row(6, 6),
+            ]
+            .concat();
+            let written = [(said[0], 0), (said[1], 1), (4, 2), (5, 3), (6, 4)];
+            t.repair(
+                &lp,
+                nv,
+                5,
+                &characters(&written, &vocab),
+                dictionary.iter().copied(),
+            )
+            .0
+        };
+        assert_eq!(heard([0, 1], [0, 2]), "入院中です");
+        assert_eq!(heard([0, 2], [0, 1]), "入眠中です");
+        assert_eq!(heard([3, 2], [0, 2]), "入眠中です");
+    }
 }

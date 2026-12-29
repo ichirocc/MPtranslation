@@ -126,7 +126,13 @@ pub fn by_words(text: &str) -> String {
 pub fn by_context(text: &str, earlier: &str) -> String {
     let mut out = text.to_string();
     for (when, from, to) in &RULES.context {
-        if j::is_match(when, &out) || j::is_match(when, earlier) {
+        // one string, so a row's "not when" part sees the earlier texts and this one together
+        let seen = if earlier.is_empty() {
+            out.clone()
+        } else {
+            format!("{earlier}\n{out}")
+        };
+        if j::is_match(when, &seen) {
             out = j::replace_java(from, &out, to, 0);
         }
     }

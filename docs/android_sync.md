@@ -17,7 +17,7 @@
 - 話す人ごとに分ける（`SpeakerSplit`）：`speaker.rs` の決まりと数は同じ。CAM++ の計算は `nn/campplus.rs` に書き直しました（ONNX Runtime との差は 1 要素で 0.00001 以下。同じ印を渡すと、試した 50 本すべてで Android 版の決まりと同じ所で切れます）。声の検出器の代わりに、声の高さのある所を話している所とします（`voice::speech`）。
 - 用語集の読みで直す（`WordsBySound`）：`terms/my_words.rs` は `my_words.rs`、`core/data/asr_katakana_guard.txt` は `resources/jane/` の写し。
 
-聞き取った介護の言葉を、前後の言葉で決める直し（PR 289 まで、magi.546）も同じです。`core/data/` の `asr_care_fix.tsv`・`asr_care_context.tsv`・`care_frame_words.tsv`・`asr_context_fix.tsv` は `app/src/main/resources/jane/` の写し（中身は変えない）、`core-rs/src/terms/heard.rs` は `JaCareAsrFix`・`CareFrameFix` の移植です。写すのは音声の担当です。`prep_tsv` の `heard` と Java を、会話と介護の文 469,791 行（前の 3 文つき）で比べ、違いは 0 行でした（2026-12-25）。magi.546 の表でも、会話 422,202 行と試験の文で 0 行でした（2026-12-27）。短いベトナム語の返事を音の響きで見分ける直し（PR 262）は写していません。この版は言葉ごとにマイクのボタンがあり、日本語とベトナム語を聞き分けることがないためです。
+聞き取った介護の言葉を、前後の言葉で決める直し（`JaCareAsrFix`・`CareFrameFix`）は、2026-12-29 から `magi-text/src/heard.rs` と `magi-text/src/rules/` の表を直接使います。`core/data/` の写しと `core-rs/src/terms/heard.rs` は消しました（写しが遅れていたため）。`tools/update_magi_text.sh` で一緒に新しくなります。`core/data/` に残る表（`asr_sound_*`・`asr_sentence_terms.bin`・`asr_katakana_guard.txt`・`kanji_yomi.tsv`・`sentence_end.tsv`）も同じ道具が写し、CI が元と同じかを毎回確かめます。
 
 ## 手順
 

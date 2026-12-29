@@ -17,7 +17,7 @@ javac -nowarn -encoding UTF-8 -d "$work" -sourcepath "$java" "$here/Parity.java"
 (cd "$here/.." && cargo build --release --locked --example parity)
 (cd "$here/jni-host" && cargo build --release --locked)
 app="-Dmagi.compare=1 -Dstderr.encoding=UTF-8 -Djava.library.path=$here/jni-host/target/release"
-(cd "$android" && python3 "$here/corpus.py" "$work/in.tsv")
+(cd "$android" && python3 "$here/corpus.py" "$work/in.tsv" "$work/flow.tsv")
 
 # compare <lines> [the user's files dir]: the lines through both sides
 compare() {
@@ -81,5 +81,15 @@ for table in terms_builtin_ja_ne terms_builtin_ne_ja terms_builtin_ja_vi terms_e
 done
 grep '^heard\|^names\|^own\|^terms\|^book\|^surname' "$work/in.tsv" > "$work/changed.tsv"
 compare "$work/changed.tsv" "$work/user"
+
+# sentences the whole way to the model (Parity.java's flow): each rule is asked with what the rules before it wrote
+java $app -Dfile.encoding=UTF-8 -cp "$work" nie.translator.rtranslator.jane.Parity "$work/flow.tsv" "$work/flow.out" 2> "$work/app"
+echo "$(wc -l < "$work/flow.tsv") sentences the whole way"
+grep '^compared' "$work/app" || { cat "$work/app"; echo "the app's entry was not compared" >> "$work/left"; }
+grep '^differs' "$work/app" | sed 's/^/the app'"'"'s entry /' >> "$work/left" || true
+# and once more with the Rust's answers used, as the setting rustText does: the same text for the model, read back
+java -Dmagi.rust=1 -Djava.library.path="$here/jni-host/target/release" -Dfile.encoding=UTF-8 -cp "$work" \
+    nie.translator.rtranslator.jane.Parity "$work/flow.tsv" "$work/flow.rust" 2> /dev/null
+diff "$work/flow.out" "$work/flow.rust" | grep '^[<>]' | sed 's/^/with the Rust in use /' >> "$work/left" || true
 cat "$work/left"
 [ ! -s "$work/left" ]

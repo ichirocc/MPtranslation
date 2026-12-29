@@ -8,7 +8,6 @@
 //! Parakeet_ja_v4 and need the CTC head. Measured again with its successor, Parakeet_ja_v5.
 
 pub mod char_model;
-pub mod heard;
 mod my_words;
 mod sentence_repair;
 mod sound_reader;
@@ -16,6 +15,8 @@ mod sound_reader;
 mod sound_repair;
 
 use crate::nn::zip::Zip;
+// the words put right by the words beside them: the shared crate's, tables and all
+pub use magi_text::heard;
 pub use my_words::MyWords;
 use sentence_repair::SentenceTerms;
 use sound_repair::SoundTerms;
