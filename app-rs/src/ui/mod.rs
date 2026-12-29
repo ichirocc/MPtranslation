@@ -4933,9 +4933,24 @@ mod tests {
         })
         .unwrap();
         shoot(hwnd, "21_others");
+        apart(hwnd);
+        let of = pick::Asked {
+            key,
+            text: "夕食の後に薬を2錠飲ませてください。".into(),
+            src: "ja".into(),
+            dst: "ne".into(),
+        };
+        pick::sample(hwnd, of);
+        shoot(pick::window().unwrap(), "22_word");
+        unsafe { DestroyWindow(pick::window().unwrap()).unwrap() };
+        with_app(|a| {
+            a.choose_other(key, 0);
+            let b = a.chat.get(key).unwrap();
+            assert!(b.others.is_none() && b.translated.starts_with("बेलुकाको खानापछि"));
+            assert!(a.others.is_none());
+        });
         // the translation back in Japanese, under the same bubble
         with_app(|a| {
-            a.close_others();
             assert!(a.chat.get(key).unwrap().can_go_back());
             a.going_back = Some((4, key));
             a.on_event(Event::Alternative {
@@ -4957,21 +4972,6 @@ mod tests {
         });
         shoot(hwnd, "23_back");
         apart(hwnd);
-        let of = pick::Asked {
-            key,
-            text: "夕食の後に薬を2錠飲ませてください。".into(),
-            src: "ja".into(),
-            dst: "ne".into(),
-        };
-        pick::sample(hwnd, of);
-        shoot(pick::window().unwrap(), "22_word");
-        unsafe { DestroyWindow(pick::window().unwrap()).unwrap() };
-        with_app(|a| {
-            a.choose_other(key, 0);
-            let b = a.chat.get(key).unwrap();
-            assert!(b.others.is_none() && b.translated.starts_with("बेलुकाको खानापछि"));
-            assert!(a.others.is_none());
-        });
         with_app(|a| {
             set_text(
                 a.c.input,
