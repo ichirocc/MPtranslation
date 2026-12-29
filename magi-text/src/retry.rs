@@ -26,6 +26,7 @@ use std::sync::LazyLock;
 pub fn java_is_whitespace(c: char) -> bool {
     matches!(
         c,
+        // ascii: Character.isWhitespace is no regex class, the same on Android
         '\t'..='\r'
             | '\u{1C}'..='\u{1F}'
             | ' '

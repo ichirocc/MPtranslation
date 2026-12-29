@@ -1,6 +1,8 @@
 #!/bin/sh
 # The same lines (tools/corpus.py, about half a million) through the app's Java and through Rust: parity.sh.
-# Prints what differs and fails on it. JDK 17 or later, Rust, Python 3; a few minutes on four cores.
+# Prints what differs and fails on it. JDK 17 or later, Rust, Python 3; about a quarter of an hour on four cores.
+# The Java side runs as the app does with the setting rustTextCompare on (-Dmagi.compare, tools/jni-host): every rule that
+# the app asks of the Rust is asked here too, by the fields the app's own code gives, and a difference there fails as well.
 # Left out on purpose: 錠=viên for a counted tablet in ja -> vi (glossary.rs, from the Windows version; the app has it for Nepali only).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -13,22 +15,27 @@ cp -r "$android/app/src/main/assets/jane/." "$work/jane/"
 javac -nowarn -encoding UTF-8 -d "$work" -sourcepath "$java" "$here/Parity.java" \
     $(find "$java/nie/translator/rtranslator/jane" -name '*.java')
 (cd "$here/.." && cargo build --release --locked --example parity)
+(cd "$here/jni-host" && cargo build --release --locked)
+app="-Dmagi.compare=1 -Dstderr.encoding=UTF-8 -Djava.library.path=$here/jni-host/target/release"
 (cd "$android" && python3 "$here/corpus.py" "$work/in.tsv")
 
 # compare <lines> [the user's files dir]: the lines through both sides
 compare() {
     if [ $# -gt 1 ]; then
         mkdir -p "$work/merged"
-        java -Dfile.encoding=UTF-8 -cp "$work" nie.translator.rtranslator.jane.Parity "$1" "$work/java.tsv" "$2" "$work/merged"
+        java $app -Dfile.encoding=UTF-8 -cp "$work" nie.translator.rtranslator.jane.Parity "$1" "$work/java.tsv" "$2" "$work/merged" 2> "$work/app"
         "$here/../target/release/examples/parity" "$1" "$work/rust.tsv" "$work/merged"
     else
-        java -Dfile.encoding=UTF-8 -cp "$work" nie.translator.rtranslator.jane.Parity "$1" "$work/java.tsv" &
+        java $app -Dfile.encoding=UTF-8 -cp "$work" nie.translator.rtranslator.jane.Parity "$1" "$work/java.tsv" 2> "$work/app" &
         "$here/../target/release/examples/parity" "$1" "$work/rust.tsv"
         wait $!
     fi
     echo "$(wc -l < "$1") lines"
     diff "$work/java.tsv" "$work/rust.tsv" > "$work/diff" || true
     grep '^[<>]' "$work/diff" | grep -v '^. terms	ja	vi	.*錠' >> "$work/left" || true
+    # the app's entry: "compared" with the counts must be there, a "differs" line (the kind, the text) must not
+    grep '^compared' "$work/app" || { cat "$work/app"; echo "the app's entry was not compared" >> "$work/left"; }
+    grep '^differs' "$work/app" | sed 's/^/the app'"'"'s entry /' >> "$work/left" || true
 }
 : > "$work/left"
 compare "$work/in.tsv"

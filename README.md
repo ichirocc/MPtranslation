@@ -6,7 +6,9 @@
 
 ## 入手（GitHub へのログインはいりません）
 
-最新のセットアップは [Releases の最新版](https://github.com/ichirocc/MPtranslation/releases/latest) から取れます。Assets のファイルをすべて同じフォルダに置き、`MagiTranslator-AllInOne-Setup-x64.exe` を実行してください。
+最新のセットアップは [Releases の最新版](https://github.com/ichirocc/MPtranslation/releases/latest) から取れます。Assets の `MagiTranslator-Update-bN.exe`（N は版の番号）を保存して、実行してください。約 50 MB で、モデルは入っていません。初めて開いたときに、モデルのダウンロード（約 1.4 GB、インターネット接続が必要）を案内します。「Windows によって PC が保護されました」と出たら、「詳細情報」→「実行」を選びます。b273 からは、新しい版を自分で確かめ、アプリを閉じたあとに入れます。
+
+モデル入りのセットアップ（`MagiTranslator-AllInOne-Setup-x64.exe`）は Releases には無く、下の「[Windows 11 セットアップの作成](#windows-11-セットアップの作成github-actions)」の手順で作ります（取るには GitHub へのログインが要ります）。
 
 **Built with PLaMo.** 翻訳には株式会社 Preferred Networks の [PLaMo 3 Translate](https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF) を使っています。[PLaMo コミュニティライセンス契約](https://plamo.preferredai.jp/info/plamo-community-license-ja)が、このモデルを使うすべての人に適用されます。商業目的（組織の中での利用を含む）で使うときは、契約の第 3 条の登録が必要です。同梱のモデルと部品の利用条件は [`installer/licenses/THIRD_PARTY_NOTICES.txt`](installer/licenses/THIRD_PARTY_NOTICES.txt) にあり、セットアップでは `licenses` フォルダに入ります。
 
