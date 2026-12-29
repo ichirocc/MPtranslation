@@ -1,43 +1,12 @@
-vi	ja	Ông không có mạch.
-vi	ja	Không có mạch.
-vi	ja	Bà không còn mạch nữa.
-vi	ja	Bệnh nhân mất mạch rồi.
-vi	ja	Ông không thở, không có mạch.
-vi	ja	Mạch không đập nữa.
-vi	ja	Ông có mạch không?
-vi	ja	Có mạch nhưng không thở.
-vi	ja	Phòng này không có mạch điện.
-ne	ja	पानीमा थिकनर नहाली खुवाएँ।
-ne	ja	चियामा थिकनर नहालेर दिएँ।
-ne	ja	पानीमा थिकनर हालेर खुवाएँ।
-ne	ja	पानीमा थिकनर हाल्नुहोस्।
-ne	ja	थिकनर कति हाल्ने?
-ne	ja	पानी बाक्लो नबनाई दिएँ।
-ne	ja	ब्रेक नलगाई ह्वीलचेयरबाट उठाएँ।
+ne	ja	ब्रेक नलगाइकन नजानुहोस्।
 ne	ja	ब्रेक नलगाई नउठाउनुहोस्।
-vi	ja	Phòng 302, hai viên.
-vi	ja	Bà Suzuki, ba viên.
-vi	ja	Phòng 302, 2 viên.
-vi	ja	Phòng 302, hai viên ạ.
-vi	ja	Bà Suzuki, sáng một viên, tối hai viên.
-ja	vi	水を200ml飲ませてください。
-ja	ne	水を200ml飲ませてください。
+ne	ja	ब्रेक नलगाइकन ह्वीलचेयरबाट उठाएँ।
 ja	vi	朝も5mg、昼も5mg、夜も5mg飲ませてください。
 ja	ne	朝も5mg、昼も5mg、夜も5mg飲ませてください。
+ja	vi	夜は5mg飲ませてください。
 ja	vi	朝は2錠、夜は1錠飲ませてください。
 ja	ne	朝は2錠、夜は1錠飲ませてください。
-ja	vi	痛み止めを6時間おきに1錠飲ませてください。
 ja	ne	痛み止めを6時間おきに1錠飲ませてください。
-ja	vi	飲み込みが悪いです。
-ja	vi	うまく飲み込めません。
-ja	vi	田中さんは飲み込みが悪いです。
-ja	vi	足元に気をつけてください。
-ja	vi	足元に注意してください。
-ja	vi	足元に気をつけて歩いてください。
-ja	vi	ろれつが回っていません。
-ja	ne	ろれつが回っていません。
-ja	vi	さっきから、ろれつが回っていません。
-ja	vi	階段なので、足元に気をつけてください。
-ja	vi	すべるので、足元に注意してください。
-ne	ja	ब्रेक नलगाइकन नजानुहोस्।
-ja	ne	足元に気をつけてください。
+ja	vi	痛み止めを6時間おきに1錠飲ませてください。
+ja	vi	経口補水液を100ミリリットルずつ飲ませてください。
+ja	ne	お茶を150cc飲ませてください。
