@@ -130,6 +130,58 @@ pub fn to_translate(t: &str) -> String {
     out
 }
 
+/// The digits of an unsure number that no second reading helped with: in all pictures measured
+/// one 圓 stood for two zeros side by side (2圓 for 200) and ロ for one. Not where its first
+/// digit is missing (ロ圓, 0). The user is asked to look at it all the same.
+pub fn by_shape(was: &str) -> Option<String> {
+    let t: String = was.chars().filter(|c| *c != ' ').collect();
+    let first = t.chars().next()?;
+    if !('1'..='9').contains(&first) || t.contains(['Q', 'D']) {
+        return None;
+    }
+    let t = t.replace(['圓', '囗'], "00");
+    let t = t.replace(|c| PERHAPS.contains(c), "0");
+    (t.len() <= 4).then_some(t)
+}
+
+/// The finer reader writes two zeros side by side as one now and then (200ml -> 20ml), or loses
+/// the last (180 -> 18). Where Windows read the same digits with a zero more, that is taken.
+/// `t`: the finer reading, `windows`: the other of the same place. The new text and what to
+/// show the user of each number; None where nothing changes.
+pub fn lost_zeros(t: &str, windows: &str) -> Option<(String, Vec<String>)> {
+    let of = |c: char| c.is_ascii_digit() || SURE.contains(c) || PERHAPS.contains(c) || c == ' ';
+    let there: Vec<String> = windows
+        .split(|c| !of(c))
+        .filter(|n| n.contains(|c: char| c.is_ascii_digit()))
+        .filter_map(by_shape)
+        .collect();
+    let cs: Vec<char> = t.chars().collect();
+    let (mut out, mut shown) = (String::new(), Vec::new());
+    let mut i = 0;
+    while i < cs.len() {
+        let to = (i..cs.len()).find(|&k| !cs[k].is_ascii_digit());
+        let to = to.unwrap_or(cs.len());
+        if to == i {
+            out.push(cs[i]);
+            i += 1;
+            continue;
+        }
+        let own: String = cs[i..to].iter().collect();
+        let amount = unit(&cs, to).is_some() || cs.get(to) == Some(&'m') || named(&out);
+        let more = format!("{own}0");
+        // (a 0 behind a space is its own last digit: 18 0)
+        let whole = !(cs.get(to) == Some(&' ') && cs.get(to + 1) == Some(&'0'));
+        if amount && whole && own.len() >= 2 && !there.contains(&own) && there.contains(&more) {
+            shown.push(format!("{more}か{own}"));
+            out.push_str(&more);
+        } else {
+            out.push_str(&own);
+        }
+        i = to;
+    }
+    (!shown.is_empty()).then_some((out, shown))
+}
+
 /// Where the letters `from..to` of a printed line stand, as shares of its width: a digit is
 /// half as wide as a kanji; the reader's own spaces take no room.
 pub fn place(t: &str, from: usize, to: usize) -> (f32, f32) {
@@ -189,6 +241,46 @@ mod tests {
         ] {
             let want = t.replace("5 mg", "5mg");
             assert_eq!(to_translate(t), want, "{t}");
+        }
+    }
+
+    #[test]
+    fn zeros_known_by_their_shape() {
+        for (was, want) in [
+            ("2圓", "200"),
+            ("1 8 ロ", "180"),
+            ("1ロ", "10"),
+            ("12圓", "1200"),
+        ] {
+            assert_eq!(by_shape(was).as_deref(), Some(want), "{was}");
+        }
+        for was in ["ロ圓", "0", "圓", "0圓", "1圓圓"] {
+            assert_eq!(by_shape(was), None, "{was}");
+        }
+    }
+
+    #[test]
+    fn a_zero_lost_by_the_finer_reader() {
+        let new = |t: &str, w: &str| lost_zeros(t, w).map(|n| n.0);
+        for (t, windows, want) in [
+            ("麦茶20 mlとゼリー", "麦茶2圓とゼリー", "麦茶200 mlとゼリー"),
+            (
+                "飲み物：18、汁：10/10",
+                "飲み物: 1 8 ロ、汁: 1 0/1 0",
+                "飲み物：180、汁：10/10",
+            ),
+            ("水分量：20", "水分量: 200", "水分量：200"),
+        ] {
+            assert_eq!(new(t, windows).as_deref(), Some(want), "{t}");
+        }
+        for (t, windows) in [
+            ("麦茶20mlとゼリー", "麦茶2 0mlとゼリー"),
+            ("飲み物：18 0、汁", "飲み物: 180、汁"),
+            ("体温 36 午前10時", "体温360 午前100時"),
+            ("麦茶200ml", "麦茶2圓ml"),
+            ("麦茶25ml、水20ml", "麦茶20ml、水25ml"),
+        ] {
+            assert_eq!(new(t, windows), None, "{t}");
         }
     }
 

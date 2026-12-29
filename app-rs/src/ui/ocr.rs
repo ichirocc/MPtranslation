@@ -376,7 +376,7 @@ fn gaps(
     let tables = if rules.is_grid() {
         Vec::new()
     } else {
-        page::tables(&clear, h)
+        page::tables(&clear, &picture, h)
     };
     if !tables.is_empty() {
         crate::settings::log(&format!("tables in parts of the picture: {}", tables.len()));
@@ -497,14 +497,15 @@ fn as_numbers(gray: &Gray, page: &mut Page) -> Result<()> {
         return Ok(());
     }
     let en = HSTRING::from("en-US");
-    let Ok(engine) =
-        Language::CreateLanguage(&en).and_then(|l| OcrEngine::TryCreateFromLanguage(&l))
-    else {
+    let engine = Language::CreateLanguage(&en)
+        .and_then(|l| OcrEngine::TryCreateFromLanguage(&l))
+        .ok();
+    for f in &mut page.frames {
+        amounts(engine.as_ref(), gray, f)?;
+    }
+    let Some(engine) = engine else {
         return Ok(());
     };
-    for f in &mut page.frames {
-        amounts(&engine, gray, f)?;
-    }
     for i in todo {
         let f = &mut page.frames[i];
         let p = &f.place;
@@ -533,8 +534,9 @@ fn as_numbers(gray: &Gray, page: &mut Page) -> Result<()> {
 }
 
 /// The amounts inside a sentence whose zeros were read as letters (水分1圓cc), each cut out and
-/// read by the reader for English. What does not fit the digits that were read stays as it is.
-fn amounts(engine: &OcrEngine, gray: &Gray, f: &mut page::Frame) -> Result<()> {
+/// read by the reader for English (not every Windows has it). What does not fit the digits that
+/// were read goes by the shape of its zeros, or stays as it is.
+fn amounts(engine: Option<&OcrEngine>, gray: &Gray, f: &mut page::Frame) -> Result<()> {
     for part in f.parts.clone() {
         let letters: Vec<char> = part.text.chars().collect();
         for (from, to) in crate::amount::unsure(&part.text) {
@@ -548,12 +550,18 @@ fn amounts(engine: &OcrEngine, gray: &Gray, f: &mut page::Frame) -> Result<()> {
                 h: part.h + 2.0,
             };
             let cut = gray.cut(&around, 16);
-            let read = recognize(engine, &bitmap(&open(&cut.bmp())?, 3.0, 0)?)?;
-            let words = read.lines.iter().flatten().map(|b| b.text.as_str());
-            let words: String = words.collect();
+            let words: String = match engine {
+                Some(e) => {
+                    let read = recognize(e, &bitmap(&open(&cut.bmp())?, 3.0, 0)?)?;
+                    let words = read.lines.iter().flatten();
+                    words.map(|b| b.text.as_str()).collect()
+                }
+                None => String::new(),
+            };
             let new = page::as_number(&words, &was);
             crate::settings::log(&format!("an amount read again: {}", new.is_some()));
-            if let Some(t) = new.filter(|t| t.chars().any(|c| c != '0')) {
+            let new = new.filter(|t| t.chars().any(|c| c != '0'));
+            if let Some(t) = new.or_else(|| crate::amount::by_shape(&was)) {
                 f.text = f.text.replacen(&was, &t, 1);
                 f.doubt.push(format!("{t}か{was}"));
             }

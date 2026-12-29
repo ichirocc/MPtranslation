@@ -350,7 +350,7 @@ impl View {
                         &lora,
                         &[ID_LORA_PICK, ID_LORA_ON],
                     ),
-                    item("手書き用の読み取り", hand, hand_ids),
+                    item("細かい読み取り（手書き・小さい字）", hand, hand_ids),
                 ],
             ),
             (
