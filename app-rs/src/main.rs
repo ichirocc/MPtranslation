@@ -18,6 +18,7 @@ mod pc;
 mod ppocr;
 mod settings;
 mod signs;
+mod struck;
 #[cfg(windows)]
 mod ui;
 mod update;

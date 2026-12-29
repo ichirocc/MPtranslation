@@ -5,6 +5,7 @@ use crate::page::{self, Gray, Page, Read, Rules};
 use crate::paste::{self, Boxed};
 use crate::ppocr::Reader;
 use crate::signs;
+use crate::struck;
 use crate::warp;
 use windows::core::{Result, HSTRING};
 use windows::Globalization::Language;
@@ -357,6 +358,15 @@ fn gaps(
     picture: Picture,
     fine: Option<&Reader>,
 ) -> Result<(Page, Picture)> {
+    // what the writer crossed out is paper to all that follows; the user sees the whole picture
+    let taken = struck::find(&picture, &read);
+    let shown = picture;
+    let picture;
+    (picture, read) = struck::without(&shown, &read, &taken);
+    if !taken.is_empty() {
+        let sure = taken.iter().filter(|s| s.sure).count();
+        crate::settings::log(&format!("crossed out: {sure} of {} surely", taken.len()));
+    }
     let mut other = None;
     if let Some((new, leaning)) = fine.and_then(|f| second(f, &read, &picture)) {
         other = Some((std::mem::replace(&mut read, new), leaning));
@@ -415,7 +425,8 @@ fn gaps(
     if gaps.is_empty() {
         finish(&mut page);
         page.add_unread(page::unread(&clear, &page.shown(&read)));
-        return Ok((page, picture));
+        struck::mark(&mut page, taken);
+        return Ok((page, shown));
     }
     let again = recognize(engine, &bitmap(&open(&bare.bmp())?, k, 0)?)?.shrunk(k as f32);
     read.fill(&gaps, again.levelled().0);
@@ -428,7 +439,8 @@ fn gaps(
         left.len()
     ));
     page.add_unread(left);
-    Ok((page, picture))
+    struck::mark(&mut page, taken);
+    Ok((page, shown))
 }
 
 /// A table with ruled lines, read once more with the lines made paper (`page::without_rules`),
