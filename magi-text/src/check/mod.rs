@@ -104,7 +104,7 @@ fn add(v: &mut Vec<Issue>, kind: Kind, hard: bool, detail: Option<&str>) {
 }
 
 static JA_NEG_MEANING: LazyLock<Regex> = LazyLock::new(|| {
-    p("ませんか|だめ|思わぬ|なけれ|苦手|よかったら|ないように|ううん|ダメ|駄目|いいえ|^いえ|[、。\\s]いえ[、。]|けっこう|結構|まだ(?:です|[。]|$)|嫌い|きらい|防[ぐぎ]|避け|づらい|にくい|違[いうっ]|おかしい|悪い|わるい|不在|無意識|残念|大丈夫|ゆっくりで|[るぐむぶつすくう]な[！!]|[るぐむぶつすく]なって|せず(?![っつ])|でなく|いやです|やめた方|久しぶり|不足|不勉強|拒否|席を外|予防|平気|禁食|滑り止め|洗い残し|抜けて|しか[^。！？]{0,12}?(?:ない|ません)|まだなん|遠慮しておきます|遠慮します|(?<!よう)に気をつけ")
+    p("ませんか|だめ|思わぬ|なけれ|苦手|よかったら|ないように|ううん|ダメ|駄目|いいえ|^いえ|[、。\\s]いえ[、。]|けっこう|結構|まだ(?:です|[。]|$)|嫌い|きらい|防[ぐぎ]|避け|づらい|にくい|違[いうっ]|おかしい|悪い|わるい|不在|無意識|残念|大丈夫|ゆっくりで|[るぐむぶつすくう]な[！!]|[るぐむぶつすく]なって|せず(?![っつ])|(?:(?<=[^あ絶敢]え)|(?<=[けげてねべめれ])|(?<=でき)|(?<=起き)|(?<=足り))ず(?=[一-龯])|でなく|いやです|やめた方|久しぶり|不足|不勉強|拒否|席を外|予防|平気|禁食|滑り止め|洗い残し|抜けて|しか[^。！？]{0,12}?(?:ない|ません)|まだなん|遠慮しておきます|遠慮します|(?<!よう)に気をつけ")
 });
 /// magi.180: a "cannot" form in Japanese (potential + ない) and "difficult" in
 /// the Nepali say the same (都合がつけられない -> गाह्रो).
@@ -375,6 +375,9 @@ pub fn validate_ne_to_ja(src: &str, out: &str) -> Vec<Issue> {
     }
     if person::ne_third_person_as_first(&s.original, &t.original) {
         add(&mut v, Kind::PERSON_REVERSED, true, None);
+    }
+    if person::ne_told_as_request(&s.original, &t.original) {
+        add(&mut v, Kind::PAST_LOST, true, None);
     }
     if traps::alternative_lost(&s.original, &t.original) {
         add(&mut v, Kind::ALTERNATIVE_LOST, true, None);

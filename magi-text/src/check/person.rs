@@ -23,6 +23,10 @@ static NE_HONORIFIC_VERB: LazyLock<Regex> = LazyLock::new(|| p("नुभयो|
 static NE_FIRST_PRONOUN: LazyLock<Regex> =
     LazyLock::new(|| p("(^|[\\s,।])(म|मैले|मलाई|मेरो|हामी|हामीले)(?=[\\s,।])"));
 static JA_FIRST_PRONOUN: LazyLock<Regex> = LazyLock::new(|| p("私|僕|わたし"));
+static NE_DID: LazyLock<Regex> =
+    LazyLock::new(|| p("नु(?:भयो|भएछ|भएन|भएको\\s+(?:छ|छैन|थियो|थिएन))\\s*[।.!]?\\s*$"));
+static JA_REQUEST_END: LazyLock<Regex> =
+    LazyLock::new(|| p("[てで](?:ください|下さい)(?:ね|よ)?[。！!\\s]*$"));
 
 fn last(s: &str, r: &Regex) -> String {
     let t = j::trim(s);
@@ -52,4 +56,9 @@ pub fn ne_third_person_as_first(ne: &str, ja: &str) -> bool {
         && j::is_match(&NE_HONORIFIC_VERB, ne)
         && !j::is_match(&NE_FIRST_PRONOUN, ne)
         && j::is_match(&JA_FIRST_PRONOUN, ja)
+}
+
+/// What somebody did, told as a request (औषधि नखाईकन सुत्नुभयो -> 薬を飲まずに寝てください).
+pub fn ne_told_as_request(ne: &str, ja: &str) -> bool {
+    j::is_match(&JA_REQUEST_END, &last(ja, &JA_SPLIT)) && j::is_match(&NE_DID, &last(ne, &NE_SPLIT))
 }

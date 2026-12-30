@@ -41,6 +41,19 @@ ja	vi	手に力が入ります(?=か)	tay có sức
 ja	vi	(?:膝|ひざ)が曲が(?=りますか|りましたか|るように)	gập được đầu gối	
 # "hard to swallow" came out as 飲みにくい, "my speech is not clear" as 話が分かりません and はっきりとは言えません; 2026-12-26
 ne	ja	(?<![\u0900-\u0963\u0966-\u097F])निल्न (?:गाह्रो|गार्हो|अप्ठ्यारो|अप्ठेरो)(?![\u0900-\u0963\u0966-\u097F])	飲み込みにくい	
+# निल्न सक्नुहुन्न (cannot swallow) came out as 青くなることはできません (blue) on a larger model, दुख्यो भने सहेर नबस्नुहोस् as 悲しいなら悲しまないで; 2026-12-30
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])निल्न (?:सक्नुहुन्न|सक्दिन[ँं]?|सक्दैनन्|सक्दैन|सकिँदैन|सकिरहेको छैन|सक्नुभएको छैन|सकेको छैन)(?![\u0900-\u0963\u0966-\u097F])	飲み込めない	
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])निल्न (?:सक्नुभएन|सकेनन्|सकेन|सकिन[ँं]?)(?![\u0900-\u0963\u0966-\u097F])	飲み込めなかった	
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])सहेर नबस्नु(?:होस्|होला)(?![\u0900-\u0963\u0966-\u097F])	我慢しないでください	
+ne	ja	(?<=^|[।.!?,]\s?)(?:दुख्यो भने|दुखे|दुखेमा)(?![\u0900-\u0963\u0966-\u097F])	痛かったら	मन|चित्त
+# 食間 (between two meals) came out as खानाको बीचमा (in the middle of the meal) on a larger model, as "before and after the meal" on the phone's own; 2026-12-30
+ja	ne	食間	दुई छाक खानाको बीचमा	
+# घण्टी थिच्नुहोस् (press the call bell) came out as 時計を押してください (the clock) on a larger model, the phone's own says ナースコール; 2026-12-30
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])(?:घण्टी|घन्टी)(?=\s?थिच)	ナースコール	ढोका|बस|स्कुल|विद्यालय|साइकल|मन्दिर
+# पानी नदिनुहोला (do not give water) came out as 水を飲まないでください, 水を入れないで, 水をくれないでください; 2026-12-30
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])पानी नदिनु(?:होस्|होला)(?![\u0900-\u0963\u0966-\u097F])	水をあげないでください	मलाई|हामीलाई|बोट|बिरुवा
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])औषधि नदिनु(?:होस्|होला)(?![\u0900-\u0963\u0966-\u097F])	薬を飲ませないでください	मलाई|हामीलाई
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])(?:खाना|भात) नदिनु(?:होस्|होला)(?![\u0900-\u0963\u0966-\u097F])	ご飯をあげないでください	मलाई|हामीलाई|कुकुर|बिरालो
 ne	ja	(?<![\u0900-\u0963\u0966-\u097F])बोली (?:अलि )?स्पष्ट छैन(?![\u0900-\u0963\u0966-\u097F])	話し方がはっきりしない	
 vi	ja	(?<!\p{L})[Kk]hó nuốt(?!\p{L})	飲み込みにくい	
 vi	ja	(?<!\p{L})nói không (?:được )?rõ(?=$|[.,?!]| lắm| lời)	はっきり話せない	
@@ -195,6 +208,8 @@ vi	ja	(?<!\p{L})[Nn]hìn (?:bị )?mờ(?!\p{L})	ぼやけて見える
 vi	ja	(?<!\p{L})(?:[Đđ]i tiểu|[Tt]iểu)(?: tiện)? (?:bị )?buốt(?!\p{L})	排尿のとき痛む	
 ja	ne	(?:お?風呂|湯船|シャワー)に入れないで(?:ください|下さい)?	नुहाउन नदिनुहोस्	
 ja	ne	(?:かま|噛ま|嚙ま)(?:ずに|ないで)、?(?:そのまま)?(?:飲み込|のみこ|飲)(?=んで|む|み|ん)	नचपाई निल्नु	
+# 薬を飲み込まずに口にためています: "do not swallow the medicine" (a larger model), "without smelling" (the phone's, 2026-12-30)
+ja	ne	(?:飲み込|のみ込|のみこ|呑み込)ま(?:ずに|ないで(?!(?:くださ|下さ|ね|[、。！!]|$)))	ननिली	
 ja	ne	着替えを済ませて	लुगा फेरिसक्नु	
 # handover: 便 came out as urine, "something" or a glove, 次の交換 as a trade, 顔を横に向けて as "look with a level face" (public model, 2026-12-27)
 ja	ne	(?<![一-龯ァ-ヶ])(?<!(?:次|最終|直行|臨時|最後|バス|飛行機)の)便(?=[はがも](?:[^。、]{0,10}(?:出|で(?:ま|て|な|る))|(?:かた|硬|ゆる|緩)))	दिसा	
@@ -413,3 +428,15 @@ ne	ja	(?<!\p{L}|\p{M})(?<!(?:सँग|संग|झगडा|युद्धम
 ne	ja	(?<!\p{L}|\p{M})(?<!(?:सँग|संग|झगडा|युद्धमा|चुनाव|मुद्दा) )लडेको बेला(?:मा)?(?!\p{L}|\p{M})	転んだとき	
 # 漬物: खाजा に（Issue 195、2026-12-29）
 ja	ne	漬物	अचार	
+# ढोका नढकढक्याई नखोल्नुहोस् (do not open it without knocking) came out as ガチャガチャ開けないで (the phone's model), バタンと開けないで (a larger one); 2026-12-30
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])(?:नढक्?ढक(?:्या|ा)[इई]|ढक्?ढक नगरी)(?:कन)?(?![\u0900-\u0963\u0966-\u097F])	ノックせずに	
+# उहाँलाई नजनाई कोठामा नपस्नुहोस् (not without letting them know) came out as 気づかれないように (the phone's model), 彼を無視して (a larger one); 2026-12-30
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])(?:नजना[इई]|खबर नगरी)(?:कन)?(?![\u0900-\u0963\u0966-\u097F])	知らせずに	
+# Mẹ con bị sốt: my mother, or your mother when the staff call her child con; read as 母娘は熱がある, Bố con đang nằm viện as 父と子は入院中 (a larger model, 2026-12-30)
+vi	ja	(?<!\p{L}|[Hh]ai )(?:[Mm]ẹ|[Mm]á) con(?= (?:không|chưa|bị|đau|đang|đã|mới|vừa|hay|cần|muốn|thích|sốt|ho|ngã|té|mất|nằm|ngủ|dặn|năm nay|hôm nay|hôm qua|sáng nay|tối qua|vẫn|cứ|hết)(?!\p{L}))(?![^.!?\n]*(?<!\p{L})(?:với nhau|cùng nhau|cả hai|đều)(?!\p{L}))	お母さん	
+vi	ja	(?<!\p{L}|[Hh]ai )(?:[Bb]ố|[Bb]a|[Cc]ha) con(?= (?:không|chưa|bị|đau|đang|đã|mới|vừa|hay|cần|muốn|thích|sốt|ho|ngã|té|mất|nằm|ngủ|dặn|năm nay|hôm nay|hôm qua|sáng nay|tối qua|vẫn|cứ|hết)(?!\p{L}))(?![^.!?\n]*(?<!\p{L})(?:với nhau|cùng nhau|cả hai|đều)(?!\p{L}))	お父さん	
+# Đừng cho ông về một mình: do not send him home; read as 彼を一人で帰らないでください, Bác sĩ dặn đừng cho bà về as もう行かないで (the phone's model, 2026-12-30)
+vi	ja	(?<!\p{L})(?:[Đđ]ừng|[Kk]hông được|[Cc]hớ) cho (?:bà|ông|bác|cụ|cô|chú|bệnh nhân|người bệnh)(?: ấy)? về(?: nhà)?(?!\p{L}| (?:phòng|giường|chỗ|bên|trại|viện|khoa)(?!\p{L}))	帰さないでください	
+# सहारा नदिई हिँड्नु हुँदैन, सहारा नलिई ...: without support; read as サハラ川を渡ってはいけない, 傘を持たず (a larger model, 2026-12-30)
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])सहारा नदि[इई](?:कन)?(?![\u0900-\u0963\u0966-\u097F])	支えずに	
+ne	ja	(?<![\u0900-\u0963\u0966-\u097F])सहारा नलि[इई](?:कन)?(?![\u0900-\u0963\u0966-\u097F])	支えなしで	
