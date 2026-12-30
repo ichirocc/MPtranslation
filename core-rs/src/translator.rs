@@ -1193,6 +1193,7 @@ impl Translator {
         match (src_code, dst_code) {
             ("ja", "vi") => best.out = crate::post::vi_unsaid::drop(&said, &best.out),
             ("vi", "ja") => best.out = crate::post::ja_unsaid::drop(&said, &best.out),
+            ("ne", "ja") => best.out = crate::post::ja_about::say(&said, &best.out),
             _ => {}
         }
         res.steps = format!("{}{}", if copied { "copied>" } else { "" }, best.label);

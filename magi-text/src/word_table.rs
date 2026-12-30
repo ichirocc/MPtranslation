@@ -9,7 +9,7 @@
 //! translation does not have; the screen then marks it. The rows are never logged.
 
 use crate::check::jregex as j;
-use crate::glossary::{without_note, Term};
+use crate::glossary::{with_flags, without_flags, without_note, Term};
 use crate::rewrite::hints::nepali_word;
 use std::collections::HashSet;
 use std::sync::{Arc, PoisonError, RwLock};
@@ -174,6 +174,22 @@ impl WordTable {
                 out.push(t);
             }
         }
+        out
+    }
+
+    /// `first` for terms of which the translation must hold some: the user's rows are hints, also one that is among them.
+    pub(crate) fn before_given(
+        &self,
+        src: &str,
+        tgt: &str,
+        text: &str,
+        given: Vec<(Term, bool)>,
+    ) -> Vec<(Term, bool)> {
+        let own = self.found(src, tgt, text).len();
+        let mut out = self.first(src, tgt, text, without_flags(&given));
+        let rest = out.split_off(own.min(out.len()));
+        let mut out = with_flags(out, &[]);
+        out.extend(with_flags(rest, &given));
         out
     }
 

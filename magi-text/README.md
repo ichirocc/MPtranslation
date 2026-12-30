@@ -48,3 +48,31 @@ While the Java is still the source (until the app's default is the Rust, issue 3
 8. `sh magi-text/tools/changed.sh [table ...]` lists the sentences whose text for the model, hints or call differ
    between `origin/main` and this checkout (`BASE=<ref>` for another commit). A table is lines of src, tgt, sentence;
    sentences that may not be in the repository are given this way and stay outside it.
+
+## The way of a sentence (src/plamo)
+
+`plamo` is jane/PlamoTranslator for Japanese and Nepali: the phrase book, the conversation, the examples, the prompts,
+the second tries and the choice between the answers. The app keeps the conversation and gives it with each sentence
+(jane/RustPlamo.java); the model, the clock and the high-accuracy mode are asked through one function.
+
+`plamo::vi` is jane/JaViTranslator, Japanese and Vietnamese: a sentence without a conversation.
+
+- The setting rustPlamo (a trial, off) uses it; what it cannot take goes the Java's way.
+- With rustTextCompare the Java's answer is used and the Rust goes the same way beside it by what the model answered the
+  Java: the model does not run twice. Differences are counted under the kinds `plamo` and
+  `plamo_vi`.
+- A change to PlamoTranslator.java or JaViTranslator.java needs the same in `src/plamo/run.rs` or `vi.rs`; `sh magi-text/tools/plamo_parity.sh` runs
+  made-up conversations through both and prints the first call, prompt or answer that differs.
+
+## A photo in order (src/photo)
+
+`photo` is the phone's PhotoLines, PhotoMarks, PhotoOrder and PhotoGrid: from the rows of the recogniser to the lines to
+translate (tables row by row, vertical writing in its tiers, what was crossed out left out). PhotoPage.java is the one
+door: `photo_page` for a page, `photo_cells` for its table, and jane/RustPhoto.java for the ruled lines of the picture.
+`photo::fix`, `second` and `shapes` are PhotoFix, PhotoSecond and PhotoShapes: what is likely misread and offered to the
+user (`photo_ask`, `photo_answer`, `photo_second`, `photo_shapes`, `photo_doubtful`; PhotoRepair.java writes the fields).
+
+- The setting rustPhoto (a trial, off) uses it; what it cannot take goes the Java's way. With rustTextCompare both run and
+  differences are counted under these kinds and `photo_grid`.
+- A change to one of these Java files needs the same here; `sh magi-text/tools/photo_parity.sh` runs made-up photos
+  through both. The Windows version has its own order (its recogniser gives other boxes) and does not use this module.

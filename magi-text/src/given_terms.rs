@@ -5,7 +5,10 @@ use crate::glossary::{is_compound_suffix, numeral, spans_ja, spans_ne, Entry, Te
 use std::cmp::Reverse;
 use std::sync::{Arc, PoisonError, RwLock};
 
-struct List {
+#[derive(Default)]
+pub(crate) struct List {
+    /// which way: `spans_ja` or `spans_ne`
+    id: &'static str,
     /// which state of the app's glossary this is
     stamp: String,
     /// longest first
@@ -18,20 +21,20 @@ struct List {
 /// Japanese for Nepali, Nepali for Japanese, Japanese for Vietnamese
 static LISTS: [RwLock<Option<Arc<List>>>; 3] = [const { RwLock::new(None) }; 3];
 
-fn slot(id: &str) -> Option<&'static RwLock<Option<Arc<List>>>> {
-    let ids = ["given_ja_ne", "given_ne_ja", "given_ja_vi"];
-    Some(&LISTS[ids.iter().position(|x| *x == id)?])
-}
+const IDS: [&str; 3] = ["given_ja_ne", "given_ne_ja", "given_ja_vi"];
 
 /// `text`: the stamp, then a line for each entry: source, target, "1" for one the translation must hold.
 pub(crate) fn give(id: &str, text: Option<&str>) -> bool {
-    let Some(slot) = slot(id) else { return false };
-    let list = text.map(|t| Arc::new(read(t, id == "given_ne_ja")));
-    *slot.write().unwrap_or_else(PoisonError::into_inner) = list;
+    let Some(at) = IDS.iter().position(|x| *x == id) else {
+        return false;
+    };
+    let list = text.map(|t| Arc::new(read(t, IDS[at])));
+    *LISTS[at].write().unwrap_or_else(PoisonError::into_inner) = list;
     true
 }
 
-fn read(text: &str, stems: bool) -> List {
+fn read(text: &str, id: &'static str) -> List {
+    let stems = id == "given_ne_ja";
     let mut lines = text.split('\n');
     let stamp = lines.next().unwrap_or_default().to_string();
     let mut found: Vec<(usize, [&str; 3])> = lines
@@ -41,6 +44,7 @@ fn read(text: &str, stems: bool) -> List {
     // the app counts UTF-16 units, the mark of a stem too
     found.sort_by_key(|(_, [source, ..])| Reverse(source.encode_utf16().count()));
     List {
+        id,
         stamp,
         entries: found
             .iter()
@@ -53,42 +57,50 @@ fn read(text: &str, stems: bool) -> List {
 
 /// None: the list with this stamp is not here (any more).
 pub(crate) fn find(id: &str, stamp: &str, text: &str, max: usize) -> Option<Vec<(Term, bool)>> {
-    let list = slot(id)?
-        .read()
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone()
-        .filter(|l| l.stamp == stamp)?;
-    let cs: Vec<char> = text.chars().collect();
-    let term = |i: usize| list.entries[i].term();
-    let mut at: Vec<(usize, Term, bool)> = match id {
-        "given_ne_ja" => spans_ne(&list.entries, &mut cs.clone())
-            .into_iter()
-            .map(|(p, end, i)| (p, list.entries[i].as_written(&cs[p..end]), list.required[i]))
-            .collect(),
-        "given_ja_vi" => {
-            // all of them, in the order of the list
-            let mut found = spans_ja(&list.entries, &cs, |_| false, |_| true);
-            found.sort_by_key(|(_, i)| list.rows[*i]);
-            return Some(found.into_iter().map(|(_, i)| (term(i), false)).collect());
-        }
-        _ => spans_ja(&list.entries, &cs, is_compound_suffix, |i| list.required[i])
-            .into_iter()
-            .map(|(p, i)| (p, term(i), list.required[i]))
-            .collect(),
-    };
-    if id == "given_ja_ne" && !at.iter().any(|(_, t, _)| t.source.contains('錠')) {
-        let counter = cs.windows(2).position(|w| numeral(w[0]) && w[1] == '錠');
-        let tablets = || Term {
-            source: "錠".into(),
-            target: "गोली".into(),
+    Some(list(id, stamp)?.terms(text, max))
+}
+
+pub(crate) fn list(id: &str, stamp: &str) -> Option<Arc<List>> {
+    let at = IDS.iter().position(|x| *x == id)?;
+    let now = LISTS[at].read().unwrap_or_else(PoisonError::into_inner);
+    now.clone().filter(|l| l.stamp == stamp)
+}
+
+impl List {
+    pub(crate) fn terms(&self, text: &str, max: usize) -> Vec<(Term, bool)> {
+        let list = self;
+        let cs: Vec<char> = text.chars().collect();
+        let term = |i: usize| list.entries[i].term();
+        let mut at: Vec<(usize, Term, bool)> = match self.id {
+            "given_ne_ja" => spans_ne(&list.entries, &mut cs.clone())
+                .into_iter()
+                .map(|(p, end, i)| (p, list.entries[i].as_written(&cs[p..end]), list.required[i]))
+                .collect(),
+            "given_ja_vi" => {
+                // all of them, in the order of the list
+                let mut found = spans_ja(&list.entries, &cs, |_| false, |_| true);
+                found.sort_by_key(|(_, i)| list.rows[*i]);
+                return found.into_iter().map(|(_, i)| (term(i), false)).collect();
+            }
+            _ => spans_ja(&list.entries, &cs, is_compound_suffix, |i| list.required[i])
+                .into_iter()
+                .map(|(p, i)| (p, term(i), list.required[i]))
+                .collect(),
         };
-        at.extend(counter.map(|p| (p + 1, tablets(), false)));
+        if self.id == "given_ja_ne" && !at.iter().any(|(_, t, _)| t.source.contains('錠')) {
+            let counter = cs.windows(2).position(|w| numeral(w[0]) && w[1] == '錠');
+            let tablets = || Term {
+                source: "錠".into(),
+                target: "गोली".into(),
+            };
+            at.extend(counter.map(|p| (p + 1, tablets(), false)));
+        }
+        // the required ones first, then the longest; given in the order of the text
+        at.sort_by_key(|(_, _, required)| !required);
+        at.truncate(max);
+        at.sort_by_key(|(p, ..)| *p);
+        at.into_iter().map(|(_, t, r)| (t, r)).collect()
     }
-    // the required ones first, then the longest; given in the order of the text
-    at.sort_by_key(|(_, _, required)| !required);
-    at.truncate(max);
-    at.sort_by_key(|(p, ..)| *p);
-    Some(at.into_iter().map(|(_, t, r)| (t, r)).collect())
 }
 
 #[cfg(test)]

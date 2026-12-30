@@ -11,6 +11,7 @@ use fancy_regex::Regex;
 use std::sync::LazyLock;
 
 mod care;
+pub mod ja_about;
 pub mod ja_tone;
 pub mod ja_unsaid;
 pub mod ne_digits;
@@ -136,14 +137,13 @@ static NE_GENDERED_PERSON: LazyLock<Regex> = LazyLock::new(|| {
     p("केटा|केटी|श्रीमान|श्रीमती|दाइ|दिदी|बहिनी|भाइ|आमा|बुबा|बाबा|हजुरबा|हजुरआमा|महिला|पुरुष|छोरा|छोरी|अंकल|आन्टी|म्याडम|दाजु")
 });
 // 彼は / 彼女の ... not 彼ら / 彼女たち (plural) nor a word such as 彼岸 (no particle follows)
-static JA_GUESSED_PRONOUN: LazyLock<Regex> = LazyLock::new(|| p("彼女?(?![らた等])[はがのを]"));
-static LEADING_COMMAS: LazyLock<Regex> = LazyLock::new(|| p("^[、,]+"));
+static JA_GUESSED_PRONOUN: LazyLock<Regex> = LazyLock::new(|| p("彼女?([はがのを])"));
+static JA_GUESSED_ELSE: LazyLock<Regex> = LazyLock::new(|| p("彼女?(?=[にもとへ])"));
 
 /// JaNeTranslator.finishJa(ja, sourceNe): as `finish_ja`; a call at the start of
 /// the Nepali (दिदी, / दाइ,) is a colleague called, not a sister or a father
 /// (すみません、); a 彼 / 彼女 the model guessed for the honorific उहाँ (no
-/// gender) is dropped unless the source names a gendered person or nothing
-/// would be left.
+/// gender) is あの方, once, unless the source names a gendered person.
 pub fn finish_ja_from_ne(ja: &str, source_ne: &str) -> String {
     let mut t = finish_ja(ja);
     if j::is_match(&NE_KIN_VOCATIVE, source_ne) {
@@ -154,13 +154,12 @@ pub fn finish_ja_from_ne(ja: &str, source_ne: &str) -> String {
     }
     // यो उहाँको होइन: これは彼のものではありません said "this is not a thing" without 彼の
     let d = j::replace(&ja_unsaid::OWNER, &t, "あの方の", 0);
-    let d = j::replace(&JA_GUESSED_PRONOUN, &d, "", 0);
-    let d = j::replace(&LEADING_COMMAS, &d, "", 1).replace("。、", "。");
-    if d.chars().all(|c| matches!(c, '。' | '！' | '？')) {
-        t
-    } else {
-        d
+    let mut d = j::replace(&JA_GUESSED_ELSE, &d, "あの方", 0);
+    // the first one says whom it is about, the ones after it go
+    if !d.contains("あの方") {
+        d = j::replace_java(&JA_GUESSED_PRONOUN, &d, "あの方$1", 1);
     }
+    j::replace(&JA_GUESSED_PRONOUN, &d, "", 0).replace("。、", "。")
 }
 
 // ---------------------------------------------------------------- Nepali

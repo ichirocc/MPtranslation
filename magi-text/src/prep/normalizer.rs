@@ -20,6 +20,11 @@ static UNREAD: LazyLock<Regex> = LazyLock::new(|| p("(?:^|\\s+)[?？]{2,}(?=\\s|
 static SPACES: LazyLock<Regex> = LazyLock::new(|| p("[\\s\\u3000]+"));
 static ONLY_PUNCT: LazyLock<Regex> = LazyLock::new(|| p("[、。！？,.\\s]"));
 
+/// The ?? of an unread stretch dropped: the way to Vietnamese does not normalize.
+pub fn drop_unread(text: &str) -> String {
+    j::trim(&j::replace(&UNREAD, text, "", 0)).to_string()
+}
+
 /// JaNormalizer.normalize. "" when only fillers or marks are left: there is
 /// nothing to translate (the filler itself must not reach the model).
 pub fn normalize(text: &str) -> String {

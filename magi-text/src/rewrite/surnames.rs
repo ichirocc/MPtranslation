@@ -2,7 +2,7 @@
 //! so that a name is written as it sounds (古田さん: フルタ, फुरुता) and not translated word by word.
 use super::kana_devanagari::transliterate;
 use crate::check::jregex as j;
-use crate::glossary::Term;
+use crate::glossary::{with_flags, without_flags, Term};
 use crate::in_use::InUse;
 use std::collections::HashMap;
 
@@ -161,6 +161,11 @@ pub fn add(ja: &str, mut terms: Vec<Term>) -> Vec<Term> {
         }
     }
     terms
+}
+
+/// `add` to terms of which the translation must hold some
+pub(crate) fn to_given(ja: &str, given: Vec<(Term, bool)>) -> Vec<(Term, bool)> {
+    with_flags(add(ja, without_flags(&given)), &given)
 }
 
 #[cfg(test)]

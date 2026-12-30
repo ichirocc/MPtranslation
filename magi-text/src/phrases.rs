@@ -155,6 +155,45 @@ fn greeting(ja: &str, lookup: impl Fn(&str) -> Option<String>, stop: &str) -> Op
     Some(format!("{}{stop}{rest}", j::replace(&STOP, &first, "", 0)))
 }
 
+/// Several sentences said in one breath, every one of them in the book: their translations one after
+/// the other. One that is not there, or is too short to stand alone (大丈夫です。 answers something),
+/// leaves the whole to the model, which reads them together.
+fn sentences(ja: &str, lookup: impl Fn(&str) -> Option<String>, stop: &str) -> Option<String> {
+    let ends = |c: char| "。！？!?".contains(c);
+    let mut parts = Vec::new();
+    let mut from = 0;
+    let mut chars = ja.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        if ends(c) && !chars.peek().is_some_and(|&(_, next)| ends(next)) {
+            let to = i + c.len_utf8();
+            parts.push(j::trim(&ja[from..to]));
+            from = to;
+        }
+    }
+    let rest = j::trim(&ja[from..]);
+    if !rest.is_empty() {
+        parts.push(rest);
+    }
+    if parts.len() < 2 {
+        return None;
+    }
+    let mut out = String::new();
+    for part in parts {
+        if near::key(part).is_empty() {
+            return None;
+        }
+        let v = lookup(part)?;
+        if !out.is_empty() {
+            if !out.ends_with(['।', '.', '?', '!', '…']) {
+                out.push_str(stop);
+            }
+            out.push(' ');
+        }
+        out.push_str(&v);
+    }
+    Some(out)
+}
+
 /// The lookup key of a Nepali sentence: the spelling variants Nepali writers mix
 /// freely made one (candrabindu / anusvara, long / short i and u, ZWJ / ZWNJ),
 /// spaces made one, the final punctuation left out, a question kept apart.
@@ -349,6 +388,7 @@ impl PhraseBook {
         self.entry_ja_ne(ja)
             .or_else(|| greeting(ja, |t| self.lookup_ja_ne(t), "। "))
             .or_else(|| self.near_ja_ne(ja))
+            .or_else(|| sentences(ja, |t| self.lookup_ja_ne(t), "।"))
     }
 
     /// A sentence that differs from a line only by what `near` takes away.
@@ -780,6 +820,7 @@ impl ViPhrases {
                 k if k.is_empty() => None,
                 k => self.near.get(&k).cloned(),
             })
+            .or_else(|| sentences(ja, |t| self.lookup_ja_vi(t), "."))
     }
 
     pub fn len(&self) -> usize {
