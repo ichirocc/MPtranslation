@@ -78,19 +78,35 @@ fn read(rows: &'static str) -> Fixed {
 
 /// `terms` and the hints for the fixed expressions of `text`.
 pub fn fixed(src: &str, tgt: &str, text: &str, terms: Vec<Term>) -> Vec<Term> {
-    add_fixed(&RULES, src, tgt, text, terms)
+    let glossary = terms.len();
+    add_fixed(&RULES, src, tgt, text, terms, glossary)
 }
 
 /// The same for the expressions only this version has.
 pub fn own(src: &str, tgt: &str, text: &str, terms: Vec<Term>) -> Vec<Term> {
-    add_fixed(&OWN_RULES, src, tgt, text, terms)
+    let glossary = terms.len();
+    add_fixed(&OWN_RULES, src, tgt, text, terms, glossary)
 }
 
-fn add_fixed(all: &Fixed, src: &str, tgt: &str, text: &str, mut terms: Vec<Term>) -> Vec<Term> {
+/// Both, as FixedTerms.addFixed: only an entry of `terms` keeps a rule's hint out, not another rule's hint.
+pub fn all_fixed(src: &str, tgt: &str, text: &str, terms: Vec<Term>) -> Vec<Term> {
+    let glossary = terms.len();
+    let terms = add_fixed(&RULES, src, tgt, text, terms, glossary);
+    add_fixed(&OWN_RULES, src, tgt, text, terms, glossary)
+}
+
+/// `glossary`: how many of `terms` are the glossary's
+fn add_fixed(
+    all: &Fixed,
+    src: &str,
+    tgt: &str,
+    text: &str,
+    mut terms: Vec<Term>,
+    glossary: usize,
+) -> Vec<Term> {
     let Some((rules, near)) = all.get(&way(src, tgt)) else {
         return terms;
     };
-    let glossary = terms.len();
     let nfc;
     let text = if src == "vi" {
         nfc = j::nfc(text); // họ in two characters is not "ho"

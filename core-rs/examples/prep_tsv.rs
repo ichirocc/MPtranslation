@@ -79,8 +79,7 @@ fn run(line: &str) -> String {
             terms(rewrite::hints::everyday(arg(1), arg(2), arg(3), t))
         }
         "own" => {
-            let t = rewrite::hints::fixed(arg(1), arg(2), arg(3), Vec::new());
-            let t = rewrite::hints::own(arg(1), arg(2), arg(3), t);
+            let t = rewrite::hints::all_fixed(arg(1), arg(2), arg(3), Vec::new());
             let t = rewrite::names::add(arg(1), arg(2), arg(3), t);
             terms(rewrite::hints::everyday(arg(1), arg(2), arg(3), t))
         }

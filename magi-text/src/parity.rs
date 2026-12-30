@@ -145,7 +145,7 @@ pub fn run(kind: &str, a: &[&str]) -> Option<String> {
         // with fixed_terms_own.tsv
         "own" => {
             let (s, x, y) = (f(0)?, f(1)?, f(2)?);
-            let t = hints::own(s, x, y, hints::fixed(s, x, y, vec![]));
+            let t = hints::all_fixed(s, x, y, vec![]);
             terms(hints::everyday(s, x, y, names::add(s, x, y, t)))
         }
         // what was heard: JaCareAsrFix.fixRules and fixWithContext, NameHints.fix
@@ -160,7 +160,7 @@ pub fn run(kind: &str, a: &[&str]) -> Option<String> {
                 true => vec![t.clone()],
                 false => hints::skip(s, x, y, vec![t.clone()]),
             });
-            let t = hints::own(s, x, y, hints::fixed(s, x, y, t.collect()));
+            let t = hints::all_fixed(s, x, y, t.collect());
             let t = hints::everyday(s, x, y, names::add(s, x, y, t));
             with_flags(t, &given)
         }

@@ -200,7 +200,7 @@ fn stool_is_named_for_the_public_model() {
 #[test]
 fn insulin_is_injected() {
     let own = |src: &str, to: &str, t: &str| -> String {
-        let all = hints::own(src, to, t, hints::fixed(src, to, t, vec![]));
+        let all = hints::all_fixed(src, to, t, vec![]);
         all.iter()
             .map(|h| format!("{}={};", h.source, h.target))
             .collect()
@@ -922,4 +922,17 @@ fn fixed_terms_of_the_app() {
         rows(&app),
         rows(include_str!("../rules/fixed_terms_own.tsv"))
     );
+}
+
+/// Two rules for the same word, one in each table: both hints are given, as the app's Java does. An entry of the glossary keeps both out.
+#[test]
+fn a_hint_of_one_table_does_not_keep_out_the_other_tables() {
+    let text = "म लडेको कसैले पनि देखेको छैन।";
+    let hints: Vec<String> = hints::all_fixed("ne", "ja", text, vec![])
+        .iter()
+        .map(|t| t.target.clone())
+        .collect();
+    assert_eq!(hints, ["転んだ", "転んだところ"]);
+    let own = hints::fixed("ne", "ja", text, vec![]).remove(0);
+    assert_eq!(hints::all_fixed("ne", "ja", text, vec![own]).len(), 1);
 }
