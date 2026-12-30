@@ -94,6 +94,15 @@ fn earlier_turn_given_back() {
         "किन?",
         &[("なぜ。", "किन?")]
     ));
+    // magi.638: the same place read again in kana gives its own sound
+    let t = [("高原市。", "ताकाहारा।")];
+    assert!(sound_of_input("たかはら。", "ताकाहारा।"));
+    assert_eq!(copied_turn("たかはら。", "ताकाहारा।", &t), None);
+    assert!(!repeats_last_short("たかはら。", "ताकाहारा।", &t));
+    assert_eq!(copied_turn("たかはしさん。", "ताकाहारा।", &t), Some(0));
+    let t = [("もう眠くなります。", "अब निद्रा लाग्छ।")];
+    assert_eq!(copied_turn("ねむいの。", "अब निद्रा लाग्छ।", &t), Some(0));
+    assert!(!sound_of_input("高原。", "ताकाहारा।"));
 }
 
 #[test]

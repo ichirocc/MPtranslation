@@ -588,7 +588,7 @@ impl Runtime {
             .load_care_lexicons(&files("care_lexicon_ja.txt"), table.japanese());
         let by_sound = self.words_by_sound.load(Ordering::SeqCst);
         self.asr.set_my_words(if by_sound {
-            table.readings()
+            table.readings() + &crate::terms::table_names(table.japanese())
         } else {
             String::new()
         });

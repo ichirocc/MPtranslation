@@ -61,6 +61,29 @@ fn cut(text: &str, ids: &HashMap<&str, usize>, longest: usize) -> Option<Vec<usi
     Some(out)
 }
 
+/// Rows for `my_words` beside the user's readings, as on the phone: the user's words of up to three kanji that are family
+/// names (only with a title or a given name after them), and the places of Nagano (only as a city, town or village).
+pub fn table_names(words: impl Iterator<Item = String>) -> String {
+    let kanji = |c: char| ('\u{4e00}'..='\u{9fff}').contains(&c) || c == '々';
+    let mut out = String::new();
+    for w in words {
+        let w = w.trim();
+        if (1..=3).contains(&w.chars().count()) && w.chars().all(kanji) {
+            if let Some(r) = crate::rewrite::surnames::reading(w) {
+                out += &format!("{w}\t{r}\ttitle\n");
+            }
+        }
+    }
+    let places = include_str!("../../../magi-text/src/rules/place_kanji.tsv");
+    for l in places.lines().filter(|l| !l.starts_with('#')) {
+        let mut c = l.split('\t');
+        if let (Some(reading), Some(name)) = (c.next(), c.next()) {
+            out += &format!("{name}\t{reading}\tplace\n");
+        }
+    }
+    out
+}
+
 /// The user's words to be put right by their readings. `rows`: a word and its reading in kana a line, separated by a
 /// tab. Everyday words stay as they are when they are written.
 pub fn my_words(rows: &str, vocab: &[String]) -> MyWords {
@@ -165,5 +188,20 @@ impl CareTerms {
             .choice
             .repair(&self.terms, &lp, nv, enc, d, len, &text, keep);
         (changed || !fixes.is_empty()).then_some(text)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// a family name of the user's without a reading, no other word, and the places with their readings
+    #[test]
+    fn rows_of_the_tables() {
+        let words = ["佐藤", "歩行器", "デイサービス"].map(String::from);
+        let rows = super::table_names(words.into_iter());
+        let name: Vec<&str> = rows.lines().filter(|l| l.ends_with("\ttitle")).collect();
+        assert_eq!(name, ["佐藤\tサトウ\ttitle"]);
+        assert!(rows.contains("箕輪\tミノワ\tplace\n"));
+        let places = rows.lines().filter(|l| l.ends_with("\tplace"));
+        assert!(places.count() > 100 && !rows.contains('#'));
     }
 }
