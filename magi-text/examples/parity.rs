@@ -65,6 +65,7 @@ fn answer(c: &[&str]) -> Option<String> {
         "withback" => subject::with_back(c[1]),
         "back" => subject::without_back(c[1]),
         "usual" => magi_text::phrases::phrase_key(c[1]),
+        "near" => magi_text::phrases::near_key(c[1]),
         "count" => counting::to_ne(c[1]).unwrap_or("-".to_string()),
         "neg" => magi_text::neg_request::repair(c[1], c[2]).unwrap_or("-".to_string()),
         "heard" => magi_text::heard::remembered(c[1]),

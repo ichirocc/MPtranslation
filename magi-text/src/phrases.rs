@@ -212,6 +212,8 @@ pub struct PhraseBook {
     /// by the usual spelling (`phrase_key`), asked after `ja_ne`: 可愛いです and かわいいです may both
     /// have their own line
     ja_ne_usual: HashMap<String, String>,
+    /// by `near::key`, asked last
+    ja_ne_near: HashMap<String, String>,
     ne_ja: HashMap<String, String>,
     ambiguous_ne: HashSet<String>,
     /// Nepali key -> Japanese key of ja>ne lines, kept only to tell ambiguity
@@ -272,6 +274,9 @@ impl PhraseBook {
         if !ne_to_ja_only {
             self.ja_ne_usual
                 .entry(phrase_key(&ja))
+                .or_insert_with(|| ne.clone());
+            self.ja_ne_near
+                .entry(near::key(&ja))
                 .or_insert_with(|| ne.clone());
             self.ja_ne.entry(kj.clone()).or_insert(ne);
         }
@@ -343,6 +348,26 @@ impl PhraseBook {
     pub fn lookup_ja_ne(&self, ja: &str) -> Option<String> {
         self.entry_ja_ne(ja)
             .or_else(|| greeting(ja, |t| self.lookup_ja_ne(t), "। "))
+            .or_else(|| self.near_ja_ne(ja))
+    }
+
+    /// A sentence that differs from a line only by what `near` takes away.
+    fn near_ja_ne(&self, ja: &str) -> Option<String> {
+        let k = near::key(ja);
+        if k.is_empty() {
+            return None;
+        }
+        let mut book = Some(self);
+        while let Some(b) = book {
+            if let Some(v) = b.ja_ne_near.get(&k) {
+                return match k.ends_with('?') {
+                    true => question_guard(ja, v, true),
+                    false => Some(v.clone()),
+                };
+            }
+            book = b.fallback.as_deref();
+        }
+        None
     }
 
     fn entry_ja_ne(&self, ja: &str) -> Option<String> {
@@ -577,6 +602,15 @@ pub struct ExampleBank {
 /// model astray.
 pub const MIN_KEY_CHARS: usize = 8;
 
+/// From Japanese: how alike the closest example must be when it does not stand in the utterance.
+const NEAR: f64 = 0.70;
+
+/// The last four letters are the same: 飲みますか is not shown 飲みましたか.
+fn same_end(a: &str, b: &str) -> bool {
+    let end = |s: &str| s.chars().rev().take(4).collect::<String>();
+    end(a) == end(b)
+}
+
 impl ExampleBank {
     pub fn len(&self) -> usize {
         self.ja.list.len()
@@ -643,12 +677,15 @@ impl ExampleBank {
         let mut out = Vec::new();
         let mut seen = HashSet::new();
         let mut taken = 0;
-        for (_, id) in scored {
+        for (d, id) in scored {
             let (s, t, pk) = &side.list[id];
             if *pk == key || !seen.insert(pk.as_str()) {
                 continue;
             }
-            if !(whole && ja) || key.contains(pk.as_str()) {
+            // and the closest one when it is very much alike (one word of
+            // it changed), its end the same
+            let alike = taken == 0 && d >= NEAR && same_end(&key, pk);
+            if !(whole && ja) || key.contains(pk.as_str()) || alike {
                 out.push((s.clone(), t.clone()));
             }
             taken += 1;
@@ -668,6 +705,8 @@ pub struct ViPhrases {
     ja_vi: HashMap<String, String>,
     /// in the usual spelling (`phrase_key`)
     usual: HashMap<String, String>,
+    /// by `near::key`
+    near: HashMap<String, String>,
     pub duplicates: usize,
 }
 
@@ -712,6 +751,9 @@ impl ViPhrases {
             v.usual
                 .entry(phrase_key(ja))
                 .or_insert_with(|| vi.to_string());
+            v.near
+                .entry(near::key(ja))
+                .or_insert_with(|| vi.to_string());
             match v.ja_vi.entry(key_ja(ja)) {
                 std::collections::hash_map::Entry::Vacant(e) => {
                     e.insert(vi.to_string());
@@ -734,6 +776,10 @@ impl ViPhrases {
             .or_else(|| self.usual.get(&phrase_key(ja)))
             .cloned()
             .or_else(|| greeting(ja, |t| self.lookup_ja_vi(t), ". "))
+            .or_else(|| match near::key(ja) {
+                k if k.is_empty() => None,
+                k => self.near.get(&k).cloned(),
+            })
     }
 
     pub fn len(&self) -> usize {
@@ -744,6 +790,9 @@ impl ViPhrases {
         self.ja_vi.is_empty()
     }
 }
+
+mod near;
+pub use near::key as near_key;
 
 #[cfg(test)]
 mod tests;

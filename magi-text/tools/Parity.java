@@ -32,6 +32,7 @@ public final class Parity {
                 return JaSubject.add(c[1], c[2].isEmpty() ? null : c[2], turns);
             }
             case "usual": return PhraseBook.phraseKey(c[1]);
+            case "near": return NearPhrase.key(c[1]);
             case "heard": return nie.translator.rtranslator.voice_translation.neural_networks.voice.JaCareAsrFix.fix(c[1]);
             case "names": {
                 String fixed = nie.translator.rtranslator.voice_translation.neural_networks.voice.NameHints.fix(c[1],
