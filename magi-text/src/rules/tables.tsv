@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator aa737092; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator 3b060c3f; do not edit by hand.
 # name	kind (p: pattern, w: words, m: key => value)	value(s)
 SourceWords.NOT_SURELY_NOT	p	(?:(?<=\p{IsHan}\p{IsHiragana}?)([かがさたなばまわら])|(し)|(?<=[べれけげせてでめえねび見出寝着起]))ないとは限ら?(りません|ないです|ない)
 HintWords.VI_NOT_BEFORE	m	bằng kéo => nhạc|đàn|vĩ|dài|lưới|xe	cởi tất => cả|bật|nhiên|yếu	dịch truyền => nhiễm	lão thị => trấn|xã|dân	mang tất => cả|bật|nhiên|yếu	mang xe lăn đến => phòng|tầng|khu|sảnh|cửa|nhà|giường	măng => tô|sét|sông	người sử dụng => thuốc|nó|biện pháp|những|chiếc|xe|ma túy|mạng|điện thoại|internet|sản phẩm|phần mềm|ứng dụng|thực hiện|duy nhất	tháo tất => cả|bật|nhiên|yếu	vàng da => cam|bò|trời|đất	đem xe lăn đến => phòng|tầng|khu|sảnh|cửa|nhà|giường	đi tất => cả|bật|nhiên|yếu
@@ -257,7 +257,7 @@ NegRequest.NE_DO_REQUEST	p	^गर(?:्नुहोस्|्नुहोला
 NegRequest.NE_SPLIT	p	[^\u0900-\u0963\u0966-\u097F]+
 NegRequest.NE_PARTICLE_REQUEST	p	(?:^|(?<=\s))([\u0900-\u0963]+?)(?:नुहोला|नुहोस्|नुस्|न)\s+न(\s*[।?!.]*\s*)$
 NegRequest.JA_NOT_TO_END	p	(?:ないで(?:ください|下さい|くれ|ほしい|欲しい|(?:もらえ|いただけ|頂け)\S{0,5})?|ないように(?:して(?:おいて)?(?:ください|下さい|くれ|ほしい|欲しい)?|お願い(?:します|いたします|致します)?)|(?<!なく)(?<!ない)(?:ては|では|ちゃ|じゃ)(?:いけない|いけません|だめ|ダメ|駄目)(?:なん)?)(?:です|だ|から|よ|ね|な)*$
-NegRequest.NE_NOT_NOT	p	(?:^|(?<=\s))([\u0900-\u0963]+)नु\s?(?:कृपया\s)?(हुँदैन|हुदैन|हुन्न|नहुन्छ|नहुनेछ|नहुनुहोस्|नहोस्|नपर्छ|नपर्नुहोस्|नगर्नुहोस्|नगर्नुहोला|नगर्नु)(?=(?:\s+(?:है|न|नि|कृपया))?\s*$)
+NegRequest.NE_NOT_NOT	p	(?:^|(?<=\s))([\u0900-\u0963]+)नु\s?(?:कृपया\s)?(हुँदैन|हुदैन|हुन्न|नहुन्छ|नहुनेछ|नहुनुहोस्|नहोस्|नहोला|नपर्छ|नपर्नुहोस्|नगर्नुहोस्|नगर्नुहोला|नगर्नु)(?=(?:\s+(?:है|न|नि|कृपया))?\s*$)
 NegRequest.NE_LAST_WORD	p	([\u0900-\u0963]+)(\s+)$
 NegRequest.NE_NOT_NOUN	p	(?:^|(?<=\s))न(बन्द|सुरु|शुरु|प्रयोग|काम|कुरा|फोन|चिन्ता|हतार|ढिलो|गल्ती|सफा)(\s+)न?(गर्नु(?:होस्|होला|स्))(?=(?:\s+(?:है|न|नि|कृपया))?\s*$)
 NegRequest.SENTENCE	p	[^。！!？?।\n]*[。！!？?।\n]*\s*
