@@ -131,6 +131,7 @@ pub fn run(kind: &str, a: &[&str]) -> Option<String> {
             subject::add(f(0)?, Some(f(1)?).filter(|q| !q.is_empty()), &turns)
         }
         "usual" => crate::phrases::phrase_key(f(0)?),
+        "near" => crate::phrases::near_key(f(0)?),
         "count" => counting::to_ne(f(0)?).unwrap_or("-".to_string()),
         "neg" => crate::neg_request::repair(f(0)?, f(1)?).unwrap_or("-".to_string()),
         "hint" => {

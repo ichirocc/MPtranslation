@@ -144,7 +144,7 @@ own	vi	ja	Tôi buồn đi cầu.	buồn đi cầu=便がしたい
 nereq	मेरो टाउको बेस्सरी दुखेको छ।	मेरो टाउको बेस्सरी दुखेको छ।
 own	ne	ja	मेरो टाउको बेस्सरी दुखेको छ।	बेस्सरी=ひどく
 nereq	उहाँ बोलाउँदा बोल्नुहुन्न।	उहाँ बोलाउँदा बोल्नुहुन्न।
-own	ne	ja	उहाँ बोलाउँदा बोल्नुहुन्न।	बोलाउँदा बोल्नुहुन्न=呼びかけても返事がない|उहाँ=あの方
+own	ne	ja	उहाँ बोलाउँदा बोल्नुहुन्न।	बोलाउँदा बोल्नुहुन्न=呼びかけても返事がない
 nereq	मलाई जाडो लागिरहेको छ।	मलाई जाडो लागिरहेको छ।
 own	ne	ja	मलाई जाडो लागिरहेको छ।	जाडो लागिरहेको छ=寒い
 viin	Tôi buồn đi ngoài.	Tôi buồn đi ngoài.
@@ -324,7 +324,7 @@ own	ja	vi	まだ体重をかけてはいけません。
 nereq	आमा लड्नुभएन।	आमा लड्नुभएन।
 own	ne	ja	आमा लड्नुभएन।	लड्नुभएन=転んでいません
 nereq	उहाँ चुनाव लड्नुभएन।	उहाँ चुनाव लड्नुभएन।
-own	ne	ja	उहाँ चुनाव लड्नुभएन।	उहाँ=あの方
+own	ne	ja	उहाँ चुनाव लड्नुभएन।	
 viin	Đừng đi mà không vịn tay vịn.	Đừng đi mà không vịn tay vịn.
 own	vi	ja	Đừng đi mà không vịn tay vịn.	vịn tay vịn=手すりにつかまる
 viin	Bác bám vào tay vịn nhé.	Bác hãy bám vào tay vịn nhé.
@@ -2587,18 +2587,18 @@ neg	全部食べなくてもいいです。	मेरो कुरा मान�
 nenum	सत्र 5वर्ष बीससम्म जना	सत्र 5वर्ष 20सम्म जना
 nenum	पच्चिस खानुहोस् सैंतीस सत्र अस्पताल दिन गोली म	25 खानुहोस् 37 सत्र अस्पताल दिन गोली म
 nenum	बजे बाह्रबजेदेखि म तीन भयो	बजे 12 बजेदेखि म तीन भयो
-nenum	अढाई सत्रजना बेलुका	साढे दुई 17 जना बेलुका
+nenum	अढाई सत्रजना बेलुका	अढाई 17 जना बेलुका
 nenum	, सैँतिस सम्म औषधि	, 37 सम्म औषधि
 nenum	अठतीस सय नाप्दा अक्सिजन उहाँ झर्यो	3800 नाप्दा अक्सिजन उहाँ झर्यो
 nenum	देखि बीस छ दिनुहोस् फोन अघि	देखि 20 छ दिनुहोस् फोन अघि
 nenum	डिग्री कोठा बाह्र चालिसवटा	डिग्री कोठा 12 40 वटा
 nenum	आधा इन्सुलिन चालिस शून्य वटा साढे नाप्दा	आधा इन्सुलिन 40 शून्य वटा साढे नाप्दा
-nenum	बेलुका खाएँ आधा ढाइ उहाँ असी म को	बेलुका खाएँ आधा साढे दुई उहाँ 80 म को
+nenum	बेलुका खाएँ आधा ढाइ उहाँ असी म को	बेलुका खाएँ आधा ढाइ उहाँ 80 म को
 nenum	लाई ज्वरो ढाई डिग्री बाह्र बेलुका	लाई ज्वरो 2.5 डिग्री 12 बेलुका
 nenum	बाह्रडिग्री भन्दा साडे	12 डिग्री भन्दा साडे
-nenum	120किलो थियो अढाई भन्दा लाई अठार	120किलो थियो साढे दुई भन्दा लाई 18
+nenum	120किलो थियो अढाई भन्दा लाई अठार	120किलो थियो अढाई भन्दा लाई 18
 nenum	आउनुहोस् सैँतिसदेखि, दुईदेखि दुई सात सैँतिसलाई आठ	आउनुहोस् 37देखि, दुईदेखि दुई सात 37लाई आठ
-nenum	लाई पैँतिस ढाइ	लाई 35 साढे दुई
+nenum	लाई पैँतिस ढाइ	लाई 35 ढाइ
 nenum	सवा तौल अक्सिजन गोली सत्तरीदेखि दिउँसो	सवा तौल अक्सिजन गोली 70देखि दिउँसो
 nenum	बाह्रडिग्री डिग्री	12 डिग्री डिग्री
 nenum	उहाँ पछि औषधि बाह्र माथि ले शून्य	उहाँ पछि औषधि 12 माथि ले शून्य
@@ -2606,7 +2606,7 @@ nenum	सुगर इन्सुलिन बीस झर्यो वटा	
 nenum	नौ पैंतीस सत्तरी भयो अक्सिजन पछि लगाउनुहोस्	नौ 35 70 भयो अक्सिजन पछि लगाउनुहोस्
 nenum	साडे सैंतीस - फोन आठडिग्री	37.5 - फोन आठडिग्री
 nenum	अनि चार जना पच्चिस	अनि चार जना 25
-nenum	म दाम तौल डिग्री अढाई बढी पैंतीसजना मा	म दाम तौल डिग्री साढे दुई बढी 35 जना मा
+nenum	म दाम तौल डिग्री अढाई बढी पैंतीसजना मा	म दाम तौल डिग्री अढाई बढी 35 जना मा
 nenum	दस औषधि सत्र किलो लगाउनुहोस्	दस औषधि 17 किलो लगाउनुहोस्
 nenum	साठी खाएँ वर्ष	60 खाएँ वर्ष
 viin	Thứ tư thứ sáu-.	Thứ Tư thứ Sáu-.
@@ -2631,7 +2631,7 @@ viin	Thứ 6 thứ tám- thứ năm và hai thứ hai,	Thứ Sáu thứ tám- th
 viin	Thứ tư- tôi cứ next?	Thứ Tư- tôi cứ next?
 viin	Thứ 2- sáng while	Thứ Hai- sáng while
 viin	thứ 6 thứ sáu- gọi thứ 6 và digit	thứ Sáu thứ Sáu- gọi thứ 6 và digit
-viin	Con đeo được bà anh nha con.	Con hãy đeo được bà anh nhé.
+viin	Con đeo được bà anh nha con.	Con đeo được bà anh nhé.
 viin	thứ bảy và 130/80 hai?	thứ Bảy và 130/80 hai?
 viin	Thứ hai-?	Thứ Hai-?
 quote	बिरामी मलाई माफ गर्नुहोस् मेरो ध्यान नपुगेर गल्ती भयो भन्नुभयो।	बिरामीले "मलाई माफ गर्नुहोस् मेरो ध्यान नपुगेर गल्ती भयो" भन्नुभयो।
@@ -4252,12 +4252,12 @@ own	ne	ja	बिहानको इन्सुलिन लगाउन भु�
 own	ne	ja	क्रिम लगाउन बिर्सेँ।	
 own	ne	ja	इन्सुलिन लगाएको छैन।	लगाएको=注射
 own	ne	ja	जुत्ता लगाएको छैन।	
-own	ne	ja	उहाँ लडिरहनुभएको थियो, मैले देखिनँ।	लडिरहनुभएको=倒れていました|उहाँ=あの方
-own	ne	ja	उहाँ भुइँमा लडिरहनुभएको छ।	लडिरहनुभएको=倒れています|उहाँ=あの方
-own	ne	ja	उहाँ छिमेकीसँग लडिरहनुभएको थियो।	उहाँ=あの方
-own	ne	ja	उहाँ लड्दा म थिइनँ।	लड्दा=転んだとき|उहाँ=あの方
+own	ne	ja	उहाँ लडिरहनुभएको थियो, मैले देखिनँ।	लडिरहनुभएको=倒れていました
+own	ne	ja	उहाँ भुइँमा लडिरहनुभएको छ।	लडिरहनुभएको=倒れています
+own	ne	ja	उहाँ छिमेकीसँग लडिरहनुभएको थियो।	
+own	ne	ja	उहाँ लड्दा म थिइनँ।	लड्दा=転んだとき
 own	ne	ja	युद्धमा लड्दा घाइते भए।	
-own	vi	ja	Lúc tôi vào thì bà đang nằm dưới sàn.	nằm dưới sàn=床の上に倒れて
+own	vi	ja	Lúc tôi vào thì bà đang nằm dưới sàn.	nằm dưới sàn=床に倒れて
 own	vi	ja	Con mèo nằm dưới đất.	
 own	vi	ja	Ông thích nằm dưới sàn ngủ.	
 own	vi	ja	Đừng để bà nằm dưới đất.	
@@ -4573,7 +4573,7 @@ own	vi	ja	ask first
 viin	ask first, Vietnamese 	ask first, Vietnamese 
 own	vi	ja	ask first, Vietnamese 	
 viin	Bệnh nhân nằm dưới sàn nhà.	Bệnh nhân nằm dưới sàn nhà.
-own	vi	ja	Bệnh nhân nằm dưới sàn nhà.	nằm dưới sàn nhà=床の上に倒れて
+own	vi	ja	Bệnh nhân nằm dưới sàn nhà.	nằm dưới sàn nhà=床に倒れて
 viin	a patient on the floor	a patient on the floor
 own	vi	ja	a patient on the floor	
 nereq	पातलो दिसा तीन पटक भयो।	पातलो दिसा तीन पटक भयो।
@@ -4607,7 +4607,7 @@ own	ne	ja	यो औषधि पिसेर दिन हुँदैन।
 nereq	एक्लै हिँड्न दिन हुन्छ?	एक्लै हिँड्न दिन हुन्छ?
 own	ne	ja	एक्लै हिँड्न दिन हुन्छ?	दिन हुन्छ=歩かせてもいいですか
 nereq	उहाँलाई चिनी बार्नु भनेको छ।	उहाँलाई चिनी बार्नु भनेको छ।
-own	ne	ja	उहाँलाई चिनी बार्नु भनेको छ।	बार्नु=控える|उहाँलाई=あの方
+own	ne	ja	उहाँलाई चिनी बार्नु भनेको छ।	बार्नु=控える
 nereq	खाएपछि जीउभरि बिबिरा आयो।	खाएपछि जीउभरि बिबिरा आयो।
 own	ne	ja	खाएपछि जीउभरि बिबिरा आयो।	बिबिरा=じんましん|जीउभरि=体中に
 nereq	अक्सिजन बन्द नगर्नुस्।	अक्सिजन बन्द नगर्नुस्।
@@ -4631,7 +4631,7 @@ own	vi	ja	Đừng pha thuốc tẩy với nước rửa khác.	thuốc tẩy=漂
 viin	Đừng pha trà với sữa.	Đừng pha trà với sữa.
 own	vi	ja	Đừng pha trà với sữa.	
 viin	Bà bị tiêu chảy, phải cách ly.	Bà bị tiêu chảy, phải cách ly.
-own	vi	ja	Bà bị tiêu chảy, phải cách ly.	phải cách ly=隔離しなければなりません|Bà=おばあさん
+own	vi	ja	Bà bị tiêu chảy, phải cách ly.	phải cách ly=隔離しなければなりません
 viin	a report 	a report 
 own	vi	ja	a report 	
 whone	風邪薬を飲んでいるので、眠いです。	風邪薬を飲んでいるので、眠いです。
@@ -6038,19 +6038,19 @@ whovi	家族が来るまで帰らせないでください。	家族が来るま�
 whovi	田中さんを帰らせないでください。	田中さんを帰らせないでください。
 whovi	まだ帰らせないでね。	利用者さんを今は帰らせないでね。
 whovi	飲み込まずに出してください。	飲み込まずに口から出してください。
-own	ne	ja	उहाँलाई खाना नदिनुहोस्।	खाना नदिनुहोस्=ご飯をあげないでください|उहाँलाई=あの方
+own	ne	ja	उहाँलाई खाना नदिनुहोस्।	खाना नदिनुहोस्=ご飯をあげないでください
 own	ja	ne	薬を飲み込まずに口にためています。	飲み込まずに=ननिली
 own	ne	ja	ढोका नढकढक्याई नखोल्नुहोस्।	नढकढक्याई=ノックせずに
-own	ne	ja	उहाँलाई नजनाई कोठामा नपस्नुहोस्।	नजनाई=知らせずに|उहाँलाई=あの方
+own	ne	ja	उहाँलाई नजनाई कोठामा नपस्नुहोस्।	नजनाई=知らせずに
 own	ja	ne	この薬は食間に飲みます。	食間=दुई छाक खानाको बीचमा
-own	ne	ja	उहाँ निल्न सक्नुहुन्न।	निल्न सक्नुहुन्न=飲み込めない|उहाँ=あの方
-own	ne	ja	उहाँले औषधि निल्न सक्नुभएन।	निल्न सक्नुभएन=飲み込めなかった|उहाँले=あの方
+own	ne	ja	उहाँ निल्न सक्नुहुन्न।	निल्न सक्नुहुन्न=飲み込めない
+own	ne	ja	उहाँले औषधि निल्न सक्नुभएन।	निल्न सक्नुभएन=飲み込めなかった
 own	ne	ja	दुख्यो भने सहेर नबस्नुहोस्।	सहेर नबस्नुहोस्=我慢しないでください|दुख्यो भने=痛かったら
 own	ne	ja	मन दुख्यो भने माफ गर्नुहोस्।	मन दुख्यो=気持ちが傷つく
-own	ne	ja	उहाँलाई पानी नदिनुहोस्।	पानी नदिनुहोस्=水をあげないでください|उहाँलाई=あの方
+own	ne	ja	उहाँलाई पानी नदिनुहोस्।	पानी नदिनुहोस्=水をあげないでください
 own	ne	ja	मलाई पानी नदिनुहोस्।	
 own	ne	ja	औषधि नदिनुहोला।	औषधि नदिनुहोला=薬を飲ませないでください
-own	ne	ja	उहाँले घण्टी थिच्नुभयो।	घण्टी=ナースコール|उहाँले=あの方
+own	ne	ja	उहाँले घण्टी थिच्नुभयो।	घण्टी=ナースコール
 own	ne	ja	ढोकाको घण्टी थिच्नुहोस्।	
 viin	Gia đình bà mới được báo tin.	Gia đình bà mới được báo tin.
 viin	Bà mổ xong mới được hai ngày.	Bà mổ xong mới được hai ngày.
@@ -6068,7 +6068,7 @@ own	vi	ja	Bố con đang nằm viện.	Bố con=お父さん
 own	vi	ja	Đừng cho ông về một mình nhé.	Đừng cho ông về=帰さないでください
 own	vi	ja	Đừng cho bà về phòng vội nhé.	
 own	ne	ja	सहारा नदिई हिँड्नु हुँदैन।	सहारा नदिई=支えずに
-own	ne	ja	उहाँ सहारा नलिई हिँड्नुभयो।	सहारा नलिई=支えなしで|उहाँ=あの方
+own	ne	ja	उहाँ सहारा नलिई हिँड्नुभयो।	सहारा नलिई=支えなしで
 nereq	केही नभनी नजानुहोस्।	केही नभनी नजानुहोस्।
 nereq	कसैलाई नभनी बाहिर नजानुहोस्।	कसैलाई नभनीकन बाहिर नजानुहोस्।
 whone	火を消さないで触らないでください。	火を消さないで触らないでください。
@@ -6094,7 +6094,7 @@ viin	Bây giờ bà bị sốt.	Bây giờ bà bị sốt.
 viin	Bà uống thuốc bây giờ nhé.	Bà uống thuốc bây giờ nhé.
 viin	Trễ giờ rồi.	Trễ giờ rồi.
 viin	Bà uống thuốc nha.	Bà uống thuốc nhé.
-viin	Bà nhớ mang kính nha bà.	Bà đừng quên mang kính nhé.
+viin	Bà nhớ mang kính nha bà.	Bà nhớ mang kính nhé.
 viin	Bà uống thuốc nhá.	Bà uống thuốc nhé.
 viin	Mình đi tắm ha.	Chúng ta đi tắm nhé.
 viin	Bà ngủ ngon hen.	Bà ngủ ngon nhé.
@@ -6156,8 +6156,8 @@ viin	Bà nằm yên nhé.	Bà hãy nằm yên nhé.
 viin	Bà thở được rồi nhé.	Bà thở được rồi nhé.
 viin	Bà uống thuốc nhé.	Bà uống thuốc nhé.
 viin	Bà nắm tay con nhé.	Bà hãy nắm tay tôi nhé.
-viin	Bà uống viên rưỡi nhé.	Bà uống 1,5 viên thuốc nhé.
-viin	Mỗi lần uống một viên rưỡi.	Mỗi lần uống 1,5 viên thuốc.
+viin	Bà uống viên rưỡi nhé.	Bà uống một viên thuốc rưỡi nhé.
+viin	Mỗi lần uống một viên rưỡi.	Mỗi lần uống 1 viên thuốc rưỡi.
 viin	Ngủ được tiếng rưỡi.	Ngủ được một tiếng rưỡi.
 viin	Liều gấp rưỡi.	Liều gấp 1,5 lần.
 viin	Đợi tiếng rưỡi rồi.	Đã đợi một tiếng rưỡi rồi.
@@ -6228,7 +6228,7 @@ viin	Chị đẩy bà vào phòng ăn giúp em với.	Chị hãy đẩy xe lăn 
 viin	Đừng đẩy bà.	Đừng đẩy bà.
 viin	Ai đẩy bà ngã vậy?	Ai đẩy bà ngã vậy?
 viin	Đẩy bà ra hành lang giúp tôi nhé.	Hãy đẩy xe lăn đưa bà ra hành lang nhé.
-viin	Con đẩy xe cho bà nhé.	Con sẽ đẩy xe lăn cho bà nhé.
+viin	Con đẩy xe cho bà nhé.	Con sẽ đẩy xe cho bà nhé.
 viin	Hãy giúp tôi tắm cho bà nhé.	Hãy giúp tôi tắm cho bà nhé.
 viin	Giúp em đỡ bà dậy với.	Hãy giúp em đỡ bà dậy.
 viin	Giúp con với.	Hãy giúp con.
@@ -6287,25 +6287,25 @@ viin	Em ơi, bác gọi em kìa, em đi lấy nước cho bác nhé.	Em ơi, bá
 viin	Con ơi, bà nhìn con nè.	Con ơi, bà nhìn con nè.
 viin	Con ơi, bà ngồi đây nhé.	Con ơi, bà ngồi đây nhé.
 viin	Cháu ơi, ông nằm nghỉ một chút nhé.	Cháu ơi, ông nằm nghỉ một chút nhé.
-viin	Em ơi, chị ngủ trước nhé.	Em ơi, tôi sẽ ngủ trước nhé.
+viin	Em ơi, chị ngủ trước nhé.	Em ơi, chị ngủ trước nhé.
 viin	Con ơi, mẹ đợi ở đây nhé.	Con ơi, mẹ đợi ở đây nhé.
-viin	Em ơi, anh đưa bà ra vườn nhé.	Em ơi, tôi sẽ đưa bà ra vườn nhé.
+viin	Em ơi, anh đưa bà ra vườn nhé.	Em ơi, anh đưa bà ra vườn nhé.
 viin	Em ơi, em đẩy bà ra vườn nhé.	Em ơi, em hãy đẩy xe lăn đưa bà ra vườn nhé.
 viin	Bà ơi, con đi lấy nước cho bà nhé.	Bà ơi, tôi sẽ đi lấy nước cho bà nhé.
 viin	Chị Lan ơi, em sẽ đưa bà vào phòng nhé.	Chị Lan ơi, em sẽ đưa bà vào phòng nhé.
 viin	Em đưa bà vào phòng nhé em.	Em hãy đưa bà vào phòng nhé.
 viin	Con đi lấy nước cho bà nhé con.	Con hãy đi lấy nước cho bà nhé.
 viin	Cháu ơi! Cháu đỡ ông dậy nhé.	Cháu ơi! Cháu hãy đỡ ông dậy nhé.
-viin	Em ơi, giúp chị được không?	Em ơi, giúp tôi được không?
+viin	Em ơi, giúp chị được không?	Em ơi, giúp chị được không?
 viin	Con ơi, con lấy giùm mẹ cái áo nhé.	Con ơi, con hãy lấy giúp mẹ cái áo nhé.
 viin	Bác ơi, bác nhìn em nè.	Bác ơi, bác hãy nhìn tôi nè.
 viin	Em ơi, bà đừng đánh em.	Em ơi, bà đừng đánh em.
 viin	Cháu ơi, bà đang đợi cháu đó.	Cháu ơi, bà đang đợi cháu đó.
-viin	Em ơi, mở cửa giúp chị được không?	Em ơi, hãy mở cửa giúp tôi nhé.
+viin	Em ơi, mở cửa giúp chị được không?	Em ơi, mở cửa giúp chị được không?
 viin	Con ơi, coi chừng té bây giờ!	Con ơi, cẩn thận kẻo ngã!
 viin	Em ơi, em uống thuốc chưa?	Em ơi, em đã uống thuốc chưa?
-viin	Lan ơi, em đưa bà vào phòng nhé.	Lan ơi, em hãy đưa bà vào phòng nhé.
-viin	lan ơi, em đẩy bà ra vườn nhé.	Lan ơi, em hãy đẩy xe lăn đưa bà ra vườn nhé.
+viin	Lan ơi, em đưa bà vào phòng nhé.	Lan ơi, em sẽ đưa bà vào phòng nhé.
+viin	lan ơi, em đẩy bà ra vườn nhé.	Lan ơi, em sẽ đẩy xe lăn đưa bà ra vườn nhé.
 viin	Em Lan ơi, em đi lấy nước cho bác nhé.	Em Lan ơi, em hãy đi lấy nước cho bác nhé.
 viin	Bà Hoa ơi, con đẩy bà ra vườn nhé.	Bà Hoa ơi, tôi sẽ đẩy xe lăn đưa bà ra vườn nhé.
 viin	Bác Nguyễn Văn Nam ơi, con đi lấy nước nhé.	Bác Nguyễn Văn Nam ơi, tôi sẽ đi lấy nước nhé.
@@ -6318,7 +6318,7 @@ viin	Y tá ơi, bà gọi con nhé.	Y tá ơi, bà hãy gọi tôi nhé.
 viin	Cả nhà ơi, em đi lấy nước nhé.	Cả nhà ơi, tôi sẽ đi lấy nước nhé.
 viin	Em ơi, con gái bà Hoa đến rồi.	Em ơi, con gái bà Hoa đến rồi.
 viin	Bác ơi, em ơi đến đây.	Bác ơi, em ơi đến đây.
-viin	Em ơi, để mai em làm nhé.	Em ơi, ngày mai em hãy làm nhé.
+viin	Em ơi, để mai em làm nhé.	Em ơi, ngày mai tôi sẽ làm nhé.
 viin	Em ơi, bà cần em giúp không?	Em ơi, bà cần em giúp không?
 viin	Bà ơi, bà cần con giúp không?	Bà ơi, bà cần tôi giúp gì không?
 viin	Dạ con nghe đây ạ.	Dạ con nghe đây ạ.
@@ -6343,24 +6343,24 @@ viin	Em ơi, em ăn rồi nhé.	Em ơi, em ăn rồi nhé.
 viin	Em ơi, em bé ngủ rồi, nhẹ nhàng nhé.	Em ơi, em bé ngủ rồi, nhẹ nhàng nhé.
 viin	Em ơi, em đo lại sau 5 phút nhé.	Em ơi, em hãy đo lại sau 5 phút nhé.
 viin	Em ơi, em đỡ bà dậy, rồi thay áo cho bà nhé.	Em ơi, em đỡ bà dậy, rồi thay áo cho bà nhé.
-viin	Em ơi, em lấy cho chị cái khăn.	Em ơi, em hãy lấy cho tôi cái khăn.
+viin	Em ơi, em lấy cho chị cái khăn.	Em ơi, em hãy lấy cho chị cái khăn.
 viin	Các em ơi, các em ngồi xuống nhé.	Các em ơi, các em hãy ngồi xuống nhé.
 viin	Em ơi, em đi đâu đấy?	Em ơi, em đi đâu đấy?
-viin	Em gái ơi, em giúp chị nhé.	Em gái ơi, em hãy giúp tôi nhé.
+viin	Em gái ơi, em giúp chị nhé.	Em gái ơi, em hãy giúp chị nhé.
 viin	Con ơi, con ngủ ngon nhé.	Con ơi, con hãy ngủ ngon nhé.
 viin	Em ơi, em sẽ khỏe lại nhé.	Em ơi, em sẽ khỏe lại nhé.
 viin	Em ơi, em đừng khóc nhé.	Em ơi, em đừng khóc nhé.
-viin	Em ơi, em về trước nhé, chị làm nốt.	Em ơi, em hãy về trước nhé, tôi làm nốt.
+viin	Em ơi, em về trước nhé, chị làm nốt.	Em ơi, em hãy về trước nhé, chị làm nốt.
 viin	Chị ơi, em về trước nhé.	Chị ơi, em về trước nhé.
 viin	Con cho bà uống thuốc nhé con.	Con hãy cho bà uống thuốc nhé.
 viin	Dạ, em lấy ngay ạ.	Dạ, em lấy ngay ạ.
 viin	Con ơi, con lấy cho bà ly nước.	Con ơi, con hãy lấy cho bà một ly nước.
-viin	Em ơi, em lấy cho chị cái khăn rồi.	Em ơi, em lấy cho tôi cái khăn rồi.
-viin	Em ơi, em mở cửa giúp anh.	Em ơi, em hãy mở cửa giúp tôi.
-viin	Em ơi, em lấy giùm chị cái ghế.	Em ơi, em hãy lấy giúp tôi cái ghế.
+viin	Em ơi, em lấy cho chị cái khăn rồi.	Em ơi, em lấy cho chị cái khăn rồi.
+viin	Em ơi, em mở cửa giúp anh.	Em ơi, em hãy mở cửa giúp anh.
+viin	Em ơi, em lấy giùm chị cái ghế.	Em ơi, em hãy lấy giúp chị cái ghế.
 viin	Em ơi, em thay tã cho bà chưa?	Em ơi, em đã thay tã cho bà chưa?
 viin	Em ơi, em thay tã cho bà rồi.	Em ơi, em thay tã cho bà rồi.
-viin	Em ơi, em lấy cho chị cái khăn được không?	Em ơi, em lấy cho tôi cái khăn được không?
+viin	Em ơi, em lấy cho chị cái khăn được không?	Em ơi, em lấy cho chị cái khăn được không?
 viin	Bà ơi, con lấy cho bà ly nước.	Bà ơi, con lấy cho bà một ly nước.
 viin	Bà nắm chặt tay lại nhé.	Bà hãy nắm chặt tay lại nhé.
 viin	Bà há miệng to nhé.	Bà hãy há miệng to nhé.
@@ -6405,21 +6405,21 @@ own	vi	ja	Ông hãy ở lại đây với tôi một lát nhé.	ở lại đây 
 own	vi	ja	Ông hãy ngồi dậy, tôi sẽ thay áo nhé.	ngồi dậy=起き上がる
 own	vi	ja	Bác hãy nằm im, tôi sẽ đo huyết áp ạ.	nằm im=じっとしている
 own	vi	ja	Bà hãy há miệng ra để tôi xem nhé.	há miệng ra=口を開ける
-own	vi	ja	Em ơi, em hãy đưa bà vào phòng nhé.	Em ơi=ねえ|bà=おばあさん
+own	vi	ja	Em ơi, em hãy đưa bà vào phòng nhé.	Em ơi=ねえ
 own	vi	ja	Em ơi, bác gọi em kìa, em hãy đi lấy nước cho bác nhé.	Em ơi=ねえ
 own	vi	ja	Con ơi, bà nhìn con nè.	Con ơi=ねえ
 own	vi	ja	Con ơi, bà ngồi đây nhé.	Con ơi=ねえ
 own	vi	ja	Cháu ơi, ông nằm nghỉ một chút nhé.	Cháu ơi=ねえ
 own	vi	ja	Em ơi, chị ngủ trước nhé.	Em ơi=ねえ
 own	vi	ja	Con ơi, mẹ đợi ở đây nhé.	Con ơi=ねえ
-own	vi	ja	Em ơi, anh đưa bà ra vườn nhé.	Em ơi=ねえ|bà=おばあさん
-own	vi	ja	Em ơi, em hãy đẩy xe lăn đưa bà ra vườn nhé.	Em ơi=ねえ|bà=おばあさん
-own	vi	ja	Chị Lan ơi, em sẽ đưa bà vào phòng nhé.	bà=おばあさん|Chị Lan=ランさん
+own	vi	ja	Em ơi, anh đưa bà ra vườn nhé.	Em ơi=ねえ
+own	vi	ja	Em ơi, em hãy đẩy xe lăn đưa bà ra vườn nhé.	Em ơi=ねえ
+own	vi	ja	Chị Lan ơi, em sẽ đưa bà vào phòng nhé.	Chị Lan=ランさん
 own	vi	ja	Cháu ơi! Cháu hãy đỡ ông dậy nhé.	Cháu ơi=ねえ|đỡ ông dậy=おじいさんを起こす
 own	vi	ja	Em ơi, giúp chị được không?	Em ơi=ねえ
 own	vi	ja	Con ơi, con hãy lấy giúp mẹ cái áo nhé.	Con ơi=ねえ
 own	vi	ja	Bác ơi, bác hãy nhìn tôi nè.	Bác ơi=すみません
-own	vi	ja	Em ơi, bà đừng đánh em.	Em ơi=ねえ|bà=おばあさん
+own	vi	ja	Em ơi, bà đừng đánh em.	Em ơi=ねえ
 own	vi	ja	Cháu ơi, bà đang đợi cháu đó.	Cháu ơi=ねえ
 own	vi	ja	Em ơi, mở cửa giúp chị được không?	Em ơi=ねえ
 own	vi	ja	Con ơi, cẩn thận kẻo ngã!	Con ơi=ねえ
@@ -6432,7 +6432,7 @@ own	vi	ja	Bác Nguyễn Văn Nam ơi, tôi sẽ đi lấy nước nhé.	Nam=ナ�
 own	vi	ja	Em ơi, con gái bà Hoa đến rồi.	Em ơi=ねえ|bà Hoa=ホアさん
 own	vi	ja	Bác ơi, em ơi đến đây.	Bác ơi=すみません|em ơi=ねえ
 own	vi	ja	Em ơi, ngày mai tôi sẽ làm nhé.	Em ơi=ねえ
-own	vi	ja	Em ơi, bà cần em giúp không?	Em ơi=ねえ|bà=おばあさん
+own	vi	ja	Em ơi, bà cần em giúp không?	Em ơi=ねえ
 own	vi	ja	Hoa ơi, bà gọi con kìa.	Hoa=ホアさん
 own	vi	ja	Em ơi, em đã làm xong chưa?	Em ơi=ねえ
 own	vi	ja	Con ơi, con hãy bám vào tay bà nhé.	Con ơi=ねえ|bám vào=つかまる
@@ -6442,7 +6442,7 @@ own	vi	ja	Em ơi, em ăn xong thì dọn bàn nhé.	Em ơi=ねえ
 own	vi	ja	Em ơi, em ăn rồi nhé.	Em ơi=ねえ
 own	vi	ja	Em ơi, em bé ngủ rồi, nhẹ nhàng nhé.	Em ơi=ねえ
 own	vi	ja	Em ơi, em hãy đo lại sau 5 phút nhé.	Em ơi=ねえ
-own	vi	ja	Em ơi, em đỡ bà dậy, rồi thay áo cho bà nhé.	Em ơi=ねえ|đỡ bà dậy=おばあさんを起こす|bà=おばあさん
+own	vi	ja	Em ơi, em đỡ bà dậy, rồi thay áo cho bà nhé.	Em ơi=ねえ|đỡ bà dậy=おばあさんを起こす
 own	vi	ja	Em ơi, em hãy lấy cho chị cái khăn.	Em ơi=ねえ
 own	vi	ja	Em ơi, em đi đâu đấy?	Em ơi=ねえ
 own	vi	ja	Con ơi, con hãy ngủ ngon nhé.	Con ơi=ねえ
@@ -6454,13 +6454,13 @@ own	vi	ja	Con ơi, con hãy lấy cho bà một ly nước.	Con ơi=ねえ
 own	vi	ja	Em ơi, em lấy cho chị cái khăn rồi.	Em ơi=ねえ
 own	vi	ja	Em ơi, em hãy mở cửa giúp anh.	Em ơi=ねえ
 own	vi	ja	Em ơi, em hãy lấy giúp chị cái ghế.	Em ơi=ねえ
-own	vi	ja	Em ơi, em đã thay tã cho bà chưa?	Em ơi=ねえ|bà=おばあさん
-own	vi	ja	Em ơi, em thay tã cho bà rồi.	Em ơi=ねえ|bà=おばあさん
+own	vi	ja	Em ơi, em đã thay tã cho bà chưa?	Em ơi=ねえ
+own	vi	ja	Em ơi, em thay tã cho bà rồi.	Em ơi=ねえ
 own	vi	ja	Em ơi, em lấy cho chị cái khăn được không?	Em ơi=ねえ
 own	ne	ja	भात गिलो भयो।	गिलो भयो=べちゃべちゃになった
 own	ne	ja	भात अलि गिलो भयो।	गिलो भयो=べちゃべちゃになった
 own	ne	ja	भात धेरै गिलो भयो, अर्को पटक पानी कम हाल्नुहोस्।	गिलो भयो=べちゃべちゃになった
-own	ne	ja	उहाँलाई गिलो भात खुवाउनुहोस्।	गिलो=やわらかい|खुवाउनुहोस्=食べさせてください|उहाँलाई=あの方
+own	ne	ja	उहाँलाई गिलो भात खुवाउनुहोस्।	गिलो=やわらかい|खुवाउनुहोस्=食べさせてください
 own	ne	ja	भात गिलो पकाउनुहोस्।	गिलो=やわらかい
 own	ne	ja	आजको भात गिलो छ।	गिलो=やわらかい
 own	ne	ja	यहाँ बस्नुहोस्।	बस्नुहोस्=座ってください
@@ -6489,24 +6489,24 @@ own	ne	ja	कृपया नरिसाउनुहोस्।	नरिस�
 own	ne	ja	पेट फुलेर खान सक्नुभएन।	पेट फुलेर=お腹が張って
 own	ne	ja	पेट फुलेको छैन।	पेट फुलेको छैन=お腹は張っていません
 own	ne	ja	पेट फुलेको छ।	पेट फुलेको=お腹が張っている
-own	ne	ja	उहाँलाई घुमाउन लैजान्छु।	घुमाउन लैजान्छु=散歩に連れて行く|उहाँलाई=あの方
+own	ne	ja	उहाँलाई घुमाउन लैजान्छु।	घुमाउन लैजान्छु=散歩に連れて行く
 own	ne	ja	ह्वीलचेयर घुमाउन लाने हो?	
 own	ne	ja	बस कति बजे छुट्छ?	बस=バス
 own	ne	ja	बस, अब पुग्यो।	
 own	ne	ja	भात खुवाउनुहोस्।	खुवाउनुहोस्=食べさせてください
 own	ne	ja	यो दिनुहोस्।	यो दिनुहोस्=これをください
 own	ne	ja	पानी पर्न लाग्यो, लुगा उठाउनुहोस्।	लुगा उठाउनुहोस्=洗濯物を取り込んでください|पानी पर्न लाग्यो=雨が降ってきた
-own	ne	ja	उहाँले मलाई हिर्काउनुभयो।	हिर्काउनुभयो=叩く|उहाँले=あの方
-own	ne	ja	उहाँले मलाई हिर्काउन खोज्नुभयो।	हिर्काउन खोज्नुभयो=叩こうとする|उहाँले=あの方
+own	ne	ja	उहाँले मलाई हिर्काउनुभयो।	हिर्काउनुभयो=叩く
+own	ne	ja	उहाँले मलाई हिर्काउन खोज्नुभयो।	हिर्काउन खोज्नुभयो=叩こうとする
 own	ne	ja	भित्तामा काँटी हिर्काउनुहोस्।	काँटी=釘
-own	ne	ja	उहाँले नली तान्नुभयो।	नली=管|उहाँले=あの方
-own	ne	ja	उहाँले आफैँ नली थुत्नुभयो।	नली=管|थुत्नुभयो=抜いた|उहाँले=あの方
-own	ne	ja	उहाँले नली थुत्नुभएन।	नली=管|थुत्नुभएन=抜かなかった|उहाँले=あの方
+own	ne	ja	उहाँले नली तान्नुभयो।	नली=管
+own	ne	ja	उहाँले आफैँ नली थुत्नुभयो।	नली=管|थुत्नुभयो=抜いた
+own	ne	ja	उहाँले नली थुत्नुभएन।	नली=管|थुत्नुभएन=抜かなかった
 own	ne	ja	नली नथुत्नुहोस्।	नली=管|नथुत्नुहोस्=抜かないでください
 own	ne	ja	प्लग थुत्नुहोस्।	थुत्नुहोस्=抜く
-own	ne	ja	उहाँले डायपर थुत्नुभयो।	उहाँले=あの方|थुत्नुभयो=引きはがした
-own	ne	ja	उहाँले नली निकाल्नुभयो।	नली=管|निकाल्नुभयो=抜く|उहाँले=あの方
-own	ne	ja	उहाँले मलाई टोक्नुभयो।	टोक्नुभयो=噛む|उहाँले=あの方
+own	ne	ja	उहाँले डायपर थुत्नुभयो।	
+own	ne	ja	उहाँले नली निकाल्नुभयो।	नली=管|निकाल्नुभयो=抜く
+own	ne	ja	उहाँले मलाई टोक्नुभयो।	टोक्नुभयो=噛む
 own	ne	ja	मलाई लामखुट्टेले टोक्यो।	
 own	ne	ja	उहाँको अनुहार फुस्रो छ।	अनुहार फुस्रो=顔色が悪い
 own	ne	ja	आज दम बढेको छ।	दम=喘息
@@ -6663,745 +6663,3 @@ own	ne	ja	औषधि पछि भात खुवाउनुहोस्।	
 own	ne	ja	औषधि दिएपछि खाना अघि फलफूल खुवाउनुहोस्।	खुवाउनुहोस्=食べさせてください
 own	ne	ja	औषधि दिनुहोस् र खाना सँग फलफूल खुवाउनुहोस्।	खुवाउनुहोस्=食べさせてください
 own	ne	ja	औषधिपछि खाना अघि सुप खुवाउनुहोस्।	खुवाउनुहोस्=食べさせてください
-viin	Em ơi, để mai em làm cũng được nhé.	Em ơi, ngày mai em làm cũng được nhé.
-viin	Em ơi, mai em làm cũng được nhé.	Em ơi, ngày mai em làm cũng được nhé.
-viin	Em ơi, lấy cho chị cái khăn.	Em ơi, lấy cho tôi cái khăn.
-viin	Em ơi, lấy cho chị cái khăn nhé.	Em ơi, lấy cho tôi cái khăn nhé.
-viin	Em ơi, chị đi lấy thuốc cho bà nhé.	Em ơi, tôi sẽ đi lấy thuốc cho bà nhé.
-viin	Em ơi, chị nhờ em chút.	Em ơi, tôi nhờ em chút.
-viin	Em ơi, chị nhờ em trông bà một lát nhé.	Em ơi, tôi nhờ em trông bà một lát nhé.
-viin	Em ơi, chị bận quá, em làm giúp chị nhé.	Em ơi, tôi bận quá, em hãy làm giúp tôi nhé.
-viin	Em ơi, chị đang bận, em ra xem bà thế nào nhé.	Em ơi, tôi đang bận, em hãy ra xem bà thế nào nhé.
-viin	Em ơi, chị về trước đây.	Em ơi, tôi về trước đây.
-viin	Em ơi, chị không hiểu, em nói lại đi.	Em ơi, tôi không hiểu, em hãy nói lại đi.
-viin	Em ơi, chị không nâng được bà, giúp chị với.	Em ơi, tôi không nâng được bà, hãy giúp tôi.
-viin	Em ơi, em gọi chị Lan giúp chị nhé.	Em ơi, em hãy gọi chị Lan giúp tôi nhé.
-viin	Chị ơi, chị nghỉ đi, để em làm cho.	Chị ơi, chị hãy nghỉ nhé. Tôi sẽ làm.
-viin	Tôi xin lỗi bà.	Tôi xin lỗi ạ.
-viin	Con xin lỗi bà ạ.	Tôi xin lỗi ạ.
-viin	Bà ăn xong rồi mình đi nhé.	Bà hãy ăn xong rồi chúng ta đi nhé.
-viin	Chị ơi, chị qua xem bà giúp em với.	Chị ơi, chị hãy đến xem bà thế nào nhé.
-viin	Chị ơi, chị giữ bà, em lấy xe lăn.	Chị ơi, chị hãy giữ bà nhé. Tôi sẽ đi lấy xe lăn.
-viin	Chị ơi, chị qua xem bà một chút được không ạ?	Chị ơi, chị hãy đến xem bà thế nào nhé.
-viin	Bà ăn xong rồi chúng ta cùng đi nhé.	Bà hãy ăn xong rồi chúng ta cùng đi nhé.
-viin	Em ơi, chị đi lấy thuốc cho bà.	Em ơi, tôi đi lấy thuốc cho bà.
-viin	Em ơi, chị đi lấy thuốc cho bà đây.	Em ơi, tôi đi lấy thuốc cho bà đây.
-viin	Em ơi, chị thay tã cho bà nhé.	Em ơi, tôi sẽ thay tã cho bà nhé.
-viin	Em ơi, chị ra ngoài một lát nhé.	Em ơi, tôi sẽ ra ngoài một lát nhé.
-viin	Em ơi, chị đi ăn trưa nhé.	Em ơi, tôi sẽ đi ăn trưa nhé.
-viin	Em ơi, chị đi trước nhé.	Em ơi, tôi sẽ đi trước nhé.
-viin	Em ơi, chị về đây.	Em ơi, tôi về đây.
-viin	Em ơi, để chị làm cho.	Em ơi, tôi sẽ làm cho.
-viin	Em ơi, để chị đưa bà đi vệ sinh.	Em ơi, tôi sẽ đưa bà đi vệ sinh.
-viin	Em ơi, để đó chị làm.	Em ơi, để đó tôi làm.
-viin	Em ơi, đợi chị một chút.	Em ơi, đợi tôi một chút.
-viin	Em ơi, chờ chị với.	Em ơi, hãy chờ tôi.
-viin	Em ơi, đưa chị cái kéo.	Em ơi, đưa tôi cái kéo.
-viin	Em ơi, đưa cho chị cái kéo nhé.	Em ơi, đưa cho tôi cái kéo nhé.
-viin	Em ơi, nói cho chị biết nhé.	Em ơi, nói cho tôi biết nhé.
-viin	Em ơi, xong thì gọi chị nhé.	Em ơi, xong thì gọi tôi nhé.
-viin	Em ơi, có gì thì báo chị nhé.	Em ơi, có gì thì báo tôi nhé.
-viin	Em ơi, đi với chị.	Em ơi, đi với tôi.
-viin	Em ơi, ra đây với chị một chút.	Em ơi, ra đây với tôi một chút.
-viin	Em ơi, lại đây giúp chị nâng bà lên.	Em ơi, hãy đến đây giúp tôi nâng bà lên.
-viin	Em ơi, chị cần em giúp.	Em ơi, tôi cần em giúp.
-viin	Em ơi, chị chỉ cho em cách đo huyết áp nhé.	Em ơi, tôi chỉ cho em cách đo huyết áp nhé.
-viin	Em ơi, chị làm trước, em xem nhé.	Em ơi, tôi làm trước, em hãy xem nhé.
-viin	Em ơi, chị đo huyết áp, em ghi lại nhé.	Em ơi, tôi đo huyết áp, em hãy ghi lại nhé.
-viin	Em ơi, chị đỡ bên này, em đỡ bên kia nhé.	Em ơi, tôi đỡ bên này, em hãy đỡ bên kia nhé.
-viin	Em ơi, chị bị đau lưng, em nâng giúp chị nhé.	Em ơi, tôi bị đau lưng, em hãy nâng giúp tôi nhé.
-viin	Em ơi, chị gọi bác sĩ rồi.	Em ơi, tôi đã gọi bác sĩ rồi.
-viin	Em ơi, chị cho bà uống thuốc rồi nhé.	Em ơi, tôi đã cho bà uống thuốc rồi nhé.
-viin	Em ơi, chị chưa cho bà uống thuốc.	Em ơi, tôi vẫn chưa cho bà uống thuốc.
-viin	Em ơi, chị xin lỗi nhé.	Em ơi, tôi xin lỗi nhé.
-viin	Em ơi, chị cảm ơn em nhiều.	Em ơi, tôi cảm ơn em nhiều.
-viin	Em ơi, chị hỏi em cái này được không?	Em ơi, tôi hỏi em cái này được không?
-viin	Em ơi, anh lấy xe lăn nhé.	Em ơi, tôi sẽ đi lấy xe lăn nhé.
-viin	Em ơi, anh trông ông cho, em đi ăn đi.	Em ơi, tôi trông ông cho, em hãy đi ăn đi.
-viin	Em ơi, chị y tá đến chưa?	Em ơi, chị y tá đến chưa?
-viin	Em ơi, chị trực đêm nay, em về nghỉ đi.	Em ơi, tôi trực đêm nay, em hãy về nghỉ đi.
-viin	Em ơi, tối nay chị trực thay em nhé.	Em ơi, tối nay tôi trực thay em nhé.
-viin	Em ơi, mai chị nghỉ, em làm thay chị nhé.	Em ơi, ngày mai tôi nghỉ, em hãy làm thay tôi nhé.
-viin	Em ơi, sáng mai chị đưa bà đi khám nhé.	Em ơi, sáng mai tôi sẽ đưa bà đi khám nhé.
-viin	Lan ơi, chị đi lấy thuốc nhé.	Lan ơi, tôi sẽ đi lấy thuốc nhé.
-viin	Lan ơi, để chị làm cho.	Lan ơi, tôi sẽ làm cho.
-viin	Lan ơi, chờ chị một chút.	Lan ơi, chờ tôi một chút.
-viin	Chị ơi, chị giúp em thay ga giường nhé.	Chị ơi, chị hãy giúp em thay ga giường nhé.
-viin	Chị phụ em đẩy xe lăn lên xe nhé.	Chị hãy giúp em đẩy xe lăn lên xe nhé.
-viin	Chị ơi, chị ra xem ông giúp em với.	Chị ơi, chị hãy đến xem ông thế nào nhé.
-viin	Chị ơi, chị trông bà giúp em, em đi gọi bác sĩ.	Chị ơi, chị hãy trông bà giúp em nhé. Tôi sẽ đi gọi bác sĩ.
-viin	Chị ơi, chị giữ tay bà, em tiêm nhé.	Chị ơi, chị hãy giữ tay bà nhé. Tôi sẽ tiêm.
-viin	Chị ơi, chị đẩy ông vào phòng tắm trước, em chuẩn bị quần áo.	Chị ơi, chị hãy đẩy xe lăn đưa ông vào phòng tắm trước nhé. Tôi sẽ chuẩn bị quần áo.
-viin	Bà mặc áo xong rồi mình ra vườn nhé.	Bà hãy mặc áo xong rồi chúng ta ra vườn nhé.
-viin	Ông uống thuốc xong rồi mình đi ngủ nhé.	Ông hãy uống thuốc xong rồi chúng ta đi ngủ nhé.
-viin	Mình đi thôi bà.	Chúng ta đi thôi.
-viin	Nhớ uống thuốc nhé.	Đừng quên uống thuốc nhé.
-viin	Bà nhớ uống thuốc nhé.	Bà đừng quên uống thuốc nhé.
-viin	Em nhớ khóa cửa nhé.	Em đừng quên khóa cửa nhé.
-viin	Nhớ rửa tay trước khi ăn nhé.	Đừng quên rửa tay trước khi ăn nhé.
-viin	Chị nhớ ghi lại nhé.	Chị đừng quên ghi lại nhé.
-viin	Nhớ gọi cho tôi nhé.	Đừng quên gọi cho tôi nhé.
-viin	Em nhớ đo huyết áp cho bà nhé.	Em đừng quên đo huyết áp cho bà nhé.
-viin	Nhớ lấy thuốc cho ông nhé.	Đừng quên lấy thuốc cho ông nhé.
-viin	Em nhớ lấy nước tiểu của ông nhé.	Em đừng quên lấy nước tiểu của ông nhé.
-viin	Em nhớ đến sớm nhé.	Em đừng quên đến sớm nhé.
-viin	Để con đẩy xe cho ông.	Em sẽ đẩy xe lăn cho ông.
-viin	Chị ơi, chị đo huyết áp, em ghi lại nhé.	Chị ơi, chị hãy đo huyết áp nhé. Tôi sẽ ghi lại.
-viin	Chị ơi, chị lau người cho bà, em thay ga giường nhé.	Chị ơi, chị hãy lau người cho bà nhé. Tôi sẽ thay ga giường.
-viin	Chị ơi, chị cho ông ăn, em chuẩn bị thuốc.	Chị ơi, chị hãy cho ông ăn nhé. Tôi sẽ chuẩn bị thuốc.
-viin	Chị ơi, chị nâng bên trái, em nâng bên phải nhé.	Chị ơi, chị hãy nâng bên trái nhé. Tôi sẽ nâng bên phải.
-viin	Anh ơi, anh bế phần trên, em bế phần dưới.	Anh ơi, anh hãy bế phần trên nhé. Tôi sẽ bế phần dưới.
-viin	Chị ơi, chị nghỉ trước đi, em làm cho.	Chị ơi, chị hãy nghỉ trước nhé. Tôi sẽ làm.
-viin	Nhớ khóa xe lăn lại nhé.	Đừng quên khóa xe lăn lại nhé.
-viin	Bà nhớ chống gậy nhé.	Bà đừng quên chống gậy nhé.
-viin	Bà nhớ đeo kính nhé.	Bà đừng quên đeo kính nhé.
-viin	Em nhớ khóa xe lăn nhé.	Em đừng quên khóa xe lăn nhé.
-viin	Em ơi, em tháo tã cho bà nhé.	Em ơi, em hãy tháo tã cho bà nhé.
-viin	Em ơi, chị đổ bô rồi nhé.	Em ơi, tôi đã đổ bô rồi nhé.
-viin	Em ơi, em treo túi nước tiểu thấp xuống nhé.	Em ơi, em hãy treo túi nước tiểu thấp xuống nhé.
-viin	Con tháo tã cho bà rồi ạ.	Con đã tháo tã cho bà rồi ạ.
-viin	Bà ngồi yên cho con cởi áo nhé.	Bà hãy ngồi yên, tôi sẽ cởi áo nhé.
-viin	Em khóa xe lăn rồi ạ.	Em đã khóa xe lăn rồi ạ.
-viin	Em ơi, chị khóa cửa rồi.	Em ơi, tôi đã khóa cửa rồi.
-own	vi	ja	Chị ơi, ông vừa ngã trong nhà vệ sinh.	Chị ơi=すみません|ông=おじいさん
-own	vi	ja	Chị ơi, bà bảo là đau bụng từ sáng.	Chị ơi=すみません|bà=おばあさん
-own	vi	ja	Chị ơi, bà ăn được nửa bát cơm.	Chị ơi=すみません|bà=おばあさん
-own	vi	ja	Chị ơi, ông cứ đòi về nhà.	Chị ơi=すみません|ông=おじいさん|đòi về nhà=家に帰りたがる
-own	vi	ja	Anh ơi, ông gọi anh đó.	Anh ơi=すみません|ông=おじいさん
-own	vi	ja	Chị ơi, ông tự rút ống ra rồi.	Chị ơi=すみません|ông=おじいさん|ống=チューブ
-own	vi	ja	Chị ơi, ông ấy ngã rồi.	Chị ơi=すみません|ông ấy=おじいさん
-own	vi	ja	Chị ơi, cụ bị sặc rồi.	Chị ơi=すみません|cụ=利用者さん
-own	vi	ja	Chị ơi, ông vừa mới đi ngoài.	Chị ơi=すみません|đi ngoài=便が出る|ông=おじいさん
-own	vi	ja	Chị ơi, bà tiểu ra giường rồi.	Chị ơi=すみません|tiểu ra giường=ベッドでおしっこをする|bà=おばあさん
-own	vi	ja	Chị ơi, bà không cho em đo huyết áp.	Chị ơi=すみません|không cho em đo huyết áp=血圧を測らせてくれません|bà=おばあさん
-own	vi	ja	Chị ơi, ông ấy tự rút ống truyền rồi.	Chị ơi=すみません|ông ấy=おじいさん|ống=チューブ
-own	vi	ja	Chị ơi, con trai bà đến rồi ạ.	Chị ơi=すみません|con trai bà=息子さん|bà=おばあさん
-own	vi	ja	Em ơi, bà đã ngủ chưa?	Em ơi=ねえ|bà=おばあさん
-own	vi	ja	Chị ơi, bà cụ phòng 203 gọi.	Chị ơi=すみません|bà cụ=おばあさん
-own	ne	ja	उहाँ शौचालयमा लड्नुभयो।	उहाँ=あの方
-own	ne	ja	उहाँलाई ज्वरो आयो।	उहाँलाई=あの方|ज्वरो=熱
-own	ne	ja	उहाँले राति सुत्नुभएन।	उहाँले=あの方
-own	ne	ja	उहाँको हात सुन्निएको छ।	उहाँको=あの方の
-own	ne	ja	उहाँको रक्तचाप धेरै छ।	उहाँको=あの方の
-own	ne	ja	हजुरबुबाले औषधि खानुभएको छैन।	खानुभएको छैन=まだ飲んでいない
-own	ne	ja	आमैलाई सास फेर्न गाह्रो भयो।	आमैलाई=おばあさん
-own	ne	ja	उहाँले औषधि खानुभएको छैन।	उहाँले=あの方|खानुभएको छैन=まだ飲んでいない
-own	ne	ja	आमै लड्नुभयो।	आमै=おばあさん
-own	ne	ja	उहाँहरू लड्नुभयो।	उहाँहरू=あの方たち
-own	vi	ja	Em ơi, tôi sẽ đưa bà ra vườn nhé.	Em ơi=ねえ|bà=おばあさん
-own	vi	ja	Chị ơi, chị hãy đỡ bà dậy nhé.	Chị ơi=すみません|đỡ bà dậy=おばあさんを起こす|bà=おばあさん
-own	vi	ja	Chị ơi, ông không cho em thay tã.	Chị ơi=すみません|không cho em thay tã=おむつを替えさせてくれません|ông=おじいさん
-own	vi	ja	Chị ơi, ông cụ vừa ngã trong nhà vệ sinh.	Chị ơi=すみません|ông cụ=おじいさん
-own	vi	ja	Chị ơi, cụ ông vừa bị ngã trong nhà vệ sinh.	Chị ơi=すみません|cụ ông=おじいさん
-own	vi	ja	Em ơi, tôi trông ông cho, em hãy đi ăn đi.	Em ơi=ねえ|ông=おじいさん
-own	vi	ja	Em ơi, sáng mai tôi sẽ đưa bà đi khám nhé.	Em ơi=ねえ|bà=おばあさん|sáng mai=明日の朝
-own	vi	ja	Chị ơi, sáng mai bà đi khám ạ.	Chị ơi=すみません|bà=おばあさん|sáng mai=明日の朝
-own	vi	ja	Em ơi, sáng mai em đến sớm nhé.	Em ơi=ねえ|sáng mai=明日の朝
-own	vi	ja	Chị ơi, hãy giúp em tắm cho ông.	Chị ơi=すみません|tắm cho=お風呂に入れる|ông=おじいさん
-own	vi	ja	Bà uống hết nước rồi ạ.	
-own	ne	ja	उहाँले दारी काट्नुभयो।	दारी=ひげ|उहाँले=あの方
-own	ne	ja	उहाँ होसमा हुनुहुन्न।	होस=意識|उहाँ=あの方
-own	ne	ja	उहाँलाई होस छैन, एम्बुलेन्स बोलाउनुहोस्।	होस=意識|उहाँलाई=あの方
-own	ne	ja	कृपया उहाँलाई खाना नदिनुहोस्।	खाना नदिनुहोस्=ご飯をあげないでください|उहाँलाई=あの方
-own	ne	ja	उहाँलाई पानी नदिनुहोस्, निल्न गाह्रो छ।	निल्न गाह्रो=飲み込みにくい|पानी नदिनुहोस्=水をあげないでください|उहाँलाई=あの方
-own	ne	ja	पिसाबको थैली खाली गर्नुहोस्।	पिसाबको थैली=尿バッグ
-own	ne	ja	पिसाबको थैली भरियो।	पिसाबको थैली=尿バッグ
-own	ne	ja	उहाँले डायपर थुतेर फाल्नुभयो।	उहाँले=あの方|थुतेर=引きはがして
-own	ne	ja	उहाँले मलाई टोक्न खोज्नुभयो।	टोक्न खोज्नुभयो=噛みつこうとした|उहाँले=あの方
-own	ne	ja	हजुरबाले डायपर थुत्नुभयो।	थुत्नुभयो=引きはがした|हजुरबा=おじいさん
-own	ne	ja	बाले डायपर आफैँ थुत्नुहुन्छ।	थुत्नुहुन्छ=引きはがす|बाले=おじいさん
-own	ne	ja	बाले खाना खानुभयो।	बाले=おじいさん
-own	ne	ja	बालाई ज्वरो आयो।	बालाई=おじいさん|ज्वरो=熱
-own	ne	ja	बाको खुट्टा सुन्निएको छ।	बाको=おじいさんの
-own	ne	ja	उहाँले पट्टी थुत्नुभयो।	उहाँले=あの方|थुत्नुभयो=引きはがした|पट्टी=包帯
-own	ne	ja	उहाँले डायपर थुत्न खोज्नुभयो।	उहाँले=あの方|थुत्न खोज्नुभयो=引きはがそうとする
-own	vi	ja	Hãy đổ túi nước tiểu.	đổ túi nước tiểu=尿バッグの中身を捨てる
-own	vi	ja	Túi nước tiểu đầy rồi.	Túi nước tiểu=尿バッグ
-own	vi	ja	Em sẽ treo túi nước tiểu thấp xuống nhé.	túi nước tiểu=尿バッグ
-own	ja	ne	尿バッグを空にしてください。	尿バッグ=पिसाबको ब्याग
-own	ja	ne	蓄尿バッグがいっぱいです。	蓄尿バッグ=पिसाबको ब्याग
-own	ja	vi	蓄尿バッグがいっぱいです。	蓄尿バッグ=túi nước tiểu
-own	ja	vi	ウロバッグを交換してください。	ウロバッグ=túi nước tiểu
-own	ja	vi	尿バッグは膀胱より低い位置につるしてください。	尿バッグ=túi nước tiểu|膀胱=bàng quang
-own	ja	ne	尿バッグを床に置かないでください。	尿バッグ=पिसाबको ब्याग|置かないでください=नराख्नुहोस्
-own	ne	ja	सलाइनको सुई फुस्कियो।	फुस्कियो=抜けた|सलाइन=点滴
-own	ne	ja	नेबुलाइजर लगाउने समय भयो।	नेबुलाइजर=吸入器
-own	ne	ja	हावा भर्ने गद्दा बिग्रियो।	हावा भर्ने गद्दा=エアマット
-own	ne	ja	बेडप्यान ल्याइदिनुहोस्।	बेडप्यान=差し込み便器
-own	ne	ja	कोपरा ल्याउनुहोस्।	कोपरा=差し込み便器
-own	ne	ja	थाली उठाउनुहोस्।	उठाउनुहोस्=下げてください|थाली=お皿
-own	ne	ja	लिफ्टले सार्नुहोस्।	लिफ्ट=リフト
-own	ne	ja	रेजर कहाँ छ?	रेजर=かみそり
-own	ne	ja	पेटको नलीबाट खाना दिनुहोस्।	नलीबाट खाना=管から栄養|पेटको नली=胃ろう
-own	ne	ja	नाकको नली फुस्कियो।	नली=管|फुस्कियो=抜けた
-own	ne	ja	एसी कम गर्नुहोस्।	एसी कम गर्नुहोस्=エアコンを弱くしてください
-own	ne	ja	सेन्सर म्याट बिछ्याउनुहोस्।	सेन्सर म्याट=センサーマット
-own	vi	ja	Chai truyền sắp hết rồi.	Chai truyền=点滴
-own	vi	ja	Kim truyền bị tuột rồi.	Kim truyền=点滴の針
-own	vi	ja	Bấm chuông nhé.	chuông=ナースコール
-own	vi	ja	Để chuông gọi vào tay bà nhé.	chuông gọi=ナースコール|vào tay=手元に
-own	vi	ja	Ông chống gậy đi nhé.	chống gậy đi=杖をついて歩いてください|chống gậy đi=杖をついて歩く
-own	vi	ja	Để ghế bô cạnh giường.	ghế bô=ポータブルトイレ
-own	vi	ja	Hãy lấy bô cho bà.	bô=便器
-own	vi	ja	Kẹp ngón tay đo oxy nhé.	Kẹp ngón tay=指にはさんで
-own	vi	ja	Dao cạo ở đâu?	Dao cạo=かみそり
-own	vi	ja	Đẩy xe thuốc lại đây.	xe thuốc=薬のカート
-own	vi	ja	Hãy thay miếng lót đi.	miếng lót=パッド
-own	vi	ja	Khóa bánh xe lăn lại.	Khóa bánh xe lăn lại=車椅子のブレーキをかける
-own	ja	ne	酸素ボンベが空になりました。	酸素ボンベ=अक्सिजनको सिलिन्डर
-own	ja	vi	酸素ボンベが空になりました。	酸素ボンベ=bình oxy
-own	ja	ne	貼り薬を貼り替えてください。	貼り替えて=फेर्नु
-own	ja	vi	貼り薬を貼り替えてください。	貼り薬=miếng dán thuốc
-own	ja	ne	お膳を片付けてください。	お膳を片付けて=खानाको ट्रे उठाउनु
-own	ja	vi	お膳を片付けてください。	お膳=khay cơm
-own	ja	vi	ひげそりはどこですか。	ひげそりはどこ=dao cạo râu ở đâu
-own	ja	vi	エアコンを弱くしてください。	エアコンを弱くして=giảm điều hòa xuống
-own	ne	ja	नेबुलाइजर ल्याउनुहोस्।	नेबुलाइजर=吸入器
-own	ne	ja	दिनको दुई पटक नेबुलाइजर लगाउनुहोस्।	दुई पटक=2回|नेबुलाइजर=吸入器
-own	ne	ja	हावा भर्ने गद्दामा हावा छैन।	हावा भर्ने गद्दा=エアマット
-own	ne	ja	थाली कहाँ राखूँ?	थाली=お皿
-own	ne	ja	रेजरले दारी काट्नुहोस्।	दारी=ひげ|रेजर=かみそり
-own	ne	ja	सेन्सर म्याट बिग्रियो।	सेन्सर म्याट=センサーマット
-own	ne	ja	उहाँले ब्यान्डेज थुत्नुभयो।	उहाँले=あの方|थुत्नुभयो=引きはがした
-own	ne	ja	डायपर नथुत्नुहोस्।	नथुत्नुहोस्=引きはがさないでください
-own	ne	ja	उहाँ जहिले पनि डायपर थुत्नुहुन्छ।	उहाँ=あの方|थुत्नुहुन्छ=引きはがす
-own	ne	ja	उहाँले पट्टी थुतेर फाल्नुभयो।	उहाँले=あの方|थुतेर=引きはがして|पट्टी=包帯
-own	ne	ja	ट्युब फुस्कियो।	फुस्कियो=抜けた
-own	ne	ja	नली फुस्किएको छैन।	नली=管|फुस्किएको छैन=抜けていない
-own	ne	ja	नली फुस्किन सक्छ, ध्यान दिनुहोस्।	नली=管|फुस्किन=抜ける
-own	ne	ja	हिटर अलि कम गर्नुहोस्।	हिटर अलि कम गर्नुहोस्=暖房を弱くしてください
-own	ne	ja	पंखा कम गर्नुहोस्।	पंखा कम गर्नुहोस्=扇風機を弱くしてください
-own	ne	ja	लिफ्टले उहाँलाई सार्नुहोस्।	उहाँलाई=あの方|लिफ्ट=リフト
-own	ne	ja	पेटको नली सफा गर्नुहोस्।	पेटको नली=胃ろう
-own	ne	ja	मेरो बा बिरामी हुनुहुन्छ।	बा=父
-own	ne	ja	बा बिरामी भएकोले मलाई छुट्टी चाहिन्छ।	बा=父
-own	ne	ja	बाको प्रेसर नाप्नुहोस्।	प्रेसर=血圧|बाको=おじいさんの
-own	ne	ja	तपाईंको बा कहाँ बस्नुहुन्छ?	बा=お父さん
-own	ne	ja	उहाँ सधैं मलाई टोक्न खोज्नुहुन्छ।	टोक्न खोज्नुहुन्छ=噛みつこうとする|उहाँ=あの方
-own	vi	ja	Chai truyền còn bao nhiêu?	Chai truyền=点滴
-own	vi	ja	Kim truyền bị lệch rồi.	Kim truyền=点滴の針
-own	vi	ja	Có gì thì bà bấm chuông nhé.	chuông=ナースコール
-own	vi	ja	Bà bấm chuông nãy giờ rồi.	nãy giờ=さっきからずっと|chuông=ナースコール
-own	vi	ja	Bà không với tới chuông gọi.	chuông gọi=ナースコール|không với tới=手が届かない
-own	vi	ja	Bà chống gậy vào.	chống gậy vào=杖をついてください
-own	vi	ja	Ông không chống gậy nên bị ngã.	chống gậy=杖をつく
-own	vi	ja	Ông quên chống gậy.	chống gậy=杖をつく
-own	vi	ja	Đỡ bà ngồi lên ghế bô nhé.	ghế bô=ポータブルトイレ
-own	vi	ja	Hãy đổ bô.	bô=便器
-own	vi	ja	Bà muốn đi bô.	đi bô=ポータブルトイレを使う
-own	vi	ja	Miếng lót ướt rồi.	Miếng lót=パッド|ướt=濡れる
-own	vi	ja	Thay miếng lót cho bà nhé.	miếng lót=パッド
-own	vi	ja	Dao cạo để ở phòng tắm.	Dao cạo=かみそり
-own	vi	ja	Đẩy xe thuốc sang phòng 205.	xe thuốc=薬のカート
-own	vi	ja	Đừng quên khóa xe lăn lại nhé.	khóa xe lăn lại=車椅子のブレーキをかける
-own	vi	ja	Kẹp ngón tay để đo oxy nhé.	Kẹp ngón tay=指にはさんで
-own	vi	ja	Đổ túi nước tiểu rồi.	Đổ túi nước tiểu=尿バッグの中身を捨てた
-own	vi	ja	Đừng để túi nước tiểu dưới sàn.	dưới sàn=床に|túi nước tiểu=尿バッグ
-own	vi	ja	Cửa kẹp ngón tay, đau quá.	Cửa kẹp ngón tay=ドアに指をはさんだ
-own	ja	ne	酸素ボンベの残りを確認してください。	酸素ボンベ=अक्सिजनको सिलिन्डर
-own	ja	vi	酸素ボンベの残りを確認してください。	酸素ボンベ=bình oxy
-own	ja	ne	お膳を運んでください。	お膳=खानाको ट्रे
-own	ja	vi	お膳を運んでください。	お膳=khay cơm
-own	ja	vi	貼り薬を胸に貼ってください。	貼り薬=miếng dán thuốc
-own	ja	ne	湿布を貼り替えてください。	湿布=दुखाइ कम गर्ने प्याच|貼り替えて=फेर्नु
-own	ja	vi	暖房を少し弱くしてください。	暖房を少し弱くして=giảm máy sưởi xuống
-own	ja	vi	扇風機を弱くしてください。	扇風機を弱くして=vặn nhỏ quạt lại
-own	ne	ja	पट्टी नथुत्नुहोस्।	नथुत्नुहोस्=引きはがさないでください|पट्टी=包帯
-own	ne	ja	डायपर आफैँ नथुत्नुहोस्।	नथुत्नुहोस्=引きはがさないでください
-own	ne	ja	मेरो बाको खुट्टा दुख्छ।	बाको=父の
-own	ne	ja	तपाईंको बालाई भेट्न चाहन्छु।	बालाई=お父さん
-own	ne	ja	आमा र बा दुवै आउनुभयो।	आमा र बा=両親
-own	ne	ja	बाले मलाई टोक्न खोज्नुभयो।	टोक्न खोज्नुभयो=噛みつこうとした|बाले=おじいさん
-own	ne	ja	उहाँले नर्सलाई टोक्न खोज्यो।	टोक्न खोज्यो=噛みつこうとした|उहाँले=あの方
-own	vi	ja	Bà với không tới cái cốc.	với không tới=手が届かない
-own	vi	ja	Bà đi bô xong rồi.	đi bô=ポータブルトイレを使う
-own	vi	ja	Bà ngã dưới sàn.	dưới sàn=床に
-own	vi	ja	Nước đổ dưới sàn.	dưới sàn=床に
-own	vi	ja	Bà nằm dưới sàn nhà.	nằm dưới sàn nhà=床の上に倒れて
-own	vi	ja	Ông bị cửa kẹp tay.	cửa kẹp tay=ドアに指をはさんだ
-own	vi	ja	Cẩn thận cửa kẹp tay.	cửa kẹp tay=ドアに指をはさまないように
-own	ja	ne	エアコンをもう少し弱くしてください。	もう少し弱くして=अझ अलि कम गर्नु
-own	ja	vi	エアコンをもう少し弱くしてください。	エアコンをもう少し弱くして=giảm điều hòa xuống
-own	ja	vi	ストーブを弱くしてください。	ストーブを弱くして=giảm máy sưởi xuống
-own	ne	ja	एसी अलि कम गरिदिनुहोस्।	एसी अलि कम गरिदिनुहोस्=エアコンを弱くしてください
-own	ne	ja	खाना सकियो, ट्रे उठाउनुहोस्।	उठाउनुहोस्=下げてください
-own	ne	ja	भाँडा उठाउनुहोस्।	उठाउनुहोस्=下げてください
-own	ne	ja	मेरो आमाबा नेपालमा हुनुहुन्छ।	आमाबा=両親
-own	vi	ja	Ông chống gậy mà đi nhé.	chống gậy mà đi=杖をついて歩いてください|chống gậy mà đi=杖をついて歩く
-own	vi	ja	Bà chống gậy vào nhé.	chống gậy vào=杖をついてください
-own	vi	ja	Cẩn thận kẻo cửa kẹp tay.	cửa kẹp tay=ドアに指をはさまないように
-own	vi	ja	Đặt chuông vào tay bà nhé.	vào tay=手元に
-own	ja	vi	ひげそりを貸してください。	ひげそり=dao cạo râu
-own	ja	ne	暖房をもう少し弱くしてください。	もう少し弱くして=अझ अलि कम गर्नु
-own	ja	vi	くしを渡してください。	くしを=lược
-own	ja	ne	体重計を渡してください。	体重計=तौल नाप्ने मेसिन
-own	ja	vi	体重計を渡してください。	体重計=cái cân
-own	vi	ja	Ông chống gậy đi từ từ nhé.	chống gậy đi=杖をついて歩いてください|chống gậy đi=杖をついて歩く
-own	vi	ja	Em ơi, tôi đã đổ bô rồi nhé.	Em ơi=ねえ|bô=便器
-own	vi	ja	Em ơi, em hãy treo túi nước tiểu thấp xuống nhé.	Em ơi=ねえ|túi nước tiểu=尿バッグ
-own	ja	vi	ほうきを渡してください。	ほうき=cây chổi
-own	ja	ne	体重計に乗ってください。	体重計に乗って=तौल नाप्ने मेसिनमा उभिनु
-own	ja	vi	体重計に乗ってください。	体重計=cái cân
-own	ja	ne	体重計はどこですか。	体重計=तौल नाप्ने मेसिन
-own	ja	vi	くしで髪をとかしてください。	くしで=lược
-own	ja	vi	尿バッグを空にしないでください。	空にしないで=đừng xả túi nước tiểu|尿バッグ=túi nước tiểu
-own	ja	vi	今は尿バッグは空にしないでください。	空にしないで=đừng xả túi nước tiểu|尿バッグ=túi nước tiểu
-own	ja	ne	尿バッグはまだ空にしないでください。	まだ=अहिले|尿バッグ=पिसाबको ब्याग
-own	vi	ja	Bà nằm dưới sàn.	nằm dưới sàn=床の上に倒れて
-own	vi	ja	Chị ơi, bà nằm dưới sàn.	Chị ơi=すみません|nằm dưới sàn=床の上に倒れて|bà=おばあさん
-own	vi	ja	Bà uống bằng ống hút nhé.	ống hút=ストロー
-own	ne	ja	पिसाबको थैलीमा पत्थरी भयो।	पिसाबको थैली=膀胱|पत्थरी=結石
-own	ne	ja	पिसाबको थैली सुन्निएको छ।	पिसाबको थैली=膀胱
-own	ne	ja	एसीको तापक्रम कम गर्नुहोस्।	
-own	ne	ja	लिफ्टबाट तल जानुहोस्।	
-own	ne	ja	अहो बा, कति राम्रो!	
-own	vi	ja	Cụ ấy là một bô lão trong làng.	
-own	vi	ja	Mua miếng lót giày.	
-own	ja	vi	体が弱くなりました。	
-own	ja	ne	お膳立てをお願いします。	
-own	vi	ja	Đây là nét đẹp hòa bình truyền thống.	
-own	vi	ja	Cái chai truyền thống này đẹp quá.	
-own	vi	ja	Nút gọi thang máy ở đâu?	
-own	vi	ja	Có tiếng chuông gọi cửa.	
-hint	ne	ja	पिसाबको झोला खाली गर्नुहोस्।	पिसाबको झोला=尿バッグ
-hint	ne	ja	युरिन ब्याग खाली गर्नुहोस्।	युरिन ब्याग=尿バッグ
-hint	vi	ja	Túi nước tiểu đầy rồi.	Túi nước tiểu=尿バッグ
-hint	ja	ne	尿バッグを空にしてください。	尿バッグ=पिसाबको ब्याग
-own	ja	vi	尿バッグを空にしてください。	尿バッグを空に=đổ nước tiểu trong túi
-hint	ja	ne	蓄尿バッグがいっぱいです。	蓄尿バッグ=पिसाबको ब्याग
-hint	ja	vi	蓄尿バッグがいっぱいです。	蓄尿バッグ=túi nước tiểu
-hint	ja	vi	尿バッグは膀胱より低い位置につるしてください。	尿バッグ=túi nước tiểu|膀胱=bàng quang
-hint	ja	ne	尿バッグを床に置かないでください。	尿バッグ=पिसाबको ब्याग|置かないでください=नराख्नुहोस्
-hint	ne	ja	नेबुलाइजर लगाउने समय भयो।	नेबुलाइजर=吸入器
-hint	ne	ja	हावा भर्ने गद्दा बिग्रियो।	हावा भर्ने गद्दा=エアマット
-hint	ne	ja	बेडप्यान ल्याइदिनुहोस्।	बेडप्यान=差し込み便器
-hint	ne	ja	कोपरा ल्याउनुहोस्।	कोपरा=差し込み便器
-hint	ne	ja	रेजर कहाँ छ?	रेजर=かみそり
-hint	ne	ja	सेन्सर म्याट बिछ्याउनुहोस्।	सेन्सर म्याट=センサーマット
-hint	vi	ja	Để ghế bô cạnh giường.	ghế bô=ポータブルトイレ
-hint	vi	ja	Dao cạo ở đâu?	Dao cạo=かみそり
-hint	vi	ja	Đẩy xe thuốc lại đây.	xe thuốc=薬のカート
-hint	ja	ne	酸素ボンベが空になりました。	酸素ボンベ=अक्सिजनको सिलिन्डर
-hint	ja	vi	酸素ボンベが空になりました。	酸素ボンベ=bình oxy
-hint	ja	vi	貼り薬を貼り替えてください。	貼り薬=miếng dán thuốc
-hint	ja	vi	お膳を片付けてください。	お膳=khay cơm
-hint	ne	ja	नेबुलाइजर ल्याउनुहोस्।	नेबुलाइजर=吸入器
-hint	ne	ja	हावा भर्ने गद्दामा हावा छैन।	हावा भर्ने गद्दा=エアマット
-hint	ne	ja	थाली कहाँ राखूँ?	थाली=お皿
-hint	ne	ja	सेन्सर म्याट बिग्रियो।	सेन्सर म्याट=センサーマット
-hint	vi	ja	Đỡ bà ngồi lên ghế bô nhé.	ghế bô=ポータブルトイレ
-hint	vi	ja	Dao cạo để ở phòng tắm.	Dao cạo=かみそり
-hint	vi	ja	Đẩy xe thuốc sang phòng 205.	xe thuốc=薬のカート
-hint	ja	ne	酸素ボンベの残りを確認してください。	酸素ボンベ=अक्सिजनको सिलिन्डर
-hint	ja	vi	酸素ボンベの残りを確認してください。	酸素ボンベ=bình oxy
-hint	ja	ne	お膳を運んでください。	お膳=खानाको ट्रे
-hint	ja	vi	お膳を運んでください。	お膳=khay cơm
-hint	ja	vi	貼り薬を胸に貼ってください。	貼り薬=miếng dán thuốc
-hint	ja	vi	くしを渡してください。	くしを=lược
-hint	ja	ne	体重計を渡してください。	体重計=तौल नाप्ने मेसिन
-hint	ja	vi	体重計を渡してください。	体重計=cái cân
-hint	ja	vi	ほうきを渡してください。	ほうき=cây chổi
-hint	ja	vi	体重計に乗ってください。	体重計=cái cân
-hint	ja	vi	くしで髪をとかしてください。	くしで=lược
-hint	ja	ne		
-hint	en	ja	a fork	
-whone	くしを取ってください。	くしを渡してください。
-whovi	くしを取ってください。	くしを渡してください。
-whone	ドライヤーを取ってください。	ドライヤーを渡してください。
-whovi	ドライヤーを取ってください。	ドライヤーを渡してください。
-whone	ひげそりを取ってください。	ひげそりを渡してください。
-whovi	ひげそりを取ってください。	ひげそりを渡してください。
-whone	かみそりを取ってください。	かみそりを渡してください。
-whovi	かみそりを取ってください。	かみそりを渡してください。
-whone	軟膏を取ってください。	軟膏を渡してください。
-whovi	軟膏を取ってください。	軟膏を渡してください。
-whone	目薬を取ってください。	目薬を渡してください。
-whovi	目薬を取ってください。	目薬を渡してください。
-whone	綿棒を取ってください。	綿棒を渡してください。
-whovi	綿棒を取ってください。	綿棒を渡してください。
-whone	尿器を取ってください。	尿器を渡してください。
-whovi	尿器を取ってください。	尿器を渡してください。
-whone	薬箱を取ってください。	薬箱を渡してください。
-whovi	薬箱を取ってください。	薬箱を渡してください。
-whone	体重計を取ってください。	体重計を渡してください。
-whovi	体重計を取ってください。	体重計を渡してください。
-whone	聴診器を取ってください。	聴診器を渡してください。
-whovi	聴診器を取ってください。	聴診器を渡してください。
-whone	ストローを取ってください。	ストローを渡してください。
-whovi	ストローを取ってください。	ストローを渡してください。
-whone	お盆を取ってください。	お盆を渡してください。
-whovi	お盆を取ってください。	お盆を渡してください。
-whone	急須を取ってください。	急須を渡してください。
-whovi	急須を取ってください。	急須を渡してください。
-whone	水筒を取ってください。	水筒を渡してください。
-whovi	水筒を取ってください。	水筒を渡してください。
-whone	メモ帳を取ってください。	メモ帳を渡してください。
-whovi	メモ帳を取ってください。	メモ帳を渡してください。
-whone	ハンガーを取ってください。	ハンガーを渡してください。
-whovi	ハンガーを取ってください。	ハンガーを渡してください。
-whone	スリッパを取ってください。	スリッパを渡してください。
-whovi	スリッパを取ってください。	スリッパを渡してください。
-whone	電池を取ってください。	電池を渡してください。
-whovi	電池を取ってください。	電池を渡してください。
-whone	ゴミ袋を取ってください。	ゴミ袋を渡してください。
-whovi	ゴミ袋を取ってください。	ゴミ袋を渡してください。
-whone	トイレットペーパーを取ってください。	トイレットペーパーを渡してください。
-whovi	トイレットペーパーを取ってください。	トイレットペーパーを渡してください。
-whone	雑巾を取ってください。	雑巾を渡してください。
-whovi	雑巾を取ってください。	雑巾を渡してください。
-whone	ほうきを取ってください。	ほうきを渡してください。
-whovi	ほうきを取ってください。	ほうきを渡してください。
-whone	モップを取ってください。	モップを渡してください。
-whovi	モップを取ってください。	モップを渡してください。
-whone	クッションを取ってください。	クッションを取ってください。
-whovi	クッションを取ってください。	クッションを取ってください。
-whone	マスクを取ってください。	マスクを取ってください。
-whovi	マスクを取ってください。	マスクを取ってください。
-whone	エプロンを取ってください。	エプロンを取ってください。
-whovi	エプロンを取ってください。	エプロンを取ってください。
-whone	おむつを取ってください。	おむつを取ってください。
-whovi	おむつを取ってください。	おむつを取ってください。
-whone	ごみ袋を取ってもらえますか。	ごみ袋を渡してもらえますか。
-whovi	ごみ袋を取ってもらえますか。	ごみ袋を渡してもらえますか。
-viin	Đưa em cái bấm móng tay.	Hãy đưa cho tôi cái bấm móng tay.
-viin	Đưa em cái khăn.	Hãy đưa cho tôi cái khăn.
-viin	Đưa tôi cái kéo.	Hãy đưa cho tôi cái kéo.
-viin	Đưa cho em cái ghế.	Hãy đưa cho tôi cái ghế.
-viin	Đưa em hộp găng tay.	Hãy đưa cho tôi hộp găng tay.
-viin	Em đổ túi nước tiểu rồi ạ.	Em đã đổ túi nước tiểu rồi ạ.
-viin	Đưa tôi hộp găng tay.	Hãy đưa cho tôi hộp găng tay.
-viin	Đưa em cái ly.	Hãy đưa cho tôi cái ly.
-viin	Đưa em cốc nước.	Hãy đưa cho tôi một cốc nước.
-viin	Đưa cho em cái điều khiển.	Hãy đưa cho tôi cái điều khiển.
-viin	Đưa con cái khăn.	Hãy đưa cho tôi cái khăn.
-viin	Đưa em cốc nước với.	Hãy đưa cho tôi một cốc nước với.
-viin	Đưa em cái khăn được không?	Hãy đưa cho tôi cái khăn ạ.
-viin	Cho con cái khăn.	Cho tôi cái khăn.
-viin	Đưa em đôi găng tay nhé.	Hãy đưa cho tôi đôi găng tay nhé.
-viin	Đưa em cái khăn được không ạ?	Hãy đưa cho tôi cái khăn ạ.
-viin	Đưa tôi hộp thuốc được không?	Hãy đưa cho tôi hộp thuốc ạ.
-viin	Cho cháu cái ghế.	Cho tôi cái ghế.
-viin	Đưa em cái ghế đó được không?	Hãy đưa cho tôi cái ghế đó ạ.
-viin	Cho con cái này.	Cho tôi cái này.
-own	ne	ja	पिसाबको थैलीमा संक्रमण भएको छ।	पिसाबको थैली=膀胱
-own	ne	ja	पिसाबको थैली खाली हुँदैन।	पिसाबको थैली=膀胱
-own	ne	ja	सक्सन मेसिन ल्याउनुहोस्।	सक्सन मेसिन=吸引器
-own	ne	ja	कफ सक्सन गरिदिनुहोस्।	कफ=痰|सक्सन=吸引
-own	ne	ja	नेलकटर दिनुहोस्।	नेलकटर दिनुहोस्=爪切りを渡してください
-own	ne	ja	लुगा फुस्कियो।	फुस्कियो=脱げた
-own	ne	ja	जुत्ता फुस्कियो।	फुस्कियो=脱げた
-own	vi	ja	Chị ơi, chị cởi áo cho ông nhé.	Chị ơi=すみません|ông=おじいさん|cởi áo cho=服を脱がせる
-own	ne	ja	सक्सन गर्नुपर्छ।	सक्सन=吸引
-own	ne	ja	नेलकटर कहाँ छ?	नेलकटर=爪切り
-own	ne	ja	उहाँको कफ धेरै छ।	कफ=痰
-own	ne	ja	कफ निस्कियो।	कफ=痰
-own	ne	ja	कफ थुक्नुहोस्।	कफ=痰|थुक्नुहोस्=吐き出してください
-own	ne	ja	सुरुवाल फुस्कियो।	फुस्कियो=脱げた|सुरुवाल=ズボン
-own	ne	ja	डायपर फुस्कियो।	फुस्कियो=外れた
-own	ne	ja	पट्टी फुस्कियो।	पट्टी=包帯|फुस्कियो=外れた
-own	ne	ja	जुत्ता फुस्किएर लड्नुभयो।	फुस्किएर=脱げて
-own	ne	ja	ह्वीलचियरको चक्का फुस्कियो।	फुस्कियो=外れた|चक्का=車輪
-own	ne	ja	जुत्ता फुस्किन्छ, बाँध्नुहोस्।	फुस्किन्छ=脱げる
-own	ne	ja	कम्बल फुस्कियो।	फुस्कियो=ずり落ちた
-own	ne	ja	डायपर फुस्काउनुहोस्।	फुस्काउनुहोस्=外してください
-own	ne	ja	बेल्ट फुस्काउनुहोस्।	फुस्काउनुहोस्=外してください
-own	ne	ja	जुत्ता फुस्किएर लड्न सक्नुहुन्छ।	फुस्किएर=脱げて
-own	ne	ja	मास्क फुस्किएको छैन।	फुस्किएको छैन=外れていない
-own	ne	ja	चक्का फुस्किन सक्छ।	फुस्किन=外れる|चक्का=車輪
-own	ne	ja	मास्क फुस्किएर सास फेर्न गाह्रो भयो।	फुस्किएर=外れて
-own	ne	ja	कम्बल फुस्किएको छ, मिलाइदिनुहोस्।	फुस्किएको छ=ずり落ちた
-own	ne	ja	नक्कली दाँत फुस्किन्छ।	फुस्किन्छ=外れる
-own	vi	ja	Đổ túi nước tiểu cho ông rồi.	Đổ túi nước tiểu=尿バッグの中身を捨てた
-own	vi	ja	Đổ túi nước tiểu chưa?	Đổ túi nước tiểu=尿バッグの中身を捨てる
-own	vi	ja	Hãy thoa thuốc cho ông.	thoa thuốc=薬を塗る
-own	vi	ja	Hãy mặc áo cho ông.	mặc áo cho=服を着せる
-own	vi	ja	Thoa thuốc cho bà.	Thoa thuốc=薬を塗る
-own	vi	ja	Mặc áo cho ông nhé.	Mặc áo cho=服を着せる
-own	vi	ja	Cởi áo cho ông nhé.	Cởi áo cho=服を脱がせる
-own	vi	ja	Đeo tất cho bà nhé.	Đeo tất cho=靴下を履かせる
-own	vi	ja	Mang tất cho bà nhé.	Mang tất cho=靴下を履かせる
-own	vi	ja	Đi giày cho ông nhé.	Đi giày cho=靴を履かせる
-own	vi	ja	Đi giày cho ông giúp em.	Đi giày cho=靴を履かせる
-own	ne	ja	चक्का फुस्कियो।	फुस्कियो=外れた|चक्का=車輪
-own	vi	ja	Đi dép cho bà nhé.	Đi dép cho=スリッパを履かせる
-own	vi	ja	Chị đổ túi nước tiểu cho bà Hoa rồi.	đổ túi nước tiểu=尿バッグの中身を捨てた|bà Hoa=ホアさん
-hint	ne	ja	सक्सन मेसिन ल्याउनुहोस्।	सक्सन मेसिन=吸引器
-hint	ne	ja	कफ सक्सन गरिदिनुहोस्।	कफ=痰|सक्सन=吸引
-hint	ne	ja	सक्सन गर्नुपर्छ।	सक्सन=吸引
-hint	ne	ja	नेलकटर कहाँ छ?	नेलकटर=爪切り
-hint	ne	ja	उहाँको कफ धेरै छ।	कफ=痰
-hint	ne	ja	कफ निस्कियो।	कफ=痰
-hint	ne	ja	कफ थुक्नुहोस्।	कफ=痰|थुक्नुहोस्=吐き出してください
-own	vi	ja	Cho ăn qua ống thông dạ dày.	Cho ăn qua ống thông=管から栄養を入れる
-own	vi	ja	Cho ăn qua ống thông mũi.	Cho ăn qua ống thông=管から栄養を入れる
-own	vi	ja	Hãy đưa cho tôi cái điều khiển.	điều khiển=リモコン
-own	ne	ja	नेलकटर ल्याउनुहोस्।	नेलकटर=爪切り
-own	vi	ja	Cái điều khiển tivi đâu rồi?	điều khiển=リモコン
-viin	Cho bà uống ba viên rưỡi.	Hãy cho bà uống 3,5 viên thuốc.
-own	vi	ja	Hãy cho bà uống 3,5 viên thuốc.	bà=おばあさん
-viin	Cho bà uống viên rưỡi nhé.	Hãy cho bà uống 1,5 viên thuốc nhé.
-own	vi	ja	Hãy cho bà uống 1,5 viên thuốc nhé.	bà=おばあさん
-viin	Cho bà uống hai viên rưỡi sau bữa tối.	Hãy cho bà uống 2,5 viên thuốc sau bữa tối.
-own	vi	ja	Hãy cho bà uống 2,5 viên thuốc sau bữa tối.	bà=おばあさん
-viin	Cho ông uống viên rưỡi nhé.	Hãy cho ông uống 1,5 viên thuốc nhé.
-own	vi	ja	Hãy cho ông uống 1,5 viên thuốc nhé.	ông=おじいさん
-viin	Cho ông uống ba viên rưỡi.	Hãy cho ông uống 3,5 viên thuốc.
-own	vi	ja	Hãy cho ông uống 3,5 viên thuốc.	ông=おじいさん
-viin	Em cho bà uống viên rưỡi rồi ạ.	Em đã cho bà uống 1,5 viên thuốc rồi ạ.
-own	vi	ja	Em đã cho bà uống 1,5 viên thuốc rồi ạ.	bà=おばあさん
-viin	Chị cho ông uống viên rưỡi giúp em nhé.	Chị hãy cho ông uống 1,5 viên thuốc nhé.
-own	vi	ja	Chị hãy cho ông uống 1,5 viên thuốc nhé.	ông=おじいさん
-viin	Đừng cho bà uống quá viên rưỡi.	Đừng cho bà uống quá 1,5 viên thuốc.
-viin	Uống hai viên rưỡi.	Uống 2,5 viên thuốc.
-viin	Mỗi lần uống viên rưỡi, ngày hai lần.	Mỗi lần uống 1,5 viên thuốc, mỗi ngày hai lần.
-viin	Đừng uống quá viên rưỡi.	Đừng uống quá 1,5 viên thuốc.
-viin	Sáng uống viên rưỡi, tối uống một viên.	Sáng uống 1,5 viên thuốc, tối uống một viên.
-viin	Bà uống một viên rưỡi thuốc ngủ.	Bà uống 1,5 viên thuốc ngủ.
-viin	Bà uống một viên rưỡi.	Bà uống 1,5 viên thuốc.
-viin	Bác ăn bát rưỡi cơm.	Bác ăn một bát rưỡi cơm.
-viin	Uống ba viên rưỡi sau bữa sáng.	Uống 3,5 viên thuốc sau bữa sáng.
-viin	Cho bà uống 2 viên rưỡi thuốc ngủ.	Hãy cho bà uống 2,5 viên thuốc ngủ.
-own	vi	ja	Hãy cho bà uống 2,5 viên thuốc ngủ.	bà=おばあさん
-viin	Cho cháu một viên rưỡi kẹo.	Cho cháu một viên rưỡi kẹo.
-viin	Bà chỉ được uống một viên rưỡi thôi, không được uống ba viên.	Bà chỉ được uống 1,5 viên thuốc thôi, không được uống ba viên.
-viin	Tối qua ông uống hai viên thuốc rưỡi.	Tối hôm qua ông uống 2,5 viên thuốc.
-viin	Bà uống mấy viên? Viên rưỡi ạ.	Bà uống mấy viên? 1,5 viên thuốc ạ.
-whovi	1回に1錠半、1日2回です。	1回に1錠半、1日2回です。
-whone	1回に1錠半、1日2回です。	1回に1.5錠、1日2回です。
-own	ja	ne	1回に1.5錠、1日2回です。	
-whone	1日半錠飲んでください。	1日に半錠飲んでください。
-own	ja	ne	1日に半錠飲んでください。	半錠=आधा चक्की
-whone	1日1回半錠です。	1日1回に半錠です。
-own	ja	ne	1日1回に半錠です。	半錠=आधा चक्की
-whone	パンが2個半額でした。	パンが2個半額でした。
-whone	明日半休です。	明日半休です。
-whone	2日半休みました。	2.5日休みました。
-whone	3年半ばに来ました。	3年半ばに来ました。
-whone	卵を1個半熟でください。	卵を1個半熟でください。
-whone	1時間半後に薬を飲みます。	1.5時間後に薬を飲みます。
-whone	1時間半ごとに体の向きを変えます。	1.5時間ごとに体の向きを変えます。
-whone	7時半に起きました。	7時半に起きました。
-whone	今日は1日半日勤務です。	今日は1日半日勤務です。
-own	ja	ne	今日は1日半日勤務です。	
-whone	11錠半ありました。	11.5錠ありました。
-own	ja	ne	11.5錠ありました。	
-whone	薬は毎食後1錠半ずつです。	薬は毎食後1.5錠ずつです。
-own	ja	ne	薬は毎食後1.5錠ずつです。	
-whone	おにぎりを1つ半食べました。	おにぎりを1つ半食べました。
-own	ja	ne	おにぎりを1つ半食べました。	おにぎり=ओनिगिरी
-whovi	おにぎりを1つ半食べました。	おにぎりを1つ半食べました。
-whovi	粉薬を一包半飲んでください。	粉薬を1.5包飲んでください。
-whovi	二錠半飲みました。	2.5錠飲みました。
-nenum	एक पोका औषधि खुवाउनुहोस्।	एक पोका औषधि खुवाउनुहोस्।
-own	ne	ja	एक प्याकेट औषधि खुवाउनुहोस्।	खुवाउनुहोस्=飲ませる
-nenum	साढे तीन दिनुहोस्।	साढे तीन दिनुहोस्।
-nenum	साढे दुई बजे चक्की खानुहोस्।	2:30 बजे चक्की खानुहोस्।
-own	ne	ja	2:30 बजे चक्की खानुहोस्।	
-nenum	साढे तीन चक्कीभन्दा बढी नखानुहोस्।	3.5 चक्कीभन्दा बढी नखानुहोस्।
-own	ne	ja	3.5 चक्कीभन्दा बढी नखानुहोस्।	चक्की=錠
-nenum	डेढ चक्की खुवाउनुहोस्।	डेढ चक्की खुवाउनुहोस्।
-own	ne	ja	डेढ चक्की खुवाउनुहोस्।	डेढ चक्की=1錠半|खुवाउनुहोस्=飲ませる
-nenum	अढाई दिनसम्म ज्वरो आयो।	साढे दुई दिनसम्म ज्वरो आयो।
-own	ne	ja	साढे दुई दिनसम्म ज्वरो आयो।	ज्वरो=熱
-whone	薬を4錠半飲みました。	薬を4.5錠飲みました。
-own	ja	ne	薬を4.5錠飲みました。	
-whone	粉薬を1包半飲みました。	粉薬を1.5包飲みました。
-own	ja	ne	粉薬を1.5包飲みました。	
-whone	お茶を1杯半飲みました。	お茶を1.5杯飲みました。
-whone	バナナを2本半食べました。	バナナを2.5本食べました。
-own	ja	ne	バナナを2.5本食べました。	バナナ=केरा
-whone	食パンを1枚半食べました。	食パンを1.5枚食べました。
-whone	おにぎりを1個半食べました。	おにぎりを1.5個食べました。
-own	ja	ne	おにぎりを1.5個食べました。	おにぎり=ओनिगिरी
-whone	1時間半眠りました。	1.5時間眠りました。
-whone	1週間半入院しました。	1.5週間入院しました。
-own	ja	ne	1.5週間入院しました。	
-whone	1か月半入院しました。	1.5か月入院しました。
-own	ja	ne	1.5か月入院しました。	
-whone	1年半働きました。	1.5年働きました。
-whone	1キロ半やせました。	1.5キロやせました。
-whone	インスリンを2単位半打ちました。	インスリンを2.5単位打ちました。
-own	ja	ne	インスリンを2.5単位打ちました。	打=सुई लगाएँ
-whone	1分半かかりました。	1分30秒かかりました。
-whone	薬を一錠半飲みました。	薬を1.5錠飲みました。
-own	ja	ne	薬を1.5錠飲みました。	
-whone	薬を二錠半飲みました。	薬を2.5錠飲みました。
-own	ja	ne	薬を2.5錠飲みました。	
-whone	薬を1錠と半分飲みました。	薬を1.5錠飲みました。
-whone	お茶をコップ1杯と半分飲みました。	お茶をコップ1.5杯飲みました。
-whovi	薬を4錠半飲みました。	薬を4錠半飲みました。
-whovi	粉薬を1包半飲みました。	粉薬を1.5包飲みました。
-whovi	お茶を1杯半飲みました。	お茶を1.5杯飲みました。
-whovi	バナナを2本半食べました。	バナナを2.5本食べました。
-whovi	食パンを1枚半食べました。	食パンを1.5枚食べました。
-whovi	おにぎりを1個半食べました。	おにぎりを1個半食べました。
-whovi	1時間半眠りました。	1時間半眠りました。
-whovi	1週間半入院しました。	1週間半入院しました。
-whovi	1か月半入院しました。	1か月半入院しました。
-whovi	1年半働きました。	1年半働きました。
-whovi	1キロ半やせました。	1.5キロやせました。
-whovi	インスリンを2単位半打ちました。	インスリンを2.5単位打ちました。
-own	ja	vi	インスリンを2.5単位打ちました。	インスリン=insulin
-whovi	1分半かかりました。	1分半かかりました。
-whovi	薬を一錠半飲みました。	薬を一錠半飲みました。
-whovi	薬を二錠半飲みました。	薬を2.5錠飲みました。
-whovi	薬を1錠と半分飲みました。	薬を1錠と半分飲みました。
-whovi	お茶をコップ1杯と半分飲みました。	お茶をコップ1.5杯飲みました。
-whone	毎食後半錠飲んでください。	毎食後に半錠飲んでください。
-own	ja	ne	毎食後に半錠飲んでください。	半錠=आधा चक्की
-whone	夜半錠だけ飲ませてください。	夜に半錠だけ飲ませてください。
-own	ja	ne	夜に半錠だけ飲ませてください。	半錠=आधा चक्की
-whone	寝る前半錠飲んでください。	寝る前に半錠飲んでください。
-own	ja	ne	寝る前に半錠飲んでください。	半錠=आधा चक्की
-whone	1週間半錠で続けます。	1週間は半錠で続けます。
-own	ja	ne	1週間は半錠で続けます。	半錠=आधा चक्की
-whone	3日間半錠にします。	3日間は半錠にします。
-own	ja	ne	3日間は半錠にします。	半錠=आधा चक्की
-whovi	毎食後半錠飲んでください。	毎食後に半錠飲んでください。
-whovi	夜半錠だけ飲ませてください。	夜に半錠だけ飲ませてください。
-whovi	寝る前半錠飲んでください。	寝る前に半錠飲んでください。
-whovi	1週間半錠で続けます。	1週間は半錠で続けます。
-whovi	3日間半錠にします。	3日間は半錠にします。
-whone	1回半錠、1日2回です。	1回に半錠、1日2回です。
-own	ja	ne	1回に半錠、1日2回です。	半錠=आधा चक्की
-whone	この薬は1日半錠です。	この薬は1日に半錠です。
-own	ja	ne	この薬は1日に半錠です。	半錠=आधा चक्की
-whone	粉薬は1回半包です。	粉薬は1回に半包です。
-own	ja	ne	粉薬は1回に半包です。	
-whone	夜は1回半錠だけ飲ませてください。	夜は1回に半錠だけ飲ませてください。
-own	ja	ne	夜は1回に半錠だけ飲ませてください。	半錠=आधा चक्की
-whovi	1日半錠飲んでください。	1日に半錠飲んでください。
-whovi	1回半錠、1日2回です。	1回に半錠、1日2回です。
-whovi	この薬は1日半錠です。	この薬は1日に半錠です。
-whovi	粉薬は1回半包です。	粉薬は1回に半包です。
-whovi	夜は1回半錠だけ飲ませてください。	夜は1回に半錠だけ飲ませてください。
-whone	毎晩半錠飲んでいます。	毎晩に半錠飲んでいます。
-own	ja	ne	毎晩に半錠飲んでいます。	半錠=आधा चक्की
-whone	食前半錠です。	食前に半錠です。
-own	ja	ne	食前に半錠です。	半錠=आधा चक्की
-whone	8時半錠剤を飲みました。	8時半錠剤を飲みました。
-own	ja	ne	8時30分錠剤を飲みました。	
-whone	1日半包帯を巻いていました。	1.5日包帯を巻いていました。
-whone	一日半錠です。	一日に半錠です。
-own	ja	ne	1日に半錠です。	半錠=आधा चक्की
-whone	毎食後半包ずつ飲ませてください。	毎食後に半包ずつ飲ませてください。
-whovi	毎晩半錠飲んでいます。	毎晩に半錠飲んでいます。
-whovi	食前半錠です。	食前に半錠です。
-whovi	8時半錠剤を飲みました。	8時半錠剤を飲みました。
-whovi	1日半包帯を巻いていました。	1日半包帯を巻いていました。
-own	ja	vi	1日半包帯を巻いていました。	包帯を巻=quấn băng
-whovi	一日半錠です。	一日に半錠です。
-whovi	毎食後半包ずつ飲ませてください。	毎食後に半包ずつ飲ませてください。
-nenum	अढाई दिनदेखि दिसा भएको छैन।	साढे दुई दिनदेखि दिसा भएको छैन।
-own	ne	ja	साढे दुई दिनदेखि दिसा भएको छैन।	दिसा=便
-nenum	अढाई दिन बस्नुहोस्।	साढे दुई दिन बस्नुहोस्।
-nenum	अढाई घण्टा सुत्नुभयो।	साढे दुई घण्टा सुत्नुभयो।
-nenum	अढाई घण्टापछि आउनुहोस्।	साढे दुई घण्टापछि आउनुहोस्।
-nenum	अढाई महिना अस्पतालमा बस्नुभयो।	साढे दुई महिना अस्पतालमा बस्नुभयो।
-nenum	अढाई वर्षदेखि काम गर्दैछु।	साढे दुई वर्षदेखि काम गर्दैछु।
-nenum	अढाई हप्ता अस्पतालमा बस्नुभयो।	साढे दुई हप्ता अस्पतालमा बस्नुभयो।
-nenum	अढाई किलो घट्यो।	2.5 किलो घट्यो।
-nenum	डेढ किलो घट्यो।	1.5 किलो घट्यो।
-nenum	अढाई कप चिया खानुभयो।	साढे दुई कप चिया खानुभयो।
-nenum	अढाई कचौरा भात खानुभयो।	साढे दुई कचौरा भात खानुभयो।
-nenum	इन्सुलिन अढाई युनिट दिनुहोस्।	इन्सुलिन 2.5 युनिट दिनुहोस्।
-nenum	साढे तीन लिटर पानी खानुभयो।	3.5 लिटर पानी खानुभयो।
-nenum	डेढ लिटर पानी खानुभयो।	1.5 लिटर पानी खानुभयो।
-nenum	अढाई सय रुपैयाँ दिनुहोस्।	250 रुपैयाँ दिनुहोस्।
-nenum	अढाई बजे औषधि खानुहोस्।	2:30 बजे औषधि खानुहोस्।
-nenum	आधा कि अढाई?	आधा कि साढे दुई?
-nenum	अढाई चक्की खानुभयो।	2.5 चक्की खानुभयो।
-own	ne	ja	2.5 चक्की खानुभयो।	चक्की=錠
-nenum	साढे तीन चक्की खानुभयो।	3.5 चक्की खानुभयो।
-own	ne	ja	3.5 चक्की खानुभयो।	चक्की=錠
-nenum	साढे चार चक्की खानुभयो।	4.5 चक्की खानुभयो।
-own	ne	ja	4.5 चक्की खानुभयो।	चक्की=錠
-nenum	डेढ चक्की खानुभयो।	डेढ चक्की खानुभयो।
-own	ne	ja	डेढ चक्की खानुभयो।	डेढ चक्की=1錠半
-nenum	अढाई गोली खानुभयो।	2.5 गोली खानुभयो।
-own	ne	ja	2.5 गोली खानुभयो।	
-nenum	साढे तीन गोली खानुभयो।	3.5 गोली खानुभयो।
-own	ne	ja	3.5 गोली खानुभयो।	
-nenum	साढे चार गोली खानुभयो।	4.5 गोली खानुभयो।
-own	ne	ja	4.5 गोली खानुभयो।	
-nenum	डेढ गोली खानुभयो।	डेढ गोली खानुभयो।
-own	ne	ja	डेढ गोली खानुभयो।	डेढ गोली=1錠半
-nenum	अढाई गिलास पानी खानुभयो।	2.5 गिलास पानी खानुभयो।
-nenum	साढे तीन गिलास पानी खानुभयो।	3.5 गिलास पानी खानुभयो।
-nenum	साढे चार गिलास पानी खानुभयो।	4.5 गिलास पानी खानुभयो।
-nenum	डेढ गिलास पानी खानुभयो।	डेढ गिलास पानी खानुभयो।
-nenum	अढाई चम्चा थिकनर हाल्नुहोस्।	2.5 चम्चा थिकनर हाल्नुहोस्।
-own	ne	ja	2.5 चम्चा थिकनर हाल्नुहोस्।	थिकनर=とろみ剤
-nenum	साढे तीन चम्चा थिकनर हाल्नुहोस्।	3.5 चम्चा थिकनर हाल्नुहोस्।
-own	ne	ja	3.5 चम्चा थिकनर हाल्नुहोस्।	थिकनर=とろみ剤
-nenum	साढे चार चम्चा थिकनर हाल्नुहोस्।	4.5 चम्चा थिकनर हाल्नुहोस्।
-own	ne	ja	4.5 चम्चा थिकनर हाल्नुहोस्।	थिकनर=とろみ剤
-nenum	डेढ चम्चा थिकनर हाल्नुहोस्।	डेढ चम्चा थिकनर हाल्नुहोस्।
-own	ne	ja	डेढ चम्चा थिकनर हाल्नुहोस्।	थिकनर=とろみ剤
-nenum	अढाई पोका औषधि खानुभयो।	2.5 पोका औषधि खानुभयो।
-nenum	साढे तीन पोका औषधि खानुभयो।	3.5 पोका औषधि खानुभयो।
-nenum	साढे चार पोका औषधि खानुभयो।	4.5 पोका औषधि खानुभयो।
-nenum	डेढ पोका औषधि खानुभयो।	डेढ पोका औषधि खानुभयो।
-nenum	साढे तीन किलो घट्यो।	3.5 किलो घट्यो।
-nenum	साढे चार किलो घट्यो।	4.5 किलो घट्यो।
-nenum	अढाई लिटर पानी खानुभयो।	2.5 लिटर पानी खानुभयो।
-nenum	साढे चार लिटर पानी खानुभयो।	4.5 लिटर पानी खानुभयो।
-nenum	अढाई मिटर हिँड्नुभयो।	2.5 मिटर हिँड्नुभयो।
-nenum	साढे तीन मिटर हिँड्नुभयो।	3.5 मिटर हिँड्नुभयो।
-nenum	साढे चार मिटर हिँड्नुभयो।	4.5 मिटर हिँड्नुभयो।
-nenum	डेढ मिटर हिँड्नुभयो।	1.5 मिटर हिँड्नुभयो।
-nenum	इन्सुलिन साढे तीन युनिट दिनुहोस्।	इन्सुलिन 3.5 युनिट दिनुहोस्।
-nenum	आँखामा साढे तीन थोपा हाल्नुहोस्।	आँखामा 3.5 थोपा हाल्नुहोस्।
-nenum	साढे तीन प्याकेट औषधि खानुहोस्।	3.5 प्याकेट औषधि खानुहोस्।
-nenum	अढाई बोतल पानी खानुभयो।	2.5 बोतल पानी खानुभयो।
-nenum	साढे चार टुक्रा स्याउ खानुभयो।	4.5 टुक्रा स्याउ खानुभयो।
-nenum	अढाई वटा रोटी खानुभयो।	2.5 वटा रोटी खानुभयो।
-nenum	अढाई क्याप्सुल खानुहोस्।	2.5 क्याप्सुल खानुहोस्।
-nenum	अढाई चम्मच थिकनर राख्नुहोस्।	2.5 चम्मच थिकनर राख्नुहोस्।
-own	ne	ja	2.5 चम्मच थिकनर राख्नुहोस्।	थिकनर=とろみ剤
-nenum	एक प्याकेट औषधि खुवाउनुहोस्।	एक प्याकेट औषधि खुवाउनुहोस्।
-nenum	दुई प्याकेट औषधि खानुभयो।	दुई प्याकेट औषधि खानुभयो।
-nenum	औषधिको पोका खोल्नुहोस्।	औषधिको पोका खोल्नुहोस्।
-nenum	औषधिको प्याकेट खोल्नुहोस्।	औषधिको प्याकेट खोल्नुहोस्।
-nenum	एक पोका जीवनजल पानीमा घोल्नुहोस्।	एक पोका जीवनजल पानीमा घोल्नुहोस्।
-own	ne	ja	एक प्याकेट जीवनजल पानीमा घोल्नुहोस्।	जीवनजल=経口補水液
-nenum	एक प्याकेट जीवनजल पानीमा घोल्नुहोस्।	एक प्याकेट जीवनजल पानीमा घोल्नुहोस्।
-nenum	धुलो औषधिको पोका कहाँ छ?	धुलो औषधिको पोका कहाँ छ?
-nenum	धुलो औषधिको प्याकेट कहाँ छ?	धुलो औषधिको प्याकेट कहाँ छ?
-nenum	बिस्कुटको पोका दिनुहोस्।	बिस्कुटको पोका दिनुहोस्।
-nenum	बिस्कुटको प्याकेट दिनुहोस्।	बिस्कुटको प्याकेट दिनुहोस्।
-nenum	एक पटकमा एक पोका, दिनमा तीन पटक।	एक पटकमा एक पोका, दिनमा तीन पटक।
-own	ne	ja	एक पटकमा एक प्याकेट, दिनमा तीन पटक।	तीन पटक=3回
-nenum	एक पटकमा एक प्याकेट, दिनमा तीन पटक।	एक पटकमा एक प्याकेट, दिनमा तीन पटक।
-nenum	चिनीको दुई पोका हाल्नुहोस्।	चिनीको दुई पोका हाल्नुहोस्।
-nenum	चिनीको दुई प्याकेट हाल्नुहोस्।	चिनीको दुई प्याकेट हाल्नुहोस्।
-nenum	औषधि पोको पार्नुहोस्।	औषधि पोको पार्नुहोस्।
-own	ne	ja	औषधि पोको पार्नुहोस्।	पोको=包み
-nenum	फोहोरको पोका फाल्नुहोस्।	फोहोरको पोका फाल्नुहोस्।
-nenum	फोहोरको प्याकेट फाल्नुहोस्।	फोहोरको प्याकेट फाल्नुहोस्।
-whone	体重が1キロ半減りました。	体重が1.5キロ減りました。
-own	ja	ne	体重が1.5キロ減りました。	体重=तौल
-whovi	体重が2キロ半減りました。	体重が2.5キロ減りました。
-whovi	体重が1キロ半減少しました。	体重が1.5キロ減少しました。
-whone	1時間半待ってください。	1.5時間待ってください。
-whone	1時間半面会しました。	1.5時間面会しました。
-whone	1時間半面談しました。	1.5時間面談しました。
-whone	4時間半透析を受けました。	4.5時間透析を受けました。
-whone	2年半ここで生活しています。	2.5年ここで生活しています。
-whone	2年半生活しています。	2.5年生活しています。
-whone	1時間半休憩してください。	1.5時間休憩してください。
-whone	弱火で1時間半煮てください。	弱火で1.5時間煮てください。
-whone	1時間半焼いてください。	1.5時間焼いてください。
-whone	1週間半身浴をしました。	1週間半身浴をしました。
-whone	2日半熟卵を食べました。	2日半熟卵を食べました。
-whone	3年半世話をしました。	3.5年世話をしました。
-whone	3年半世紀前の話です。	3年半世紀前の話です。
-whone	1時間半本人と話しました。	1.5時間本人と話しました。
-whone	1時間半本を読みました。	1.5時間本を読みました。
-whone	1時間半個室で休みました。	1.5時間個室で休みました。
-whone	1時間半熟睡しました。	1.5時間熟睡しました。
-whone	1年半生きました。	1.5年生きました。
-whone	1時間半開始が遅れました。	1.5時間開始が遅れました。
-whone	1か月半身体の調子が悪いです。	1.5か月身体の調子が悪いです。
-whovi	牛乳を2本半飲みました。	牛乳を2.5本飲みました。
-whovi	お金を3袋半減額しました。	お金を3袋半減額しました。

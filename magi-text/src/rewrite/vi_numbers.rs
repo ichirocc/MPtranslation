@@ -433,7 +433,6 @@ impl<'a> Run<'a> {
                 }
             })
             .or_else(|| self.every(k, v, e))
-            .or_else(|| self.tablet_half(k, v, e))
             .or_else(|| self.tablets(k, v, e))
             .or_else(|| self.since(k, e))
         {
@@ -813,26 +812,6 @@ impl<'a> Run<'a> {
             self.tok[k].clone()
         };
         Some(self.put(k, e - 1, &format!("cứ {n}")))
-    }
-
-    /// ba viên rưỡi -> 3,5 viên thuốc: read as 35 tablets, một viên rưỡi as a pinch or as half
-    /// a tablet (the small models, 2026-12-31).
-    fn tablet_half(&mut self, k: usize, v: Num, e: usize) -> Option<usize> {
-        if self.at(e) != "viên" || v.s > 0 || v.m == 0 {
-            return None;
-        }
-        let end = if self.at(e + 1) == "thuốc" {
-            e + 2
-        } else {
-            e + 1
-        };
-        let after = self.at(end + 1);
-        if self.at(end) != "rưỡi" || matches!(after, "kẹo" | "đá" | "bi" | "gạch" | "ngói" | "than")
-        {
-            return None;
-        }
-        let end = if after == "thuốc" { end + 1 } else { end };
-        Some(self.put(k, end, &format!("{},5 viên thuốc", v.plain())))
     }
 
     /// mỗi lần uống ba viên, mỗi ngày uống hai lần is read as two tablets a day; with 3 viên

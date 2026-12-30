@@ -226,6 +226,7 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
             (j::p(r"とろみ(?:付き|つき)の"), "とろみ剤を入れた"),
             (j::p(r"とろみ(?:付き|つき)(?=で|に)"), "とろみ剤あり"),
             (j::p(r"とろみを(?:付け|つけ)(?=て|な|ま|る|た)"), "とろみ剤を入れ"),
+            (j::p(r"とろみの(?=濃さ|量|強さ|具合|程度)"), "とろみ剤の"),
             // 髭もそれた was read as "the beard got attached"
             (j::p(r"(?<=(?:髭|ひげ|ヒゲ)[もをは]?)それ(?=た|まし|て)"), "剃れ"),
             // 残留音もクリア was read as "the remaining sound is also clear"
@@ -247,6 +248,9 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
             (j::p(r"(?<=^|[、。])勝手に薬を飲まないように注意して"), "利用者さんが勝手に薬を飲まないように気をつけて"),
             // 話がかみ合いません: an unclear phrase; つじつまが合いません is read right
             (j::p(r"話が(?:かみ|噛み)合(?=わ|い)"), "話のつじつまが合"),
+            // OJT phrases (2026-12-31): 看護師に代わって (hand over to the nurse) was read as "speak in place of the nurse" on both models
+            (j::p(r"電話を((?:看護師|ナース|リーダー|主任|先輩|上司|医師|先生)(?:さん)?)に代わって(?=ください|下さい)"), "電話を$1に渡して"),
+            (j::p(r"(?<=(?:看護師|ナース|リーダー|主任|先輩|上司|医師|先生)(?:さん)?)に代わって(?=ください|下さい)"), "に答えてもらって"),
             // インスリンの前に: "before eating insulin"
             (j::p(r"(?<=インスリン)の前に(?!ある|あった|置)"), "を打つ前に"),
             // この方は糖尿病なので、甘いものは控えて: "please eat fewer sweets" (said to the carer)

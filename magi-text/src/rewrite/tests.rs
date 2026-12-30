@@ -314,16 +314,16 @@ fn own_hints_take_the_place_of_the_table() {
             "喉に詰まらせないように、ゆっくり食べてください。",
             "घाँटीमा नअड्किने",
         ),
+        // "do not pour urine into the bag"
+        (
+            "vi",
+            "尿バッグを空にしないでください。",
+            "đừng xả túi nước tiểu",
+        ),
     ] {
         let h = all(to, t);
         assert!(h.len() == 1 && h[0].target == want, "{t}: {h:?}");
     }
-    // "do not pour urine into the bag"; the name of the bag is given as well
-    let h = all("vi", "尿バッグを空にしないでください。");
-    assert!(
-        h.len() == 2 && h[0].target == "đừng xả túi nước tiểu",
-        "{h:?}"
-    );
     for (to, t) in [
         ("vi", "坐骨神経痛があります。"),
         ("ne", "便の残渣が残っています。"),
