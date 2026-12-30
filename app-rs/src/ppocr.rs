@@ -9,7 +9,7 @@ use rten_tensor::prelude::*;
 use rten_tensor::NdTensor;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 pub const FIND: &str = "PP-OCRv5_mobile_det.onnx";
 pub const READ: &str = "PP-OCRv5_mobile_rec.onnx";
@@ -192,15 +192,21 @@ impl Reader {
                 up
             });
         }
-        let (mut found, sure, strip, x) = best;
+        let (mut found, mut sure, strip, x) = best;
         self.by_width(&mut found, &x);
-        if found.is_empty() || sure < SURE {
+        if self.old_kana(&mut found, &x) {
+            sure = found.iter().map(|f| f.1).sum::<f32>() / found.len() as f32;
+        }
+        if found.is_empty() || sure < SURE && !self.shown_unsure(&mut found, &x) {
             return Ok(Default::default());
         }
         self.unknown(&mut found, &x);
         let placed = self.placed(&found, &strip);
         if let Some(cut) = self.slashes(&found, &x) {
             return Ok((self.placed(&cut, &strip), placed)); // to be looked at
+        }
+        if let Some(more) = self.zeros(&found, &x) {
+            return Ok((self.placed(&more, &strip), placed)); // to be looked at
         }
         let other = other.filter(|o| o.1 >= SURE);
         let digit = |s: &Sign| self.signs[s.2].as_deref().is_some_and(is_digit);
@@ -255,6 +261,139 @@ impl Reader {
             }
         }
         (out != found).then_some(out)
+    }
+
+    /// The old kana ゑ of names (すゑ, きくゑ) is among the signs of the network, but it goes for
+    /// nothing or for 系, 原, 夏, み, hardly ever for itself: known by its shape. What was read
+    /// there stays when the network was sure. True: one was found.
+    fn old_kana(&self, found: &mut Vec<Sign>, x: &NdTensor<f32, 4>) -> bool {
+        const SURE: f32 = 0.9;
+        const LIKE: f32 = 0.55;
+        let sign = |t: &str| self.signs.iter().position(|s| s.as_deref() == Some(t));
+        let Some(we) = sign("ゑ") else { return false };
+        let (h, w) = (x.shape()[2] as f32, x.shape()[3] as f32);
+        let mut any = false;
+        for l in letters(x) {
+            let (l0, r) = span(l.iter().flatten().map(|p| p.0));
+            if r - l0 < 0.3 * h || like_we(&l) < LIKE {
+                continue;
+            }
+            let here = |s: &Sign| (l0..=r).contains(&(s.0 * w));
+            if found.iter().any(|s| here(s) && s.1 >= SURE && s.2 != we) {
+                continue;
+            }
+            found.retain(|s| !here(s));
+            found.push(((l0 + r) / 2.0 / w, 1.0, we));
+            any = true;
+        }
+        found.sort_by(|a, b| a.0.total_cmp(&b.0));
+        // きく before it was read as き<
+        for i in 1..found.len() {
+            let text = |i: usize| self.signs[found[i].2].as_deref().unwrap_or("");
+            let kana = text(i - 1).chars().all(|c| ('ぁ'..='ん').contains(&c));
+            if any && kana && matches!(text(i), "<" | "＜" | "〈") {
+                found[i].2 = sign("く").unwrap_or(found[i].2);
+            }
+        }
+        any
+    }
+
+    /// Half of a name (渡辺 みつ) went missing without a word where the network was unsure of the
+    /// line. Where the ink stands as Japanese print does, two letters or more, the line stays, with
+    /// 〓 for each letter it knows too little of. False: more like a drawing.
+    fn shown_unsure(&self, found: &mut Vec<Sign>, x: &NdTensor<f32, 4>) -> bool {
+        const LETTER: f32 = 0.35;
+        let (h, w) = (x.shape()[2] as f32, x.shape()[3] as f32);
+        let Some(unknown) = self.signs.iter().position(|s| s.as_deref() == Some("〓")) else {
+            return false;
+        };
+        let full = |s: &Sign| {
+            let t = self.signs[s.2].as_deref().unwrap_or("");
+            t.chars().all(|c| c >= '\u{3041}')
+        };
+        let mut out = Vec::new();
+        for l in letters(x) {
+            let (l0, r) = span(l.iter().flatten().map(|p| p.0));
+            let (t, b) = span(l.iter().flatten().map(|p| p.1));
+            // what is left of a frame
+            if r - l0 < 0.22 * h {
+                continue;
+            }
+            // つ and へ are low
+            if !(0.2 * h..0.85 * h).contains(&(b - t)) || r - l0 > 0.85 * h {
+                return false;
+            }
+            let here = found.iter().filter(|s| (l0..=r).contains(&(s.0 * w)));
+            let best = here.max_by(|a, b| a.1.total_cmp(&b.1));
+            let known = best.filter(|s| s.1 >= LETTER && full(s));
+            let at = (l0 + r) / 2.0 / w;
+            out.push(known.copied().unwrap_or((at, 0.0, unknown)));
+        }
+        let some = out.iter().any(|s| s.2 != unknown);
+        if out.len() < 2 || !some {
+            return false;
+        }
+        *found = out;
+        true
+    }
+
+    /// Zeros side by side are easily read as one (180 as 18, 200 as 20): as many as the ink shows.
+    /// None: nothing was lost.
+    fn zeros(&self, found: &[Sign], x: &NdTensor<f32, 4>) -> Option<Vec<Sign>> {
+        const LIKE: f32 = 0.8;
+        let (h, w) = (x.shape()[2] as f32, x.shape()[3] as f32);
+        let digit = |s: &Sign| self.signs[s.2].as_deref().is_some_and(is_digit);
+        let zero = self.signs.iter().position(|s| s.as_deref() == Some("0"))?;
+        if !found.iter().any(digit) {
+            return None;
+        }
+        // where from, where to, how it is spread, is it a closed line
+        let ink: Vec<(f32, f32, Vec<f32>, bool)> = letters(x)
+            .iter()
+            .filter_map(|l| {
+                let (t, b) = span(l.iter().flatten().map(|p| p.1));
+                let (l0, r) = span(l.iter().flatten().map(|p| p.0));
+                let tall = b - t > 0.3 * h;
+                tall.then(|| (l0, r, spread(l).unwrap_or_default(), is_zero(l)))
+            })
+            .collect();
+        // some prints have a stroke through the 0: like the others of the line, then
+        let zeros = found.iter().filter(|s| s.2 == zero);
+        let at = |s: &Sign| {
+            let far = |l: &&(f32, f32, _, _)| ((l.0 + l.1) / 2.0 - s.0 * w).abs();
+            let near = ink.iter().min_by(|a, b| far(a).total_cmp(&far(b)));
+            near.filter(|l| far(l) < 0.2 * h)
+        };
+        let zeros: Vec<&Vec<f32>> = zeros.filter_map(at).map(|l| &l.2).collect();
+        let is_zero = |own: &Vec<f32>| zeros.iter().any(|z| alike(z, own) >= LIKE);
+        let mut out = found.to_vec();
+        let mut i = 0;
+        while i < found.len() {
+            let to = (i..found.len()).find(|&k| !digit(&found[k]));
+            let to = to.unwrap_or(found.len());
+            if to > i {
+                let edge = |k: usize| found.get(k).map(|s| s.0 * w);
+                let from = i.checked_sub(1).and_then(edge).unwrap_or(-1.0);
+                let end = edge(to).unwrap_or(w);
+                // not the letters its neighbours were read from
+                let own: Vec<_> = ink.iter().filter(|l| l.0 > from && l.1 < end).collect();
+                let read: Vec<bool> = found[i..to].iter().map(|s| s.2 == zero).collect();
+                let seen: Vec<bool> = own.iter().map(|l| l.3 || is_zero(&l.2)).collect();
+                for k in more_zeros(&read, &seen).unwrap_or_default() {
+                    out.push(((own[k].0 + own[k].1) / 2.0 / w, 1.0, zero));
+                }
+            }
+            i = to.max(i + 1);
+        }
+        // a number broken at the end of the cell (飲み物：18 | 0、汁): the network passes over the 0
+        // at the start of a line
+        let start = found[0].0 * w;
+        let own: Vec<_> = ink.iter().filter(|l| l.1 < start).collect();
+        if !digit(&found[0]) && own.len() <= 2 && own.iter().all(|l| is_zero(&l.2)) {
+            out.extend(own.iter().map(|l| ((l.0 + l.1) / 2.0 / w, 1.0, zero)));
+        }
+        out.sort_by(|a, b| a.0.total_cmp(&b.0));
+        (out.len() > found.len()).then_some(out)
     }
 
     /// A hyphen and ー, O and 0 look alike to the network, but not beside the other letters of the
@@ -371,21 +510,7 @@ impl Reader {
     /// stands 〓, as in print.
     fn unknown(&self, found: &mut Vec<Sign>, x: &NdTensor<f32, 4>) {
         let (h, w) = (x.shape()[2] as f32, x.shape()[3] as f32);
-        let mut parts: Vec<Vec<(f32, f32)>> =
-            ink(x, 0.5, w as usize).into_iter().map(|p| p.1).collect();
-        let wide = |p: &[(f32, f32)]| span(p.iter().map(|p| p.0));
-        parts.sort_by(|a, b| wide(a).0.total_cmp(&wide(b).0));
-        // pieces above each other or close together are one letter
-        let mut letters: Vec<Vec<Vec<(f32, f32)>>> = Vec::new();
-        let mut to = f32::MIN;
-        for p in parts {
-            let (l, r) = wide(&p);
-            match letters.last_mut() {
-                Some(last) if l <= to => last.push(p),
-                _ => letters.push(vec![p]),
-            }
-            to = to.max(r);
-        }
+        let letters = letters(x);
         let mut steps: Vec<f32> = found.windows(2).map(|p| (p[1].0 - p[0].0) * w).collect();
         steps.sort_by(f32::total_cmp);
         let step = steps
@@ -460,6 +585,18 @@ impl Reader {
         letters
     }
 }
+
+/// the pieces of ink of one letter, as columns and rows
+type Letter = Vec<Vec<(f32, f32)>>;
+/// see `spread`
+const SIDE: usize = 12;
+/// ゑ in four prints: the ink in each part of its box, from 0 to 9
+const WE: [&str; 4] = [
+    "009999960000000000920000000009000000000799997000007999965500043943900900000909009900000269755200005595595500039755555530255009900052720009900027",
+    "005999990000002502930000000039530000000599999500027992002920065655802920000557529700000099995000002920039500039992285780297259920087750007500027",
+    "000999990000000000600000000005300000000555553000003530005200003055203500000555505200000555853000003555550220053060000060350035090009600005900009",
+    "000555797000000333882000000005200000000028599600000596000850018525500350000055900820000029759300000770000000039620363630282076700297730009500027",
+];
 
 /// where in the line (0 to 1), how sure, which output of the network
 type Sign = (f32, f32, usize);
@@ -589,20 +726,176 @@ fn lean(x: &NdTensor<f32, 4>) -> f32 {
     best.1
 }
 
+/// Takes the ruled lines of a table off the ink of a line, which else join its letters: above
+/// and below them strokes much longer than a letter, between them those from edge to edge.
+fn without_rules(dark: &mut [bool], w: usize) {
+    let h = dark.len() / w;
+    for y in (0..h / 4).chain(h - h / 4..h) {
+        let mut u = 0;
+        while u < w {
+            let to = (u..w).find(|&k| !dark[y * w + k]).unwrap_or(w);
+            if to - u > (3 * h / 2).min(9 * w / 10) {
+                dark[y * w + u..y * w + to].fill(false);
+            }
+            u = to.max(u) + 1;
+        }
+    }
+    for u in 0..w {
+        let on = (h / 4..h - h / 4).all(|y| dark[y * w + u]);
+        if on && (dark[u] || dark[(h - 1) * w + u]) {
+            (0..h).for_each(|y| dark[y * w + u] = false);
+        }
+    }
+}
+
+/// The ink of a line letter by letter, from the left: pieces above each other or close
+/// together are one letter. Without the ruled lines and what hangs in from the lines of print
+/// above and below, which join its letters.
+fn letters(x: &NdTensor<f32, 4>) -> Vec<Letter> {
+    let (h, w) = (x.shape()[2], x.shape()[3]);
+    let mut dark = darkness(x);
+    without_rules(&mut dark, w);
+    // from the middle up and down as far as there is ink, at least half the height
+    let empty = |y: usize| dark[y * w..(y + 1) * w].iter().filter(|d| **d).count() <= w / 100;
+    let least = h / 5;
+    let top = (0..h / 2 - least).rev().find(|&y| empty(y));
+    let bottom = (h / 2 + least..h).find(|&y| empty(y));
+    dark[..top.unwrap_or(0) * w].fill(false);
+    dark[bottom.unwrap_or(h) * w..].fill(false);
+    in_order(pieces(&dark, w, 0, w))
+}
+
+fn in_order(mut parts: Letter) -> Vec<Letter> {
+    let wide = |p: &[(f32, f32)]| span(p.iter().map(|p| p.0));
+    parts.sort_by(|a, b| wide(a).0.total_cmp(&wide(b).0));
+    let mut letters: Vec<Letter> = Vec::new();
+    let mut to = f32::MIN;
+    for p in parts {
+        let (l, r) = wide(&p);
+        match letters.last_mut() {
+            Some(last) if l <= to => last.push(p),
+            _ => letters.push(vec![p]),
+        }
+        to = to.max(r);
+    }
+    letters
+}
+
+/// How the ink of a letter is spread over its own box, SIDE by SIDE, less the mean and at
+/// length one. None: too small.
+fn spread(l: &Letter) -> Option<Vec<f32>> {
+    let all = || l.iter().flatten();
+    let ((l0, r), (t, b)) = (span(all().map(|p| p.0)), span(all().map(|p| p.1)));
+    let (w, h) = (r - l0 + 1.0, b - t + 1.0);
+    if w < 6.0 || h < 6.0 {
+        return None;
+    }
+    let mut on = vec![0.0; SIDE * SIDE];
+    // the cells a dot lies in, with its share in each
+    let cells = |at: f32, k: f32| {
+        let (a, b) = (at * k, (at + 1.0) * k);
+        let last = (b.ceil() as usize).min(SIDE);
+        (a as usize..last).map(move |c| (c, (b.min(c as f32 + 1.0) - a.max(c as f32)).max(0.0)))
+    };
+    for p in all() {
+        for (v, a) in cells(p.1 - t, SIDE as f32 / h) {
+            for (u, b) in cells(p.0 - l0, SIDE as f32 / w) {
+                on[v * SIDE + u] += a * b;
+            }
+        }
+    }
+    Some(at_length_one(on))
+}
+
+fn at_length_one(mut v: Vec<f32>) -> Vec<f32> {
+    let mean = v.iter().sum::<f32>() / v.len() as f32;
+    v.iter_mut().for_each(|a| *a -= mean);
+    let long = v.iter().map(|a| a * a).sum::<f32>().sqrt().max(1e-6);
+    v.iter_mut().for_each(|a| *a /= long);
+    v
+}
+
+/// How much two letters look alike (`spread`; 1: the same).
+fn alike(a: &[f32], b: &[f32]) -> f32 {
+    a.iter().zip(b).map(|(a, b)| a * b).sum()
+}
+
+/// How much a letter looks like the ゑ of the four prints in WE (1: the same). Of 6,670 letters
+/// and signs in five sizes none but ゑ came over 0.6; ゑ in a print not among them 0.58 to 0.7.
+fn like_we(l: &Letter) -> f32 {
+    static PRINTS: LazyLock<Vec<Vec<f32>>> = LazyLock::new(|| {
+        let of = |p: &&str| at_length_one(p.bytes().map(|b| f32::from(b - b'0')).collect());
+        WE.iter().map(of).collect()
+    });
+    let Some(own) = spread(l) else { return 0.0 };
+    PRINTS.iter().map(|p| alike(p, &own)).fold(0.0, f32::max)
+}
+
+/// Whether a letter is a 0 between numbers: one closed line around nothing, higher than wide.
+fn is_zero(l: &Letter) -> bool {
+    let [p] = l.as_slice() else { return false };
+    let ((l, r), (t, b)) = (span(p.iter().map(|p| p.0)), span(p.iter().map(|p| p.1)));
+    let (a, c) = ((r - l) / 2.0, (b - t) / 2.0);
+    a >= 3.0 && (0.3..0.95).contains(&(a / c)) && is_closed(p, (0.25, 0.5))
+}
+
+/// Where the letters of a number that were read twice as one are to go: `read` (is it a 0?)
+/// against the `ink` (does it look like one?), one or two more. Only a 0 can be more, and all
+/// the others must fit.
+fn more_zeros(read: &[bool], ink: &[bool]) -> Option<Vec<usize>> {
+    let mut more = Vec::new();
+    let mut i = 0;
+    for (k, &zero) in ink.iter().enumerate() {
+        if read.get(i) == Some(&zero) {
+            i += 1;
+        } else if zero {
+            more.push(k);
+        } else {
+            return None;
+        }
+    }
+    (i == read.len() && (1..=2).contains(&more.len())).then_some(more)
+}
+
+/// Where there is ink in the line `x`, row by row.
+fn darkness(x: &NdTensor<f32, 4>) -> Vec<bool> {
+    let [_, _, h, w] = x.shape();
+    let v: Vec<f32> = (0..h * w).map(|i| x[[0, 1, i / w, i % w]]).collect();
+    let mut sorted = v.clone();
+    sorted.sort_by(f32::total_cmp);
+    let limit = (sorted[v.len() / 50] + sorted[v.len() / 2]) / 2.0;
+    v.iter().map(|v| *v < limit).collect()
+}
+
 /// The connected pieces of ink whose middle is within `reach` columns of the place `at` (0 to
 /// 1) of the line `x`, as columns and rows; with the distance.
 fn ink(x: &NdTensor<f32, 4>, at: f32, reach: usize) -> Vec<(f32, Vec<(f32, f32)>)> {
-    let [_, _, h, w] = x.shape();
-    let mut v: Vec<f32> = (0..h * w).map(|i| x[[0, 1, i / w, i % w]]).collect();
-    v.sort_by(f32::total_cmp);
-    let limit = (v[v.len() / 50] + v[v.len() / 2]) / 2.0;
-    let dark = |u: usize, y: usize| x[[0, 1, y, u]] < limit;
+    let w = x.shape()[3];
     let mid = ((at * w as f32) as usize).min(w - 1);
-    let mut seen = vec![false; h * w];
+    let found = pieces(
+        &darkness(x),
+        w,
+        mid.saturating_sub(reach),
+        (mid + reach + 1).min(w),
+    );
+    let far = |p: &Vec<(f32, f32)>| {
+        let (l, r) = span(p.iter().map(|p| p.0));
+        ((l + r) / 2.0 - mid as f32).abs()
+    };
+    let mut out: Vec<_> = found.into_iter().map(|p| (far(&p), p)).collect();
+    out.retain(|p| p.0 <= reach as f32);
+    out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    out
+}
+
+/// The connected pieces of ink that reach into the columns `from..to`.
+fn pieces(dark: &[bool], w: usize, from: usize, to: usize) -> Letter {
+    let h = dark.len() / w;
+    let mut seen = vec![false; dark.len()];
     let mut out = Vec::new();
-    for start in mid.saturating_sub(reach)..(mid + reach + 1).min(w) {
+    for start in from..to {
         for top in 0..h {
-            if seen[top * w + start] || !dark(start, top) {
+            if seen[top * w + start] || !dark[top * w + start] {
                 continue;
             }
             seen[top * w + start] = true;
@@ -612,21 +905,16 @@ fn ink(x: &NdTensor<f32, 4>, at: f32, reach: usize) -> Vec<(f32, Vec<(f32, f32)>
                 all.push((u as f32, y as f32));
                 for y in y.saturating_sub(1)..(y + 2).min(h) {
                     for u in u.saturating_sub(1)..(u + 2).min(w) {
-                        if !seen[y * w + u] && dark(u, y) {
+                        if !seen[y * w + u] && dark[y * w + u] {
                             seen[y * w + u] = true;
                             open.push((u, y));
                         }
                     }
                 }
             }
-            let (l, r) = span(all.iter().map(|p| p.0));
-            let far = ((l + r) / 2.0 - mid as f32).abs();
-            if far <= reach as f32 {
-                out.push((far, all));
-            }
+            out.push(all);
         }
     }
-    out.sort_by(|a, b| a.0.total_cmp(&b.0));
     out
 }
 
@@ -638,14 +926,18 @@ fn is_digit(t: &str) -> bool {
 fn is_ring(p: &[(f32, f32)]) -> bool {
     let ((l, r), (t, b)) = (span(p.iter().map(|p| p.0)), span(p.iter().map(|p| p.1)));
     let (a, c) = ((r - l) / 2.0, (b - t) / 2.0);
-    if a < 3.0 || c < 3.0 || !(0.7..1.4).contains(&(a / c)) {
-        return false;
-    }
+    a >= 3.0 && c >= 3.0 && (0.7..1.4).contains(&(a / c)) && is_closed(p, (0.5, 0.5))
+}
+
+/// A closed line around nothing: no ink in the part `free` of its middle (across, down).
+fn is_closed(p: &[(f32, f32)], free: (f32, f32)) -> bool {
+    let ((l, r), (t, b)) = (span(p.iter().map(|p| p.0)), span(p.iter().map(|p| p.1)));
+    let (a, c) = ((r - l) / 2.0, (b - t) / 2.0);
     let mut around = [false; 12];
     let mut inside = 0;
     for q in p {
         let (u, v) = ((q.0 - l) / a - 1.0, (q.1 - t) / c - 1.0);
-        inside += (u.hypot(v) < 0.5) as usize;
+        inside += ((u / free.0).hypot(v / free.1) < 1.0) as usize;
         around[((v.atan2(u) / std::f32::consts::TAU + 0.5) * 11.99) as usize] = true;
     }
     inside == 0 && around.iter().all(|&a| a)
@@ -965,6 +1257,70 @@ mod tests {
         assert!(slant(&x, 0.25, true).unwrap().abs() < 0.05);
         assert!((slant(&x, 0.75, true).unwrap() - 0.33).abs() < 0.06);
         assert!(slant(&x, 0.5, true).is_none());
+    }
+
+    /// A line of print: the letters side by side, four dots for each of their own, 48 high.
+    fn line_of(letters: &[Vec<&str>], top: usize) -> NdTensor<f32, 4> {
+        let wide: usize = letters.iter().map(|l| l[0].len() + 3).sum();
+        let (w, mut from) = (wide * 2, 2);
+        let mut x = NdTensor::<f32, 4>::full([1, 3, HIGH, w], 1.0);
+        for l in letters {
+            for (y, row) in l.iter().enumerate() {
+                for (u, _) in row.bytes().enumerate().filter(|b| b.1 == b'#') {
+                    for d in 0..4 {
+                        let (y, u) = (top + 2 * y + d / 2, 2 * (from + u) + d % 2);
+                        (0..3).for_each(|c| x[[0, c, y, u]] = -1.0);
+                    }
+                }
+            }
+            from += l[0].len() + 3;
+        }
+        x
+    }
+
+    #[test]
+    fn an_old_kana_by_its_shape() {
+        let print = |p: &str| -> Vec<String> {
+            let row = |r: &[u8]| {
+                r.iter()
+                    .map(|b| if *b > b'4' { '#' } else { '.' })
+                    .collect()
+            };
+            p.as_bytes().chunks(SIDE).map(row).collect()
+        };
+        let we = print(WE[0]);
+        let we: Vec<&str> = we.iter().map(String::as_str).collect();
+        let mut turned = we.clone();
+        turned.reverse();
+        let mut x = line_of(&[we, turned], 12);
+        // a ruled line above, which joins nothing
+        (0..x.shape()[3]).for_each(|u| x[[0, 1, 2, u]] = -1.0);
+        let found = letters(&x);
+        assert_eq!(found.len(), 2);
+        assert!(like_we(&found[0]) > 0.7, "{}", like_we(&found[0]));
+        assert!(like_we(&found[1]) < 0.4, "{}", like_we(&found[1]));
+    }
+
+    #[test]
+    fn zeros_side_by_side() {
+        // 180 read as 18, 200 as 20, 1000 as 10
+        assert_eq!(
+            more_zeros(&[false, false], &[false, false, true]),
+            Some(vec![2])
+        );
+        assert_eq!(
+            more_zeros(&[false, true], &[false, true, true]),
+            Some(vec![2])
+        );
+        assert_eq!(
+            more_zeros(&[false, true], &[false, true, true, true]),
+            Some(vec![2, 3])
+        );
+        // as many as were read; another number more; one that does not fit; too many
+        assert_eq!(more_zeros(&[false, true], &[false, true]), None);
+        assert_eq!(more_zeros(&[false], &[false, false]), None);
+        assert_eq!(more_zeros(&[true, false], &[false, true, true]), None);
+        assert_eq!(more_zeros(&[false], &[false, true, true, true]), None);
     }
 
     /// With the downloaded files (MAGI_PPOCR) and pictures (MAGI_BGRA: width, height, pixels).
