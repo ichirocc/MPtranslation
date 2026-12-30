@@ -327,7 +327,7 @@ nereq	उहाँ चुनाव लड्नुभएन।	उहाँ च�
 own	ne	ja	उहाँ चुनाव लड्नुभएन।	
 viin	Đừng đi mà không vịn tay vịn.	Đừng đi mà không vịn tay vịn.
 own	vi	ja	Đừng đi mà không vịn tay vịn.	vịn tay vịn=手すりにつかまる
-viin	Bác bám vào tay vịn nhé.	Bác bám vào tay vịn nhé.
+viin	Bác bám vào tay vịn nhé.	Bác hãy bám vào tay vịn nhé.
 own	vi	ja	Bác bám vào tay vịn nhé.	bám vào tay vịn=手すりにつかまる
 viin	Đừng buông tay vịn ra.	Đừng buông tay vịn ra.
 own	vi	ja	Đừng buông tay vịn ra.	
@@ -1780,7 +1780,7 @@ viin	Bác mai đi khám nhé.	Bác ngày mai đi khám nhé.
 viin	Bác nằm nghỉ đi ạ.	Bác hãy nằm nghỉ đi ạ.
 viin	Bác thấy thế nào ạ?	Bác thấy trong người thế nào ạ?
 viin	Bác thở sâu đi ạ.	Bác hãy thở sâu đi ạ.
-viin	Bác vịn vào tay cháu nhé.	Bác vịn vào tay tôi nhé.
+viin	Bác vịn vào tay cháu nhé.	Bác hãy vịn vào tay tôi nhé.
 viin	Bác xúc miệng nhé.	Bác súc miệng nhé.
 viin	Bác đỡ chưa ạ?	Bác đã thấy đỡ hơn chưa ạ?
 viin	Bác đỡ chưa?	Bác đã thấy đỡ hơn chưa?
@@ -2631,7 +2631,7 @@ viin	Thứ 6 thứ tám- thứ năm và hai thứ hai,	Thứ Sáu thứ tám- th
 viin	Thứ tư- tôi cứ next?	Thứ Tư- tôi cứ next?
 viin	Thứ 2- sáng while	Thứ Hai- sáng while
 viin	thứ 6 thứ sáu- gọi thứ 6 và digit	thứ Sáu thứ Sáu- gọi thứ 6 và digit
-viin	Con đeo được bà anh nha con.	Con đeo được bà anh nha.
+viin	Con đeo được bà anh nha con.	Con đeo được bà anh nhé.
 viin	thứ bảy và 130/80 hai?	thứ Bảy và 130/80 hai?
 viin	Thứ hai-?	Thứ Hai-?
 quote	बिरामी मलाई माफ गर्नुहोस् मेरो ध्यान नपुगेर गल्ती भयो भन्नुभयो।	बिरामीले "मलाई माफ गर्नुहोस् मेरो ध्यान नपुगेर गल्ती भयो" भन्नुभयो।
@@ -3012,12 +3012,8 @@ hint	ne	ja	औषधि खाना पछि खुवाउनुहोस्
 hint	ne	ja	औषधि खानासँग खुवाउनुहोस्।	खुवाउनुहोस्=飲ませる
 hint	ne	ja	बेलुकाको औषधि खाना खाएपछि खुवाएँ।	खुवाएँ=飲ませる
 hint	ne	ja	औषधि खाना खानुअघि खुवाउनुभयो?	खुवाउनुभयो=飲ませる
-hint	ne	ja	औषधि पछि भात खुवाउनुहोस्।	
 hint	ne	ja	औषधि दिएर खाना खुवाएँ।	
-hint	ne	ja	औषधि दिएपछि खाना अघि फलफूल खुवाउनुहोस्।	
-hint	ne	ja	औषधि दिनुहोस् र खाना सँग फलफूल खुवाउनुहोस्।	
 hint	ne	ja	औषधि र खानासँग रोटी खुवाउनुहोस्।	
-hint	ne	ja	औषधिपछि खाना अघि सुप खुवाउनुहोस्।	
 hint	ne	ja	औषधि र खाना सँगै खुवाउनुहोस्।	
 hint	ne	ja	औषधि अनि खाना पछि खुवाएँ।	
 hint	ne	ja	औषधि र दूध खाना पछि खुवाउनुहोस्।	
@@ -6083,3 +6079,587 @@ whovi	起き上がろうとしたら、声をかけてください。	利用者�
 whone	管を抜こうとしたら、知らせてください。	利用者さんが管を抜こうとしたら、知らせてください。
 whone	帰ろうとしたら雨が降ってきました。	帰ろうとしたら雨が降ってきました。
 whovi	一人で立とうとしたら、止めてください。	利用者さんが一人で立とうとしたら、制止してください。
+viin	Đừng đứng dậy, té bây giờ.	Đừng đứng dậy, kẻo ngã.
+viin	Bà đi chậm thôi, bà ngã bây giờ.	Bà đi chậm thôi, kẻo bà ngã.
+viin	Uống từ từ thôi, sặc bây giờ đó.	Uống từ từ thôi, để không bị sặc.
+viin	Cẩn thận, ngã bây giờ.	Cẩn thận kẻo ngã.
+viin	Coi chừng té bây giờ bà.	Cẩn thận kẻo ngã.
+viin	Té bây giờ!	Sẽ ngã đấy!
+viin	Bà ngã bây giờ!	Bà sẽ ngã đấy!
+viin	Đừng chạy nữa, té giờ.	Đừng chạy nữa, kẻo ngã.
+viin	Không uống là bị sốt bây giờ.	Không uống là bị sốt đấy.
+viin	Bà có đau bây giờ không?	Bây giờ bà có đau không?
+viin	Bà té bao giờ?	Bà ngã bao giờ?
+viin	Bây giờ bà bị sốt.	Bây giờ bà bị sốt.
+viin	Bà uống thuốc bây giờ nhé.	Bà uống thuốc bây giờ nhé.
+viin	Trễ giờ rồi.	Trễ giờ rồi.
+viin	Bà uống thuốc nha.	Bà uống thuốc nhé.
+viin	Bà nhớ mang kính nha bà.	Bà nhớ mang kính nhé.
+viin	Bà uống thuốc nhá.	Bà uống thuốc nhé.
+viin	Mình đi tắm ha.	Chúng ta đi tắm nhé.
+viin	Bà ngủ ngon hen.	Bà ngủ ngon nhé.
+viin	Bà nằm yên nghe.	Bà hãy nằm yên nhé.
+viin	Bà uống nước nè.	Bà uống nước nhé.
+viin	Bà bị hen.	Bà bị hen.
+viin	Ông lên cơn hen.	Ông lên cơn hen.
+viin	Món này là mạch nha.	Món này là mạch nha.
+viin	Nha sĩ khám răng cho bà.	Nha sĩ khám răng cho bà.
+viin	Con kể cho bà nghe.	Tôi sẽ kể cho bà nghe nhé.
+viin	Bà nằm nghe nhạc.	Bà nằm nghe nhạc.
+viin	Phòng này rộng 2 ha.	Phòng này rộng 2 ha.
+viin	Bà ở đây nè.	Bà ở đây nè.
+viin	Bà gọi con nhé.	Bà hãy gọi tôi nhé.
+viin	Bà nghe con nói không?	Bà có nghe thấy tiếng tôi không?
+viin	Bà nói cho con nghe nhé.	Bà hãy nói cho tôi nghe nhé.
+viin	Bà có biết con là ai không?	Bà có biết tôi là ai không?
+viin	Bà đừng đánh con.	Bà đừng đánh tôi.
+viin	Bà có giận con không?	Bà giận tôi không?
+viin	Bà đau ở đâu thì nói con nghe nhé.	Bà bị đau ở chỗ nào thì hãy nói cho tôi biết nhé.
+viin	Đợi con một chút nhé.	Hãy đợi tôi một chút nhé.
+viin	Bà đợi con gái nhé.	Bà hãy đợi con gái nhé.
+viin	Bà gọi con của bà nhé.	Bà hãy gọi con của bà nhé.
+viin	Bà đừng đánh con chó.	Bà đừng đánh con chó.
+viin	Con là y tá.	Tôi là y tá.
+viin	Con cảm ơn bà.	Tôi cảm ơn bà.
+viin	Con mở cửa sổ được không bà?	Tôi mở cửa sổ được không ạ?
+viin	Con để nước ở đây nha.	Tôi sẽ để nước ở đây nhé.
+viin	Con đến từ Việt Nam.	Tôi đến từ Việt Nam.
+viin	Con không hiểu ạ.	Tôi không hiểu ạ.
+viin	Con không hiểu à?	Con không hiểu à?
+viin	Con mới vô làm.	Tôi mới bắt đầu làm việc ở đây.
+viin	Con thương bà lắm.	Tôi thương bà lắm.
+viin	Con thương bà ấy lắm.	Con thương bà ấy lắm.
+viin	Con sợ ông té.	Tôi lo ông bị ngã.
+viin	Con không làm bà đau đâu.	Sẽ không đau đâu.
+viin	Con đi một chút rồi quay lại.	Tôi sẽ quay lại ngay.
+viin	Bà muốn con làm gì?	Bà muốn tôi làm gì?
+viin	Bà có cần con giúp không?	Bà có cần tôi giúp gì không?
+viin	Bà muốn con trai đến thăm không?	Bà muốn gặp con trai không?
+viin	Bà vịn vai con nè.	Bà hãy vịn vai tôi nhé.
+viin	Mở cửa giúp tôi được không?	Hãy mở cửa giúp tôi nhé.
+viin	Bật đèn giúp con được không bà?	Hãy bật đèn giúp tôi nhé.
+viin	Đỡ tôi dậy được không?	Hãy đỡ tôi dậy nhé.
+viin	Đút cho tôi ăn được không?	Hãy đút cho tôi ăn nhé.
+viin	Bạn có thể xoa lưng giúp tôi không?	Bạn hãy xoa lưng giúp tôi nhé.
+viin	Chị kiểm tra giúp em được không?	Chị hãy kiểm tra giúp tôi nhé.
+viin	Bạn mở cửa giúp tôi được không?	Bạn mở cửa giúp tôi được không?
+viin	Tôi mở cửa sổ được không?	Tôi mở cửa sổ được không?
+viin	Mở cửa sổ được không?	Mở cửa sổ được không?
+viin	Giúp tôi được không?	Giúp tôi được không?
+viin	Cho tôi xem được không?	Tôi xem thử được không ạ?
+viin	Lấy nước cho con được không?	Lấy nước cho con được không?
+viin	Bà thở bằng mũi nhé.	Bà hãy thở bằng mũi nhé.
+viin	Bà co chân lại nha.	Bà hãy co chân lại nhé.
+viin	Ông ho mạnh lên nhé.	Ông hãy ho mạnh lên nhé.
+viin	Bà đánh răng nha bà.	Bà hãy đánh răng nhé.
+viin	Bà nằm yên nhé.	Bà hãy nằm yên nhé.
+viin	Bà thở được rồi nhé.	Bà thở được rồi nhé.
+viin	Bà uống thuốc nhé.	Bà uống thuốc nhé.
+viin	Bà nắm tay con nhé.	Bà hãy nắm tay tôi nhé.
+viin	Bà uống viên rưỡi nhé.	Bà uống một viên thuốc rưỡi nhé.
+viin	Mỗi lần uống một viên rưỡi.	Mỗi lần uống 1 viên thuốc rưỡi.
+viin	Ngủ được tiếng rưỡi.	Ngủ được một tiếng rưỡi.
+viin	Liều gấp rưỡi.	Liều gấp 1,5 lần.
+viin	Đợi tiếng rưỡi rồi.	Đã đợi một tiếng rưỡi rồi.
+viin	Đợi một tiếng rồi mới được khám.	Đợi một tiếng rồi mới được khám.
+viin	Bây giờ là ba giờ rưỡi.	Bây giờ là ba giờ rưỡi.
+viin	Hai triệu rưỡi.	Hai triệu rưỡi.
+viin	Bà đau ở đâu?	Bà bị đau ở chỗ nào?
+viin	Bà nói đau ở đâu?	Bà nói đau ở đâu?
+viin	Đàm của ông màu vàng.	Đờm của ông màu vàng.
+viin	Đàm thoại với gia đình.	Đàm thoại với gia đình.
+viin	Ông ngồi yên nha.	Ông hãy ngồi yên nhé.
+viin	Nằm yên nào.	Hãy nằm yên nhé.
+viin	Bà đứng yên đó nhé.	Bà hãy đứng yên đó nhé.
+viin	Con đọc báo cho bà nghe nhé.	Tôi sẽ đọc báo cho bà nghe nhé.
+viin	Con hát cho bà nghe nha.	Tôi sẽ hát cho bà nghe nhé.
+viin	Bà vịn vào vai con nhé.	Bà hãy vịn vào vai tôi nhé.
+viin	Bà gọi y tá nhé.	Bà hãy gọi y tá nhé.
+viin	Tôi có thể xem được không ạ?	Tôi có thể xem được không ạ?
+viin	Tôi xem thử được không ạ?	Tôi xem thử được không ạ?
+viin	Tôi xem cái này được không ạ?	Tôi xem cái này được không ạ?
+viin	Con tắm cho bà nhé.	Con sẽ tắm cho bà nhé.
+viin	Con tắm cho bà xong rồi.	Con đã tắm cho bà xong rồi.
+viin	Hôm nay ai tắm cho bà?	Hôm nay ai tắm cho bà?
+viin	Giúp con tắm cho bà với.	Hãy giúp con tắm cho bà.
+viin	Con dìu bà đi nhé.	Tôi sẽ dìu bà đi nhé.
+viin	Con đi lấy thuốc nhé.	Tôi sẽ đi lấy thuốc nhé.
+viin	Con đẩy bà ra vườn nhé.	Tôi sẽ đẩy xe lăn đưa bà ra vườn nhé.
+viin	Bà cần con đỡ dậy không?	Tôi sẽ đỡ bà dậy nhé?
+viin	Tôi có thể giúp gì cho bà?	Tôi có thể giúp gì cho bà?
+viin	Con sẽ ở đây với bà.	Con sẽ ở bên bà.
+viin	Con sẽ ở bên bà.	Con sẽ ở bên bà.
+viin	Bà đừng lo, con ở đây với bà.	Bà đừng lo, con sẽ ở bên bà.
+viin	Con nắm tay bà nha.	Tôi sẽ nắm tay bà nhé.
+viin	Con ra ngay ạ.	Tôi sẽ đến ngay ạ.
+viin	Cho tôi uống nước được không?	Tôi uống nước được không ạ?
+viin	Bà nằm yên tâm nhé.	Bà hãy nằm yên tâm nhé.
+viin	Bà ngồi yên cho con cắt móng tay nhé.	Bà hãy ngồi yên, tôi sẽ cắt móng tay nhé.
+viin	Con cho bà uống thuốc rồi.	Con đã cho bà uống thuốc rồi.
+viin	Con đo nhiệt độ cho bà.	Tôi sẽ đo nhiệt độ cho bà nhé.
+viin	Con thay tã cho bà rồi.	Con đã thay tã cho bà rồi.
+viin	Em cho bà ăn rồi.	Em đã cho bà ăn rồi.
+viin	Chị Mai đang tắm cho bà Sato.	Chị Mai đang tắm cho bà Sato.
+viin	Em tắm cho ông nhé.	Em sẽ tắm cho ông nhé.
+viin	Con lấy nước cho bà.	Tôi sẽ lấy nước cho bà nhé.
+viin	Con mở cửa rồi ạ.	Con đã mở cửa rồi ạ.
+viin	Em gọi bác sĩ rồi.	Em đã gọi bác sĩ rồi.
+viin	Cháu báo y tá rồi ạ.	Cháu đã báo y tá rồi ạ.
+viin	Con cho bà uống thuốc chưa?	Con cho bà uống thuốc chưa?
+viin	Em nấu cơm rồi.	Em đã nấu cơm rồi.
+viin	Con đo huyết áp cho bà rồi nhé.	Con đã đo huyết áp cho bà rồi nhé.
+viin	Con cho bà uống thuốc nhé.	Tôi sẽ cho bà uống thuốc nhé.
+viin	Con cho bà uống thuốc.	Tôi sẽ cho bà uống thuốc nhé.
+viin	Nằm yên nhé bà.	Hãy nằm yên nhé.
+viin	Nằm yên.	Nằm yên.
+viin	Bà bám vào đây nhé.	Bà hãy bám vào đây nhé.
+viin	Cho tôi xem vết thương được không?	Tôi xem thử vết thương được không ạ?
+viin	Ngồi yên đi.	Hãy ngồi yên nhé.
+viin	Con ở ngay đây mà.	Tôi ở ngay đây mà.
+viin	Con nghe đây.	Tôi đang nghe đây.
+viin	Bà đứng dậy đi.	Bà hãy đứng dậy đi.
+viin	Bà ở đây với con nhé.	Bà hãy ở đây với tôi nhé.
+viin	Em ở đây với anh.	Em ở đây với anh.
+viin	Tối nay con ở lại đây với bà nhé.	Tối nay con sẽ ở bên bà.
+viin	Để con đẩy bà ra ngoài cho mát nhé.	Em sẽ đẩy xe lăn đưa bà ra ngoài cho mát nhé.
+viin	Tôi đẩy ông về phòng nhé.	Tôi sẽ đẩy xe lăn đưa ông về phòng nhé.
+viin	Em đẩy bác đi dạo nhé.	Tôi sẽ đẩy xe lăn đưa bác đi dạo nhé.
+viin	Chị đẩy bà vào phòng ăn giúp em với.	Chị hãy đẩy xe lăn đưa bà vào phòng ăn.
+viin	Đừng đẩy bà.	Đừng đẩy bà.
+viin	Ai đẩy bà ngã vậy?	Ai đẩy bà ngã vậy?
+viin	Đẩy bà ra hành lang giúp tôi nhé.	Hãy đẩy xe lăn đưa bà ra hành lang nhé.
+viin	Con đẩy xe cho bà nhé.	Con sẽ đẩy xe cho bà nhé.
+viin	Hãy giúp tôi tắm cho bà nhé.	Hãy giúp tôi tắm cho bà nhé.
+viin	Giúp em đỡ bà dậy với.	Hãy giúp em đỡ bà dậy.
+viin	Giúp con với.	Hãy giúp con.
+viin	Bà rặn đi.	Bà hãy rặn đi.
+viin	Bà nằm sấp nhé.	Bà hãy nằm sấp nhé.
+viin	Ông nằm nghiêng sang trái nhé.	Ông hãy nằm nghiêng sang trái nhé.
+viin	Tôi rất lo cho bà.	Tôi rất lo cho bà.
+viin	Bà rặn mạnh đi.	Bà hãy rặn mạnh đi.
+viin	Bà nằm nghiêng sang trái nhé.	Bà hãy nằm nghiêng sang trái nhé.
+viin	Ông nằm thẳng đi.	Ông hãy nằm thẳng đi.
+viin	Bà ho mạnh lên đi.	Bà hãy ho mạnh lên đi.
+viin	Ông gọi điện cho con gái đi.	Ông hãy gọi điện cho con gái đi.
+viin	Bà gọi con đi.	Bà hãy gọi tôi đi.
+viin	Bà nằm nghiêng rồi.	Bà nằm nghiêng rồi.
+viin	Bà nằm nghiêng được không?	Bà nằm nghiêng được không?
+viin	Bà ho cả đêm rồi đi khám.	Bà ho cả đêm rồi đi khám.
+viin	Bà gọi điện rồi đi.	Bà gọi điện rồi đi.
+viin	Bà rặn đi nào.	Bà rặn đi nào.
+viin	Bà thở sâu đi bà.	Bà hãy thở sâu đi bà.
+viin	Bà gọi taxi đi bệnh viện.	Bà gọi taxi đi bệnh viện.
+viin	Ông gọi xe đi.	Ông hãy gọi xe đi.
+viin	Ông ở lại đây với cháu một lát nhé.	Ông hãy ở lại đây với tôi một lát nhé.
+viin	Nói chậm lại được không?	Hãy nói chậm lại nhé.
+viin	Viết ra giấy được không?	Hãy viết ra giấy nhé.
+viin	Nói to lên một chút được không?	Hãy nói to lên một chút nhé.
+viin	Nhắc lại lần nữa được không?	Hãy nhắc lại lần nữa nhé.
+viin	Nói tiếng Nhật được không?	Nói tiếng Nhật được không?
+viin	Nói chuyện một chút được không?	Nói chuyện một chút được không?
+viin	Bà có muốn cháu đến thăm không?	Bà muốn gặp cháu không?
+viin	Ông đợi đến 3 giờ nhé.	Ông hãy đợi đến 3 giờ nhé.
+viin	Bà ngủ đi.	Bà hãy ngủ đi.
+viin	Bà ngủ thêm một chút nhé.	Bà hãy ngủ thêm một chút nhé.
+viin	Bà ngủ ngon nhé.	Bà ngủ ngon nhé.
+viin	Bà ngủ rồi.	Bà ngủ rồi.
+viin	Bà nằm nghiêng cho con lau lưng nhé.	Bà hãy nằm nghiêng, tôi sẽ lau lưng nhé.
+viin	Bà đưa tay ra cho con đo huyết áp nhé.	Bà hãy đưa tay ra, tôi sẽ đo huyết áp nhé.
+viin	Bà mua quà cho con gái nhé.	Bà mua quà cho con gái nhé.
+viin	Bà đợi con một chút nhé.	Bà hãy đợi tôi một chút nhé.
+viin	Giải thích lại được không?	Hãy giải thích lại nhé.
+viin	Chị nói chậm lại được không ạ?	Chị nói chậm lại được không ạ?
+viin	Bà đợi xe đi.	Bà hãy đợi xe đi.
+viin	Ông chờ ở đây nhé.	Ông hãy chờ ở đây nhé.
+viin	Bà giơ tay lên cho con thay áo nhé.	Bà hãy giơ tay lên, tôi sẽ thay áo nhé.
+viin	Ông ngồi dậy cho cháu thay áo nhé.	Ông hãy ngồi dậy, tôi sẽ thay áo nhé.
+viin	Bà mở mắt ra cho con nhỏ thuốc nhé.	Bà hãy mở mắt ra, tôi sẽ nhỏ thuốc nhé.
+viin	Bà mở tivi cho con xem nhé.	Bà hãy mở tivi để tôi xem nhé.
+viin	Bà đừng cử động cho con tiêm nhé.	Bà đừng cử động, tôi sẽ tiêm nhé.
+viin	Bác nằm im cho em đo huyết áp ạ.	Bác hãy nằm im, tôi sẽ đo huyết áp ạ.
+viin	Bà cho con xem vết thương nhé.	Bà cho con xem vết thương nhé.
+viin	Bà mua sữa cho con nhé.	Bà mua sữa cho con nhé.
+viin	Bác đưa chân ra cho cháu xem ạ.	Bác hãy đưa chân ra để tôi xem ạ.
+viin	Bà há miệng ra cho con xem nhé.	Bà hãy há miệng ra để tôi xem nhé.
+viin	Bà ơi, bà ngồi lên cho con chải tóc nhé.	Bà ơi, bà hãy ngồi lên, tôi sẽ chải tóc nhé.
+viin	Em ơi, em đưa bà vào phòng nhé.	Em ơi, em hãy đưa bà vào phòng nhé.
+viin	Em ơi, bác gọi em kìa, em đi lấy nước cho bác nhé.	Em ơi, bác gọi em kìa, em hãy đi lấy nước cho bác nhé.
+viin	Con ơi, bà nhìn con nè.	Con ơi, bà nhìn con nè.
+viin	Con ơi, bà ngồi đây nhé.	Con ơi, bà ngồi đây nhé.
+viin	Cháu ơi, ông nằm nghỉ một chút nhé.	Cháu ơi, ông nằm nghỉ một chút nhé.
+viin	Em ơi, chị ngủ trước nhé.	Em ơi, chị ngủ trước nhé.
+viin	Con ơi, mẹ đợi ở đây nhé.	Con ơi, mẹ đợi ở đây nhé.
+viin	Em ơi, anh đưa bà ra vườn nhé.	Em ơi, anh đưa bà ra vườn nhé.
+viin	Em ơi, em đẩy bà ra vườn nhé.	Em ơi, em hãy đẩy xe lăn đưa bà ra vườn nhé.
+viin	Bà ơi, con đi lấy nước cho bà nhé.	Bà ơi, tôi sẽ đi lấy nước cho bà nhé.
+viin	Chị Lan ơi, em sẽ đưa bà vào phòng nhé.	Chị Lan ơi, em sẽ đưa bà vào phòng nhé.
+viin	Em đưa bà vào phòng nhé em.	Em hãy đưa bà vào phòng nhé.
+viin	Con đi lấy nước cho bà nhé con.	Con hãy đi lấy nước cho bà nhé.
+viin	Cháu ơi! Cháu đỡ ông dậy nhé.	Cháu ơi! Cháu hãy đỡ ông dậy nhé.
+viin	Em ơi, giúp chị được không?	Em ơi, giúp chị được không?
+viin	Con ơi, con lấy giùm mẹ cái áo nhé.	Con ơi, con hãy lấy giúp mẹ cái áo nhé.
+viin	Bác ơi, bác nhìn em nè.	Bác ơi, bác hãy nhìn tôi nè.
+viin	Em ơi, bà đừng đánh em.	Em ơi, bà đừng đánh em.
+viin	Cháu ơi, bà đang đợi cháu đó.	Cháu ơi, bà đang đợi cháu đó.
+viin	Em ơi, mở cửa giúp chị được không?	Em ơi, mở cửa giúp chị được không?
+viin	Con ơi, coi chừng té bây giờ!	Con ơi, cẩn thận kẻo ngã!
+viin	Em ơi, em uống thuốc chưa?	Em ơi, em đã uống thuốc chưa?
+viin	Lan ơi, em đưa bà vào phòng nhé.	Lan ơi, em sẽ đưa bà vào phòng nhé.
+viin	lan ơi, em đẩy bà ra vườn nhé.	Lan ơi, em sẽ đẩy xe lăn đưa bà ra vườn nhé.
+viin	Em Lan ơi, em đi lấy nước cho bác nhé.	Em Lan ơi, em hãy đi lấy nước cho bác nhé.
+viin	Bà Hoa ơi, con đẩy bà ra vườn nhé.	Bà Hoa ơi, tôi sẽ đẩy xe lăn đưa bà ra vườn nhé.
+viin	Bác Nguyễn Văn Nam ơi, con đi lấy nước nhé.	Bác Nguyễn Văn Nam ơi, tôi sẽ đi lấy nước nhé.
+viin	Tanaka san ơi, con đo huyết áp cho bà nhé.	Tanaka san ơi, con sẽ đo huyết áp cho bà nhé.
+viin	Em đưa bà vào phòng nhé Lan.	Em đưa bà vào phòng nhé Lan.
+viin	Con đi lấy nước cho bà nhé ạ.	Tôi sẽ đi lấy nước cho bà nhé ạ.
+viin	Trời ơi, con thương bà quá.	Trời ơi, tôi thương bà quá.
+viin	Mẹ ơi, con đi lấy nước cho mẹ nhé.	Mẹ ơi, tôi sẽ đi lấy nước cho mẹ nhé.
+viin	Y tá ơi, bà gọi con nhé.	Y tá ơi, bà hãy gọi tôi nhé.
+viin	Cả nhà ơi, em đi lấy nước nhé.	Cả nhà ơi, tôi sẽ đi lấy nước nhé.
+viin	Em ơi, con gái bà Hoa đến rồi.	Em ơi, con gái bà Hoa đến rồi.
+viin	Bác ơi, em ơi đến đây.	Bác ơi, em ơi đến đây.
+viin	Em ơi, để mai em làm nhé.	Em ơi, ngày mai tôi sẽ làm nhé.
+viin	Em ơi, bà cần em giúp không?	Em ơi, bà cần em giúp không?
+viin	Bà ơi, bà cần con giúp không?	Bà ơi, bà cần tôi giúp gì không?
+viin	Dạ con nghe đây ạ.	Dạ con nghe đây ạ.
+viin	Hoa ơi, bà gọi con kìa.	Hoa ơi, bà gọi con kìa.
+viin	Con đưa bà đi chơi nhé bà.	Tôi sẽ đưa bà đi chơi nhé.
+viin	Em ơi, em làm xong chưa?	Em ơi, em đã làm xong chưa?
+viin	Em đưa bà vào phòng nhé em ơi.	Em hãy đưa bà vào phòng nhé.
+viin	Em uống thuốc chưa em?	Em đã uống thuốc chưa?
+viin	Con ngồi xuống đi con.	Con hãy ngồi xuống đi con.
+viin	Con lấy cho bà ly nước đi con.	Con hãy lấy cho bà một ly nước đi con.
+viin	Con đo huyết áp cho bà nhé bà.	Con sẽ đo huyết áp cho bà nhé.
+viin	Con kể chuyện cho bà nghe nhé.	Tôi sẽ kể chuyện cho bà nghe nhé.
+viin	Con kể chuyện cho bà nghe đi con.	Con hãy kể chuyện cho bà nghe đi con.
+viin	Con ơi, con bám vào tay bà nhé.	Con ơi, con hãy bám vào tay bà nhé.
+viin	Bà ơi, bà bám vào tay con nhé.	Bà ơi, bà hãy bám vào tay tôi nhé.
+viin	Anh em ơi, em đi lấy nước nhé.	Anh em ơi, tôi sẽ đi lấy nước nhé.
+viin	Bà con ơi, con đi lấy nước nhé.	Bà con ơi, tôi sẽ đi lấy nước nhé.
+viin	Yamada xăng ơi, con đo huyết áp cho bà nhé.	Yamada xăng ơi, con sẽ đo huyết áp cho bà nhé.
+viin	Em ơi, con đi học nhé.	Em ơi, con đi học nhé.
+viin	Em ơi, em ăn xong thì dọn bàn nhé.	Em ơi, em ăn xong thì dọn bàn nhé.
+viin	Em ơi, em ăn rồi nhé.	Em ơi, em ăn rồi nhé.
+viin	Em ơi, em bé ngủ rồi, nhẹ nhàng nhé.	Em ơi, em bé ngủ rồi, nhẹ nhàng nhé.
+viin	Em ơi, em đo lại sau 5 phút nhé.	Em ơi, em hãy đo lại sau 5 phút nhé.
+viin	Em ơi, em đỡ bà dậy, rồi thay áo cho bà nhé.	Em ơi, em đỡ bà dậy, rồi thay áo cho bà nhé.
+viin	Em ơi, em lấy cho chị cái khăn.	Em ơi, em hãy lấy cho chị cái khăn.
+viin	Các em ơi, các em ngồi xuống nhé.	Các em ơi, các em hãy ngồi xuống nhé.
+viin	Em ơi, em đi đâu đấy?	Em ơi, em đi đâu đấy?
+viin	Em gái ơi, em giúp chị nhé.	Em gái ơi, em hãy giúp chị nhé.
+viin	Con ơi, con ngủ ngon nhé.	Con ơi, con hãy ngủ ngon nhé.
+viin	Em ơi, em sẽ khỏe lại nhé.	Em ơi, em sẽ khỏe lại nhé.
+viin	Em ơi, em đừng khóc nhé.	Em ơi, em đừng khóc nhé.
+viin	Em ơi, em về trước nhé, chị làm nốt.	Em ơi, em hãy về trước nhé, chị làm nốt.
+viin	Chị ơi, em về trước nhé.	Chị ơi, em về trước nhé.
+viin	Con cho bà uống thuốc nhé con.	Con hãy cho bà uống thuốc nhé.
+viin	Dạ, em lấy ngay ạ.	Dạ, em lấy ngay ạ.
+viin	Con ơi, con lấy cho bà ly nước.	Con ơi, con hãy lấy cho bà một ly nước.
+viin	Em ơi, em lấy cho chị cái khăn rồi.	Em ơi, em lấy cho chị cái khăn rồi.
+viin	Em ơi, em mở cửa giúp anh.	Em ơi, em hãy mở cửa giúp anh.
+viin	Em ơi, em lấy giùm chị cái ghế.	Em ơi, em hãy lấy giúp chị cái ghế.
+viin	Em ơi, em thay tã cho bà chưa?	Em ơi, em đã thay tã cho bà chưa?
+viin	Em ơi, em thay tã cho bà rồi.	Em ơi, em thay tã cho bà rồi.
+viin	Em ơi, em lấy cho chị cái khăn được không?	Em ơi, em lấy cho chị cái khăn được không?
+viin	Bà ơi, con lấy cho bà ly nước.	Bà ơi, con lấy cho bà một ly nước.
+viin	Bà nắm chặt tay lại nhé.	Bà hãy nắm chặt tay lại nhé.
+viin	Bà há miệng to nhé.	Bà hãy há miệng to nhé.
+viin	Bà hít vào nhé.	Bà hãy hít vào nhé.
+viin	Gãi lưng giúp tôi được không?	Hãy gãi lưng giúp tôi nhé.
+own	vi	ja	Uống từ từ thôi, để không bị sặc.	bị sặc=むせる
+own	vi	ja	Bà hãy nằm yên nhé.	nằm yên=じっとしている
+own	vi	ja	Món này là mạch nha.	mạch nha=水あめ
+own	vi	ja	Bà hãy vịn vai tôi nhé.	vịn vai=肩につかまる
+own	vi	ja	Hãy đút cho tôi ăn nhé.	đút=食べさせる
+own	vi	ja	Bạn hãy xoa lưng giúp tôi nhé.	xoa lưng=背中をなでる
+own	vi	ja	Bà hãy co chân lại nhé.	co chân lại=足を曲げる
+own	vi	ja	Ông hãy ho mạnh lên nhé.	ho=咳
+own	vi	ja	Bà hãy nắm tay tôi nhé.	nắm tay=手を握る
+own	vi	ja	Đờm của ông màu vàng.	Đờm=痰
+own	vi	ja	Ông hãy ngồi yên nhé.	ngồi yên=じっとしている
+own	vi	ja	Hãy nằm yên nhé.	nằm yên=じっとしている
+own	vi	ja	Bà hãy đứng yên đó nhé.	đứng yên=じっとしている
+own	vi	ja	Bà hãy vịn vào vai tôi nhé.	vịn vào vai=肩につかまる
+own	vi	ja	Con sẽ tắm cho bà nhé.	tắm cho=お風呂に入れる
+own	vi	ja	Con đã tắm cho bà xong rồi.	tắm cho=お風呂に入れる
+own	vi	ja	Hôm nay ai tắm cho bà?	tắm cho=お風呂に入れる
+own	vi	ja	Hãy giúp con tắm cho bà.	tắm cho=お風呂に入れる
+own	vi	ja	Tôi sẽ đỡ bà dậy nhé?	đỡ bà dậy=おばあさんを起こす
+own	vi	ja	Tôi sẽ nắm tay bà nhé.	nắm tay=手を握る
+own	vi	ja	Bà hãy ngồi yên, tôi sẽ cắt móng tay nhé.	ngồi yên=じっとしている
+own	vi	ja	Tôi sẽ đo nhiệt độ cho bà nhé.	đo nhiệt độ=体温を測る
+own	vi	ja	Chị Mai đang tắm cho bà Sato.	tắm cho=お風呂に入れる|Chị Mai=マイさん
+own	vi	ja	Em sẽ tắm cho ông nhé.	tắm cho=お風呂に入れる
+own	vi	ja	Nằm yên.	Nằm yên=じっとしている
+own	vi	ja	Bà hãy bám vào đây nhé.	bám vào=つかまる
+own	vi	ja	Hãy ngồi yên nhé.	ngồi yên=じっとしている
+own	vi	ja	Bà hãy ở đây với tôi nhé.	ở đây với tôi=ここに一緒にいて
+own	vi	ja	Hãy giúp tôi tắm cho bà nhé.	tắm cho=お風呂に入れる
+own	vi	ja	Hãy giúp em đỡ bà dậy.	đỡ bà dậy=おばあさんを起こす
+own	vi	ja	Bà hãy rặn đi.	rặn=いきむ
+own	vi	ja	Bà hãy rặn mạnh đi.	rặn=いきむ
+own	vi	ja	Bà hãy ho mạnh lên đi.	ho=咳
+own	vi	ja	Bà ho cả đêm rồi đi khám.	ho=咳
+own	vi	ja	Bà rặn đi nào.	rặn=いきむ
+own	vi	ja	Ông hãy ở lại đây với tôi một lát nhé.	ở lại đây với tôi=ここに一緒にいて
+own	vi	ja	Ông hãy ngồi dậy, tôi sẽ thay áo nhé.	ngồi dậy=起き上がる
+own	vi	ja	Bác hãy nằm im, tôi sẽ đo huyết áp ạ.	nằm im=じっとしている
+own	vi	ja	Bà hãy há miệng ra để tôi xem nhé.	há miệng ra=口を開ける
+own	vi	ja	Em ơi, em hãy đưa bà vào phòng nhé.	Em ơi=ねえ
+own	vi	ja	Em ơi, bác gọi em kìa, em hãy đi lấy nước cho bác nhé.	Em ơi=ねえ
+own	vi	ja	Con ơi, bà nhìn con nè.	Con ơi=ねえ
+own	vi	ja	Con ơi, bà ngồi đây nhé.	Con ơi=ねえ
+own	vi	ja	Cháu ơi, ông nằm nghỉ một chút nhé.	Cháu ơi=ねえ
+own	vi	ja	Em ơi, chị ngủ trước nhé.	Em ơi=ねえ
+own	vi	ja	Con ơi, mẹ đợi ở đây nhé.	Con ơi=ねえ
+own	vi	ja	Em ơi, anh đưa bà ra vườn nhé.	Em ơi=ねえ
+own	vi	ja	Em ơi, em hãy đẩy xe lăn đưa bà ra vườn nhé.	Em ơi=ねえ
+own	vi	ja	Chị Lan ơi, em sẽ đưa bà vào phòng nhé.	Chị Lan=ランさん
+own	vi	ja	Cháu ơi! Cháu hãy đỡ ông dậy nhé.	Cháu ơi=ねえ|đỡ ông dậy=おじいさんを起こす
+own	vi	ja	Em ơi, giúp chị được không?	Em ơi=ねえ
+own	vi	ja	Con ơi, con hãy lấy giúp mẹ cái áo nhé.	Con ơi=ねえ
+own	vi	ja	Bác ơi, bác hãy nhìn tôi nè.	Bác ơi=すみません
+own	vi	ja	Em ơi, bà đừng đánh em.	Em ơi=ねえ
+own	vi	ja	Cháu ơi, bà đang đợi cháu đó.	Cháu ơi=ねえ
+own	vi	ja	Em ơi, mở cửa giúp chị được không?	Em ơi=ねえ
+own	vi	ja	Con ơi, cẩn thận kẻo ngã!	Con ơi=ねえ
+own	vi	ja	Em ơi, em đã uống thuốc chưa?	Em ơi=ねえ
+own	vi	ja	Lan ơi, em sẽ đưa bà vào phòng nhé.	Lan=ランさん
+own	vi	ja	Lan ơi, em sẽ đẩy xe lăn đưa bà ra vườn nhé.	Lan=ランさん
+own	vi	ja	Em Lan ơi, em hãy đi lấy nước cho bác nhé.	Em Lan=ランさん
+own	vi	ja	Bà Hoa ơi, tôi sẽ đẩy xe lăn đưa bà ra vườn nhé.	Bà Hoa=ホアさん
+own	vi	ja	Bác Nguyễn Văn Nam ơi, tôi sẽ đi lấy nước nhé.	Nam=ナムさん
+own	vi	ja	Em ơi, con gái bà Hoa đến rồi.	Em ơi=ねえ|bà Hoa=ホアさん
+own	vi	ja	Bác ơi, em ơi đến đây.	Bác ơi=すみません|em ơi=ねえ
+own	vi	ja	Em ơi, ngày mai tôi sẽ làm nhé.	Em ơi=ねえ
+own	vi	ja	Em ơi, bà cần em giúp không?	Em ơi=ねえ
+own	vi	ja	Hoa ơi, bà gọi con kìa.	Hoa=ホアさん
+own	vi	ja	Em ơi, em đã làm xong chưa?	Em ơi=ねえ
+own	vi	ja	Con ơi, con hãy bám vào tay bà nhé.	Con ơi=ねえ|bám vào=つかまる
+own	vi	ja	Bà ơi, bà hãy bám vào tay tôi nhé.	bám vào=つかまる
+own	vi	ja	Em ơi, con đi học nhé.	Em ơi=ねえ
+own	vi	ja	Em ơi, em ăn xong thì dọn bàn nhé.	Em ơi=ねえ
+own	vi	ja	Em ơi, em ăn rồi nhé.	Em ơi=ねえ
+own	vi	ja	Em ơi, em bé ngủ rồi, nhẹ nhàng nhé.	Em ơi=ねえ
+own	vi	ja	Em ơi, em hãy đo lại sau 5 phút nhé.	Em ơi=ねえ
+own	vi	ja	Em ơi, em đỡ bà dậy, rồi thay áo cho bà nhé.	Em ơi=ねえ|đỡ bà dậy=おばあさんを起こす
+own	vi	ja	Em ơi, em hãy lấy cho chị cái khăn.	Em ơi=ねえ
+own	vi	ja	Em ơi, em đi đâu đấy?	Em ơi=ねえ
+own	vi	ja	Con ơi, con hãy ngủ ngon nhé.	Con ơi=ねえ
+own	vi	ja	Em ơi, em sẽ khỏe lại nhé.	Em ơi=ねえ
+own	vi	ja	Em ơi, em đừng khóc nhé.	Em ơi=ねえ
+own	vi	ja	Em ơi, em hãy về trước nhé, chị làm nốt.	Em ơi=ねえ
+own	vi	ja	Chị ơi, em về trước nhé.	Chị ơi=すみません|về trước=お先に失礼します
+own	vi	ja	Con ơi, con hãy lấy cho bà một ly nước.	Con ơi=ねえ
+own	vi	ja	Em ơi, em lấy cho chị cái khăn rồi.	Em ơi=ねえ
+own	vi	ja	Em ơi, em hãy mở cửa giúp anh.	Em ơi=ねえ
+own	vi	ja	Em ơi, em hãy lấy giúp chị cái ghế.	Em ơi=ねえ
+own	vi	ja	Em ơi, em đã thay tã cho bà chưa?	Em ơi=ねえ
+own	vi	ja	Em ơi, em thay tã cho bà rồi.	Em ơi=ねえ
+own	vi	ja	Em ơi, em lấy cho chị cái khăn được không?	Em ơi=ねえ
+own	ne	ja	भात गिलो भयो।	गिलो भयो=べちゃべちゃになった
+own	ne	ja	भात अलि गिलो भयो।	गिलो भयो=べちゃべちゃになった
+own	ne	ja	भात धेरै गिलो भयो, अर्को पटक पानी कम हाल्नुहोस्।	गिलो भयो=べちゃべちゃになった
+own	ne	ja	उहाँलाई गिलो भात खुवाउनुहोस्।	गिलो=やわらかい|खुवाउनुहोस्=食べさせてください
+own	ne	ja	भात गिलो पकाउनुहोस्।	गिलो=やわらかい
+own	ne	ja	आजको भात गिलो छ।	गिलो=やわらかい
+own	ne	ja	यहाँ बस्नुहोस्।	बस्नुहोस्=座ってください
+own	ne	ja	कुर्सीमा बस्नुहोस्।	बस्नुहोस्=座ってください
+own	ne	ja	यो दाँत थुत्नुपर्छ।	थुत्नुपर्छ=抜かなければならない
+own	ne	ja	नली थुत्नुपर्छ।	नली=管|थुत्नुपर्छ=抜かなければならない
+own	ne	ja	भोलि क्याथेटर थुत्नुपर्ने छ।	थुत्नुपर्ने=抜かなければならない
+own	ne	ja	दाँत थुत्नुपर्छ कि पर्दैन?	थुत्नुपर्छ=抜かなければならない
+own	ne	ja	दाँत थुत्नुपर्दैन।	थुत्नुपर्दैन=抜く必要はない
+own	ne	ja	दाँत पनि थुत्नुपर्छ भन्नुभयो।	थुत्नुपर्छ=抜かなければならない
+own	ne	ja	नली थुत्नुपर्दैन।	नली=管|थुत्नुपर्दैन=抜く必要はない
+own	ne	ja	बुबाको दारी काट्दिनुहोस्।	दारी=ひげ
+own	ne	ja	उहाँको होस छैन।	होस=意識
+own	ne	ja	ध्यान दिनुहोस्।	
+own	ne	ja	यो कागज नहराउनुहोस्।	नहराउनुहोस्=なくさないでください
+own	ne	ja	बाटो नहराउनुहोस्।	
+own	ne	ja	त्यहाँ बस्नुहोस्।	बस्नुहोस्=座ってください
+own	ne	ja	दायाँ फर्किनुहोस्।	दायाँ फर्किनुहोस्=右を向いてください
+own	ne	ja	चोकबाट दायाँ फर्किनुहोस्।	
+own	ne	ja	बायाँतिर फर्किनुहोस्।	बायाँतिर फर्किनुहोस्=左を向いてください
+own	ne	ja	मतिर फर्किनुहोस्।	मतिर फर्किनुहोस्=こちらを向いてください
+own	ne	ja	आज भात गिलो भयो।	गिलो भयो=べちゃべちゃになった
+own	ne	ja	गिलो भात दिनुहोस्।	गिलो=やわらかい
+own	ne	ja	भुइँ गिलो छ।	
+own	ne	ja	कृपया नरिसाउनुहोस्।	नरिसाउनुहोस्=怒らないでください
+own	ne	ja	पेट फुलेर खान सक्नुभएन।	पेट फुलेर=お腹が張って
+own	ne	ja	पेट फुलेको छैन।	पेट फुलेको छैन=お腹は張っていません
+own	ne	ja	पेट फुलेको छ।	पेट फुलेको=お腹が張っている
+own	ne	ja	उहाँलाई घुमाउन लैजान्छु।	घुमाउन लैजान्छु=散歩に連れて行く
+own	ne	ja	ह्वीलचेयर घुमाउन लाने हो?	
+own	ne	ja	बस कति बजे छुट्छ?	बस=バス
+own	ne	ja	बस, अब पुग्यो।	
+own	ne	ja	भात खुवाउनुहोस्।	खुवाउनुहोस्=食べさせてください
+own	ne	ja	यो दिनुहोस्।	यो दिनुहोस्=これをください
+own	ne	ja	पानी पर्न लाग्यो, लुगा उठाउनुहोस्।	लुगा उठाउनुहोस्=洗濯物を取り込んでください|पानी पर्न लाग्यो=雨が降ってきた
+own	ne	ja	उहाँले मलाई हिर्काउनुभयो।	हिर्काउनुभयो=叩く
+own	ne	ja	उहाँले मलाई हिर्काउन खोज्नुभयो।	हिर्काउन खोज्नुभयो=叩こうとする
+own	ne	ja	भित्तामा काँटी हिर्काउनुहोस्।	काँटी=釘
+own	ne	ja	उहाँले नली तान्नुभयो।	नली=管
+own	ne	ja	उहाँले आफैँ नली थुत्नुभयो।	नली=管|थुत्नुभयो=抜いた
+own	ne	ja	उहाँले नली थुत्नुभएन।	नली=管|थुत्नुभएन=抜かなかった
+own	ne	ja	नली नथुत्नुहोस्।	नली=管|नथुत्नुहोस्=抜かないでください
+own	ne	ja	प्लग थुत्नुहोस्।	थुत्नुहोस्=抜く
+own	ne	ja	उहाँले डायपर थुत्नुभयो।	
+own	ne	ja	उहाँले नली निकाल्नुभयो।	नली=管|निकाल्नुभयो=抜く
+own	ne	ja	उहाँले मलाई टोक्नुभयो।	टोक्नुभयो=噛む
+own	ne	ja	मलाई लामखुट्टेले टोक्यो।	
+own	ne	ja	उहाँको अनुहार फुस्रो छ।	अनुहार फुस्रो=顔色が悪い
+own	ne	ja	आज दम बढेको छ।	दम=喘息
+own	ne	ja	जुत्ता लगाइदिनुहोस्।	लगाइदिनुहोस्=履かせてください
+own	ne	ja	म फर्कुन्जेल यहाँ बस्नुहोस्।	बस्नुहोस्=座ってください
+own	vi	ja	Pha nước cho bà đặc lại nhé.	Pha nước cho bà đặc lại=とろみをつける
+own	vi	ja	Bà uống nước đặc nhé.	nước đặc=とろみのついた水
+own	vi	ja	Bà uống trà đặc.	
+own	vi	ja	Cho bột làm đặc vào nước.	bột làm đặc=とろみ剤
+own	vi	ja	Bà ăn đi kẻo nguội.	nguội=冷める
+own	vi	ja	Đừng để đó kẻo rơi.	rơi=落ちる
+own	vi	ja	Bà đừng với tay.	với tay=手を伸ばす
+own	vi	ja	Bà ngửa đầu ra sau nhé.	ngửa đầu ra sau=頭を後ろに倒す
+own	vi	ja	Bà ngước đầu lên nhé.	ngước đầu lên=顔を上げる
+own	vi	ja	Bụng đau âm ỉ.	đau âm ỉ=鈍く痛む
+own	vi	ja	Bụng đau quặn.	đau quặn=差し込むように痛む
+own	vi	ja	Cả người ê ẩm.	ê ẩm=体が痛い
+own	vi	ja	Vết thương xót lắm.	xót=しみて痛い
+own	vi	ja	Bà đừng nhoài người ra.	nhoài người ra=身を乗り出す
+own	vi	ja	Bà hãy nắm chặt tay lại nhé.	nắm chặt tay lại=こぶしを握る
+own	vi	ja	Bà hãy há miệng to nhé.	há miệng to=口を開ける
+own	vi	ja	Đút từ từ thôi.	Đút=食べさせる
+own	vi	ja	Đút tiền vào khe.	
+own	vi	ja	Bà hãy hít vào nhé.	hít vào=息を吸う
+own	vi	ja	Đừng hít vào khói thuốc.	
+own	vi	ja	Lưng bà bị loét.	loét=床ずれ
+own	vi	ja	Bà bị loét dạ dày.	
+own	vi	ja	Con bà mới tới.	Con bà=お子さん
+own	vi	ja	Con của bà có khỏe không?	Con của bà=お子さん
+own	vi	ja	Đo nhiệt độ phòng.	
+own	vi	ja	Hãy gãi lưng giúp tôi nhé.	gãi lưng=背中をかく
+own	vi	ja	Cơm nguội rồi.	nguội rồi=冷めてしまいました
+own	vi	ja	Cơm sắp nguội rồi.	
+own	ja	vi	ひざが腫れています。	ひざ=đầu gối
+own	ja	vi	膝が赤いです。	膝=đầu gối
+own	ja	vi	膝を伸ばしてください。	膝=đầu gối
+own	ja	vi	膝から血が出ています。	膝=đầu gối
+own	ja	vi	膝をぶつけました。	膝=đầu gối
+own	ja	vi	膝をさすってあげてください。	膝=đầu gối
+own	ja	vi	膝にあざがあります。	
+own	ja	vi	膝の上に置いてください。	
+own	ja	ne	車から降ろしてください。	降ろし=ओराल्नु
+own	ja	ne	ベッドから降ろしてください。	降ろし=ओराल्नु
+own	ja	ne	車椅子から降ろしてください。	降ろし=ओराल्नु
+own	ja	ne	利用者さんをベッドから降ろしてください。	降ろし=ओराल्नु
+own	ja	ne	車から降ろしました。	降ろし=ओरालेँ
+own	ja	ne	荷物を車から降ろしてください。	降ろし=ओराल्नु
+own	ja	ne	バスから降ろしますね。	降ろし=ओराल्नु
+own	ja	vi	車から降ろしてください。	車から降ろし=đỡ xuống xe
+own	ja	vi	車から降ろしました。	車から降ろし=đỡ xuống xe
+own	ja	vi	バスから降ろしますね。	バスから降ろし=đỡ xuống xe buýt
+own	ja	vi	利用者さんを車から降ろしてください。	車から降ろし=đỡ xuống xe|利用者さん=người được chăm sóc
+own	ja	vi	荷物を車から降ろしてください。	
+own	ja	ne	おしっこをするとしみるそうです。	おしっこをするとしみ=पिसाब गर्दा पोल्ने
+own	ja	ne	傷がしみます。	しみ=पोल्नु
+own	ja	ne	消毒液がしみます。	消毒液=कीटाणुनाशक झोल|しみ=पोल्नु
+own	ja	ne	口内炎がしみて食べられません。	しみて食べられません=पोलेर खान सकिँदैन|口内炎=मुखको घाउ
+own	ja	ne	この薬は少ししみますよ。	しみ=पोल्नु
+own	ja	vi	この薬は少ししみますよ。	しみ=xót
+own	ja	ne	冷たい水が歯にしみます。	歯にしみ=दाँत सिरिङ्ग हुने
+own	ja	ne	傷にしみて痛いです。	しみ=पोलेर
+own	ja	vi	消毒液がしみます。	しみ=xót
+own	ja	ne	まだいらっしゃいません。	まだいらっしゃいません=अझै आउनुभएको छैन
+own	ja	ne	ご家族はまだいらっしゃいません。	まだいらっしゃいません=अझै आउनुभएको छैन
+own	ja	vi	口内炎がしみて食べられません。	口内炎=nhiệt miệng
+own	ja	ne	大根に味がしみておいしいですね。	大根=मूला
+own	ja	ne	おしっこの時にしみます。	おしっこの時にしみ=पिसाब गर्दा पोल्ने
+own	ja	ne	今朝はしみるね。	
+own	ja	vi	今朝は少ししみるね。	
+own	ja	ne	お味噌汁がしみておいしい。	
+own	ja	ne	足をベッドから下ろしてください。	下ろし=ओराल्नु
+own	ja	vi	荷物をバスから降ろしてください。	
+own	ja	ne	まだいらっしゃいませんか。	
+own	ja	vi	膝掛けを持ってきてください。	
+own	ja	vi	膝が悪いです。	
+own	ja	ne	歯がしみます。	歯がしみ=दाँत सिरिङ्ग हुने
+own	ja	vi	車から降りてください。	
+whovi	トイレにお連れしてください。	利用者さんをトイレにお連れしてください。
+whovi	車椅子で食堂にお連れしてください。	利用者さんを車椅子で食堂にお連れしてください。
+whovi	佐藤さんをトイレにお連れしてください。	佐藤さんをトイレにお連れしてください。
+whovi	お部屋までお連れします。	お部屋までお連れします。
+whovi	トイレにお連れしてもらえますか。	利用者さんをトイレにお連れしてもらえますか。
+whovi	ご家族をお部屋にお連れしてください。	ご家族をお部屋にお連れしてください。
+whone	全部召し上がりました。	利用者さんが全部召し上がりました。
+whone	お昼は召し上がりましたか。	お昼は召し上がりましたか。
+whone	朝から何も召し上がっていません。	利用者さんが朝から何も召し上がっていません。
+whone	田中さんは全部召し上がりました。	田中さんは全部召し上がりました。
+whone	今、お休みになっています。	利用者さんは今、眠っています。
+whone	お休みになっていますか。	利用者さんは眠っていますか。
+whone	ぐっすりお休みになっていますよ。	利用者さんはぐっすり眠っていますよ。
+whovi	車椅子に移ってもらいましょう。	利用者さんに車椅子に移ってもらいましょう。
+whovi	ベッドで横になってもらいましょうか。	利用者さんにベッドで横になってもらいましょうか。
+whovi	先生に見てもらいましょう。	先生に見てもらいましょう。
+whovi	私をトイレにお連れしてください。	私をトイレにお連れしてください。
+whovi	昨日は全部召し上がりました。	利用者さんが昨日は全部召し上がりました。
+whovi	ご飯を召し上がりました。	利用者さんがご飯を召し上がりました。
+whovi	半分召し上がって、薬も飲まれました。	半分召し上がって、薬も飲まれました。
+whovi	受付までお連れして。	利用者さんを受付までお連れして。
+whovi	一緒にトイレにお連れしてください。	利用者さんを一緒にトイレにお連れしてください。
+whovi	佐藤さんは、ご飯を召し上がりませんでした。	佐藤さんは、ご飯を召し上がりませんでした。
+whovi	もう召し上がりましたよ。	利用者さんがもう召し上がりましたよ。
+whovi	どうぞ召し上がってください。	どうぞ召し上がってください。
+whovi	何を召し上がりますか。	何を召し上がりますか。
+whone	お客様は全部召し上がりました。	お客様は全部召し上がりました。
+whone	お茶をお持ちしました。どうぞ召し上がれ。	お茶をお持ちしました。どうぞ召し上がれ。
+whovi	お薬は飲まれました。	利用者さんがお薬は飲まれました。
+whovi	朝の薬はもう飲まれましたよ。	利用者さんが朝の薬はもう飲まれましたよ。
+whovi	お薬は飲まれましたか。	お薬は飲まれましたか。
+whovi	薬はまだ飲まれていません。	利用者さんが薬はまだ飲まれていません。
+whovi	佐藤さん、お薬は飲まれました。	佐藤さん、お薬は飲まれました。
+whovi	お休みになっていますか。	利用者さんは眠っていますか。
+whone	もうお休みになっていますか。	利用者さんはもう眠っていますか。
+whovi	まだお休みになっていますか。	利用者さんはまだ眠っていますか。
+whone	今日はお休みになっていますか。	今日はお休みになっていますか。
+whovi	お店はお休みになっていますか。	お店はお休みになっていますか。
+whone	よくお休みになれましたか。	よくお休みになれましたか。
+whone	ぐっすりお休みになっています。	利用者さんはぐっすり眠っています。
+whovi	お休みになっていますので、静かにしてください。	利用者さんは眠っていますので、静かにしてください。
+whone	お休みになってください。	お休みになってください。
+whone	薬を飲んでもらいました。	利用者さんに薬を飲んでもらいました。
+whone	お薬を飲んでもらってください。	利用者さんにお薬を飲ませてください。
+whone	お風呂に入ってもらいました。	利用者さんにお風呂に入ってもらいました。
+whone	着替えてもらいました。	利用者さんに着替えてもらいました。
+whone	トイレに行ってもらいました。	利用者さんにトイレに行ってもらいました。
+whone	薬を飲んでもらった。	利用者さんに薬を飲んでもらった。
+whone	朝の薬を飲んでもらってください。	利用者さんに朝の薬を飲ませてください。
+whone	口内炎がしみて食べられません。	口内炎がしみて食べられません。
+whone	冷たい水が歯にしみます。	冷たい水が歯にしみます。
+whone	薬を取りに行ってもらいました。	薬を取りに行ってもらいました。
+whone	車から降ろしてください。	車から降ろしてください。
+whone	ベッドから降ろしてください。	ベッドから降ろしてください。
+whone	まだいらっしゃいません。	まだいらっしゃいません。
+whone	おしっこをするとしみるそうです。	おしっこをするとしみるそうです。
+whone	傷がしみます。	傷がしみます。
+whovi	薬を飲んでもらいました。	利用者さんに薬を飲んでもらいました。
+whovi	お薬を飲んでもらってください。	利用者さんにお薬を飲ませてください。
+whovi	お風呂に入ってもらいました。	利用者さんにお風呂に入ってもらいました。
+whovi	車から降ろしてください。	車から降ろしてください。
+whovi	バスから降ろしますね。	バスから降ろしますね。
+whovi	ひざが腫れています。	ひざが腫れています。
+whovi	膝から血が出ています。	膝から血が出ています。
+whovi	まだ来ていません。	まだ来ていません。
+whovi	消毒液がしみます。	消毒液がしみます。
+whone	車椅子から降ろすのを手伝ってください。	車椅子から降ろすのを手伝ってください。
+whone	車椅子から降ろすときは、ブレーキをかけてください。	車椅子から降ろすときは、ブレーキをかけてください。
+whone	ベッドから降ろす前に靴を履かせてください。	ベッドから降ろす前に靴を履かせてください。
+whone	薬を塗ったらしみました。	薬を塗ったら、しみました。
+whovi	薬を塗ったらしみました。	薬を塗ったら、しみました。
+whovi	消毒したらしみて痛がっていました。	消毒したら、しみて痛がっていました。
+whone	消毒したらしみて痛がっていました。	消毒したら、しみて痛がっていました。
+whovi	車から降ろすのを手伝ってください。	車から降ろすのを手伝ってください。
+whovi	まだ帰っていません。	まだ帰っていません。
+own	ne	ja	औषधि पछि भात खुवाउनुहोस्।	खुवाउनुहोस्=食べさせてください
+own	ne	ja	औषधि दिएपछि खाना अघि फलफूल खुवाउनुहोस्।	खुवाउनुहोस्=食べさせてください
+own	ne	ja	औषधि दिनुहोस् र खाना सँग फलफूल खुवाउनुहोस्।	खुवाउनुहोस्=食べさせてください
+own	ne	ja	औषधिपछि खाना अघि सुप खुवाउनुहोस्।	खुवाउनुहोस्=食べさせてください

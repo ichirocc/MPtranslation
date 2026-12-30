@@ -12,6 +12,7 @@ use std::sync::LazyLock;
 
 mod care;
 pub mod ja_tone;
+pub mod ja_unsaid;
 pub mod ne_digits;
 pub mod vi_unsaid;
 pub use care::care_fix;
@@ -151,7 +152,9 @@ pub fn finish_ja_from_ne(ja: &str, source_ne: &str) -> String {
     if !j::is_match(&NE_HONORIFIC_THIRD, source_ne) || j::is_match(&NE_GENDERED_PERSON, source_ne) {
         return t;
     }
-    let d = j::replace(&JA_GUESSED_PRONOUN, &t, "", 0);
+    // यो उहाँको होइन: これは彼のものではありません said "this is not a thing" without 彼の
+    let d = j::replace(&ja_unsaid::OWNER, &t, "あの方の", 0);
+    let d = j::replace(&JA_GUESSED_PRONOUN, &d, "", 0);
     let d = j::replace(&LEADING_COMMAS, &d, "", 1).replace("。、", "。");
     if d.chars().all(|c| matches!(c, '。' | '！' | '？')) {
         t
