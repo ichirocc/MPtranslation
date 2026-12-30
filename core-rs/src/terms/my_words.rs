@@ -57,6 +57,17 @@ pub struct MyWords(
 
 /// what follows a place, or ends it
 const PLACE_ENDS: [char; 7] = ['市', '町', '村', '郡', '県', '駅', '湖'];
+/// a place is also looked for with these after it, read so (辰居 -> 辰居市, たついし)
+const PLACE_KINDS: [(&str, &str); 4] =
+    [("市", "シ"), ("町", "マチ"), ("村", "ムラ"), ("郡", "グン")];
+/// characters of a place written in hiragana, at least
+const PLACE_KANA: usize = 5;
+/// a place further in sound than the very one (PLACE_FAR) is taken when the CTC head believed in it at least this much
+/// against what was written
+const PLACE_HEARD: f32 = -4.0;
+const PLACE_FAR: f32 = 0.3;
+/// for a place one character other: the CTC head may believe in what was written far more
+const PLACE_ALIKE: f32 = 12.0;
 
 fn is_kanji(c: char) -> bool {
     ('\u{4e00}'..='\u{9fff}').contains(&c) || c == '々'
@@ -139,6 +150,25 @@ impl MyWords {
                 Some((w, r, c.next().filter(|k| *k == "title" || *k == "place")))
             })
             .filter(|(w, r, _)| !w.is_empty() && !r.is_empty() && !w.contains('|'))
+            .collect();
+        let named: std::collections::HashSet<&str> = rows.iter().map(|x| x.0).collect();
+        let kinds: Vec<(String, String)> = rows
+            .iter()
+            .filter(|x| x.2 == Some("place") && !x.0.ends_with(PLACE_ENDS))
+            .flat_map(|x| {
+                PLACE_KINDS
+                    .iter()
+                    .map(move |(k, r)| (format!("{}{k}", x.0), format!("{}{r}", x.1)))
+            })
+            .filter(|x| !named.contains(x.0.as_str()))
+            .collect();
+        let rows: Vec<(&str, &str, Option<&str>)> = rows
+            .into_iter()
+            .chain(
+                kinds
+                    .iter()
+                    .map(|x| (x.0.as_str(), x.1.as_str(), Some("place"))),
+            )
             .collect();
         let free: std::collections::HashSet<&str> =
             rows.iter().filter(|x| x.2.is_none()).map(|x| x.0).collect();
@@ -256,16 +286,41 @@ impl MyWords {
                 });
             let place = self.2.contains(&word.word);
             let (allowed, more) = if place {
-                // a place of the table: as a city, town or village, of the very sound, never over another of the user's words
+                // a place of the table: as a city, town or village, never over another of the user's words. Of the very
+                // sound; or, the whole name with 市, 町, 村 or 郡 written as a word of its own, about the sound when the CTC
+                // head heard it about as well as what was written (竜井橋 for 辰居市) or one character is other; in
+                // hiragana only the very sound of a long name with 市, 町, 村 or 郡
                 let p: String = piece.iter().collect();
-                let ends = word.word.ends_with(PLACE_ENDS)
-                    || text.get(c.to).is_some_and(|x| PLACE_ENDS.contains(&x.0));
-                (
-                    ends && !kana
+                let whole = word.word.ends_with(PLACE_ENDS);
+                let ends = whole || text.get(c.to).is_some_and(|x| PLACE_ENDS.contains(&x.0));
+                let before = c.from.checked_sub(1).map(|i| text[i].0);
+                // 南三居村 for 南竜居村: one character other, not the last one, of a name of four or more
+                let w: Vec<char> = word.word.chars().collect();
+                let alike = w.len() >= 4
+                    && w.len() == piece.len()
+                    && w.last() == piece.last()
+                    && w.iter().zip(&piece).filter(|(a, b)| a != b).count() == 1;
+                let sound = if kana {
+                    whole
                         && c.distance == 0.0
-                        && p != word.word
-                        && !self.0.terms.iter().any(|t| t.word == p),
-                    CUE,
+                        && piece.len() >= PLACE_KANA
+                        && before.is_none_or(|b| !is_hiragana(b))
+                } else {
+                    c.distance == 0.0
+                        || whole
+                            && c.distance <= PLACE_FAR
+                            && (c.gap >= PLACE_HEARD || alike)
+                            && before.is_none_or(|b| {
+                                !is_kanji(b) && !('\u{30A1}'..='\u{30FA}').contains(&b)
+                            })
+                };
+                (
+                    ends && sound && p != word.word && !self.0.terms.iter().any(|t| t.word == p),
+                    if alike && !kana {
+                        CUE + PLACE_ALIKE
+                    } else {
+                        CUE
+                    },
                 )
             } else if particle || other {
                 (false, 0.0)
@@ -544,6 +599,44 @@ mod tests {
             "竜井さんに"
         );
         assert_eq!(after(rows, "竜井\n", "竜井に", 0, "辰居", 6.0), "竜井に");
+        // with 市 after it; in hiragana five or more characters
+        assert_eq!(
+            after(
+                "辰居\tタツイ\tplace\n",
+                "竜井\n",
+                "竜井市に",
+                0,
+                "辰居市",
+                6.0
+            ),
+            "辰居市に"
+        );
+        assert_eq!(
+            after("辰居\tタツイ\tplace\n", "", "たついしに", 0, "辰居市", 6.0),
+            "たついしに"
+        );
+        assert_eq!(
+            after(
+                "辰居\tタツイ\tplace\n",
+                "",
+                "ふたついしに",
+                1,
+                "辰居市",
+                6.0
+            ),
+            "ふたついしに"
+        );
+        assert_eq!(
+            after(
+                "南辰\tナンタツ\tplace\n",
+                "",
+                "なんたつしに",
+                0,
+                "南辰市",
+                6.0
+            ),
+            "南辰市に"
+        );
     }
 
     /// a word in hiragana written in katakana after another, or in kanji of the same reading
