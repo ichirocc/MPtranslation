@@ -15,6 +15,7 @@ pub mod prefs;
 pub mod theme;
 mod words;
 
+use crate::care;
 use crate::engine::{self, Event};
 use crate::logfile;
 use crate::logic;
@@ -450,7 +451,7 @@ fn pick_folder(owner: HWND, title: &str) -> Option<PathBuf> {
 
 /// File picker for a GGUF LoRA.
 fn pick_lora(owner: HWND) -> Option<String> {
-    pick_file(owner, w!("GGUF LoRA (*.gguf)"), w!("*.gguf"))
+    pick_file(owner, w!("LoRA か、その鍵"), w!("*.gguf;*.tsv;*.txt"))
 }
 
 fn pick_file(owner: HWND, name: PCWSTR, files: PCWSTR) -> Option<String> {
@@ -995,6 +996,7 @@ impl App {
                     self.show_prefs();
                 }
             }
+            Event::CareDone(r) => self.on_care_done(r),
             Event::LoraDone { rc, path } => self.on_lora_done(rc, path),
             Event::ModelsDeleted(left) => return Some(Ask::ModelsDeleted(left)),
             Event::LookedForNew => self.show_prefs(),
@@ -1786,7 +1788,12 @@ impl App {
             true => models::missing_files(&dir, &models::ALL_GROUPS),
             false => Vec::new(),
         };
-        if hand.is_empty() && speech.is_empty() {
+        // a new version of what was learned about care work; used from the next start
+        let care = to == dir
+            && !self.settings.lora_disabled
+            && care::has_key()
+            && models::care_to_fetch(&dir).is_some();
+        if hand.is_empty() && speech.is_empty() && !care {
             return;
         }
         let stop = Arc::new(AtomicBool::new(false));
@@ -1809,6 +1816,14 @@ impl App {
                 if !of_speech {
                     engine::post(Event::HandReader(got.clone()));
                 }
+            }
+            if care && got.is_ok() {
+                // the conversation goes on with the version before it
+                got = match care::fetch(&to, &stop) {
+                    Ok(_) => Ok(()),
+                    Err(care::CareError::Cancelled) => Err(String::new()),
+                    Err(e) => Err(format!("LoRA: {e:?}")),
+                };
             }
             engine::post(Event::PartsDone(got));
         });
@@ -3141,6 +3156,69 @@ impl App {
         });
     }
 
+    /// The user chose a file for the LoRA: the LoRA itself, or the key of the one the app fetches.
+    fn take_lora(&mut self, path: String) {
+        match care::read_key(Path::new(&path)) {
+            Some(key) => self.take_care_key(&key),
+            None if path.to_lowercase().ends_with(".gguf") => self.start_lora(path),
+            None => self.status("鍵のファイルではありません"),
+        }
+    }
+
+    fn take_care_key(&mut self, key: &care::Key) {
+        if !self.engine_ready || self.initializing || self.lora_busy {
+            self.status("モデルの準備ができてから、もう一度選んでください");
+            return;
+        }
+        if !care::keep_key(key) {
+            self.status("鍵を保存できませんでした");
+            return;
+        }
+        // the same file must not be fetched twice at once
+        if self.parts.is_some() {
+            self.status("鍵を保存しました。いまの取り込みが終わってから、もう一度選んでください");
+            return;
+        }
+        // where the models of this start are: only there it is found at the next one
+        let dir = self.init_dir.clone();
+        if models::writable_model_dir(&dir) != dir {
+            self.status("モデルのフォルダに書き込めないため、追加学習を入れられません");
+            return;
+        }
+        self.lora_busy = true;
+        self.set_controls_enabled(false);
+        self.status("介護用の追加学習をダウンロード中（約 30 MB）...");
+        std::thread::spawn(move || {
+            let r = care::fetch(&dir, &AtomicBool::new(false)).map_err(|e| match e {
+                care::CareError::Key => {
+                    care::forget_key();
+                    "この鍵では開けません。鍵のファイルを確かめてください".to_string()
+                }
+                e => {
+                    log(&format!("LoRA not fetched: {e:?}"));
+                    "追加学習を取り込めませんでした。次の起動でもう一度試します".to_string()
+                }
+            });
+            engine::post(Event::CareDone(r));
+        });
+    }
+
+    fn on_care_done(&mut self, r: Result<PathBuf, String>) {
+        self.lora_busy = false;
+        self.set_controls_enabled(self.engine_ready);
+        match r {
+            Ok(p) => self.start_lora(p.to_string_lossy().into_owned()),
+            Err(m) => {
+                // the next start tries again only with the LoRA switched on
+                if care::has_key() && self.settings.lora_disabled {
+                    self.settings.lora_disabled = false;
+                    self.settings.save();
+                }
+                self.status(&m);
+            }
+        }
+    }
+
     fn on_lora_done(&mut self, rc: i32, path: Option<String>) {
         self.lora_busy = false;
         self.set_controls_enabled(self.engine_ready);
@@ -3755,7 +3833,7 @@ fn choose_lora(owner: HWND) {
     let ok = with_app(|a| a.engine_ready && !a.initializing && !a.lora_busy).unwrap_or(false);
     if ok {
         if let Some(p) = pick_lora(owner) {
-            with_app(|a| a.start_lora(p));
+            with_app(|a| a.take_lora(p));
         }
     }
 }

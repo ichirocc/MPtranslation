@@ -566,6 +566,11 @@ fn take(hwnd: HWND) {
     let Some(path) = super::pick_file(hwnd, kind, files) else {
         return;
     };
+    if let Some(key) = crate::care::read_key(std::path::Path::new(&path)) {
+        super::with_app(|a| a.take_care_key(&key));
+        with_view(|v| v.tell("鍵のファイルです。結果は設定に出ます".into(), false));
+        return;
+    }
     let new = match words::read_shared(std::path::Path::new(&path)) {
         Ok(Shared::Words(new)) => new,
         Ok(Shared::Learned) => {

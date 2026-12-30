@@ -21,6 +21,12 @@ pub const GROUP_HAND: &str = "ocr-hand";
 /// Tells voices apart, for recordings in which two people speak; only for those who ask for it,
 /// not part of `ALL_GROUPS`.
 pub const GROUP_VOICES: &str = "voices";
+/// What the translation model has learned about care work (a LoRA). It lies in public encrypted
+/// only and is fetched by `care.rs`, for those who gave the app its key; never put into an
+/// installer: not part of `ALL_GROUPS`.
+pub const GROUP_CARE: &str = "translation-care";
+/// How the files of `GROUP_CARE` are named: `Care_lora_<version>.gguf`.
+const CARE_PREFIX: &str = "Care_lora_";
 pub const ALL_GROUPS: [&str; 4] = [GROUP_TRANSLATION, GROUP_ASR_JA, GROUP_ASR_NE, GROUP_ASR_VI];
 
 pub const PLAMO: &str = "plamo-3-translate-0.8b-Q4_K_M.gguf";
@@ -55,6 +61,21 @@ pub struct ModelFile {
     pub url: String,
     pub size: u64,
     pub sha256: String,
+    /// `GROUP_CARE` only: SHA-256 of the files put in by hand that this one takes the place of.
+    #[serde(default)]
+    pub replaces: Vec<String>,
+    /// `GROUP_CARE` only: the encrypted file `url` leads to (`size` and `sha256` are those of the
+    /// opened one).
+    #[serde(default)]
+    pub enc: Option<Encrypted>,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct Encrypted {
+    /// bound into the encryption (AAD)
+    pub version: String,
+    pub size: u64,
+    pub sha256: String,
 }
 
 #[derive(Deserialize)]
@@ -85,7 +106,8 @@ pub fn missing_files(dir: &Path, groups: &[&str]) -> Vec<ModelFile> {
     MANIFEST
         .files
         .iter()
-        .filter(|f| groups.contains(&f.group.as_str()) && !is_complete(&dir.join(&f.target), f))
+        .filter(|f| f.enc.is_none() && groups.contains(&f.group.as_str()))
+        .filter(|f| !is_complete(&dir.join(&f.target), f))
         .cloned()
         .collect()
 }
@@ -94,6 +116,83 @@ pub fn missing_files(dir: &Path, groups: &[&str]) -> Vec<ModelFile> {
 pub fn voices(dir: &Path) -> Option<String> {
     let there = missing_files(dir, &[GROUP_VOICES]).is_empty();
     there.then(|| dir.join(VOICES).to_string_lossy().into_owned())
+}
+
+/// A file name of `GROUP_CARE`, of any version.
+fn is_care(name: &str) -> bool {
+    name.starts_with(CARE_PREFIX) && name.ends_with(".gguf")
+}
+
+/// A LoRA of `GROUP_CARE` in `dir`: chosen by the app, so a newer version may take its place.
+fn is_fetched_care(dir: &Path, path: &Path) -> bool {
+    path.parent() == Some(dir)
+        && path
+            .file_name()
+            .is_some_and(|n| is_care(&n.to_string_lossy()))
+}
+
+/// The LoRA to use. `picked`: the file the user chose, when it is there. A file put in by hand
+/// (chosen, or personal_lora.gguf) stays in use, unless the fetched one (`care`) says that it is a
+/// later version of just that file.
+fn lora_of(dir: &Path, picked: Option<&Path>, care: Option<&ModelFile>) -> Option<PathBuf> {
+    let default = dir.join(DEFAULT_LORA);
+    // the user gave the key and had this one fetched: personal_lora.gguf has had its day
+    let fetched = picked.is_some_and(|p| is_fetched_care(dir, p));
+    let by_hand = picked
+        .map(Path::to_path_buf)
+        .or_else(|| default.is_file().then(|| default.clone()))
+        .filter(|_| !fetched);
+    let care = care.filter(|f| is_complete(&dir.join(&f.target), f));
+    match (by_hand, care) {
+        (Some(p), Some(f)) => {
+            let earlier = !f.replaces.is_empty()
+                && sha256_of(&p)
+                    .is_ok_and(|h| f.replaces.iter().any(|r| r.eq_ignore_ascii_case(&h)));
+            Some(if earlier { dir.join(&f.target) } else { p })
+        }
+        (Some(p), None) => Some(p),
+        (None, Some(f)) => Some(dir.join(&f.target)),
+        // the new version is not there yet: the one before it
+        (None, None) => care_files(dir)
+            .pop()
+            .map(|n| dir.join(n))
+            .or_else(|| default.is_file().then_some(default)),
+    }
+}
+
+/// The names of all versions in `dir`, the latest last.
+fn care_files(dir: &Path) -> Vec<String> {
+    let Ok(rd) = fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut all: Vec<String> = rd
+        .flatten()
+        .filter(|e| e.path().is_file())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| is_care(n))
+        .collect();
+    all.sort();
+    all
+}
+
+/// Earlier versions, once the listed one is there. Only names of our own.
+fn remove_old_care(dir: &Path, care: Option<&ModelFile>) -> Vec<String> {
+    let Some(f) = care.filter(|f| is_complete(&dir.join(&f.target), f)) else {
+        return Vec::new();
+    };
+    let mut old = care_files(dir);
+    old.retain(|n| *n != f.target && fs::remove_file(dir.join(n)).is_ok());
+    old
+}
+
+/// The LoRA of the list, when it is not in `dir` yet.
+pub fn care_to_fetch(dir: &Path) -> Option<&'static ModelFile> {
+    care().filter(|f| !is_complete(&dir.join(&f.target), f))
+}
+
+/// The LoRA of the list.
+pub fn care() -> Option<&'static ModelFile> {
+    MANIFEST.files.iter().find(|f| f.group == GROUP_CARE)
 }
 
 pub fn total_bytes(files: &[ModelFile]) -> u64 {
@@ -141,16 +240,15 @@ pub fn validate(dir: &Path, override_lora: Option<&str>, lora_disabled: bool) ->
     let mut missing = Vec::new();
     let override_ok = override_lora
         .filter(|p| !p.is_empty())
-        .map(|p| Path::new(p).is_file());
+        // (a version the app fetched may have been replaced since)
+        .map(|p| Path::new(p).is_file() || is_fetched_care(dir, Path::new(p)));
     let missing_override_lora = !lora_disabled && override_ok == Some(false);
-    let lora = if lora_disabled {
-        None
-    } else if override_ok == Some(true) {
-        override_lora.map(str::to_string)
-    } else if dir.join(DEFAULT_LORA).is_file() {
-        Some(s(DEFAULT_LORA))
-    } else {
-        None
+    let picked = override_lora.filter(|_| override_ok == Some(true));
+    let lora = match lora_disabled {
+        true => None,
+        false => {
+            lora_of(dir, picked.map(Path::new), care()).map(|p| p.to_string_lossy().into_owned())
+        }
     };
     const MB: u64 = 1024 * 1024;
     if !at_least(&dir.join(PLAMO), 100 * MB) {
@@ -490,6 +588,7 @@ pub fn remove_obsolete(dir: &Path) -> Vec<String> {
             gone.push(part);
         }
     }
+    gone.extend(remove_old_care(dir, care()));
     gone
 }
 
@@ -497,7 +596,8 @@ pub fn remove_obsolete(dir: &Path) -> Vec<String> {
 /// a LoRA or anything the user put there.
 pub fn downloaded(dir: &Path) -> Vec<PathBuf> {
     let made = MANIFEST.whisper_tokens.iter().map(|w| w.target.as_str());
-    let names = MANIFEST.files.iter().map(|f| f.target.as_str()).chain(made);
+    let models = MANIFEST.files.iter().filter(|f| f.group != GROUP_CARE);
+    let names = models.map(|f| f.target.as_str()).chain(made);
     let mut all: Vec<PathBuf> = names
         .chain(OLD_VIETNAMESE.iter().map(|(n, _)| *n))
         .chain([VIETNAMESE_V3, VIETNAMESE_V2])
@@ -645,6 +745,84 @@ mod tests {
         assert_eq!(file_mark(&p).unwrap(), "0.0 MB・ba7816bf");
         fs::remove_file(&p).unwrap();
         assert!(file_mark(&p).is_err());
+    }
+
+    #[test]
+    fn a_fetched_lora_never_pushes_out_a_file_of_the_user() {
+        let d = std::env::temp_dir().join(format!("magi_care_{}", std::process::id()));
+        fs::create_dir_all(&d).unwrap();
+        let put = |n: &str, b: &[u8]| fs::write(d.join(n), b).unwrap();
+        let uses = |picked: Option<&Path>, f: &ModelFile| {
+            lora_of(&d, picked, Some(f))
+                .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+        };
+        let mut new = ModelFile {
+            group: GROUP_CARE.into(),
+            required: false,
+            target: "Care_lora_20270102.gguf".into(),
+            url: String::new(),
+            size: 3,
+            sha256: String::new(),
+            replaces: Vec::new(),
+            enc: None,
+        };
+        assert_eq!(uses(None, &new), None);
+        // the version before it works until the new one is whole
+        put("Care_lora_20270101.gguf", b"old one");
+        put(&new.target, b"ne");
+        fs::rename(d.join(&new.target), d.join(format!("{}.part", new.target))).unwrap();
+        assert_eq!(uses(None, &new).unwrap(), "Care_lora_20270101.gguf");
+        assert!(remove_old_care(&d, Some(&new)).is_empty());
+        put(&new.target, b"new");
+        assert_eq!(uses(None, &new).unwrap(), new.target);
+        // switched off and on again, the setting names the version of then: still the newest
+        let then = d.join("Care_lora_20270101.gguf");
+        assert_eq!(uses(Some(&then), &new).unwrap(), new.target);
+        assert_eq!(remove_old_care(&d, Some(&new)), ["Care_lora_20270101.gguf"]);
+        // the settings still name the version that has just gone
+        let named = then.to_str();
+        let c = validate(&d, named, false);
+        assert!(!c.missing_override_lora && c.paths.lora.is_some_and(|p| p.ends_with(&new.target)));
+        // the user's own files stay in use ...
+        put(DEFAULT_LORA, b"abc");
+        assert_eq!(uses(Some(&then), &new).unwrap(), new.target);
+        put("mine.gguf", b"mine");
+        let mine = d.join("mine.gguf");
+        assert_eq!(uses(None, &new).unwrap(), DEFAULT_LORA);
+        assert_eq!(uses(Some(&d.join(&new.target)), &new).unwrap(), new.target);
+        assert_eq!(uses(Some(&mine), &new).unwrap(), "mine.gguf");
+        // ... but an earlier version of just this one gives way, and is not deleted
+        new.replaces =
+            vec!["BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD".into()];
+        assert_eq!(uses(None, &new).unwrap(), new.target);
+        assert_eq!(uses(Some(&mine), &new).unwrap(), "mine.gguf");
+        assert!(remove_old_care(&d, Some(&new)).is_empty());
+        assert!(d.join(DEFAULT_LORA).is_file());
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn a_listed_lora_has_our_name_and_is_in_no_installer() {
+        assert!(!ALL_GROUPS.contains(&GROUP_CARE));
+        for f in MANIFEST.files.iter() {
+            assert_eq!(f.group == GROUP_CARE, is_care(&f.target), "{}", f.target);
+            assert_eq!(f.group == GROUP_CARE, f.enc.is_some());
+            assert!(f.group == GROUP_CARE || f.replaces.is_empty());
+        }
+        assert!(
+            MANIFEST
+                .files
+                .iter()
+                .filter(|f| f.group == GROUP_CARE)
+                .count()
+                <= 1
+        );
+    }
+
+    #[test]
+    fn an_encrypted_file_is_not_fetched_like_the_others() {
+        assert!(care_to_fetch(Path::new("/nonexistent")).is_some());
+        assert!(missing_files(Path::new("/nonexistent"), &[GROUP_CARE]).is_empty());
     }
 
     #[test]
@@ -807,11 +985,11 @@ mod tests {
         assert!(voices(&d).is_none());
         let of_voices = missing_files(&d, &[GROUP_VOICES]);
         assert!(of_voices.len() == 1 && of_voices[0].target == VOICES);
-        // handwriting, voices and Whisper only when asked for by name
+        // handwriting, voices and Whisper only when asked for by name; the LoRA with its key
         let whisper = missing_files(&d, &[GROUP_WHISPER]);
         assert_eq!(whisper.len(), 4);
         let first = missing_files(&d, &ALL_GROUPS);
-        assert_eq!(first.len(), MANIFEST.files.len() - 3 - 1 - 4);
+        assert_eq!(first.len(), MANIFEST.files.len() - 3 - 1 - 4 - 1);
         assert!(total_bytes(&first) < 1_400_000_000);
         fs::write(d.join("whisper_vocab.json"), "{\"a\":1,\"A\":0}").unwrap();
         fs::write(d.join("whisper_added_tokens.json"), "{\"<|en|>\":2}").unwrap();

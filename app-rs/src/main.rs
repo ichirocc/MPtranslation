@@ -4,6 +4,7 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
 mod amount;
+mod care;
 mod engine;
 mod gpu_probe;
 mod logfile;

@@ -17,6 +17,9 @@ rten-tensor = "0.28"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+# the LoRA for care work lies in public encrypted only (care.rs)
+aes-gcm = "0.10"
+base64 = "0.22"
 # the GPU trial of the speed check (gpu_probe.rs)
 wgpu = "31"
 pollster = "1"
@@ -60,6 +63,8 @@ windows = { version = "0.62", features = [
     "Win32_UI_Shell",
     "Win32_UI_Shell_Common",
     "Win32_UI_WindowsAndMessaging",
+    "Win32_Security",
+    "Win32_Security_Cryptography",
     "Win32_Storage_FileSystem",
 ] }
 

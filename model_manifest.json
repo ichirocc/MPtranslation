@@ -11,6 +11,24 @@
       "license": "PLaMo Community License (pfnet/plamo-3-translate-0.8b-GGUF)"
     },
     {
+      "group": "translation-care",
+      "required": false,
+      "target": "Care_lora_20261226-2.gguf",
+      "url": "https://raw.githubusercontent.com/ichirocc/MagiTranslator/ee21ac45bf870e1ae3a2ef4faf0ea5d299109517/models/personal-enc/plamo-3-translate-0.8b-personal-20261226-2.gguf.enc",
+      "size": 29631328,
+      "sha256": "54f860317277059b4638d83dd1392eb632c5f6e7499108c18975f684dea8a857",
+      "enc": {
+        "version": "20261226-2",
+        "size": 29631356,
+        "sha256": "9107a5740eb8262767dd6ab35c2e3195a2a97cdea7bbc5d762bb4678166b6ccc"
+      },
+      "replaces": [
+        "b074ce3287f5abf892619f94c6bb25db30211367ef0cecd967a25aebd40af2e5",
+        "0d169aaf274052cca1e9a04c8d4c0732cdf05cdec3f214056ea50aaf7c5b78ab"
+      ],
+      "license": "PLaMo Community License (LoRA for pfnet/plamo-3-translate-0.8b); encrypted, opened only with the user's key"
+    },
+    {
       "group": "asr-ja",
       "required": true,
       "target": "Parakeet_ja_v5.zip",
