@@ -219,6 +219,8 @@ pub struct Translator {
     /// whole sentences answered from the phrase books
     phrase_answers: bool,
     glossary: Glossary,
+    /// the words of the table with their readings
+    names: Vec<(String, String)>,
     /// the user's own word table, over everything else
     words: WordTable,
     /// Conversation generation the history belongs to (None before the first translation).
@@ -302,6 +304,7 @@ impl Translator {
             examples: true,
             phrase_answers: true,
             glossary: Glossary::default(),
+            names: Vec::new(),
             words: WordTable::default(),
             hist_gen: None,
             last_question: None,
@@ -357,6 +360,9 @@ impl Translator {
     }
 
     pub fn set_word_table(&mut self, words: WordTable) {
+        let rows = words.readings();
+        let rows = rows.lines().filter_map(|l| l.split_once('\t'));
+        self.names = rows.map(|(w, r)| (w.into(), r.into())).collect();
         self.words = words;
     }
 
@@ -1252,6 +1258,9 @@ impl Translator {
         if self.rules.hint_words {
             t = hints::everyday(src, dst, text, t);
         }
+        if (src, dst) == ("ja", "ne") {
+            t = names_read(&self.names, text, t);
+        }
         self.words.first(src, dst, text, t)
     }
 
@@ -2004,8 +2013,55 @@ fn phrasebook() -> HashMap<&'static str, HashMap<&'static str, &'static str>> {
     m
 }
 
+/// A word of the user's table said before an honorific is a name: with its reading in Nepali
+/// letters as a hint, where no other hint has it (the Android app's withUserNames: a given name
+/// of one kanji was read as the word it also is, and was gone from the Nepali).
+fn names_read(names: &[(String, String)], text: &str, mut terms: Vec<Term>) -> Vec<Term> {
+    const HONORIFICS: [&str; 8] = ["さん", "様", "さま", "くん", "君", "ちゃん", "氏", "先生"];
+    let called = |name: &str| {
+        let mut after = text
+            .match_indices(name)
+            .map(|(i, _)| &text[i + name.len()..]);
+        after.any(|t| HONORIFICS.iter().any(|h| t.starts_with(h)))
+    };
+    for (name, reading) in names {
+        if !called(name) || terms.iter().any(|t| t.source.contains(name.as_str())) {
+            continue;
+        }
+        let katakana = |c| match c {
+            'ぁ'..='ゖ' => char::from_u32(c as u32 + 0x60).unwrap_or(c),
+            c => c,
+        };
+        let kana: String = reading.chars().map(katakana).collect();
+        let ne = crate::rewrite::kana_devanagari::transliterate(&kana);
+        if let Some(target) = ne.filter(|t| !t.is_empty()) {
+            let source = name.clone();
+            terms.push(Term { source, target });
+        }
+    }
+    terms
+}
+
 #[cfg(test)]
 mod tests {
+    use super::{names_read, Term};
+
+    #[test]
+    fn a_name_of_the_table_is_given_with_its_reading() {
+        let names = [("光".to_string(), "ひかる".to_string())];
+        let hints = |text: &str, terms: Vec<Term>| -> Vec<String> {
+            let all = names_read(&names, text, terms).into_iter();
+            all.map(|t| format!("{} {}", t.source, t.target)).collect()
+        };
+        assert_eq!(hints("光さんが来ました。", vec![]), ["光 हिकारु"]);
+        assert!(hints("光が入ります。", vec![]).is_empty());
+        let other = Term {
+            source: "光さん".into(),
+            target: "x".into(),
+        };
+        assert_eq!(hints("光さんが来ました。", vec![other]), ["光さん x"]);
+    }
+
     #[test]
     fn a_finished_sentence_is_closed() {
         for (ja, want) in [
