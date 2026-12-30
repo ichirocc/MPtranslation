@@ -5,8 +5,8 @@
 //! name, size and SHA-256. Every few hours (and when the user presses the button in the
 //! settings) the app reads that file of the newest release; a
 //! higher number than its own is downloaded to %LOCALAPPDATA%\MagiTranslator\update and
-//! checked, and it is installed silently after the app has been closed (never while it is
-//! used, never while Windows shuts down). Models stay where they are; the app fetches a
+//! checked, and it is installed silently after the app has been closed, or while nobody uses
+//! the PC and nothing on the screen would be lost (`Standing`); never while Windows shuts down. Models stay where they are; the app fetches a
 //! model the new version needs at its next start, as it does now.
 //!
 //! A build without a number (one made on a developer's PC: 0) never updates itself.
@@ -169,10 +169,12 @@ fn look(cancel: &std::sync::atomic::AtomicBool, now_please: bool) -> bool {
     if !now_please && !due(last, now) {
         return true;
     }
-    let _ = std::fs::write(&stamp, now.to_string());
+    // written at the end: a look that was cut off (the PC was shut down) is done again at once
+    let looked = || std::fs::write(&stamp, now.to_string());
     match fetch_offer(cancel) {
         Ok(Some(o)) if o.newer_than(own) => {
             if ready_in(&d, own).is_some_and(|(b, _)| b == o.build) {
+                let _ = looked();
                 return true;
             }
             tidy(&d, None);
@@ -183,6 +185,7 @@ fn look(cancel: &std::sync::atomic::AtomicBool, now_please: bool) -> bool {
                         d.join("ready.json"),
                         serde_json::to_string(&o).unwrap_or_default(),
                     );
+                    let _ = looked();
                     crate::settings::log(&format!(
                         "update: build {} ready (this is {own}); installed after closing",
                         o.build
@@ -199,6 +202,7 @@ fn look(cancel: &std::sync::atomic::AtomicBool, now_please: bool) -> bool {
             }
         }
         Ok(_) => {
+            let _ = looked();
             // nothing newer: an older download is of no use
             if ready_in(&d, own).is_none() {
                 tidy(&d, None);
@@ -263,17 +267,21 @@ fn fetch_setup(o: &Offer, d: &Path, cancel: &std::sync::atomic::AtomicBool) -> R
 
 /// Looks now and then, for as long as the app runs; the switch is read from the settings each time.
 pub fn start() {
-    use std::sync::atomic::AtomicBool;
+    use std::sync::atomic::{AtomicBool, Ordering};
     if own_build() == 0 {
         return;
     }
     std::thread::spawn(move || {
         let cancel = AtomicBool::new(false);
-        // not while the models are being loaded
-        std::thread::sleep(std::time::Duration::from_secs(120));
+        // (the engine is there already; 120 s here missed every short use of the app)
+        std::thread::sleep(std::time::Duration::from_secs(20));
         loop {
             if crate::settings::Settings::load().auto_update {
-                look(&cancel, false);
+                let ok = look(&cancel, false);
+                // for the settings; the button's own look says it itself
+                let _ = ASKED.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |a| {
+                    (a != 1).then_some(if ok { 2 } else { 3 })
+                });
             }
             std::thread::sleep(std::time::Duration::from_secs(3600));
         }
@@ -313,6 +321,84 @@ pub fn install_at_start(on: bool, unlock: impl FnOnce()) -> bool {
     run_setup(&setup, true)
 }
 
+/// How long nobody has touched the PC before the app does something by itself.
+pub const IDLE_SECS: u64 = 600;
+
+/// How the app stands, for a setup that waits while the app stays open.
+#[derive(Clone, Copy, Debug)]
+pub struct Standing {
+    /// seconds without mouse or keyboard
+    pub untouched: u64,
+    /// a microphone is on, or something is being read, translated or loaded
+    pub busy: bool,
+    /// the window was closed with × and waits beside the clock
+    pub hidden: bool,
+    /// a conversation, a text in the box or another window that would be lost
+    pub holds: bool,
+}
+
+impl Standing {
+    /// The app may close and come back as the new version.
+    pub fn may_install(&self) -> bool {
+        self.untouched >= IDLE_SECS && !self.busy && (self.hidden || !self.holds)
+    }
+}
+
+/// The app was installed for this user only: its setup asks Windows nothing. (One for all users
+/// asks for an administrator, whom nobody answers while the PC is left alone.)
+#[cfg(windows)]
+fn for_this_user() -> bool {
+    use windows::core::w;
+    use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
+    let mut n = 0u32;
+    // the AppId of installer/*.iss
+    // SAFETY: only the size is asked for
+    unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{8E74A2D1-4B9E-4D1F-9E23-6B5A7C1D8F02}_is1"),
+            w!("UninstallString"),
+            RRF_RT_REG_SZ,
+            None,
+            None,
+            Some(&mut n),
+        )
+    }
+    .is_ok()
+}
+
+/// While the app stays open: true when the setup that waits may go in now; the app then closes and
+/// the setup starts it again, beside the clock when it was there. Once for each build.
+#[cfg(windows)]
+pub fn may_install_now(s: Standing) -> bool {
+    if !s.may_install() || !for_this_user() {
+        return false;
+    }
+    let Some((build, _)) = ready() else {
+        return false;
+    };
+    if !first_try_at_start(&dir(), build) {
+        return false;
+    }
+    if s.hidden {
+        let _ = std::fs::write(dir().join(HIDDEN), "");
+    }
+    crate::settings::log(&format!(
+        "update: build {build} goes in, nobody uses the PC"
+    ));
+    ask_install();
+    true
+}
+
+/// left for the next start: the window stays beside the clock
+const HIDDEN: &str = "stay_hidden";
+
+/// The app was beside the clock when it made way for the setup. Read once.
+#[cfg(windows)]
+pub fn stays_hidden() -> bool {
+    std::fs::remove_file(dir().join(HIDDEN)).is_ok()
+}
+
 static ASKED_INSTALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The user pressed 「今すぐ入れる」: the app closes next.
@@ -334,7 +420,12 @@ pub fn install_if_ready(on: bool) {
         return;
     };
     crate::settings::log(&format!("update: installing build {build}"));
-    run_setup(&setup, asked);
+    if !run_setup(&setup, asked) && asked {
+        // the app was to come back
+        if let Ok(me) = std::env::current_exe() {
+            let _ = std::process::Command::new(me).spawn();
+        }
+    }
 }
 
 /// The same folder and the same way (for this user / for all) as before: Inno Setup keeps them; an
@@ -398,6 +489,39 @@ mod tests {
         assert!(!o.newer_than(130));
         assert!(!o.newer_than(131));
         assert!(!o.newer_than(0));
+    }
+
+    #[test]
+    fn it_goes_in_by_itself_only_when_nothing_is_lost() {
+        let free = Standing {
+            untouched: IDLE_SECS,
+            busy: false,
+            hidden: false,
+            holds: false,
+        };
+        assert!(free.may_install());
+        let touched = Standing {
+            untouched: IDLE_SECS - 1,
+            ..free
+        };
+        assert!(!touched.may_install());
+        assert!(!Standing { busy: true, ..free }.may_install());
+        // a conversation on the screen stays; one that was closed with × does not count
+        let holds = Standing {
+            holds: true,
+            ..free
+        };
+        assert!(!holds.may_install());
+        let hidden = Standing {
+            hidden: true,
+            ..holds
+        };
+        assert!(hidden.may_install());
+        assert!(!Standing {
+            busy: true,
+            ..hidden
+        }
+        .may_install());
     }
 
     #[test]

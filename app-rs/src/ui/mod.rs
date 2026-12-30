@@ -54,6 +54,7 @@ const WM_APP_INPUT: u32 = WM_APP + 2;
 const WM_APP_TRAY: u32 = WM_APP + 3;
 /// the timer while the chosen text is taken from another program
 const TIMER_OVER: usize = 7;
+const TIMER_MINUTE: usize = 8;
 
 // control ids
 const ID_PAIR: i32 = 101;
@@ -161,6 +162,10 @@ pub struct App {
     parts_tried: bool,
     /// models came since the engine was started
     parts_new: bool,
+    /// that failed: when
+    parts_failed: Option<std::time::Instant>,
+    /// the build whose waiting setup was told on the main window
+    new_told: u64,
     /// The user chose Whisper for Nepali rather than downloading the Nepali
     /// model: not asked again until the next start.
     keep_whisper_for_ne: bool,
@@ -519,6 +524,7 @@ impl App {
             over: s.over_apps,
             auto_update: s.auto_update,
             new: crate::update::now_state(),
+            models_say: self.models_say(),
             over_key: s.over_key,
             refine: s.ja_refine_enabled,
             tone: s.ja_tone,
@@ -1000,6 +1006,7 @@ impl App {
             Event::LoraDone { rc, path } => self.on_lora_done(rc, path),
             Event::ModelsDeleted(left) => return Some(Ask::ModelsDeleted(left)),
             Event::LookedForNew => self.show_prefs(),
+            Event::Minute => return self.on_minute(),
         }
         None
     }
@@ -1779,6 +1786,7 @@ impl App {
             return;
         }
         self.parts_tried = true;
+        self.parts_failed = None;
         let dir = PathBuf::from(&self.settings.model_dir);
         let to = models::writable_model_dir(&dir);
         let hand = models::missing_files(&to, &[models::GROUP_HAND]);
@@ -1832,17 +1840,17 @@ impl App {
     fn on_parts_done(&mut self, r: Result<(), String>) -> Option<Ask> {
         self.parts = None;
         self.hand_loading = false;
+        self.parts_new |= r.is_ok();
         self.show_prefs();
         if let Err(e) = r {
             if !e.is_empty() {
-                log(&format!(
-                    "models not fetched, tried again at the next start: {e}"
-                ));
+                log(&format!("models not fetched, tried again in an hour: {e}"));
+                self.parts_failed = Some(std::time::Instant::now());
+                self.show_prefs();
             }
             return None;
         }
         log("models fetched behind the conversation");
-        self.parts_new = true;
         // not while somebody may be speaking: then with the partner's button (`mic_target`)
         let idle = self.active_mic == "none" && self.may_start_again();
         if idle && !engine::hears(&self.target_lang) {
@@ -1850,6 +1858,81 @@ impl App {
             return self.begin_init(PathBuf::from(&self.settings.model_dir));
         }
         None
+    }
+
+    /// Once a minute: what is missing is fetched (again), and what has come is put to use while
+    /// nobody uses the PC, so that an app that is never closed does not stay as it was.
+    fn on_minute(&mut self) -> Option<Ask> {
+        if self.smoke || self.closing || self.initializing || self.lora_busy {
+            return None;
+        }
+        let again = |t: std::time::Instant| t.elapsed().as_secs() >= 3600;
+        if self.parts_failed.is_some_and(again) {
+            self.parts_tried = false;
+        }
+        if self.engine_ready && self.parts.is_none() {
+            // (nothing when it was tried; at the start the line may have been one paid by amount)
+            self.begin_parts();
+        }
+        let visible = unsafe { IsWindowVisible(self.hwnd) }.as_bool();
+        let s = crate::update::Standing {
+            untouched: untouched_secs(),
+            busy: self.active_mic != "none"
+                || !self.may_start_again()
+                || self.parts.is_some()
+                || self.hand_loading
+                || self.voices_loading,
+            hidden: !visible,
+            holds: !self.chat.bubbles.is_empty()
+                || !get_text(self.c.input).trim().is_empty()
+                || words::window().is_some()
+                || pick::window().is_some(),
+        };
+        if self.settings.auto_update && crate::update::may_install_now(s) {
+            self.close();
+            return None;
+        }
+        // the conversation on the screen stays when the engine starts again
+        if self.parts_new && !s.busy && s.untouched >= crate::update::IDLE_SECS {
+            log("the models that came are put to use, nobody uses the PC");
+            return self.begin_init(PathBuf::from(&self.settings.model_dir));
+        }
+        if let crate::update::Now::Ready(b) = crate::update::now_state() {
+            if !s.busy && std::mem::replace(&mut self.new_told, b) != b {
+                self.status(&format!(
+                    "新しい版 b{b} の用意ができました。設定の「今すぐ入れる」で入ります"
+                ));
+                self.show_prefs();
+            }
+        }
+        None
+    }
+
+    /// How the models stand, for the settings.
+    fn models_say(&self) -> &'static str {
+        let s = &self.settings;
+        let dir = Path::new(&s.model_dir);
+        if self.parts.is_some() || self.download_cancel.is_some() {
+            return "足りないモデルを取り込んでいます...";
+        }
+        if self.parts_new {
+            return "新しいモデルを取り込みました。使っていない間に入れ替えます";
+        }
+        let care = !s.lora_disabled && care::has_key() && models::care_to_fetch(dir).is_some();
+        if !care && models::missing_files(dir, &models::ALL_GROUPS).is_empty() {
+            return "この版で使うモデルは、すべて最新です";
+        }
+        if !s.auto_update {
+            "まだ入っていないモデルがあります。上のスイッチを入れると取り込みます"
+        } else if s.models_deleted {
+            "消したので、使うときに取り込みます"
+        } else if line_is_paid() {
+            "まだ入っていないモデルがあります。従量制の回線なので待っています"
+        } else if self.parts_failed.is_some() {
+            "取り込めませんでした。1時間ごとにやり直します"
+        } else {
+            "まだ入っていないモデルがあります"
+        }
     }
 
     /// Nothing is on its way that a new start of the engine would lose.
@@ -3308,6 +3391,20 @@ fn hand_reader(dir: &Path) -> Option<Arc<ppocr::Reader>> {
     l.clone()
 }
 
+/// Seconds since the mouse or the keyboard was last touched, in any program.
+fn untouched_secs() -> u64 {
+    use windows::Win32::System::SystemInformation::GetTickCount;
+    let mut i = LASTINPUTINFO {
+        cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+        dwTime: 0,
+    };
+    if !unsafe { GetLastInputInfo(&mut i) }.as_bool() {
+        return 0;
+    }
+    // (both turn over after 49 days)
+    u64::from(unsafe { GetTickCount() }.wrapping_sub(i.dwTime)) / 1000
+}
+
 /// The line to the internet is paid by the amount (a phone's).
 fn line_is_paid() -> bool {
     use windows::Networking::Connectivity::{NetworkCostType, NetworkInformation};
@@ -3606,6 +3703,10 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
                     SetTimer(Some(hwnd), TIMER_OVER, 30, None);
                 }
             }
+            LRESULT(0)
+        }
+        WM_TIMER if wp.0 == TIMER_MINUTE => {
+            engine::post(Event::Minute);
             LRESULT(0)
         }
         WM_TIMER if wp.0 == TIMER_OVER => {
@@ -4653,6 +4754,8 @@ fn create(smoke: bool) -> Option<HWND> {
             parts: None,
             parts_tried: false,
             parts_new: false,
+            parts_failed: None,
+            new_told: 0,
             init_dir: PathBuf::new(),
             init_check: None,
             smoke,
@@ -4693,6 +4796,14 @@ fn create(smoke: bool) -> Option<HWND> {
             );
         }));
         with_app(|a| a.layout());
+        if !smoke {
+            SetTimer(Some(hwnd), TIMER_MINUTE, 60_000, None);
+            // a new version went in while the app waited beside the clock: it waits there again
+            let waited = crate::update::stays_hidden();
+            if waited && with_app(|a| a.settings.over_apps).unwrap_or(false) {
+                return Some(hwnd);
+            }
+        }
         let _ = ShowWindow(
             hwnd,
             if smoke {
