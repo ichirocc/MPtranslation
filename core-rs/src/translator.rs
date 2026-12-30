@@ -1127,6 +1127,34 @@ impl Translator {
                 }
             }
         }
+        // A list that lost an item (crate::list_items): once more, taken only with every item.
+        let list = src_code == "ja" && best.usable() && best.ended;
+        if list && crate::list_items::dropped(&text, &best.out, dst_code) && valid() {
+            let mut c = Cand::default();
+            let mut e = TransErr::None;
+            let written = if dst_code == "vi" {
+                // drawn at a low temperature: the likeliest answer is the one that lost it
+                let langs = (src_code, dst_code, dst);
+                let how = Some((0.4, 1));
+                let again = self.write_alone(&text, langs, &terms, how, valid);
+                c.out = again.unwrap_or_default();
+                c.ended = true;
+                c.used_hist = false;
+                !c.out.is_empty()
+            } else {
+                // without the conversation; made so already, without the examples and hints
+                let kept = best.used_hist;
+                (kept || best.with_examples || best.with_terms && !terms.is_empty())
+                    && cand(self, &text, false, kept, kept, &mut c, &mut e)
+            };
+            if written && c.ended && !crate::list_items::dropped(&text, &c.out, dst_code) {
+                c.label = "list".to_string();
+                check(&mut c);
+                if !better(&best, &c) {
+                    best = c;
+                }
+            }
+        }
         if (src_code, dst_code) == ("ja", "ne") {
             // ५० लाख for 50万: the zeros as said (crate::check::zeros)
             if let Some(out) = crate::check::zeros::repair(&text, &best.out, false) {
