@@ -85,6 +85,16 @@ pub fn unsure(t: &str) -> Vec<(usize, usize)> {
     out
 }
 
+/// `t` with `new` for the unsure number `was`: that number only, not the same digits inside
+/// another one (the 0 of 10/10 before 水分0cc).
+pub fn put(t: &str, was: &str, new: &str) -> Option<String> {
+    let cs: Vec<char> = t.chars().collect();
+    let own = |&(a, b): &(usize, usize)| cs[a..b].iter().collect::<String>() == was;
+    let (from, to) = unsure(t).into_iter().find(own)?;
+    let all = cs[..from].iter().copied().chain(new.chars());
+    Some(all.chain(cs[to..].iter().copied()).collect())
+}
+
 /// A line of a picture as it is given to the model: a number that is not known for certain is
 /// said to be unknown, the digits and the unit of the others stand together (2 0 0 m l).
 pub fn to_translate(t: &str) -> String {
@@ -242,6 +252,22 @@ mod tests {
             let want = t.replace("5 mg", "5mg");
             assert_eq!(to_translate(t), want, "{t}");
         }
+    }
+
+    #[test]
+    fn only_the_unsure_number_is_replaced() {
+        for (t, was, new, want) in [
+            (
+                "10:30 汁10/10 水分0cc",
+                "0",
+                "100",
+                "10:30 汁10/10 水分100cc",
+            ),
+            ("2圓mlと12圓ml", "12圓", "1200", "2圓mlと1200ml"),
+        ] {
+            assert_eq!(put(t, was, new).as_deref(), Some(want), "{t}");
+        }
+        assert_eq!(put("10:30 200ml", "0", "100"), None);
     }
 
     #[test]

@@ -503,7 +503,9 @@ impl Translator {
         let (from, to) = (lang_code(src), lang_code(dst));
         // A text that is one row of the user's table is answered as written there.
         if let Some(out) = self.words.whole(from, to, &text).map(str::to_string) {
-            self.last_question = None;
+            if !self.alone {
+                self.last_question = None;
+            }
             if valid() {
                 self.remember(&format!("{src}->{dst}"), &text, &out, to);
             }
@@ -1163,7 +1165,7 @@ impl Translator {
             return res;
         }
         res.text = best.out.clone();
-        if dst_code == "ja" && valid() {
+        if dst_code == "ja" && valid() && !self.alone {
             self.last_question =
                 crate::prep::is_question_ja(&best.out).then(|| (best.out.clone(), Instant::now()));
         }
