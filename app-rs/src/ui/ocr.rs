@@ -574,8 +574,10 @@ fn amounts(engine: Option<&OcrEngine>, gray: &Gray, f: &mut page::Frame) -> Resu
             crate::settings::log(&format!("an amount read again: {}", new.is_some()));
             let new = new.filter(|t| t.chars().any(|c| c != '0'));
             if let Some(t) = new.or_else(|| crate::amount::by_shape(&was)) {
-                f.text = f.text.replacen(&was, &t, 1);
-                f.doubt.push(format!("{t}か{was}"));
+                if let Some(new) = crate::amount::put(&f.text, &was, &t) {
+                    f.text = new;
+                    f.doubt.push(format!("{t}か{was}"));
+                }
             }
         }
     }

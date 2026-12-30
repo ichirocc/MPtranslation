@@ -158,6 +158,8 @@ pub struct App {
     parts: Option<Arc<AtomicBool>>,
     /// that was tried since the start
     parts_tried: bool,
+    /// models came since the engine was started
+    parts_new: bool,
     /// The user chose Whisper for Nepali rather than downloading the Nepali
     /// model: not asked again until the next start.
     keep_whisper_for_ne: bool,
@@ -1148,6 +1150,11 @@ impl App {
         b.translated = new.to_string();
         b.back.clear();
         b.invalidate();
+        // one still on its way is of the words that went
+        if self.going_back.is_some_and(|g| g.1 == key) {
+            engine::stop_alternatives();
+            self.going_back = None;
+        }
         self.chat.redraw();
         true
     }
@@ -1435,6 +1442,7 @@ impl App {
         }
         self.initializing = true;
         self.engine_ready = false;
+        self.parts_new = false;
         self.pending.clear();
         self.raw_texts.clear();
         self.set_controls_enabled(false);
@@ -1819,12 +1827,19 @@ impl App {
             return None;
         }
         log("models fetched behind the conversation");
-        let idle = !self.busy_pasting() && self.pending.is_empty() && !self.initializing;
+        self.parts_new = true;
+        // not while somebody may be speaking: then with the partner's button (`mic_target`)
+        let idle = self.active_mic == "none" && self.may_start_again();
         if idle && !engine::hears(&self.target_lang) {
             // the partner can be heard only now
             return self.begin_init(PathBuf::from(&self.settings.model_dir));
         }
         None
+    }
+
+    /// Nothing is on its way that a new start of the engine would lose.
+    fn may_start_again(&self) -> bool {
+        !self.busy_pasting() && self.pending.is_empty() && !self.initializing
     }
 
     fn on_download_done(&mut self, r: Result<PathBuf, String>) -> Option<Ask> {
@@ -1916,6 +1931,13 @@ impl App {
             let to_get = models::missing_files(&dir, &[group]);
             if !hears && self.parts.is_some() {
                 self.status("相手の声を聞き取る部品を取り込んでいます。終わると使えます");
+                return None;
+            }
+            if !hears && to_get.is_empty() && self.parts_new {
+                if self.may_start_again() {
+                    return self.begin_init(dir);
+                }
+                self.status("いまの訳が終わってから、もう一度押してください");
                 return None;
             }
             if !hears && !to_get.is_empty() && self.fetches_alone() {
@@ -4552,6 +4574,7 @@ fn create(smoke: bool) -> Option<HWND> {
             update_started: false,
             parts: None,
             parts_tried: false,
+            parts_new: false,
             init_dir: PathBuf::new(),
             init_check: None,
             smoke,
@@ -5164,6 +5187,19 @@ mod tests {
                 });
             }
             assert!(a.chat.get(key).unwrap().back.contains("2錠"));
+            // other words took the place of the translation: what comes back late is of the old ones
+            a.going_back = Some((5, key));
+            let now = a.chat.get(key).unwrap().translated.clone();
+            assert!(a.take_wording(key, &now));
+            a.on_event(Event::Alternative {
+                id: 5,
+                found: Some(("前の訳".into(), String::new())),
+                kept: true,
+                over: false,
+            });
+            assert!(a.chat.get(key).unwrap().back.is_empty());
+            a.chat.get(key).unwrap().back =
+                "逆翻訳（日本語に戻した目安）：夕食の後に薬を2錠飲ませてください。".into();
         });
         shoot(hwnd, "23_back");
         apart(hwnd);

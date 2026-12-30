@@ -547,7 +547,7 @@ impl Gray {
         let places = |n: usize, len: usize, at: &dyn Fn(usize, usize) -> i16| {
             let (mut found, mut last) = (0, 0);
             // the window's own frame does not count
-            for i in n / 20 + 2..n - n / 20 - 2 {
+            for i in n / 20 + 2..n.saturating_sub(n / 20 + 2) {
                 let edge = |i: usize, k: usize, sign: i16| {
                     k < len && sign * (at(i, k) - at(i - 1, k)) >= EDGE
                 };
