@@ -61,6 +61,25 @@ static KANJI_BEFORE: LazyLock<Regex> =
 static NOT_YET: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.NOT_YET"));
 static TENTHS: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.TENTHS"));
 static SHARE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.SHARE"));
+static HALVED: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.HALVED"));
+static HALVED_NE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.HALVED_NE"));
+
+/// JaNumberPhrases.halves: 3錠半 -> 3.5錠, 一杯半 -> 1.5杯, 1分半 -> 1分30秒.
+fn halves(t: &str, r: &Regex) -> String {
+    if !t.contains('半') {
+        return t.to_string();
+    }
+    j::replace_all_with(r, t, |c| {
+        let (n, of) = (j::group(c, 1), j::group(c, 2));
+        let kanji = "一二三四五六七八九".chars().position(|k| n.starts_with(k));
+        let n = kanji.map_or_else(|| n.to_string(), |i| (i + 1).to_string());
+        if of == "分" {
+            format!("{n}分30秒")
+        } else {
+            format!("{n}.5{of}")
+        }
+    })
+}
 
 /// JaNumberPhrases.apply: Japanese for either language. Casual requests (〜てもらって
 /// いい？ -> 〜てもらえますか？), misread words, days, clock times and fractions.
@@ -71,6 +90,7 @@ pub fn ja_input(ja: &str) -> String {
     for (r, with) in PHRASES.iter() {
         t = j::replace_java(r, &t, with, 0);
     }
+    t = halves(&t, &HALVED);
     let num = |s: &str| s.parse::<u32>().unwrap_or(0);
     // 八時十分前 in kanji: Vietnamese got "before 8:10"
     if t.contains("分前") {
@@ -99,7 +119,7 @@ pub fn ja_input(ja: &str) -> String {
 
 /// JaNumberPhrases.forNepali: also the requests that only Nepali gets wrong.
 pub fn ja_input_ne(ja: &str) -> String {
-    let t = grouped(&ja_input(&requests::not_but_do(ja)));
+    let t = grouped(&halves(&ja_input(&requests::not_but_do(ja)), &HALVED_NE));
     requests::ja_for_ne(&subject::on_a_round(&t))
 }
 

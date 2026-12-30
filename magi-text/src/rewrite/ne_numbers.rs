@@ -20,6 +20,7 @@ struct Tables {
     units: Vec<&'static str>,
     hours: Vec<&'static str>,
     measures: Vec<&'static str>,
+    halves_of: Vec<&'static str>,
     pressure: Vec<&'static str>,
     every: HashSet<&'static str>,
     not_every: HashSet<&'static str>,
@@ -78,6 +79,7 @@ static T: LazyLock<Tables> = LazyLock::new(|| {
         units: tables::list(&n("UNITS")),
         hours: tables::list(&n("HOURS")),
         measures: tables::list(&n("MEASURES")),
+        halves_of: tables::list(&n("HALVES_OF")),
         pressure: tables::list(&n("PRESSURE")),
         every: words("EVERY"),
         not_every: words("NOT_EVERY"),
@@ -203,14 +205,21 @@ fn fraction_quarters(t: &str) -> i64 {
 }
 
 /// `n` and `q` quarters of `unit`: सवा दुई घण्टा -> 2 घण्टा 15 मिनेट, सवा दुई किलो -> 2.25 किलो.
-/// A half only of a temperature. None for any other unit or number.
+/// A half only of a measure and of `halves_of` (साढे तीन चक्की, read as 35 tablets, -> 3.5 चक्की;
+/// not डेढ चक्की). None for any other unit or number.
 fn quarter(n: Num, q: i64, unit: Option<&str>) -> Option<String> {
     let unit = unit?;
     let hs = n.whole()?;
-    if hs.len() > 3 || n.m <= 0 || (q == 2 && !unit.starts_with("डिग्री")) {
+    if hs.len() > 3 || n.m <= 0 {
         return None;
     }
+    if q == 2 && hs != "1" && T.halves_of.iter().any(|u| unit.starts_with(*u)) {
+        return Some(format!("{hs}.5 {unit}"));
+    }
     if let Some(h) = T.hours.iter().find(|h| unit.starts_with(*h)) {
+        if q == 2 {
+            return None;
+        }
         let m = hs.parse::<i64>().ok()? * 60 + q * 15;
         let hours = if m >= 60 {
             format!("{} {h} ", m / 60)
@@ -940,7 +949,13 @@ impl Run {
                     at.max(end)
                 }
                 Big::Left(end) => at.max(end),
-                Big::None => at,
+                Big::None => {
+                    // अढाई घण्टा lost its half on PLaMo 8B; साढे दुई घण्टा is read right
+                    if q == 0 && v.int_value() == 2 && scale(after.as_deref().unwrap_or("")) == 0 {
+                        self.put(k, k, "साढे दुई".to_string());
+                    }
+                    at
+                }
             };
         }
         if let Some((v, end)) = self.lone_hundred(k).or_else(|| self.lone_thousand(k)) {
