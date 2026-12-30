@@ -927,12 +927,12 @@ fn fixed_terms_of_the_app() {
 /// Two rules for the same word, one in each table: both hints are given, as the app's Java does. An entry of the glossary keeps both out.
 #[test]
 fn a_hint_of_one_table_does_not_keep_out_the_other_tables() {
-    let text = "म लडेको कसैले पनि देखेको छैन।";
+    let text = "बिरामी किन कराइरहनुभएको छ?";
     let hints: Vec<String> = hints::all_fixed("ne", "ja", text, vec![])
         .iter()
         .map(|t| t.target.clone())
         .collect();
-    assert_eq!(hints, ["転んだ", "転んだところ"]);
+    assert_eq!(hints, ["大声を出す", "叫んでいる"]);
     let own = hints::fixed("ne", "ja", text, vec![]).remove(0);
     assert_eq!(hints::all_fixed("ne", "ja", text, vec![own]).len(), 1);
 }
