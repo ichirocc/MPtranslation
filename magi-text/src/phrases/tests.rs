@@ -135,3 +135,22 @@ fn vietnamese_builtin_after_the_users() {
     );
     assert_eq!(v.duplicates, 0);
 }
+
+#[test]
+fn several_sentences_when_all_are_in_the_book() {
+    let mut b = PhraseBook::default();
+    b.add("手袋をつけてください。", "पन्जा लगाउनुहोस्", true, false);
+    b.add("薬は飲みましたか？", "औषधि खानुभयो?", true, false);
+    b.add("大丈夫です。", "ठिक छ।", true, false);
+    let hit = |ja: &str| b.lookup_ja_ne(ja);
+    assert_eq!(
+        hit("手袋をつけてください。薬は飲みましたか？").as_deref(),
+        Some("पन्जा लगाउनुहोस्। औषधि खानुभयो?")
+    );
+    assert_eq!(
+        hit("薬は飲みましたか？！ 手袋つけてね").as_deref(),
+        Some("औषधि खानुभयो? पन्जा लगाउनुहोस्")
+    );
+    assert_eq!(hit("手袋をつけてください。手を洗ってください。"), None);
+    assert_eq!(hit("薬は飲みましたか？大丈夫です。"), None);
+}

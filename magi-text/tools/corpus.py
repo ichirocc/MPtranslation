@@ -133,6 +133,7 @@ def pair_lines(ja, ne):
     yield f"app:day\t{ja}\t{ne}"
     yield f"app:unsaid\t{VI_OUT[len(ja) % len(VI_OUT)]}\t{ja}"
     yield f"app:unsaid_ja\t{ja}\t{VI_IN[len(ja) % len(VI_IN)]}"
+    yield f"app:unsaid_ne\t{ja}\t{ne}"
     yield f"app:pieces\t{ne}\t{ja}"
     yield f"app:pieces_out\t{ne}\t{ja}"
     yield f"app:finish_ja\t{ja}\t{ne}"

@@ -324,7 +324,7 @@ vi	ja	(?<!\p{L})(?:[Bb]ị )?khê(?= (?:rồi|mất|hết)|\s*[.,?!]|\s*$)	焦�
 vi	ja	(?<!\p{L})[Ll]âu lâu(?= (?:tôi|em|cháu|bác|ông|bà|cụ|anh|chị|mới|lại|một))	たまに	
 vi	ja	(?<!\p{L})[Xx]ích lại(?: gần)?(?: đây)?(?!\p{L})	こちらに寄る	
 vi	ja	(?<!\p{L})[Nn]gả lưng ra (?:đằng |phía )?sau(?!\p{L})	後ろにもたれる	
-vi	ja	(?<!\p{L})[Hh]ết nước(?= (?:rồi|mất)|\s*[.,?!]|\s*$)	水がなくなる	
+vi	ja	(?<!\p{L})(?<!(?:[Uu]ống|[Đđ]ổ|[Rr]ót|[Hh]úp|[Tt]át) )[Hh]ết nước(?= (?:rồi|mất)|\s*[.,?!]|\s*$)	水がなくなる	
 vi	ja	(?<!\p{L})[Tt]ỉnh lại(?!\p{L})	意識が戻る	
 vi	ja	(?<!\p{L})[Bb]ắt mạch(?!\p{L})	脈を取る	
 vi	ja	(?<!\p{L})[Nn]gủ (?:gật|gà ngủ gật|gà gật)(?!\p{L})	うとうとする	

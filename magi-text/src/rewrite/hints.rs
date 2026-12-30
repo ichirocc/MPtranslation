@@ -559,6 +559,22 @@ pub fn everyday(src: &str, tgt: &str, text: &str, terms: Vec<Term>) -> Vec<Term>
     out
 }
 
+/// All of FixedTerms.add but the user's own words, for terms of which the translation must hold some.
+pub(crate) fn to_given(
+    src: &str,
+    tgt: &str,
+    text: &str,
+    given: Vec<(Term, bool)>,
+) -> Vec<(Term, bool)> {
+    let kept = given.iter().flat_map(|(t, required)| match required {
+        true => vec![t.clone()],
+        false => skip(src, tgt, text, vec![t.clone()]),
+    });
+    let t = all_fixed(src, tgt, text, kept.collect());
+    let t = everyday(src, tgt, text, super::names::add(src, tgt, text, t));
+    crate::glossary::with_flags(t, &given)
+}
+
 /// The number of rules and words, every pattern compiled (for the tests).
 #[cfg(test)]
 pub fn check_all() -> usize {

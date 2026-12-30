@@ -51,6 +51,20 @@ pub fn without_note(target: &str) -> String {
     }
 }
 
+/// `out`, made by a rule from the terms of `given`, with what the translation must hold: a rule adds hints only,
+/// so that is among the given.
+pub(crate) fn with_flags(out: Vec<Term>, given: &[(Term, bool)]) -> Vec<(Term, bool)> {
+    let flagged = |t: Term| {
+        let required = given.iter().find(|g| g.0 == t).is_some_and(|g| g.1);
+        (t, required)
+    };
+    out.into_iter().map(flagged).collect()
+}
+
+pub(crate) fn without_flags(given: &[(Term, bool)]) -> Vec<Term> {
+    given.iter().map(|g| g.0.clone()).collect()
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct Entry {
     source: String,

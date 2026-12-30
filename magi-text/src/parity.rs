@@ -61,15 +61,13 @@ fn given(a: &[&str]) -> Option<Vec<(Term, bool)>> {
     Some(terms.iter().map(term).collect())
 }
 
-/// A line for each term, in the same three fields. A rule adds hints only: what must be held is among the given.
-fn with_flags(out: Vec<Term>, given: &[(Term, bool)]) -> String {
-    let line = |t: Term| {
-        let same = |g: &&(Term, bool)| g.0.source == t.source && g.0.target == t.target;
-        let required = given.iter().find(same).is_some_and(|g| g.1);
+/// A line for each term, in the same three fields.
+fn term_lines(terms: Vec<(Term, bool)>) -> String {
+    let line = |(t, required): (Term, bool)| {
         let flag = if required { "1" } else { "" };
         format!("{}\t{}\t{flag}\n", t.source, t.target)
     };
-    out.into_iter().map(line).collect()
+    terms.into_iter().map(line).collect()
 }
 
 /// A line for each issue: its kind, "1" for a hard one, and "+" before its detail when it has one
@@ -156,14 +154,7 @@ pub fn run(kind: &str, a: &[&str]) -> Option<String> {
         // all of FixedTerms.add but the user's own words
         "hints" => {
             let (s, x, y) = (f(0)?, f(1)?, f(2)?);
-            let given = given(&a[3..])?;
-            let t = given.iter().flat_map(|(t, required)| match required {
-                true => vec![t.clone()],
-                false => hints::skip(s, x, y, vec![t.clone()]),
-            });
-            let t = hints::all_fixed(s, x, y, t.collect());
-            let t = hints::everyday(s, x, y, names::add(s, x, y, t));
-            with_flags(t, &given)
+            term_lines(hints::to_given(s, x, y, given(&a[3..])?))
         }
         // PhraseBook.lookupJaNe, lookupNeJa: the text, the book's stamp, the language of the text
         "phrase" => {
@@ -188,18 +179,9 @@ pub fn run(kind: &str, a: &[&str]) -> Option<String> {
         // Glossary.termsJaNe, termsNeJa, longestHints: the list, its stamp, the most terms, the text
         "terms" => {
             let max = f(2)?.parse().ok()?;
-            let flag = |(t, required): (Term, bool)| {
-                let flag = if required { "1" } else { "" };
-                format!("{}\t{}\t{flag}\n", t.source, t.target)
-            };
-            let found = crate::given_terms::find(f(0)?, f(1)?, f(3)?, max)?;
-            found.into_iter().map(flag).collect()
+            term_lines(crate::given_terms::find(f(0)?, f(1)?, f(3)?, max)?)
         }
-        "surnames" => {
-            let given = given(&a[1..])?;
-            let t = given.iter().map(|g| g.0.clone()).collect();
-            with_flags(surnames::add(f(0)?, t), &given)
-        }
+        "surnames" => term_lines(surnames::to_given(f(0)?, given(&a[1..])?)),
         // TranslationValidator.validateJaToNe, validateNeToJa: the source, the translation, the terms it must hold
         "check_ne" => {
             let required: Vec<String> = a.get(2..)?.iter().map(|t| t.to_string()).collect();
@@ -217,6 +199,7 @@ pub fn run(kind: &str, a: &[&str]) -> Option<String> {
         "day" => crate::check::units::without_added_day(f(1)?, f(0)?),
         "unsaid" => crate::post::vi_unsaid::drop(f(1)?, f(0)?),
         "unsaid_ja" => crate::post::ja_unsaid::drop(f(1)?, f(0)?),
+        "unsaid_ne" => crate::post::ja_about::say(f(1)?, f(0)?),
         // JaTone.fit: the Japanese, what it was translated from, in which language
         "tone" => crate::post::ja_tone::fit(f(1)?, f(2)?, f(0)?),
         "declines" => crate::prep::declines(f(0)?),
@@ -284,14 +267,8 @@ pub fn run(kind: &str, a: &[&str]) -> Option<String> {
         // UserGlossary: the stamp of the table, the two languages, the text, then the hints (first) or the translation
         // (missing)
         "my_first" => {
-            let given = given(&a[4..])?;
-            let t = given.iter().map(|g| g.0.clone()).collect();
             let mine = crate::word_table::given(f(0)?)?;
-            // the user's rows stand in front as hints, also one that is a given term to hold
-            let own = mine.first(f(1)?, f(2)?, f(3)?, Vec::new()).len();
-            let mut out = mine.first(f(1)?, f(2)?, f(3)?, t);
-            let rest = out.split_off(own.min(out.len()));
-            with_flags(out, &[]) + &with_flags(rest, &given)
+            term_lines(mine.before_given(f(1)?, f(2)?, f(3)?, given(&a[4..])?))
         }
         "my_whole" => {
             let mine = crate::word_table::given(f(0)?)?;
@@ -317,6 +294,15 @@ pub fn run(kind: &str, a: &[&str]) -> Option<String> {
         "model_pieces" => sentences::for_model(f(0)?, f(1)? == "ja").join(BETWEEN),
         // SentenceEnd.complete: the text, its language
         "over" => yes(sentences::over(f(0)?, f(1)?)),
+        // PhotoPage: the rows of a photo as `photo::page` writes them
+        "photo_page" => crate::photo::page::read(f(0)?, f(1)? == "1", f(2)?, f(3)?)?,
+        "photo_cells" => crate::photo::page::cells(f(0)?)?,
+        // PhotoRepair: what is likely misread in its text
+        "photo_ask" => crate::photo::page::chunks(f(0)?),
+        "photo_answer" => crate::photo::page::candidates(f(0)?, f(1)?, f(2)?, f(3)?)?,
+        "photo_second" => crate::photo::page::second(f(0)?, f(1)?, f(2)?, f(3)?)?,
+        "photo_shapes" => crate::photo::page::shapes(f(0)?, f(1)?, f(2)?)?,
+        "photo_doubtful" => crate::photo::page::doubtful(f(0)?, f(1)?, f(2)?)?,
         _ => return None,
     })
 }

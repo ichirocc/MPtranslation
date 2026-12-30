@@ -17,6 +17,7 @@ pub mod ne;
 pub mod numbers;
 pub mod person;
 pub mod pieces;
+pub mod safety;
 pub mod same_meaning;
 pub mod traps;
 pub mod units;
