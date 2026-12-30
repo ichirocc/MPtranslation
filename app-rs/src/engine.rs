@@ -76,6 +76,8 @@ pub enum Event {
         path: String,
         mark: String,
     },
+    /// the LoRA the user gave the key of is there; the error is the line for the user
+    CareDone(Result<std::path::PathBuf, String>),
     LoraDone {
         rc: i32,
         path: Option<String>,

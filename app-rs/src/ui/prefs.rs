@@ -240,7 +240,8 @@ impl View {
         let lora = match std::path::Path::new(&s.lora).file_name() {
             Some(n) if s.lora_mark.is_empty() => n.to_string_lossy().into_owned(),
             Some(n) => format!("{}（{}）", n.to_string_lossy(), s.lora_mark),
-            None => "選んでいません".into(),
+            None if crate::care::has_key() => "使っていません".into(),
+            None => "選んでいません（スマホ版と同じ鍵のファイルを選ぶと、自動で入ります）".into(),
         };
         let hand = match s.hand {
             Hand::Missing => "まだ入っていません（約21 MB）",
