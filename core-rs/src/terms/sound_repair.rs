@@ -79,6 +79,8 @@ pub struct SoundTerms {
     guard: HashSet<String>,
     /// kanji with hiragana (日だまり荘) count as a spelling when they have the very sound of the term (my_words.rs)
     pub(crate) mixed: bool,
+    /// words that are not kept as they stand when written (my_words.rs: the family names of the tables)
+    pub(crate) unkept: std::collections::HashSet<String>,
     /// (written, term): what stands right after it when the term was said
     cues: HashMap<(String, String), Vec<String>>,
 }
@@ -337,6 +339,7 @@ impl SoundTerms {
             readings: HashMap::new(),
             guard: lines(guard).into_iter().collect(),
             mixed: false,
+            unkept: Default::default(),
             cues: HashMap::new(),
         };
         for l in lines(include_str!("../../../core/data/kanji_yomi.tsv")) {
@@ -720,7 +723,12 @@ impl SoundTerms {
         }
         let chars: Vec<char> = text.iter().map(|c| c.0).collect();
         let mut kept: Vec<(usize, usize, &str)> = vec![];
-        for w in keep.chain(self.terms.iter().map(|t| t.word.as_str())) {
+        for w in keep.chain(
+            self.terms
+                .iter()
+                .map(|t| t.word.as_str())
+                .filter(|w| !self.unkept.contains(*w)),
+        ) {
             let c: Vec<char> = w.chars().collect();
             if c.len() < 2 {
                 continue;

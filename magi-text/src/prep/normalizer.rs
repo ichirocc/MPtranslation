@@ -14,6 +14,9 @@ static LONG_MARKS: LazyLock<Regex> = LazyLock::new(|| p("[ー〜~]{2,}"));
 // a wave dash after kana is a drawn-out sound (あ〜, え〜, そうですね〜), written ー; the model copied it as
 // "~" into the Nepali (आ~, उ~न्न) and did not see えー as the filler it is
 static WAVE_AFTER_KANA: LazyLock<Regex> = LazyLock::new(|| p("(?<=[ぁ-んァ-ヶー])[〜~]"));
+// speech recognition writes ?? for a stretch it could not read (南 ?? 村); the model copied it into the
+// translation (दक्षिण??). Only a free-standing run (space or start before it), so えっ？？本当 stays
+static UNREAD: LazyLock<Regex> = LazyLock::new(|| p("(?:^|\\s+)[?？]{2,}(?=\\s|[、。]|$)"));
 static SPACES: LazyLock<Regex> = LazyLock::new(|| p("[\\s\\u3000]+"));
 static ONLY_PUNCT: LazyLock<Regex> = LazyLock::new(|| p("[、。！？,.\\s]"));
 
@@ -25,6 +28,7 @@ pub fn normalize(text: &str) -> String {
     // (which looks behind for 、。！？) and the sentence split both see them
     let t = t.replace('!', "！").replace('?', "？");
     let t = j::replace(&WAVE_AFTER_KANA, &t, "ー", 0);
+    let t = j::replace(&UNREAD, &t, "", 0);
     let t = j::replace(&FILLERS, &t, "", 0);
     let t = j::replace(&LONG_MARKS, &t, "ー", 0);
     let t = j::replace(&SPACES, &t, " ", 0);

@@ -17,6 +17,7 @@
 //! The patterns are the Java ones (crate::check::jregex); every function is
 //! checked line by line against the Java code (examples/prep_tsv.rs).
 use crate::check::jregex::{self as j, p};
+use crate::rewrite::kana_devanagari::transliterate;
 use fancy_regex::Regex;
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -84,7 +85,7 @@ static ME: LazyLock<Regex> = LazyLock::new(|| {
         TAIL,
         "|(しよう|ようと思います|つもりです|つもりだ|ことにしました|ことにした)",
         TAIL,
-        r"|(いたします|致します|いたしました|参ります|申します|伺います|拝見します|させていただきます|お(?!願い)[^をがは「」、。\s]{1,6}します)",
+        r"|(?<!お願い)(いたします|致します|いたしました|参ります|申します|伺います|拝見します|させていただきます|お(?!願い)[^をがは「」、。\s]{1,6}します)",
         TAIL,
         "|[てで](あげる|あげます|さしあげます|おきます|おくね|おく)",
         TAIL,
@@ -248,10 +249,32 @@ fn letters(s: &str) -> usize {
     j::replace(&NOT_LETTER, s, "", 0).chars().count()
 }
 
+/// A kana input whose output is its own sound in Devanagari (a place name read
+/// the same as the turn before, written in kanji there) is translated right
+/// whatever the earlier turn gave (magi.638: the retry wrote it wrong).
+pub fn sound_of_input(input: &str, output: &str) -> bool {
+    let k = j::replace(&NOT_LETTER, input, "", 0);
+    if len16(&k) < 2 {
+        return false;
+    }
+    let kata: Option<String> = k
+        .chars()
+        .map(|c| match c {
+            'ぁ'..='ゖ' => char::from_u32(c as u32 + 0x60),
+            'ァ'..='ヺ' | 'ー' => Some(c),
+            _ => None,
+        })
+        .collect();
+    let Some(sound) = kata.as_deref().and_then(transliterate) else {
+        return false;
+    };
+    dice(&sound, &j::replace(&NOT_LETTER, output, "", 0)) >= COPY_MIN_OUTPUT_OVERLAP
+}
+
 /// The index of the turn (source, translation) whose translation the output
 /// repeats for a different input; short replies (はい。) repeat honestly.
 pub fn copied_turn(input: &str, output: &str, turns: &[(&str, &str)]) -> Option<usize> {
-    if len16(j::trim(output)) < 5 {
+    if len16(j::trim(output)) < 5 || sound_of_input(input, output) {
         return None;
     }
     turns.iter().rposition(|(src, tr)| {
@@ -268,6 +291,7 @@ pub fn repeats_last_short(input: &str, output: &str, turns: &[(&str, &str)]) -> 
     };
     j::trim(output) == j::trim(tr)
         && letters(input) >= 4
+        && !sound_of_input(input, output)
         && dice(input, src) < COPY_MAX_INPUT_OVERLAP
 }
 
