@@ -1132,20 +1132,17 @@ impl Translator {
         if list && crate::list_items::dropped(&text, &best.out, dst_code) && valid() {
             let mut c = Cand::default();
             let mut e = TransErr::None;
-            let written = if dst_code == "vi" {
-                // drawn at a low temperature: the likeliest answer is the one that lost it
+            let written = if dst_code == "ne" && best.used_hist {
+                cand(self, &text, false, true, true, &mut c, &mut e)
+            } else {
+                // drawn at a low temperature: the likeliest answer is the one that lost it.
+                // The hints stay: without them 杖 came out as a wholly other, indecent word
                 let langs = (src_code, dst_code, dst);
                 let how = Some((0.4, 1));
                 let again = self.write_alone(&text, langs, &terms, how, valid);
                 c.out = again.unwrap_or_default();
                 c.ended = true;
-                c.used_hist = false;
                 !c.out.is_empty()
-            } else {
-                // without the conversation; made so already, without the examples and hints
-                let kept = best.used_hist;
-                (kept || best.with_examples || best.with_terms && !terms.is_empty())
-                    && cand(self, &text, false, kept, kept, &mut c, &mut e)
             };
             if written && c.ended && !crate::list_items::dropped(&text, &c.out, dst_code) {
                 c.label = "list".to_string();
