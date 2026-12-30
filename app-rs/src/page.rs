@@ -334,7 +334,7 @@ impl Page {
             } else {
                 !there.is_empty() && !own.is_empty() && own != numbers(&there.concat())
             };
-            if differ && f.doubt.is_empty() {
+            if differ && f.doubt.is_empty() && !only_zeros_lost(&f.text, &there.join(" ")) {
                 let show = |t: &str| each(t).join(" ");
                 let doubt = format!("{}か{}", show(&f.text), show(&there.join(" ")));
                 f.doubt.push(doubt);
@@ -2221,6 +2221,40 @@ impl Page {
     }
 }
 
+/// `other` is the same date, time or staff number as `own` with some of it left out: the zeros
+/// in front of an hour or a number, the minutes 00, a whole line. Nothing speaks against `own`
+/// then. A cell with anything else in it (an amount, a value) does not count, nor does 6:45
+/// for 16:45.
+fn only_zeros_lost(own: &str, other: &str) -> bool {
+    let bare = |n: &str| n.trim_start_matches('0').to_string();
+    let parts = |t: &str| -> Vec<(String, String)> {
+        let sign = |c: char| c.is_ascii_digit() || matches!(c, ':' | '/');
+        t.replace('：', ":")
+            .split(|c| !sign(c))
+            .filter(|p| p.contains(|c: char| c.is_ascii_digit()))
+            .map(|p| {
+                let (a, b) = p.split_once([':', '/']).unwrap_or((p, ""));
+                (bare(a), bare(b))
+            })
+            .collect()
+    };
+    let two = |t: &str| {
+        let is = |p: &str, s: char| {
+            p.split_once(s).is_some_and(|(a, b)| {
+                let short =
+                    |n: &str| (1..=2).contains(&n.len()) && n.bytes().all(|c| c.is_ascii_digit());
+                short(a) && short(b) && (s == '/' || b.len() == 2)
+            })
+        };
+        is(t, ':') || is(t, '/')
+    };
+    let plain = own.replace('：', ":");
+    let plain = plain.trim_matches(|c: char| c.is_whitespace() || "□ロ口☐".contains(c));
+    let stamp = plain.split_whitespace().all(two) || numbered_name(plain).is_some();
+    let there = parts(plain);
+    stamp && parts(other).iter().all(|p| there.contains(p))
+}
+
 /// The number of a member of staff and the name in kana beneath it, as record programs show who
 /// wrote: 004417 ﾐﾎﾝ ﾋﾟﾉｷｵ.
 pub fn numbered_name(t: &str) -> Option<(String, String)> {
@@ -2542,6 +2576,21 @@ mod tests {
             (":圓", ":圓"),
         ] {
             assert_eq!(sure_times(t), want);
+        }
+        for (own, other, lost) in [
+            ("06:00", "6:00", true),
+            ("06:00", "06:", true),
+            ("12/5 06:00 □", "12/5", true),
+            ("004417 ﾐﾎﾝ", "4417", true),
+            ("16:45", "6:45", false),
+            ("10:00", "1:00", false),
+            ("12/5 06:00", "12/6 06:00", false),
+            ("104417 ﾐﾎﾝ", "4417", false),
+            ("水分200ml", "2", false),
+            ("飲み物 100", "1", false),
+            ("10/10", "1/10", false),
+        ] {
+            assert_eq!(only_zeros_lost(own, other), lost, "{own} {other}");
         }
         let name = |t: &str| numbered_name(t).map(|n| n.1);
         assert_eq!(name("004417\nﾐﾎﾝ ﾋﾟﾉｷｵ").as_deref(), Some("ﾐﾎﾝﾋﾟﾉｷｵ"));
