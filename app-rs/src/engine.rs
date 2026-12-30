@@ -71,6 +71,8 @@ pub enum Event {
     ModelsDeleted(Vec<String>),
     /// the look for a new version that the user asked for has ended
     LookedForNew,
+    /// once a minute, for what the app does by itself
+    Minute,
     /// The size and the start of the SHA-256 of the LoRA in use.
     LoraMark {
         path: String,

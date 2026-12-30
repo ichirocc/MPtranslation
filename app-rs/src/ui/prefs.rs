@@ -67,6 +67,8 @@ pub struct State {
     /// new versions from GitHub (update.rs)
     pub auto_update: bool,
     pub new: crate::update::Now,
+    /// whether the models are there and the newest
+    pub models_say: &'static str,
     pub refine: bool,
     pub tone: bool,
     /// the trials of the hearing (engine::Hearing)
@@ -239,7 +241,11 @@ impl View {
         };
         let lora = match std::path::Path::new(&s.lora).file_name() {
             Some(n) if s.lora_mark.is_empty() => n.to_string_lossy().into_owned(),
-            Some(n) => format!("{}（{}）", n.to_string_lossy(), s.lora_mark),
+            Some(n) => {
+                let newest = crate::models::care().is_some_and(|c| n == c.target.as_str());
+                let say = if newest { "。最新です" } else { "" };
+                format!("{}（{}）{say}", n.to_string_lossy(), s.lora_mark)
+            }
             None if crate::care::has_key() => "使っていません".into(),
             None => "選んでいません（スマホ版と同じ鍵のファイルを選ぶと、自動で入ります）".into(),
         };
@@ -372,10 +378,11 @@ impl View {
                 vec![
                     item(
                         "新しい版とモデルを自動で入れる",
-                        "版は3時間ごとに確かめて終了時に入れ、足りないモデルは使っている間に取り込みます",
+                        "3時間ごとに確かめ、使っていない間か、終わったときに入れます",
                         &[ID_UPDATE],
                     ),
-                    item("今の版", &version, new_ids),
+                    item("今の版（アプリと辞書）", &version, new_ids),
+                    item("モデル", s.models_say, &[]),
                 ],
             ),
             (
