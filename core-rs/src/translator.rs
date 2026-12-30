@@ -1188,6 +1188,13 @@ impl Translator {
         if back && best.ended && !best.out.is_empty() {
             best.out = crate::rewrite::subject::with_back(&best.out);
         }
+        // A person the sentence does not name, put in by the model, goes: the "tôi" of a symptom
+        // (ja -> vi), the 彼 / 彼女 for bà or ông who is spoken to (vi -> ja).
+        match (src_code, dst_code) {
+            ("ja", "vi") => best.out = crate::post::vi_unsaid::drop(&said, &best.out),
+            ("vi", "ja") => best.out = crate::post::ja_unsaid::drop(&said, &best.out),
+            _ => {}
+        }
         res.steps = format!("{}{}", if copied { "copied>" } else { "" }, best.label);
         if best.score > 0 {
             res.issues = best.issues.clone();
