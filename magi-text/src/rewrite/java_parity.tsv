@@ -5933,7 +5933,7 @@ viin	Xe đậu ở dìa đường.	Xe đậu ở dìa đường.
 viin	May mà bà không sao.	Thật may là bà không sao.
 viin	May quá!	Thật may quá!
 viin	Bà ấy may áo cho cháu.	Bà ấy may áo cho cháu.
-viin	Mẹ con bị sốt.	Mẹ tôi bị sốt.
+viin	Mẹ con bị sốt.	Mẹ con bị sốt.
 viin	Hai mẹ con đang chờ.	Hai mẹ con đang chờ.
 viin	Mẹ con đang nói chuyện với nhau.	Mẹ con đang nói chuyện với nhau.
 viin	Bác uống thuốc luôn nhé.	Bác uống thuốc ngay nhé.
@@ -5974,7 +5974,6 @@ nereq	जुत्ता नलगाई नहिँड्नुहोस्।
 nereq	राम्ररी नचपाई निल्नु हुँदैन।	राम्ररी नचपाईकन निल्नु हुँदैन।
 nereq	बेल्ट नबाँधी नचलाउनुहोस्।	बेल्ट बाँध्नुअघि नचलाउनुहोस्।
 nereq	डाक्टर नआई खाना नदिनुहोस्।	डाक्टर आउनुअघि खाना नदिनुहोस्।
-nereq	सहारा नदिई उहाँलाई नउठाउनुहोस्।	सहारा दिएर मात्र उहाँलाई उठाउनुहोस्।
 nereq	जुत्ता नफुकाली भित्र पस्नुभयो।	जुत्ता नफुकाली भित्र पस्नुभयो।
 nereq	नदी किनारमा नजानुहोस्।	नदी किनारमा नजानुहोस्।
 whone	ご飯を食べないで薬を飲まないでください。	ご飯を食べる前に薬を飲まないでください。
@@ -6057,3 +6056,30 @@ own	ne	ja	मलाई पानी नदिनुहोस्।
 own	ne	ja	औषधि नदिनुहोला।	औषधि नदिनुहोला=薬を飲ませないでください
 own	ne	ja	उहाँले घण्टी थिच्नुभयो।	घण्टी=ナースコール
 own	ne	ja	ढोकाको घण्टी थिच्नुहोस्।	
+viin	Gia đình bà mới được báo tin.	Gia đình bà mới được báo tin.
+viin	Bà mổ xong mới được hai ngày.	Bà mổ xong mới được hai ngày.
+viin	Có người mới được nhập viện.	Có người mới được nhập viện.
+viin	Hồi trước, hai tuần sau mới được xuất viện.	Hồi trước, hai tuần sau mới được xuất viện.
+viin	Hai tuần sau mới được xuất viện.	Phải đợi hai tuần mới được xuất viện.
+viin	Hôm nay làm xong mới được về.	Hôm nay phải làm xong rồi mới được về.
+viin	Bác Lan khám xong mới được về.	Bác Lan phải khám xong rồi mới được về.
+viin	Bác sĩ cho phép mới được xuống giường.	Phải đợi bác sĩ cho phép rồi mới được xuống giường.
+viin	Bác Lan nằm xuống nào.	Bác Lan hãy nằm xuống nhé.
+viin	Chị Hoa ngồi dậy giúp em ạ.	Chị Hoa hãy ngồi dậy nhé.
+own	vi	ja	Mẹ con bị sốt.	Mẹ con=お母さん
+own	vi	ja	Hai mẹ con đang chờ.	
+own	vi	ja	Bố con đang nằm viện.	Bố con=お父さん
+own	vi	ja	Đừng cho ông về một mình nhé.	Đừng cho ông về=帰さないでください
+own	vi	ja	Đừng cho bà về phòng vội nhé.	
+own	ne	ja	सहारा नदिई हिँड्नु हुँदैन।	सहारा नदिई=支えずに
+own	ne	ja	उहाँ सहारा नलिई हिँड्नुभयो।	सहारा नलिई=支えなしで
+nereq	केही नभनी नजानुहोस्।	केही नभनी नजानुहोस्।
+nereq	कसैलाई नभनी बाहिर नजानुहोस्।	कसैलाई नभनीकन बाहिर नजानुहोस्।
+whone	火を消さないで触らないでください。	火を消さないで触らないでください。
+whovi	火を消さないで触らないでください。	火を消さないで触らないでください。
+whovi	テレビを消さずに寝ないでください。	テレビを消す前に寝ないでください。
+modern	一人で立とうとしたら、止めてください。	一人で立とうとしたら、制止してください。
+whovi	起き上がろうとしたら、声をかけてください。	利用者さんが起き上がろうとしたら、声をかけてください。
+whone	管を抜こうとしたら、知らせてください。	利用者さんが管を抜こうとしたら、知らせてください。
+whone	帰ろうとしたら雨が降ってきました。	帰ろうとしたら雨が降ってきました。
+whovi	一人で立とうとしたら、止めてください。	利用者さんが一人で立とうとしたら、制止してください。
