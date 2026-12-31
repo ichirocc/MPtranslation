@@ -7587,9 +7587,7 @@ whovi	今日の分はもう飲みました。	今日の薬はもう飲みまし�
 whone	1週間分のお薬です。	1週間分のお薬です。
 own	ja	ne	1週間分のお薬です。	週間分=हप्तालाई पुग्ने
 whovi	1週間分のお薬です。	1週間分のお薬です。
-own	ja	vi	1週間分のお薬です。	週間分=tuần dùng
 whovi	3日分の薬をお渡しします。	3日分の薬をお渡しします。
-own	ja	vi	3日分の薬をお渡しします。	日分=ngày dùng
 whone	10ccを注入してください。	10mlを注入してください。
 whone	2吸入してください。	2回吸入してください。
 own	ja	ne	2回吸入してください。	吸入し=इन्हेलर लिनु
@@ -8572,6 +8570,15 @@ whone	3日便が出ないときは、看護師に知らせてください。	3�
 own	ja	ne	3日間便が出ないときは、看護師に知らせてください。	便=दिसा
 whovi	ご自分で手を上げてもらってください。	ご自分で手を上げてもらってください。
 own	ja	vi	ご自分で手を上げてもらってください。	
+own	ja	vi	5日分の薬をお渡しします。	5日分の薬=thuốc cho 5 ngày
+own	ja	vi	3日分の薬が残っています。	3日分の薬=thuốc cho 3 ngày
+own	ja	vi	薬は7日分あります。	7日分=đủ dùng 7 ngày
+own	ja	vi	薬が5日分足りません。	5日分足りません=thiếu thuốc cho 5 ngày
+own	ja	vi	１０日分の湿布をもらいました。	１０日分=đủ dùng 10 ngày
+own	ja	vi	1週間分のお薬です。	1週間分のお薬=thuốc cho 1 tuần
+own	ja	vi	薬は4週間分あります。	4週間分=đủ dùng 4 tuần
+own	ja	vi	おむつを5日分持ってきてください。	おむつ=tã
+own	ja	vi	薬を2週間分もらいました。	2週間分=đủ dùng 2 tuần
 viin	Hôm nay giảm oxy xuống một lít.	Hôm nay sẽ giảm oxy xuống còn một lít.
 own	vi	ja	Hôm nay sẽ giảm oxy xuống còn một lít.	oxy=酸素
 viin	Hôm nay giảm thuốc huyết áp còn một viên.	Hôm nay sẽ giảm thuốc huyết áp xuống còn một viên.
