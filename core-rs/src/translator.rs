@@ -110,6 +110,32 @@ impl Rules {
     };
 }
 
+/// Whether a Japanese sentence says "not" at its end (飲ませないでください, 出ていません), where the
+/// model takes it over from an example: 落ちた薬は、飲ませてください came out as "do not give" after
+/// a phrase of the book that says so (6 of 28 such pairs, 2026-12-31).
+fn ends_in_not(ja: &str) -> bool {
+    let polite = ["ください", "下さい", "お願いします", "ほしいです", "です"];
+    let end = |c: char| "。！？!?、よねか \n".contains(c);
+    let mut t = ja.trim_end_matches(end);
+    for p in polite {
+        t = t.strip_suffix(p).unwrap_or(t).trim_end_matches(end);
+    }
+    let asks = ["くれません", "もらえません", "いただけません", "頂けません"];
+    let not = [
+        "ない",
+        "ないで",
+        "ないように",
+        "ないようにして",
+        "ません",
+        "なかった",
+        "ませんでした",
+        "禁止",
+        "だめ",
+        "ダメ",
+    ];
+    not.iter().any(|n| t.ends_with(n)) && !asks.iter().any(|a| t.ends_with(a))
+}
+
 impl Default for Rules {
     fn default() -> Rules {
         Rules {
@@ -812,8 +838,16 @@ impl Translator {
             let mut v: Vec<HistTurn> = self
                 .phrases
                 .examples()
-                .similar(&text, src_code, MAX_EXAMPLES, MIN_EXAMPLE_SIMILARITY, whole)
+                .similar(
+                    &text,
+                    src_code,
+                    4 * MAX_EXAMPLES,
+                    MIN_EXAMPLE_SIMILARITY,
+                    whole,
+                )
                 .into_iter()
+                .filter(|(ja, _)| ends_in_not(ja) == ends_in_not(&text))
+                .take(MAX_EXAMPLES)
                 .map(|(input, output)| HistTurn {
                     input,
                     output,
@@ -2122,6 +2156,26 @@ fn names_read(names: &[(String, String)], text: &str, mut terms: Vec<Term>) -> V
 #[cfg(test)]
 mod tests {
     use super::{names_read, Term};
+
+    #[test]
+    fn an_example_that_says_the_opposite_is_left_out() {
+        use super::ends_in_not;
+        for t in [
+            "落ちた薬は、飲ませないでください。",
+            "便が3日出ていません。",
+            "左側に置かないでね",
+            "ここは禁止です。",
+        ] {
+            assert!(ends_in_not(t), "{t}");
+        }
+        for t in [
+            "落ちた薬は、飲ませてください。",
+            "無理に続けないで、一度止めてください。",
+            "窓を開けてくれませんか？",
+        ] {
+            assert!(!ends_in_not(t), "{t}");
+        }
+    }
 
     #[test]
     fn a_name_of_the_table_is_given_with_its_reading() {
