@@ -37,9 +37,11 @@ fn best_kanji(usual: &CharModel, text: &[char], k: usize, others: &[(char, f32)]
     /// measured with 1,000 lines in small, pale and blurred print: from 3 on 脈 became 服 and
     /// 速 遠, from 5 on no right kanji was lost
     const LEAST: f32 = 5.0;
+    /// 座菜 is 座薬, 健廁 健側: as the hearing does it, a word of care needs less
+    const TERM: f32 = 3.0;
     /// either makes good Japanese, and the other one says something else
     const TELLING: &str = "左右上下前後内外大小多少高低増減有無不未非否可入出開閉朝昼夕夜晩\
-                           男女父母兄弟姉妹夫妻娘息子孫日月火水木金土年時分秒回度錠包滴粒枚本\
+                           男女父母兄弟姉妹夫妻娘息子孫健患日月火水木金土年時分秒回度錠包滴粒枚本\
                            明昨今翌先来毎週一二三四五六七八九十百千万半";
     let kanji = |c: char| ('一'..='龥').contains(&c);
     let was = text[k];
@@ -55,10 +57,43 @@ fn best_kanji(usual: &CharModel, text: &[char], k: usize, others: &[(char, f32)]
     others
         .iter()
         .filter(|o| kanji(o.0) && !(TELLING.contains(was) && TELLING.contains(o.0)))
-        .map(|&(c, p)| (c, sentence.with(k, k + 1, &[c]) + p))
+        .map(|&(c, p)| {
+            (
+                c,
+                sentence.with(k, k + 1, &[c]) + p + if makes_term(text, k, c) { TERM } else { 0.0 },
+            )
+        })
         .filter(|o| o.1 > LEAST)
         .max_by(|a, b| a.1.total_cmp(&b.1))
         .map(|o| o.0)
+}
+
+/// The words of care the hearing puts right too, in kanji alone.
+static TERMS: LazyLock<Vec<Vec<char>>> = LazyLock::new(|| {
+    include_str!("../../core/data/asr_sound_terms.tsv")
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .filter_map(|l| l.split('\t').next())
+        .map(|t| t.chars().collect::<Vec<_>>())
+        .filter(|t| t.len() > 1 && t.iter().all(|c| ('一'..='龥').contains(c)))
+        .collect()
+});
+
+/// With `c` in the place of `text[k]` a word of care stands there.
+fn makes_term(text: &[char], k: usize, c: char) -> bool {
+    TERMS.iter().any(|t| {
+        (0..t.len()).any(|i| {
+            t[i] == c
+                && k >= i
+                && text.get(k - i..k - i + t.len()).is_some_and(|there| {
+                    there
+                        .iter()
+                        .zip(t)
+                        .enumerate()
+                        .all(|(j, (a, b))| j == i || a == b)
+                })
+        })
+    })
 }
 
 /// 樋口 様, 鈴木 一郎さん; and a line without any hiragana may be a name by itself.
@@ -602,7 +637,7 @@ impl Reader {
             let Some(put) = best_kanji(usual, &text, k, &others) else {
                 continue;
             };
-            if in_a_name(&text, k) {
+            if in_a_name(&text, k) && !makes_term(&text, k, put) {
                 look.push((*at, format!("{}か{put}", text[k])));
             } else if let Some(i) = (1..self.signs.len()).find(|&i| one(i) == Some(put)) {
                 found[k].2 = i;
@@ -1452,6 +1487,9 @@ mod tests {
         let name = |t: &str, k: usize| in_a_name(&t.chars().collect::<Vec<_>>(), k);
         assert!(name("桶口 様は起きた。", 0) && name("鈴木一郎さんを移す", 1));
         assert!(name("桶口　志津江", 0));
+        let term = |t: &str, k: usize, c: char| makes_term(&t.chars().collect::<Vec<_>>(), k, c);
+        assert!(term("片麻德", 2, '痺') && term("健廁の腕", 1, '側') && !term("桶口 様", 0, '樋'));
+        assert_eq!(put("患側の腕", 0, '健'), None);
         assert!(!name("車椅子で遇ごす。", 4) && !name("事椅子に移る鈴木さん", 0));
     }
 
