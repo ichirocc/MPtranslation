@@ -301,15 +301,32 @@ impl Page {
             let one = |c: &char| c.is_ascii_digit() || mark(c);
             t.chars().filter(one).collect()
         };
+        // 桶か樋: one letter of a name (`ppocr`)
+        let either = |b: &Boxed| {
+            let t: Vec<char> = b.text.chars().collect();
+            let kanji = |c: char| ('一'..='龥').contains(&c);
+            exact && matches!(t[..], [a, 'か', b] if kanji(a) && kanji(b))
+        };
         for f in &mut self.frames {
             f.text = sure_times(&f.text);
             let p = &f.place;
+            let here = |b: &Boxed| {
+                let (x, y) = (mid_x(b), mid_y(b));
+                (p.x..p.x + p.w).contains(&x) && (p.y..p.y + p.h).contains(&y)
+            };
+            for b in other
+                .lines
+                .iter()
+                .flatten()
+                .filter(|b| either(b) && here(b))
+            {
+                if !f.doubt.contains(&b.text) {
+                    f.doubt.push(b.text.clone());
+                }
+            }
             let mut there = Vec::new();
             for l in &other.lines {
-                let inside = l.iter().filter(|b| {
-                    let (x, y) = (mid_x(b), mid_y(b));
-                    (p.x..p.x + p.w).contains(&x) && (p.y..p.y + p.h).contains(&y)
-                });
+                let inside = l.iter().filter(|b| !either(b) && here(b));
                 let line: String = inside.map(|b| b.text.as_str()).collect();
                 there.push(sure_times(&line));
             }

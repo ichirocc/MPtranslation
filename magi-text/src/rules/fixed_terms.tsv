@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator 1e1ca4e5; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator 66b5240a; do not edit by hand.
 # from	to	pattern	translation ($1: the digits of group 1)	not when this is in the text
 ja	ne	(?<![0-9０-９〇一二三四五六七八九十百千.．第])九九(?![0-9０-９〇一二三四五六七八九十百千万億年月日時分度歳才%％パ.．点人個回番・]|です|でし|だった)	गुणन तालिका	
 ja	vi	(?<![0-9０-９〇一二三四五六七八九十百千.．第])九九(?![0-9０-９〇一二三四五六七八九十百千万億年月日時分度歳才%％パ.．点人個回番・]|です|でし|だった)	bảng cửu chương	
@@ -427,7 +427,7 @@ vi	ja	(?<!\p{L})[Pp]hân (?:cứng|rắn)(?!\p{L})	硬い便
 vi	ja	(?<=[Mm]ặt(?: mày)?(?: (?:tôi|em|cháu|bác|ông|bà|cụ|anh|chị|con|bé|mình))?(?: bị| hơi| rất)? )tái(?: mét| nhợt| xanh| đi)?(?!\p{L})|(?<!\p{L})(?:[Xx]anh xao|[Nn]hợt nhạt|[Tt]ái (?:mét|nhợt))(?!\p{L})	青白い	
 vi	ja	(?<!\p{L})(?:[Mm]ệt )?[Ll]ả(?: đi| người)?(?=(?: rồi| ra)?\s*(?:[.,?!]|$))	ぐったりする	
 vi	ja	(?<!\p{L})[Ll]ờ đờ(?!\p{L})	ぼんやりする	[Mm]ắt
-vi	ja	(?<!\p{L}|ngủ )[Ll]ơ mơ(?!\p{L})	もうろうとする	
+vi	ja	(?<!\p{L}|ngủ )[Ll]ơ mơ(?!\p{L})	意識がもうろうとする	
 vi	ja	(?<!\p{L})[Nn]gủ lơ mơ(?!\p{L})	うとうとする	
 vi	ja	(?<!\p{L})(?:[Cc]ằn nhằn|[Cc]àu nhàu)(?!\p{L})	ぶつぶつ文句を言う	
 vi	ja	(?<!\p{L})(?:[Đđ]i )?[Ll]ang thang(?!\p{L})	歩き回る	
@@ -670,7 +670,7 @@ ja	vi	右(?:手|腕|袖)から(?:着|通)(?=[せてまし])	mặc tay phải tr�
 ja	vi	左(?:手|腕|袖)から(?:着|通)(?=[せてまし])	mặc tay trái trước	
 ja	vi	ボタンを(?:外|はず)(?=[しすさ])	cởi cúc áo	ナースコール|リモコン|呼び出し|非常|緊急|スイッチ|機械|エレベーター|押
 ja	vi	ボタンを(?:留め|とめ|止め|かけ|掛け|はめ|閉め)(?!違|ちが)	cài cúc	ナースコール|リモコン|呼び出し|非常|緊急|スイッチ|機械|エレベーター|押
-ja	vi	(?<!\p{IsKatakana}|ー)パッド(?=[がをはに])	miếng lót	
+ja	vi	(?<!\p{IsKatakana}|ー)(?<!AEDの|電極)パッド(?=[がをはに])(?![がをは][^。！!？?]{0,12}(?:貼|剥が|はが))(?!を[^。！!？?]{0,20}(?:胸|わき腹|脇腹|肋骨|鎖骨)[^。！!？?]{0,12}(?:貼|はっ))	miếng lót	
 ja	vi	せーの(?:っ)?で	một, hai, ba cùng	
 ja	vi	(?:昨日|きのう)より	so với hôm qua	
 ja	vi	先週より	so với tuần trước	

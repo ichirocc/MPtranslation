@@ -4,6 +4,7 @@
 use crate::overlay::Picture;
 use crate::page::Read;
 use crate::paste::Boxed;
+use magi_core::terms::char_model::CharModel;
 use rten::{Model, RunOptions, ThreadPool};
 use rten_tensor::prelude::*;
 use rten_tensor::NdTensor;
@@ -21,11 +22,102 @@ const KANJI: &str = include_str!("kanji.txt");
 /// form: 麦畑 came out as 麦烟, 涼 as 凉. (冲, 游 and 杰 stand in names.)
 const TWINS: &str =
     "乘乗价価儿児冰氷决決况況凉涼减減净浄凑湊册冊厂廠听聴并並广広弃棄收収效効无無烟畑\
-                     泪涙渊淵犹猶脉脈荐薦韵韻挂掛拂払拔抜拜拝盖蓋粮糧罐缶缺欠";
+                     泪涙渊淵犹猶脉脈荐薦韵韻挂掛拂払拔抜拜拝盖蓋粮糧罐缶缺欠樣様";
 /// Signs no output stands for: put in by their shape.
 const UNKNOWN: [&str; 2] = ["◎", "〓"];
 /// The height a line is read at.
 const HIGH: usize = 48;
+
+/// A letter surer than this is left alone.
+const CERTAIN: f32 = 0.95;
+
+/// See `Reader::by_sentence`. `others`: how much less probable than `text[k]` the network
+/// found each (natural logarithm).
+fn best_kanji(usual: &CharModel, text: &[char], k: usize, others: &[(char, f32)]) -> Option<char> {
+    /// measured with 1,000 lines in small, pale and blurred print: from 3 on 脈 became 服 and
+    /// 速 遠, from 5 on no right kanji was lost
+    const LEAST: f32 = 5.0;
+    /// 座菜 is 座薬, 健廁 健側: as the hearing does it, a word of care needs less
+    const TERM: f32 = 3.0;
+    /// either makes good Japanese, and the other one says something else
+    const TELLING: &str = "左右上下前後内外大小多少高低増減有無不未非否可入出開閉朝昼夕夜晩\
+                           男女父母兄弟姉妹夫妻娘息子孫健患日月火水木金土年時分秒回度錠包滴粒枚本\
+                           明昨今翌先来毎週一二三四五六七八九十百千万半";
+    let kanji = |c: char| ('一'..='龥').contains(&c);
+    let was = text[k];
+    // nothing to go by
+    let lost = |i: Option<usize>| i.and_then(|i| text.get(i)) == Some(&'〓');
+    if lost(k.checked_sub(1)) || lost(Some(k + 1)) {
+        return None;
+    }
+    if !kanji(was) {
+        return None; // a number; ました and ません; the name of a medicine
+    }
+    let sentence = usual.sentence(text);
+    others
+        .iter()
+        .filter(|o| kanji(o.0) && !(TELLING.contains(was) && TELLING.contains(o.0)))
+        .map(|&(c, p)| {
+            (
+                c,
+                sentence.with(k, k + 1, &[c]) + p + if makes_term(text, k, c) { TERM } else { 0.0 },
+            )
+        })
+        .filter(|o| o.1 > LEAST)
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|o| o.0)
+}
+
+/// The words of care the hearing puts right too, in kanji alone.
+static TERMS: LazyLock<Vec<Vec<char>>> = LazyLock::new(|| {
+    include_str!("../../core/data/asr_sound_terms.tsv")
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .filter_map(|l| l.split('\t').next())
+        .map(|t| t.chars().collect::<Vec<_>>())
+        .filter(|t| t.len() > 1 && t.iter().all(|c| ('一'..='龥').contains(c)))
+        .collect()
+});
+
+/// With `c` in the place of `text[k]` a word of care stands there.
+fn makes_term(text: &[char], k: usize, c: char) -> bool {
+    TERMS.iter().any(|t| {
+        (0..t.len()).any(|i| {
+            t[i] == c
+                && k >= i
+                && text.get(k - i..k - i + t.len()).is_some_and(|there| {
+                    there
+                        .iter()
+                        .zip(t)
+                        .enumerate()
+                        .all(|(j, (a, b))| j == i || a == b)
+                })
+        })
+    })
+}
+
+/// 樋口 様, 鈴木 一郎さん; a line without any hiragana may be a name by itself, and so may one
+/// kanji before a particle: 轟が, 塙に became 春が, 端に.
+fn in_a_name(text: &[char], k: usize) -> bool {
+    if !text.iter().any(|c| ('ぁ'..='ん').contains(c)) {
+        return true;
+    }
+    let kanji = |i: Option<usize>| {
+        let c = i.and_then(|i| text.get(i));
+        c.is_some_and(|c| ('一'..='龥').contains(c))
+    };
+    let next = text.get(k + 1).copied().unwrap_or('。');
+    if !kanji(k.checked_sub(1)) && "がにへをはのともより、。 ".contains(next) {
+        return true;
+    }
+    let rest = &text[k + 1..];
+    let end = |c: &char| !('一'..='龥').contains(c) && !c.is_whitespace();
+    let n = rest.iter().position(end).unwrap_or(rest.len());
+    let (run, after) = rest.split_at(n);
+    let title = |t: &str| after.iter().copied().take(t.chars().count()).eq(t.chars());
+    run.iter().any(|c| "様氏殿".contains(*c))
+        || ["さん", "さま", "くん", "ちゃん"].into_iter().any(title)
+}
 
 pub struct Reader {
     find: Model,
@@ -174,10 +266,12 @@ impl Reader {
         const LEANS: f32 = 0.1;
         let w = ((HIGH as f32 * b.long() / b.high().max(1.0)).ceil() as usize).clamp(HIGH, 3200);
         let mut faint = Vec::new();
+        let mut doubts = Vec::new();
         let mut read = |strip: Strip| -> Result<(Vec<Sign>, f32, Strip, NdTensor<f32, 4>), String> {
             let x = tensor(p, &strip, w, HIGH, [0.5; 3], [0.5; 3]);
-            let (found, sure, more) = self.signs_in(&x, on)?;
+            let (found, sure, more, unsure) = self.signs_in(&x, on)?;
             faint.extend(more);
+            doubts.push(unsure);
             Ok((found, sure, strip, x))
         };
         let mut best = read(*b)?;
@@ -187,6 +281,7 @@ impl Reader {
             let up = read(b.leaning(k))?;
             // about as sure: upright letters are what it learned
             other = Some(if up.1 > best.1 - 0.01 {
+                doubts.swap(0, 1);
                 std::mem::replace(&mut best, up)
             } else {
                 up
@@ -201,6 +296,7 @@ impl Reader {
             return Ok(Default::default());
         }
         self.unknown(&mut found, &x);
+        let look = self.by_sentence(&mut found, &doubts[0]);
         let placed = self.placed(&found, &strip);
         if let Some(cut) = self.slashes(&found, &x) {
             return Ok((self.placed(&cut, &strip), placed)); // to be looked at
@@ -209,6 +305,16 @@ impl Reader {
             return Ok((self.placed(&more, &strip), placed)); // to be looked at
         }
         let other = other.filter(|o| o.1 >= SURE);
+        if other.is_none() && !look.is_empty() {
+            let (long, high) = (strip.long(), strip.high());
+            let shown = look.into_iter().map(|(at, text)| {
+                let (x, y) = strip.place(at, 0.5);
+                let (w, h) = (long.min(high), high);
+                let (x, y) = (x - w / 2.0, y - h / 2.0);
+                Boxed { text, x, y, w, h }
+            });
+            return Ok((placed, shown.collect()));
+        }
         let digit = |s: &Sign| self.signs[s.2].as_deref().is_some_and(is_digit);
         let shaky = |s: &Sign| digit(s) && faint.contains(&(s.0, s.2));
         if other.is_none() && found.iter().any(shaky) {
@@ -456,6 +562,7 @@ impl Reader {
         let all: Vec<f32> = out.iter().copied().collect();
         let mut found: Vec<Sign> = Vec::new();
         let mut faint = Vec::new();
+        let mut doubts: Vec<Doubt> = Vec::new();
         let mut before = 0;
         let ours = |i: &usize| *i == 0 || self.signs[*i].is_some();
         let likeliest = |row: &[f32], from: usize| {
@@ -498,11 +605,54 @@ impl Reader {
             };
             if best != 0 && best != before {
                 found.push((at, row[best], best));
+                if row[best] < CERTAIN {
+                    let mut else_: Vec<(usize, f32)> = (1..kinds)
+                        .filter(|i| ours(i) && *i != best && row[*i] > 0.001)
+                        .map(|i| (i, (row[i] / row[best]).ln()))
+                        .collect();
+                    else_.sort_by(|a, b| b.1.total_cmp(&a.1));
+                    else_.truncate(5);
+                    doubts.push((at, else_));
+                }
             }
             before = best;
         }
         let sure = found.iter().map(|f| f.1).sum::<f32>() / found.len().max(1) as f32;
-        Ok((found, sure, faint))
+        Ok((found, sure, faint, doubts))
+    }
+
+    /// A kanji the network was not sure of (過 read as 遇): of the kanji it thought of, the one
+    /// that makes by far more usual Japanese with those around it (`best_kanji`). In a name every
+    /// kanji is as usual as the next: there it stays, and comes back with its place in the line
+    /// and both kanji, to be looked at.
+    fn by_sentence(&self, found: &mut [Sign], doubts: &[Doubt]) -> Vec<(f32, String)> {
+        let mut look = Vec::new();
+        let Some(usual) = crate::lookalike::usual() else {
+            return look;
+        };
+        let one = |i: usize| {
+            let mut c = self.signs[i].as_deref()?.chars();
+            c.next().filter(|_| c.next().is_none())
+        };
+        for (at, others) in doubts {
+            let Some(k) = found.iter().position(|f| f.0 == *at) else {
+                continue;
+            };
+            let text: Vec<char> = found.iter().map(|f| one(f.2).unwrap_or(' ')).collect();
+            let others: Vec<(char, f32)> = others
+                .iter()
+                .filter_map(|o| Some((one(o.0)?, o.1)))
+                .collect();
+            let Some(put) = best_kanji(usual, &text, k, &others) else {
+                continue;
+            };
+            if in_a_name(&text, k) && !makes_term(&text, k, put) {
+                look.push((*at, format!("{}か{put}", text[k])));
+            } else if let Some(i) = (1..self.signs.len()).find(|&i| one(i) == Some(put)) {
+                found[k].2 = i;
+            }
+        }
+        look
     }
 
     /// Ink as large as a letter where nothing was read: a sign the network never learned (◎,
@@ -600,8 +750,11 @@ const WE: [&str; 4] = [
 
 /// where in the line (0 to 1), how sure, which output of the network
 type Sign = (f32, f32, usize);
+/// for a letter it was not sure of: which one (by its place in the line), and what else it can
+/// be with how much less probable that is (natural logarithm)
+type Doubt = (f32, Vec<(usize, f32)>);
 /// see `Reader::signs_in`
-type Found = (Vec<Sign>, f32, Vec<(f32, usize)>);
+type Found = (Vec<Sign>, f32, Vec<(f32, usize)>, Vec<Doubt>);
 /// the letters of a line, and those of its other reading
 type Twice = (Vec<Boxed>, Vec<Boxed>);
 
@@ -1324,6 +1477,31 @@ mod tests {
     }
 
     /// With the downloaded files (MAGI_PPOCR) and pictures (MAGI_BGRA: width, height, pixels).
+    #[test]
+    fn kanji_by_the_sentence() {
+        let Some(usual) = crate::lookalike::usual() else {
+            return;
+        };
+        let put = |t: &str, k: usize, c: char| {
+            let t: Vec<char> = t.chars().collect();
+            best_kanji(usual, &t, k, &[(c, -1.0)])
+        };
+        assert_eq!(put("車椅子で遇ごす。", 4, '過'), Some('過'));
+        assert_eq!(put("車椅子で過ごす。", 4, '遇'), None);
+        // the other side, another number, a kana, next to a lost letter
+        assert_eq!(put("右の膝が痛い。", 0, '左'), None);
+        assert_eq!(put("二回目です。", 0, '三'), None);
+        assert_eq!(put("食べまレた。", 3, 'し'), None);
+        assert_eq!(put("椅子で遇〓す。", 3, '過'), None);
+        let name = |t: &str, k: usize| in_a_name(&t.chars().collect::<Vec<_>>(), k);
+        assert!(name("桶口 様は起きた。", 0) && name("鈴木一郎さんを移す", 1));
+        assert!(name("桶口　志津江", 0) && name("夜勤の塙に引き継いだ。", 3));
+        let term = |t: &str, k: usize, c: char| makes_term(&t.chars().collect::<Vec<_>>(), k, c);
+        assert!(term("片麻德", 2, '痺') && term("健廁の腕", 1, '側') && !term("桶口 様", 0, '樋'));
+        assert_eq!(put("患側の腕", 0, '健'), None);
+        assert!(!name("車椅子で遇ごす。", 4) && !name("事椅子に移る鈴木さん", 0));
+    }
+
     #[test]
     #[ignore]
     fn reads() {
