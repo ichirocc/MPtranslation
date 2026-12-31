@@ -8,7 +8,7 @@ const ASKED_FOR: i32 = 32;
 const LONGEST: usize = 24;
 const PERSON: &str =
     "bà ông cụ bác cô chú anh chị em con cháu tôi mình chúng mẹ bố ba má họ nó cậu tớ ta";
-const GOES_ON_AFTER: &str = "đỡ cho giúp mời tới ơi và của là thì nếu khi để đừng đã đang sẽ phải bị mà kẻo dìu nhờ xin bảo";
+const GOES_ON_AFTER: &str = "đỡ cho giúp mời tới ơi và của là thì nếu khi để đừng đã đang sẽ phải bị mà kẻo dìu nhờ xin bảo báo";
 const GOES_ON_WITH: &str = "nên và nhưng mà để kẻo thì là rồi hoặc hay vì do khi nếu ạ nhé nha à đấy đó sau quá một hai ba bốn năm sáu bảy tám chín mười trăm nghìn lại khoảng vậy thấp";
 const POLITE: &str = "ạ nhé à ơi nha";
 const ASKED: &str = "chưa à hả nhỉ";
@@ -94,6 +94,10 @@ fn may_end(w: &[&str], i: usize, last: usize) -> bool {
     if is(IN_NUMBER, next) || is(COUNTED, next) && number {
         return false;
     }
+    // hẹn khám ngày mười hai tháng | tư có hẹn: April, Wednesday
+    if next == "tư" && matches!(before, "tháng" | "thứ") {
+        return false;
+    }
     // trước | bữa ăn, thuốc | hạ sốt
     if next == "bữa" && is(MEAL, before) || before == "thuốc" && is(MEDICINE, next) {
         return false;
@@ -109,7 +113,12 @@ fn may_end(w: &[&str], i: usize, last: usize) -> bool {
     if matches!(before, "chưa" | "không") && !is(PERSON, next) {
         return false;
     }
-    if next.starts_with(char::is_numeric) || next == "không" && w.get(i + 1) == Some(&"trăm") {
+    let zero = next == "không" && matches!(w.get(i + 1), Some(&("trăm" | "phẩy" | "phảy")));
+    if next.starts_with(char::is_numeric) || zero {
+        return false;
+    }
+    // bác nào huyết áp trên một trăm sáu mươi thì nghỉ tắm: whoever ...; cut behind nào it becomes a question with the answer "no"
+    if before == "nào" && w[i..].contains(&"thì") {
         return false;
     }
     // năm hai nghìn không trăm mười bà bị ngã

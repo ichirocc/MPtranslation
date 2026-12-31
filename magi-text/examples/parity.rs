@@ -7,7 +7,9 @@ use magi_text::rewrite::{bans, counting, hints, kana_devanagari, names, subject,
 use magi_text::rewrite::{
     ja_input, ja_input_ne, ja_input_vi, ne_call, ne_input, ne_numbers, ne_said_numbers,
 };
-use magi_text::rewrite::{ne_punctuation, ne_quotes, ne_spelling, ne_without_last, vi_input};
+use magi_text::rewrite::{
+    ne_punctuation, ne_quotes, ne_spelling, ne_without_last, vi_amounts, vi_input, vi_said,
+};
 use std::sync::LazyLock;
 
 /// a line that takes this long is told (on stderr): a sentence takes about 1 ms
@@ -57,6 +59,8 @@ fn answer(c: &[&str]) -> Option<String> {
         "nesaid" => ne_said_numbers(c[1]),
         "nereq" => ne_input(c[1]),
         "viin" => vi_input(c[1]),
+        "viam" => vi_amounts(c[1]),
+        "visaid" => vi_said(c[1]),
         "call" => {
             let (call, rest) = ne_call(c[1]);
             format!("{call}|{rest}")

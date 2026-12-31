@@ -23,7 +23,7 @@ import java.util.stream.IntStream;
 public final class PlamoParity {
     private static final List<String[]> PAIRS = new ArrayList<>();
     private static final Map<String, String> RIGHT = new HashMap<>();
-    /** Nepali texts the number rules change (NeNumberNormalizer), those of the rules' own tests among them */
+    /** Nepali texts the number rules change (NeNumberNormalizer.forNeJa), those of the rules' own tests among them */
     private static final List<String> NUMBERS = new ArrayList<>();
     private static final int STEPS = 30;
     private static final ThreadLocal<Session> NOW = new ThreadLocal<>();
@@ -338,7 +338,7 @@ public final class PlamoParity {
     public static void main(String[] a) throws Exception {
         for (String l : Files.readAllLines(Paths.get(a[0]), StandardCharsets.UTF_8)) {
             String[] c = l.split("\t", -1);
-            if (c[0].equals("nenum") && !NeNumberNormalizer.normalize(c[1]).equals(c[1])) NUMBERS.add(c[1]);
+            if (c[0].equals("nenum") && !NeNumberNormalizer.forNeJa(c[1]).equals(c[1])) NUMBERS.add(c[1]);
             if (c[0].equals("phrvi") || c[0].equals("viin")) SAID.get(c[0].equals("viin") ? 1 : 0).add(c[1]);
             if (!c[0].equals("app:check_ne")) continue;
             PAIRS.add(new String[]{c[1], c[2]});

@@ -82,7 +82,7 @@ def lines(text):
         for kind in ("own", "terms", "book"):
             yield f"{kind}\tne\tja\t{text}"
     elif re.search("[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9áàéèíìóòúùýãõũĩ]", text):
-        yield f"viin\t{text}"
+        yield from (f"{kind}\t{text}" for kind in ("viin", "viam", "visaid"))
         yield f"own\tvi\tja\t{text}"
 
 

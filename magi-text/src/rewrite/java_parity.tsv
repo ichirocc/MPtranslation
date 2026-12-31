@@ -967,7 +967,7 @@ own	ne	ja	०.५ mg को १ चक्की हो।
 nereq	0.5 mg को 1 चक्की हो।	0.5 mg को 1 चक्की हो।
 own	ne	ja	0.5 mg को 1 चक्की हो।	चक्की=錠
 phrne	血圧は128の76です。	血圧は128の76です。
-phrvi	血圧は128の76です。	血圧は128の76です。
+phrvi	血圧は128の76です。	血圧は128/76です。
 own	ja	ne	血圧は128の76です。	
 own	ja	vi	血圧は128の76です。	
 nereq	रक्तचाप १२८/७६ छ।	रक्तचाप १२८/७६ छ।
@@ -10554,6 +10554,60 @@ whone	手すりにつかまってもらって清拭してください。	手す�
 whovi	手すりにつかまってもらって清拭してください。	手すりにつかまってもらって清拭してください。
 whone	利用者さんから目を離してください。	利用者さんから目を離してください。
 whovi	利用者さんから目を離してください。	利用者さんから目を離してください。
+norm	二点五ミリグラム飲ませてください。	2.5ミリグラム飲ませてください。
+whovi	二点五ミリグラム飲ませてください。	2.5ミリグラム利用者さんに飲ませてください。
+norm	2点5ミリグラムです。	2.5ミリグラムです。
+whovi	2点5ミリグラムです。	2.5ミリグラムです。
+norm	零点二五ミリグラムです。	0.25ミリグラムです。
+whovi	零点二五ミリグラムです。	0.25ミリグラムです。
+norm	ワーファリンは〇点五錠です。	ワーファリンは0.5錠です。
+whovi	ワーファリンは〇点五錠です。	ワーファリンは0.5錠です。
+norm	血糖値は五点六です。	血糖値は5.6です。
+whovi	血糖値は五点六です。	血糖値は5.6です。
+norm	三七度五分です。	37.5度です。
+whovi	三七度五分です。	37.5度です。
+norm	四五日前から便が出ていません。	4〜5日前から便が出ていません。
+whovi	四五日前から便が出ていません。	利用者さんは4〜5日前から便が出ていません。
+norm	二三百ミリリットル飲みました。	200〜300ミリリットル飲みました。
+whovi	二三百ミリリットル飲みました。	200〜300ミリリットル飲みました。
+norm	十五六分かかります。	15〜16分かかります。
+whovi	十五六分かかります。	15〜16分かかります。
+norm	二十、三十分待ってください。	20〜30分待ってください。
+whovi	二十、三十分待ってください。	20〜30分待ってください。
+norm	九、十日熱が続いています。	9〜10日熱が続いています。
+whovi	九、十日熱が続いています。	9〜10日熱が続いています。
+norm	尿は一リットル二百でした。	尿は1.2リットルでした。
+whovi	尿は一リットル二百でした。	尿は1.2リットルでした。
+norm	血圧は九十の六十です。	血圧は90/60です。
+whovi	血圧は九十の六十です。	血圧は90/60です。
+norm	血圧は百三十八十です。	血圧は130/80です。
+whovi	血圧は百三十八十です。	血圧は130/80です。
+norm	血圧は百五十でした。	血圧は百五十でした。
+whovi	血圧は百五十でした。	血圧は百五十でした。
+norm	血圧は上が百三十、下が八十です。	血圧は上が百三十、下が八十です。
+whovi	血圧は上が百三十、下が八十です。	血圧は上が130、下が80です。
+norm	血圧は昨日と今日で百五十と百四十でした。	血圧は昨日と今日で百五十と百四十でした。
+whovi	血圧は昨日と今日で百五十と百四十でした。	血圧は昨日と今日で百五十と百四十でした。
+norm	二・三錠です。	二・三錠です。
+whovi	二・三錠です。	二・三錠です。
+norm	1・2錠です。	1・2錠です。
+whovi	1・2錠です。	1・2錠です。
+norm	昭和四五年生まれです。	昭和45年生まれです。
+whovi	昭和四五年生まれです。	昭和四五年生まれです。
+norm	七八歳のおばあさんです。	78歳のおばあさんです。
+whovi	七八歳のおばあさんです。	七八歳のおばあさんです。
+norm	二三時に巡回します。	23時に巡回します。
+whovi	二三時に巡回します。	二三時に巡回します。
+norm	十二月十四五日です。	12月15日です。
+whovi	十二月十四五日です。	十二月十四五日です。
+norm	十時四五分です。	10時45分です。
+whovi	十時四五分です。	十時四五分です。
+norm	テストは三点五人でした。	テストは三点5人でした。
+whovi	テストは三点五人でした。	テストは三点五人でした。
+norm	一リットル二百円です。	一リットル200円です。
+whovi	一リットル二百円です。	一リットル二百円です。
+norm	要点三時間で話します。	要点3時間で話します。
+whovi	要点三時間で話します。	要点三時間で話します。
 viin	đường huyết đo được một phòng sau bữa ăn	đường huyết đo được một phòng sau bữa ăn
 viin	bà sốt hai xê xê báo y tá đi	bà sốt 2 cc báo y tá đi
 viin	cho bà uống ba muỗng thuốc hạ sốt nhé	hãy cho bà uống ba thìa thuốc hạ sốt nhé
@@ -10959,3 +11013,964 @@ viin	hôm nay bà tiểu được từ mười lăm tới hai mươi phần tră
 viin	bác sĩ dặn tiêm nửa người insulin trước bữa ăn	bác sĩ dặn tiêm nửa người insulin trước bữa ăn
 viin	tiêm insulin một phần hai xê xê cho bà	tiêm insulin 1/2 cc cho bà
 viin	huyết áp của ông là hai rưỡi thìa rồi	huyết áp của ông là hai rưỡi thìa rồi
+visaid	Huyết áp đo được chín mươi trên sáu mươi	Huyết áp đo được là 90/60 mmHg
+visaid	Huyết áp tám mươi trên năm mươi thì gọi bác sĩ	Nếu huyết áp là 80/50 mmHg thì gọi bác sĩ
+visaid	Huyết áp xuống tám mươi trên năm mươi thì gọi bác sĩ	Nếu huyết áp xuống 80/50 mmHg thì gọi bác sĩ
+visaid	Huyết áp xuống còn tám mươi trên năm mươi	Huyết áp xuống còn 80/50 mmHg
+visaid	Huyết áp tụt xuống tám mươi trên năm mươi	Huyết áp giảm còn 80/50 mmHg
+visaid	Huyết áp tăng lên một trăm sáu mươi trên một trăm	Huyết áp tăng lên 160/100 mmHg
+visaid	Huyết áp bác chín mươi trên sáu mươi	Huyết áp của bác là 90/60 mmHg
+visaid	Huyết áp hôm nay chín mươi trên sáu mươi	Huyết áp hôm nay 90/60 mmHg
+visaid	Sáng nay huyết áp chín mươi trên sáu mươi	Sáng nay huyết áp là 90/60 mmHg
+visaid	Sáng nay huyết áp của ông là chín mươi trên sáu mươi	Sáng nay huyết áp của ông là 90/60 mmHg
+visaid	Huyết áp lúc tám giờ là chín mươi trên sáu mươi	Huyết áp lúc tám giờ là 90/60 mmHg
+visaid	Mạch của bác bảy hai	Mạch của bác là 72
+visaid	Mạch của bác bảy mươi hai	Mạch của bác là 72
+visaid	Mạch của bác tám mươi lần một phút	Mạch của bác là 80 lần một phút
+visaid	Oxy của bác chín lăm	SpO2 của bác là 95
+visaid	SpO2 của bác chín mươi lăm	SpO2 của bác là 95
+visaid	Đường huyết của bác một trăm hai mươi	Đường huyết của bác là 120
+visaid	Đường huyết của bác sáu phẩy năm	Đường huyết của bác là 6,5
+visaid	Đường huyết đo được một trăm tám mươi	Đường huyết đo được 180
+visaid	Mạch đo được tám mươi	Mạch đo được 80
+visaid	Mạch của bác tám mươi tuổi	Mạch của bác 80 tuổi
+visaid	Nếu huyết áp trên một trăm sáu mươi thì gọi bác sĩ	Nếu huyết áp trên 160 thì gọi bác sĩ
+visaid	Trước khi uống thuốc huyết áp tám mươi trên năm mươi thì báo em	Trước khi uống thuốc, nếu huyết áp là 80/50 mmHg thì báo em
+visaid	Mạch bác bảy hai	Mạch của bác là 72
+visaid	Đường huyết bác sáu phẩy năm	Đường huyết của bác là 6,5
+visaid	Mạch ông tám mươi hai	Mạch của ông là 82
+visaid	Oxy cụ chín hai phần trăm	SpO2 của cụ là 92 phần trăm
+visaid	Huyết áp cụ một trăm bốn mươi trên chín mươi	Huyết áp của cụ là 140/90 mmHg
+visaid	Huyết áp chín mươi trên sáu mươi	Huyết áp là 90/60 mmHg
+visaid	Huyết áp một trăm hai mươi trên tám mươi	Huyết áp là 120/80 mmHg
+visaid	Huyết áp một trăm ba mươi tám mươi	Huyết áp là 130/80 mmHg
+visaid	Khi huyết áp tám mươi trên năm mươi thì gọi bác sĩ	Khi huyết áp là 80/50 mmHg thì gọi bác sĩ
+visaid	Nếu huyết áp tám mươi trên năm mươi thì gọi bác sĩ	Nếu huyết áp là 80/50 mmHg thì gọi bác sĩ
+visaid	Buổi sáng huyết áp một trăm sáu mươi trên một trăm thì cho uống thuốc	Buổi sáng, nếu huyết áp là 160/100 mmHg thì hãy cho uống thuốc
+visaid	Huyết áp một trăm sáu mươi trên một trăm có sao không	Huyết áp là 160/100 mmHg. Có sao không
+visaid	Huyết áp mười hai trên tám	Huyết áp là 120/80 mmHg
+visaid	Huyết áp chín lăm trên sáu lăm mạch bảy hai	Huyết áp là 95/65 mmHg, mạch là 72
+visaid	Huyết áp bác hai một trăm ba mươi trên tám mươi	Huyết áp của bác Hai là 130/80 mmHg
+visaid	Huyết áp của bác Hai một trăm ba mươi trên tám mươi	Huyết áp của bác Hai là 130/80 mmHg
+visaid	Huyết áp bác ba trăm hai trên tám mươi	Huyết áp bác ba 120/80 mmHg
+visaid	Huyết áp bà tư chín mươi trên sáu mươi	Huyết áp của bà Tư là 90/60 mmHg
+visaid	Mạch bác bảy bảy hai	Mạch của bác Bảy là 72
+visaid	Mạch của bác Bảy bảy mươi hai	Mạch của bác Bảy là 72
+visaid	Mạch ông tám tám mươi	Mạch của ông Tám là 80
+visaid	Oxy bà năm chín lăm	SpO2 của bà Năm là 95
+visaid	SpO2 của bác Ba chín hai	SpO2 của bác Ba là 92
+visaid	Đường huyết bác sáu sáu phẩy năm	Đường huyết của bác Sáu là 6,5
+visaid	Đường huyết chú tư một trăm hai mươi	Đường huyết của chú Tư là 120
+visaid	Nhiệt độ bác ba ba tám rưỡi	Thân nhiệt bác ba 38,5 độ
+visaid	Nhiệt độ của bác ba bảy hai	Thân nhiệt của bác 37,2 độ
+visaid	Nhiệt độ bác tư ba bảy hai	Thân nhiệt bác tư 37,2 độ
+visaid	Bác hai nặng năm hai ký	Bác Hai nặng 52 kg
+visaid	Bác hai uống hai lăm miligam	Bác Hai uống 25 mg
+visaid	Cho bác ba nửa miligam	Cho bác ba 0,5 mg
+visaid	Bác năm năm mươi hai tuổi	Bác năm 52 tuổi
+visaid	Hôm qua huyết áp một trăm sáu mươi trên một trăm thì hôm nay một trăm ba mươi trên tám mươi	Hôm qua huyết áp là 160/100 mmHg thì hôm nay 130/80 mmHg
+visaid	Nếu hôm nay huyết áp tám mươi trên năm mươi thì gọi bác sĩ	Nếu hôm nay huyết áp là 80/50 mmHg thì gọi bác sĩ
+visaid	Bác nào huyết áp trên một trăm sáu mươi trên một trăm thì nghỉ tắm	Bác nào huyết áp trên 160/100 mmHg thì nghỉ tắm
+visaid	Ai huyết áp trên một trăm sáu mươi trên một trăm thì không tắm	Ai huyết áp trên 160/100 mmHg thì không tắm
+visaid	Đo huyết áp chín mươi trên sáu mươi thì báo y tá	Đo huyết áp là 90/60 mmHg thì báo y tá
+visaid	Huyết áp một trăm hai mươi trên tám mươi thì tốt rồi	Nếu huyết áp là 120/80 mmHg thì tốt rồi
+visaid	Huyết áp trên một trăm sáu mươi trên một trăm thì gọi bác sĩ	Nếu huyết áp trên 160/100 mmHg thì gọi bác sĩ
+visaid	Huyết áp dưới chín mươi trên sáu mươi thì gọi bác sĩ	Nếu huyết áp là dưới 90/60 mmHg thì gọi bác sĩ
+visaid	Huyết áp bác cao quá một trăm bảy mươi trên một trăm	Huyết áp bác cao quá, 170/100 mmHg
+visaid	Huyết áp hơi thấp chín mươi trên năm lăm	Huyết áp hơi thấp, 90/55 mmHg
+visaid	Em đo huyết áp cho bác được một trăm bốn mươi trên chín mươi	Em đo huyết áp cho bác được 140/90 mmHg
+visaid	Huyết áp buổi sáng một trăm hai mươi trên bảy mươi buổi chiều một trăm ba mươi trên tám mươi	Huyết áp buổi sáng là 120/70 mmHg. Buổi chiều là 130/80 mmHg
+visaid	Huyết áp sáng một trăm hai mươi bảy mươi chiều một trăm ba mươi tám mươi	Huyết áp sáng là 120/70 mmHg. Chiều là 130/80 mmHg
+visaid	Huyết áp là một trăm bốn mươi trên chín mươi mạch tám hai nhiệt độ ba sáu năm	Huyết áp là 140/90 mmHg, mạch là 82, thân nhiệt 36,5 độ
+visaid	Oxy của bà Năm chín mươi lăm	SpO2 của bà Năm là 95
+visaid	Mạch bác bảy mươi hai	Mạch của bác là 72
+visaid	Mạch của chị sáu tám lần một phút	Mạch của chị là 68 lần một phút
+visaid	Huyết áp bác hai trăm trên một trăm mười	Huyết áp của bác là 200/110 mmHg
+visaid	Đường huyết bác hai trăm rưỡi	Đường huyết của bác là 250
+visaid	Nhiệt độ cô chín ba chín hai	Thân nhiệt cô chín 39,2 độ
+visaid	Đường huyết cụ một trăm hai lăm	Đường huyết của cụ là 125
+visaid	Mạch của bác Lan bảy hai	Mạch của bác Lan là 72
+visaid	Oxy của bà Hoa chín lăm	SpO2 của bà Hoa là 95
+visaid	Huyết áp của ông Nam chín mươi trên sáu mươi	Huyết áp của ông Nam là 90/60 mmHg
+visaid	Mạch của bác tư bảy hai	Mạch của bác Tư là 72
+visaid	Mạch của bác út bảy hai	Mạch của bác út là 72
+visaid	Đường huyết của bà Hoa sáu phẩy năm	Đường huyết của bà Hoa là 6,5
+visaid	Đường huyết của ông Nam một trăm tám mươi	Đường huyết của ông Nam là 180
+visaid	Không chấm một điểm nào	Không chấm một điểm nào
+visaid	Không chấm năm nay	Không chấm năm nay
+visaid	Không phết một muỗng mứt	Không phết một thìa mứt
+visaid	Bác sốt ba năm trước	Bác sốt ba năm trước
+visaid	Sốt ba ngày rồi	Sốt ba ngày rồi
+visaid	Sốt ba bốn ngày rồi	Sốt 3-4 ngày rồi
+visaid	Sốt ba tám ba chín	Sốt 38-39 độ
+visaid	Sốt ba chín bốn mươi	Sốt 39-40 độ
+visaid	Sốt ba chín bốn mươi độ	Sốt 39-40 độ
+visaid	Sốt ba tám đến ba chín	Sốt 38 độ đến 39 độ
+visaid	Sốt ba tám phẩy hai xuống ba bảy phẩy năm	Sốt 38,2 độ xuống 37,5 độ
+visaid	Sốt ba tám năm ngày rồi	Sốt 38 độ, đã 5 ngày rồi
+visaid	Sốt bốn mươi độ hai	Sốt 40,2 độ
+visaid	Sốt bốn mốt	Sốt 41 độ
+visaid	Con sốt, ba tám giờ về	Con sốt, ba tám giờ về
+visaid	Mạch bốn năm nay yếu	Mạch bốn năm nay yếu
+visaid	Mạch tám hai lần một phút	Mạch là 82 lần một phút
+visaid	Mạch bảy tám lần một phút	Mạch là 78 lần một phút
+visaid	Đo mạch bốn năm lần	Đo mạch 4-5 lần
+visaid	Đo mạch một ngày hai lần	Đo mạch một ngày hai lần
+visaid	Đo đường huyết bốn năm lần	Đo đường huyết 4-5 lần
+visaid	Bị đường huyết chín năm	Bị đường huyết chín năm
+visaid	Đường huyết cao mười năm nay	Đường huyết cao mười năm nay
+visaid	Nặng bảy tám ký	Nặng bảy tám kg
+visaid	Nặng sáu mốt ký	Nặng 61 kg
+visaid	Nặng bốn lăm cân	Nặng 45 kg
+visaid	Nặng ba năm nay	Nặng ba năm nay
+visaid	Oxy chín tám phần trăm	SpO2 là 98 phần trăm
+visaid	Oxy chín chín	SpO2 là 99
+visaid	SpO2 chín hai	SpO2 là 92
+visaid	Huyết áp cao uống một viên hai lăm miligam	Huyết áp cao uống một viên 25 mg
+visaid	Huyết áp đo hai lần một trăm ba mươi trên tám mươi	Huyết áp đo hai lần là 130/80 mmHg
+visaid	Huyết áp tăng lên mười phần trăm	Huyết áp tăng lên mười phần trăm
+visaid	Huyết áp một trăm ba mươi tám	Huyết áp 138
+visaid	Huyết áp một trăm ba mươi tám chín mươi	Huyết áp là 138/90 mmHg
+visaid	Huyết áp một trăm ba mươi tám mươi lăm	Huyết áp là 130/85 mmHg
+visaid	Huyết áp một trăm bốn chín mươi	Huyết áp là 140/90 mmHg
+visaid	Huyết áp một trăm mười bảy mươi	Huyết áp là 110/70 mmHg
+visaid	Huyết áp một trăm mười lăm bảy mươi	Huyết áp là 115/70 mmHg
+visaid	Huyết áp một sáu mươi trên một trăm	Huyết áp là 160/100 mmHg
+visaid	Huyết áp trên một trăm bốn mươi thì báo	Huyết áp trên 140 thì báo
+visaid	Huyết áp trên một trăm bốn mươi dưới chín mươi	Huyết áp là 140/90 mmHg
+visaid	Huyết áp 130 80	Huyết áp là 130/80 mmHg
+visaid	Huyết áp 130 trên 80 mạch bảy hai	Huyết áp là 130/80 mmHg, mạch là 72
+visaid	Huyết áp một trăm ba mươi xẹt tám mươi	Huyết áp là 130/80 mmHg
+visaid	Huyết áp hôm qua một trăm ba mươi hôm nay một trăm hai mươi	Huyết áp hôm qua 130. Hôm nay 120
+visaid	Huyết áp của bác tám mươi hai tuổi	Huyết áp của bác 82 tuổi
+visaid	Thứ tư uống hai lăm miligam	Thứ Tư uống 25 mg
+visaid	Thứ tư hai lăm miligam	Thứ Tư 25 mg
+visaid	Một viên hai lăm miligam	Một viên 25 mg
+visaid	Mỗi ngày hai lăm miligam chia hai lần	Mỗi ngày 25 mg chia hai lần
+visaid	Uống hai ba viên	Uống 2-3 viên
+visaid	Uống ba bốn viên	Uống 3-4 viên
+visaid	Uống hai lăm viên	Uống 25 viên
+visaid	Uống một hai lăm miligam	Uống 125 mg
+visaid	Có hai lăm miligam không	Có 25 mg không
+visaid	Cho uống một nghìn miligam	Cho uống 1000 mg
+visaid	Cho uống một nghìn năm trăm miligam	Cho uống 1500 mg
+visaid	Uống một nghìn rưỡi mi li lít nước	Uống 1500 ml nước
+visaid	Uống hai nghìn mi li lít nước	Uống 2000 ml nước
+visaid	Số điện thoại không chín không phẩy một hai ba	Số điện thoại 090 phẩy một hai ba
+visaid	Nhiệt độ phòng hai lăm độ	Nhiệt độ phòng 25 độ
+visaid	Nước nóng ba tám độ	Nước nóng 38 độ
+visaid	Tám giờ rưỡi uống thuốc	Tám giờ rưỡi uống thuốc
+visaid	Hai tiếng rưỡi sau uống lại	Hai tiếng rưỡi sau uống lại
+visaid	Hai trăm rưỡi	250
+visaid	Một mét bảy	1,7 mét
+visaid	Cao một mét rưỡi	Cao 1,5 mét
+visaid	Trả lương hai trăm rưỡi nghìn	Trả lương 250000
+visaid	Ba mươi mốt tháng mười hai	31 tháng 12
+visaid	Ba tư tuổi	34 tuổi
+visaid	Mười lăm mi li lít sáng và tối	15 ml sáng và tối
+visaid	Mười năm miligam	15 mg
+visaid	Hai mươi năm miligam	25 mg
+visaid	Hai mươi mốt miligam	21 mg
+visaid	Một trăm hai mi li lít nước	120 ml nước
+visaid	Hai trăm hai mi li lít nước	220 ml nước
+visaid	Uống một gói rưỡi	Uống 1,5 gói
+visaid	Tiêm một ống rưỡi	Tiêm 1,5 ống
+visaid	Ngày uống hai lần mỗi lần nửa miligam	Mỗi ngày uống hai lần. Mỗi lần 0,5 mg
+visaid	Ngày uống hai lần mỗi lần không phẩy năm miligam	Mỗi ngày uống hai lần. Mỗi lần 0,5 mg
+visaid	Trước uống không phẩy năm miligam bây giờ một miligam	Trước uống 0,5 mg. Bây giờ 1 mg
+visaid	Tăng từ không phẩy năm lên một miligam	Tăng từ 0,5 lên 1 mg
+visaid	Tăng từ hai lăm lên năm mươi miligam	Sẽ tăng từ 25 lên 50 mg
+visaid	Giảm từ một miligam xuống không phẩy năm miligam	Sẽ giảm từ 1 mg xuống còn 0,5 mg
+visaid	Không uống quá một miligam rưỡi một ngày	Không uống quá 1,5 mg một ngày
+visaid	Hai mươi giọt một phút	20 giọt một phút
+visaid	Truyền sáu mươi mi li lít một giờ	Truyền 60 ml một giờ
+visaid	Truyền sáu mươi mi li lít trên giờ	Truyền 60 ml trên giờ
+visaid	Bác tiểu được bốn trăm rưỡi mi li lít	Bác tiểu được 450 ml
+visaid	Bác uống được trăm hai mi li lít sữa	Bác uống được 120 ml sữa
+visaid	Phòng hai lăm	Phòng 25
+visaid	Bác hai lăm tuổi	Bác 25 tuổi
+visaid	Ngày hai lăm em nghỉ	Ngày 25 em nghỉ
+visaid	Có hai lăm người	Có 25 người
+visaid	Hẹn ngày hai lăm tháng này	Hẹn ngày 25 của tháng này
+visaid	Hai lăm tháng chạp	ngày 25 tháng chạp
+visaid	Sinh năm một chín ba lăm	Sinh năm 1935
+visaid	Sinh năm bốn lăm	Sinh năm bốn lăm
+visaid	Giảm từ năm mươi xuống hai lăm miligam	Sẽ giảm từ 50 xuống còn 25 mg
+visaid	Huyết áp 90/60	Huyết áp là 90/60 mmHg
+visaid	Huyết áp đo được 90/60	Huyết áp đo được là 90/60 mmHg
+visaid	Huyết áp của bác là chín mươi trên sáu mươi	Huyết áp của bác là 90/60 mmHg
+visaid	Huyết áp chín lăm trên sáu lăm	Huyết áp là 95/65 mmHg
+visaid	Huyết áp tám mươi trên năm mươi	Huyết áp là 80/50 mmHg
+visaid	Huyết áp một trăm trên sáu mươi	Huyết áp là 100/60 mmHg
+visaid	Bác nặng bảy tám ký	Bác nặng bảy tám kg
+visaid	Uống bảy tám mi li lít	Uống 7-8 ml
+visaid	Uống hai lăm mi li lít	Uống 25 ml
+visaid	Truyền bảy lăm mi li lít một giờ	Truyền 75 ml một giờ
+visaid	Uống năm chục mi li lít	Uống 50 ml
+visaid	Cho uống một viên hai lăm miligam	Cho uống một viên 25 mg
+visaid	Cho uống nửa viên hai lăm miligam	Cho uống nửa viên 25 mg
+visaid	Cho uống hai viên mười hai phẩy năm miligam	Cho uống hai viên 12,5 mg
+visaid	Không được uống quá hai lăm miligam	Không được uống quá 25 mg
+visaid	Đừng tăng lên hai lăm miligam	Đừng tăng lên 25 mg
+visaid	Sáng nay bác uống hai lăm miligam rồi	Sáng nay bác uống 25 mg rồi
+visaid	Tối qua chưa uống hai lăm miligam	Tối hôm qua chưa uống 25 mg
+visaid	Bác đã uống không phẩy hai lăm miligam chưa	Bác đã uống 0,25 mg chưa
+visaid	Huyết áp của bác sáng nay một trăm bốn lăm trên chín mươi	Huyết áp của bác sáng nay là 145/90 mmHg
+visaid	Huyết áp 130/80 mmHg	Huyết áp là 130/80 mmHg
+visaid	Huyết áp 130 trên 80 mi li mét thủy ngân	Huyết áp là 130/80 mm thủy ngân
+visaid	Uống bốn năm mi li lít	Uống 4-5 ml
+visaid	Oxy chín tám	SpO2 là 98
+visaid	Oxy còn chín hai phần trăm	SpO2 còn 92 phần trăm
+visaid	Thở oxy hai lít	Thở oxy hai lít
+visaid	Bình oxy còn chín mươi phần trăm	Bình oxy còn 90 phần trăm
+visaid	Đo oxy một ngày hai lần	Đo oxy một ngày hai lần
+visaid	Oxy tám tám thì báo cho em	SpO2 là 88 thì báo cho em
+visaid	Oxy 97	SpO2 là 97
+visaid	Cho uống không phẩy năm miligam	Cho uống 0,5 mg
+visaid	Cho uống không phẩy hai lăm miligam	Cho uống 0,25 mg
+visaid	Cho uống không phẩy hai mươi lăm miligam	Cho uống 0,25 mg
+visaid	Cho uống không phẩy một hai lăm miligam	Cho uống 0,125 mg
+visaid	Cho uống không phẩy một trăm hai mươi lăm miligam	Cho uống 0,125 mg
+visaid	Cho uống không phẩy không năm miligam	Cho uống 0,05 mg
+visaid	Cho uống một phẩy hai lăm miligam	Cho uống 1,25 mg
+visaid	Cho uống một phẩy hai mươi lăm miligam	Cho uống 1,25 mg
+visaid	Cho uống hai phẩy năm miligam	Cho uống 2,5 mg
+visaid	Cho uống không phẩy hai năm miligam	Cho uống 0,25 mg
+visaid	Cho uống không phẩy bảy lăm miligam	Cho uống 0,75 mg
+visaid	Cho uống không chấm năm miligam	Cho uống 0,5 mg
+visaid	Cho uống không chấm hai lăm miligam	Cho uống 0,25 mg
+visaid	Cho uống một chấm năm miligam	Cho uống 1,5 mg
+visaid	Cho uống không phết năm miligam	Cho uống 0,5 mg
+visaid	Cho uống nửa miligam	Cho uống 0,5 mg
+visaid	Cho uống nửa mi li gam	Cho uống 0,5 mg
+visaid	Cho uống nửa mi li lít	Cho uống 0,5 ml
+visaid	Uống nửa lít nước	Uống nửa lít nước
+visaid	Cho uống nửa gam	Cho uống 0,5 gam
+visaid	Cho uống một miligam rưỡi	Cho uống 1,5 mg
+visaid	Cho uống hai miligam rưỡi	Cho uống 2,5 mg
+visaid	Uống một lít rưỡi nước	Uống 1,5 lít nước
+visaid	Uống hai trăm rưỡi mi li lít	Uống 250 ml
+visaid	Uống hai trăm rưỡi ml	Uống 250 ml
+visaid	Tiểu được một trăm rưỡi mi li lít	Tiểu được 150 ml
+visaid	Sốt ba tám rưỡi	Sốt 38,5 độ
+visaid	Sốt ba mươi tám rưỡi	Sốt 38,5 độ
+visaid	Sốt 38 rưỡi	Sốt 38,5 độ
+visaid	Bác sốt ba chín rưỡi rồi	Bác sốt 39,5 độ rồi
+visaid	Sốt ba tám độ rưỡi	Sốt 38,5 độ
+visaid	Sốt ba bảy phẩy năm	Sốt 37,5 độ
+visaid	Huyết áp một hai mươi trên tám mươi	Huyết áp là 120/80 mmHg
+visaid	Huyết áp một bốn lăm trên chín mươi	Huyết áp là 145/90 mmHg
+visaid	Cho uống một phần tư viên	Cho uống 1/4 viên
+visaid	Cho uống viên rưỡi	Cho uống 1,5 viên thuốc
+visaid	Cho uống hai lăm miligam	Cho uống 25 mg
+visaid	Cho uống năm chục miligam	Cho uống 50 mg
+visaid	Cho uống trăm rưỡi miligam	Cho uống 150 mg
+visaid	Tiêm không phẩy năm mi li lít	Tiêm 0,5 ml
+visaid	Cho uống mười hai phẩy năm miligam	Cho uống 12,5 mg
+visaid	Cho uống bảy phẩy hai lăm miligam	Cho uống 7,25 mg
+visaid	Đừng cho uống quá không phẩy năm miligam	Đừng cho uống quá 0,5 mg
+visaid	Cân nặng bốn mươi tám phẩy ba ký	Cân nặng 48,3 kg
+visaid	Đường huyết sáu phẩy năm	Đường huyết là 6,5
+visaid	Cho uống 0 phẩy 5 miligam	Cho uống 0,5 mg
+visaid	Cho uống 0,125 miligam	Cho uống 0,125 mg
+visaid	Cho uống 0.125 mg	Cho uống 0.125 mg
+visaid	Cho uống 0,25 mg	Cho uống 0,25 mg
+visaid	Huyết áp trăm hai trên tám mươi	Huyết áp là 120/80 mmHg
+visaid	Huyết áp một trăm hai trên tám mươi	Huyết áp là 120/80 mmHg
+visaid	Huyết áp một trăm năm trên chín mươi	Huyết áp là 150/90 mmHg
+visaid	Huyết áp mười hai tám	Huyết áp là 120/80 mmHg
+visaid	Huyết áp mười bốn trên chín	Huyết áp là 140/90 mmHg
+visaid	Huyết áp chín trên sáu	Huyết áp là 90/60 mmHg
+visaid	Huyết áp một ba lăm trên tám lăm	Huyết áp là 135/85 mmHg
+visaid	Huyết áp một trăm ba lăm trên tám lăm	Huyết áp là 135/85 mmHg
+visaid	Huyết áp một ba năm trên tám mươi	Huyết áp là 135/80 mmHg
+visaid	Sốt ba tám năm	Sốt 38,5 độ
+visaid	Sốt ba bảy hai	Sốt 37,2 độ
+visaid	Nhiệt độ ba sáu tám	Thân nhiệt 36,8 độ
+visaid	Nhiệt độ ba mươi sáu độ tám	Thân nhiệt 36,8 độ
+visaid	Sốt ba chín hai lần rồi	Sốt 39 độ, hai lần rồi
+visaid	Sốt ba tám hai ngày rồi	Sốt 38 độ, đã hai ngày rồi
+visaid	Cho uống một trăm hai lăm miligam	Cho uống 125 mg
+visaid	Cho uống trăm hai lăm miligam	Cho uống 125 mg
+visaid	Cho uống bảy lăm miligam	Cho uống 75 mg
+visaid	Cho uống hai lăm mg	Cho uống 25 mg
+visaid	Cho uống năm mươi miligam	Cho uống 50 mg
+visaid	Cho uống năm trăm miligam	Cho uống 500 mg
+visaid	Cho uống một ngàn miligam	Cho uống 1000 mg
+visaid	Cho uống hai trăm năm mươi miligam	Cho uống 250 mg
+visaid	Cho uống một gam	Cho uống một gam
+visaid	Cho uống hai gam rưỡi	Cho uống 2,5 gam
+visaid	Uống hai mi li lít rưỡi	Uống 2,5 ml
+visaid	Uống hai mi li rưỡi	Uống 2,5 ml
+visaid	Uống năm mi li	Uống 5 ml
+visaid	Uống mười xi xi	Uống 10 ml
+visaid	Tiêm năm xê xê	Tiêm 5 cc
+visaid	Tiêm hai xi xi rưỡi	Tiêm 2,5 ml
+visaid	Tiêm nửa xi xi	Tiêm 0,5 ml
+visaid	Cho uống năm mươi mi crô gam	Cho uống 50 micrôgam
+visaid	Cho uống năm mươi micrôgam	Cho uống 50 micrôgam
+visaid	Cho uống năm mươi mi cờ rô gam	Cho uống 50 micrôgam
+visaid	Tiêm sáu đơn vị insulin	Sẽ tiêm 6 đơn vị insulin
+visaid	Tiêm bốn đơn vị rưỡi insulin	Sẽ tiêm 4,5 đơn vị insulin
+visaid	Truyền năm trăm mi li lít	Truyền 500 ml
+visaid	Truyền một lít rưỡi	Truyền 1,5 lít
+visaid	Thở oxy hai lít rưỡi	Thở oxy 2,5 lít
+visaid	Thở oxy không phẩy năm lít	Thở oxy 0,5 lít
+visaid	Nặng bốn mươi lăm ký rưỡi	Nặng 45,5 kg
+visaid	Nặng bốn lăm ký	Nặng 45 kg
+visaid	Nặng năm hai ký	Nặng 52 kg
+visaid	Nhỏ hai giọt rưỡi	Nhỏ hai giọt rưỡi
+visaid	Uống một muỗng rưỡi	Uống một thìa rưỡi
+visaid	Uống nửa muỗng	Uống nửa thìa
+visaid	Uống nửa gói	Uống nửa gói
+visaid	Uống nửa viên	Uống nửa viên
+visaid	Uống hai viên rưỡi	Uống 2,5 viên thuốc
+visaid	Uống không phẩy năm viên	Uống 0,5 viên
+visaid	Uống không phẩy năm hai lần một ngày	Uống 0,5 hai lần một ngày
+visaid	Uống không phẩy hai lăm ba lần một ngày	Uống 0,25 ba lần một ngày
+visaid	Vết thương hai phẩy năm phân	Vết thương 2,5 cm
+visaid	Vết thương ba xăng ti mét rưỡi	Vết thương 3,5 cm
+visaid	Cao một mét sáu lăm	Cao 1,65 mét
+visaid	Tám chấm năm điểm	Tám chấm năm điểm
+visaid	Đường huyết một trăm hai	Đường huyết là 120
+visaid	Đường huyết trăm tám	Đường huyết là 180
+visaid	Đường huyết bảy phẩy tám	Đường huyết là 7,8
+visaid	Đường huyết năm chấm sáu	Đường huyết là 5,6
+visaid	SpO2 chín lăm phần trăm	SpO2 là 95 phần trăm
+visaid	Oxy chín mươi lăm	SpO2 là 95
+visaid	Mạch bảy hai	Mạch là 72
+visaid	Mạch bảy mươi hai lần một phút	Mạch 72 lần một phút
+visaid	Huyết áp dưới chín mươi trên sáu mươi	Huyết áp là dưới 90/60 mmHg
+visaid	Huyết áp thấp hơn chín mươi trên sáu mươi thì gọi bác sĩ	Nếu huyết áp là dưới 90/60 mmHg thì gọi bác sĩ
+visaid	Huyết áp của bác thấp hơn chín mươi trên sáu mươi	Huyết áp của bác là dưới 90/60 mmHg
+visaid	Huyết áp cao hơn một trăm sáu mươi trên một trăm thì gọi bác sĩ	Nếu huyết áp cao hơn 160/100 mmHg thì gọi bác sĩ
+visaid	Huyết áp trên một trăm sáu mươi trên một trăm thì không tắm	Nếu huyết áp trên 160/100 mmHg thì không tắm
+visaid	Huyết áp tụt dưới chín mươi trên sáu mươi thì gọi bác sĩ	Nếu huyết áp tụt dưới 90/60 mmHg thì gọi bác sĩ
+visaid	Huyết áp cao quá một trăm bảy mươi trên một trăm	Huyết áp cao quá, 170/100 mmHg
+visaid	Huyết áp hơi cao một trăm năm mươi trên chín lăm	Huyết áp hơi cao, 150/95 mmHg
+visaid	Mạch bảy hai huyết áp một trăm hai trên tám mươi oxy chín tám	Mạch là 72, huyết áp là 120/80 mmHg, SpO2 là 98
+visaid	Nhiệt độ ba sáu tám mạch bảy hai	Thân nhiệt 36,8 độ, mạch là 72
+visaid	Nhiệt độ ba tám rưỡi	Thân nhiệt 38,5 độ
+visaid	Nhiệt độ sáng nay ba sáu bảy	Thân nhiệt sáng nay 36,7 độ
+visaid	SpO2 chín mươi sáu	SpO2 là 96
+visaid	Oxy chín lăm mạch tám mươi	SpO2 là 95, mạch 80
+visaid	Mạch nhanh một trăm mười	Mạch nhanh, 110
+visaid	Mạch nhanh quá một trăm hai mươi	Mạch nhanh quá, 120
+visaid	Mạch yếu năm mươi	Mạch yếu, 50
+visaid	Mạch chậm bốn lăm	Mạch chậm, 45
+visaid	Đường huyết cao ba trăm hai mươi	Đường huyết cao 320
+visaid	Đường huyết thấp sáu mươi lăm	Đường huyết thấp 65
+visaid	Đường huyết thấp năm lăm	Đường huyết thấp 55
+visaid	Oxy thấp tám lăm	SpO2 thấp 85
+visaid	Oxy tụt xuống tám mươi tám	SpO2 tụt xuống 88
+visaid	Bà Tư huyết áp một trăm bảy mươi trên chín lăm đau đầu	Bà Tư huyết áp là 170/95 mmHg đau đầu
+visaid	Hôm nay bác uống một ngàn hai mi li lít nước	Hôm nay bác uống 1200 ml nước
+visaid	Nước tiểu một nghìn hai mi li lít	Nước tiểu 1200 ml
+visaid	Nước tiểu một ngàn rưỡi mi li lít	Nước tiểu 1500 ml
+visaid	Nước tiểu một nghìn hai trăm mi li lít	Nước tiểu 1200 ml
+visaid	Nước tiểu một ngàn hai trăm rưỡi mi li lít	Nước tiểu 1250 ml
+visaid	Nước tiểu bảy trăm rưỡi mi li lít	Nước tiểu 750 ml
+visaid	Uống hai ngàn mi li lít	Uống 2000 ml
+visaid	Uống một lít rưỡi	Uống 1,5 lít
+visaid	Uống một lít hai	Uống 1,2 lít
+visaid	Uống hai lít tư	Uống 2,4 lít
+visaid	Nước tiểu một lít hai trăm	Nước tiểu 1,2 lít
+visaid	Nặng năm mươi hai ký rưỡi	Nặng 52,5 kg
+visaid	Nặng năm hai ký rưỡi	Nặng 52,5 kg
+visaid	Nặng bốn tám ký tám	Nặng 48,8 kg
+visaid	Cao một mét sáu	Cao 1,6 mét
+visaid	Tiêm hai mươi lăm đơn vị	Sẽ tiêm 25 đơn vị
+visaid	Tiêm hai lăm đơn vị insulin	Sẽ tiêm 25 đơn vị insulin
+visaid	Tiêm mười hai đơn vị buổi sáng tám đơn vị buổi tối	Sẽ tiêm 12 đơn vị buổi sáng 8 đơn vị buổi tối
+visaid	Uống một viên rưỡi	Uống 1,5 viên thuốc
+visaid	Uống một phần tư viên	Uống 1/4 viên
+visaid	Uống ba phần tư viên	Uống 3/4 viên
+visaid	Uống năm mi li gam hai viên	Uống 5 mg hai viên
+visaid	Uống hai viên năm mi li gam	Uống hai viên 5 mg
+visaid	Uống một viên hai mươi lăm mi li gam ngày hai lần	Uống một viên 25 mg mỗi ngày hai lần
+visaid	Morphin mười mi li gam mỗi bốn tiếng	Morphin 10 mg. Mỗi 4 tiếng
+visaid	Paracetamol năm trăm mi li gam sáu tiếng một lần	Paracetamol 500 mg cứ sáu tiếng một lần
+visaid	Warfarin hai mi li gam rưỡi	Warfarin 2,5 mg
+visaid	Warfarin hai phẩy năm mi li gam	Warfarin 2,5 mg
+visaid	Digoxin không phẩy một hai lăm mi li gam	Digoxin 0,125 mg
+visaid	Digoxin không phẩy hai lăm	Digoxin 0,25
+visaid	Digoxin một phần tư viên	Digoxin 1/4 viên
+visaid	Tiêm hai mươi lăm đơn vị insulin	Sẽ tiêm 25 đơn vị insulin
+visaid	Tiêm ba mươi lăm đơn vị	Sẽ tiêm 35 đơn vị
+visaid	Tiêm mười lăm đơn vị	Sẽ tiêm 15 đơn vị
+visaid	Tiêm cho bác hai mươi lăm đơn vị	Tiêm cho bác 25 đơn vị
+visaid	Tiêm hai mươi đơn vị	Sẽ tiêm 20 đơn vị
+visaid	Tiêm hai mươi hai đơn vị	Sẽ tiêm 22 đơn vị
+visaid	Tiêm hai mươi lăm	Tiêm 25
+visaid	Uống hai mươi lăm viên	Uống 25 viên
+visaid	Uống hai mươi lăm miligam	Uống 25 mg
+visaid	Nặng hai mươi lăm ký	Nặng 25 kg
+visaid	Truyền hai mươi lăm giọt một phút	Truyền 25 giọt một phút
+visaid	Có hai mươi lăm người	Có 25 người
+visaid	Hôm nay có hai mươi lăm suất cơm	Hôm nay có 25 suất cơm
+visaid	Bác nằm phòng hai mươi lăm	Bác nằm phòng 25
+visaid	Insulin hai mươi lăm đơn vị	Insulin 25 đơn vị
+visaid	Chích hai mươi lăm đơn vị	Sẽ chích 25 đơn vị
+visaid	Sáng tiêm hai mươi lăm đơn vị	Sáng tiêm 25 đơn vị
+visaid	Tiêm bốn mươi lăm đơn vị insulin buổi sáng	Sẽ tiêm 45 đơn vị insulin buổi sáng
+visaid	bác hai ăn cơm chưa	bác Hai ăn cơm chưa
+visaid	bác ba bị té	bác Ba bị ngã
+visaid	bà tư không ngủ được	bà Tư không ngủ được
+visaid	chú tám đau lưng	chú Tám đau lưng
+visaid	cô chín đi vệ sinh	cô Chín đi vệ sinh
+visaid	ông sáu uống thuốc rồi	ông Sáu uống thuốc rồi
+visaid	bác bảy cần thay tã	bác Bảy cần thay tã
+visaid	cho bà năm uống nước	hãy cho bà Năm uống nước
+visaid	anh tư gọi điện cho con gái	anh Tư gọi điện cho con gái
+visaid	bác hai uống hai mươi lăm miligam	bác Hai uống 25 mg
+visaid	bác ba uống hai viên	bác Ba uống hai viên
+visaid	bà năm chưa ăn sáng	bà Năm chưa ăn sáng
+visaid	đưa ông tám đi khám	đưa ông Tám đi khám
+visaid	bác sáu sốt ba tám độ	bác Sáu sốt 38 độ
+visaid	bác hai nặng năm mươi hai ký	bác Hai nặng 52 kg
+visaid	con gái bác hai đến thăm	con gái bác Hai đến thăm
+visaid	gọi bác hai	gọi bác Hai
+visaid	chào bác năm	chào bác Năm
+visaid	con của bà tư	con của bà Tư
+visaid	cho bác hai viên	cho bác hai viên
+visaid	bà hai đến ba ngày chưa đi cầu	bà hai đến ba ngày chưa đi cầu
+visaid	chị năm nay bao nhiêu tuổi	chị năm nay bao nhiêu tuổi
+visaid	bà ba hôm nay không ăn	bà ba hôm nay không ăn
+visaid	ông hai ngày chưa đi cầu	hai ngày rồi ông chưa đi cầu
+visaid	bác tư huyết áp một trăm bốn mươi trên chín mươi	bác Tư huyết áp là 140/90 mmHg
+visaid	cô tư vấn cho bác	cô tư vấn cho bác
+visaid	hai ông bà năm sáu tuổi	hai ông bà năm sáu tuổi
+visaid	ông bà hai bên	ông bà hai bên
+visaid	bác uống hai rồi còn ba	bác uống hai rồi còn ba
+visaid	mạch bác bảy bảy hai	mạch của bác Bảy là 72
+visaid	Nước tiểu một ngàn hai mi li lít	Nước tiểu 1200 ml
+visaid	Nước tiểu một lít hai trăm mi li lít	Nước tiểu 1,2 lít
+visaid	Nặng bốn mươi tám ký tám	Nặng 48,8 kg
+visaid	Uống một lít hai lần	Uống một lít hai lần
+visaid	Uống một lít hai người	Uống một lít hai người
+visaid	Nước tiểu một ngàn hai trăm mi li lít	Nước tiểu 1200 ml
+visaid	Mạch nhanh quá	Mạch nhanh quá
+visaid	Mười ngàn hai trăm đồng	10200 đồng
+visaid	Một ngàn hai đồng	1200 đồng
+visaid	Bác sốt một hai ngày rồi	Bác sốt 1-2 ngày rồi
+visaid	Bác sốt hai ba ngày rồi	Bác sốt 2-3 ngày rồi
+visaid	Bác sốt ba bốn ngày rồi	Bác sốt 3-4 ngày rồi
+visaid	Bác sốt bốn năm ngày rồi	Bác sốt 4-5 ngày rồi
+visaid	Bác sốt năm sáu ngày rồi	Bác sốt 5-6 ngày rồi
+visaid	Bác sốt sáu bảy ngày rồi	Bác sốt 6-7 ngày rồi
+visaid	Bác sốt bảy tám ngày rồi	Bác sốt 7-8 ngày rồi
+visaid	Bác sốt tám chín ngày rồi	Bác sốt 8-9 ngày rồi
+visaid	Bác sốt chín mười ngày rồi	Bác sốt 9-10 ngày rồi
+visaid	Đêm qua bác dậy một hai lần	Đêm qua bác dậy 1-2 lần
+visaid	Đêm qua bác dậy hai ba lần	Đêm qua bác dậy 2-3 lần
+visaid	Đêm qua bác dậy ba bốn lần	Đêm qua bác dậy 3-4 lần
+visaid	Đêm qua bác dậy bốn năm lần	Đêm qua bác dậy 4-5 lần
+visaid	Đêm qua bác dậy năm sáu lần	Đêm qua bác dậy 5-6 lần
+visaid	Đêm qua bác dậy sáu bảy lần	Đêm qua bác dậy 6-7 lần
+visaid	Đêm qua bác dậy bảy tám lần	Đêm qua bác dậy 7-8 lần
+visaid	Đêm qua bác dậy tám chín lần	Đêm qua bác dậy 8-9 lần
+visaid	Đêm qua bác dậy chín mười lần	Đêm qua bác dậy 9-10 lần
+visaid	Uống hai ba viên thuốc	Uống 2-3 viên thuốc
+visaid	Uống bốn năm viên thuốc	Uống 4-5 viên thuốc
+visaid	Uống sáu bảy viên thuốc	Uống 6-7 viên thuốc
+visaid	Uống tám chín viên thuốc	Uống 8-9 viên thuốc
+visaid	Bác ngủ được một hai tiếng	Bác ngủ được 1-2 tiếng
+visaid	Bác ngủ được ba bốn tiếng	Bác ngủ được 3-4 tiếng
+visaid	Bác ngủ được năm sáu tiếng	Bác ngủ được 5-6 tiếng
+visaid	Bác ngủ được bảy tám tiếng	Bác ngủ được 7-8 tiếng
+visaid	Bác ngủ được chín mười tiếng	Bác ngủ được 9-10 tiếng
+visaid	Bác nằm viện hai ba tuần	Bác nằm viện 2-3 tuần
+visaid	Bác nằm viện bốn năm tuần	Bác nằm viện 4-5 tuần
+visaid	Bác nằm viện sáu bảy tuần	Bác nằm viện 6-7 tuần
+visaid	Bác nằm viện tám chín tuần	Bác nằm viện 8-9 tuần
+visaid	Bác ở đây một hai tháng rồi	Bác ở đây 1-2 tháng rồi
+visaid	Bác ở đây ba bốn tháng rồi	Bác ở đây 3-4 tháng rồi
+visaid	Bác ở đây năm sáu tháng rồi	Bác ở đây 5-6 tháng rồi
+visaid	Bác ở đây bảy tám tháng rồi	Bác ở đây 7-8 tháng rồi
+visaid	Bác ở đây chín mười tháng rồi	Bác ở đây 9-10 tháng rồi
+visaid	Cần hai ba người đỡ bác	Cần 2-3 người đỡ bác
+visaid	Cần bốn năm người đỡ bác	Cần 4-5 người đỡ bác
+visaid	Cần sáu bảy người đỡ bác	Cần 6-7 người đỡ bác
+visaid	Cần tám chín người đỡ bác	Cần 8-9 người đỡ bác
+visaid	Một hai ngày rồi bác chưa đi cầu	1-2 ngày rồi. Bác chưa đi cầu
+visaid	Hai ba ngày rồi bác chưa đi cầu	2-3 ngày rồi. Bác chưa đi cầu
+visaid	Ba bốn ngày rồi bác chưa đi cầu	3-4 ngày rồi. Bác chưa đi cầu
+visaid	Bốn năm ngày rồi bác chưa đi cầu	4-5 ngày rồi. Bác chưa đi cầu
+visaid	Năm sáu ngày rồi bác chưa đi cầu	5-6 ngày rồi. Bác chưa đi cầu
+visaid	Sáu bảy ngày rồi bác chưa đi cầu	6-7 ngày rồi. Bác chưa đi cầu
+visaid	Bảy tám ngày rồi bác chưa đi cầu	7-8 ngày rồi. Bác chưa đi cầu
+visaid	Tám chín ngày rồi bác chưa đi cầu	8-9 ngày rồi. Bác chưa đi cầu
+visaid	Chín mười ngày rồi bác chưa đi cầu	9-10 ngày rồi. Bác chưa đi cầu
+visaid	Bác ăn được hai ba muỗng cháo	Bác ăn được 2-3 thìa cháo
+visaid	Bác ăn được bốn năm muỗng cháo	Bác ăn được 4-5 thìa cháo
+visaid	Bác ăn được sáu bảy muỗng cháo	Bác ăn được 6-7 thìa cháo
+visaid	Bác ăn được tám chín muỗng cháo	Bác ăn được 8-9 thìa cháo
+visaid	Chích thuốc cho bác	Chích thuốc cho bác
+visaid	Chích insulin cho bác	Chích insulin cho bác
+visaid	Bác chích thuốc chưa	Bác chích thuốc chưa
+visaid	Mai bác đi chích ngừa	Ngày mai bác đi chích ngừa
+visaid	Chích cho bà một mũi	Chích cho bà một mũi
+visaid	Chích hai mươi đơn vị insulin	Sẽ chích 20 đơn vị insulin
+visaid	Huyết áp của bác trên một trăm hai mươi dưới tám mươi	Huyết áp của bác là 120/80 mmHg
+visaid	Bác hai mốt ngày rồi chưa về nhà	21 ngày rồi bác chưa về nhà
+visaid	Theo dõi hai tư tiếng	Theo dõi 24 tiếng
+visaid	Trong hai tư giờ tới	Trong 24 giờ tới
+visaid	Phòng ba tư	Phòng 34
+visaid	Ngày hai tư tháng mười hai	Ngày 24 tháng 12
+visaid	Bác tám tư tuổi	Bác 84 tuổi
+visaid	Bác tám mươi tư tuổi	Bác 84 tuổi
+visaid	Bác bảy mốt tuổi	Bác 71 tuổi
+visaid	Nằm viện hai mốt ngày	Nằm viện 21 ngày
+visaid	Cao một mét năm tám	Cao 1,58 mét
+visaid	Cao một mét sáu mươi lăm	Cao 1,65 mét
+visaid	Bác cao một mét bảy hai	Bác cao 1,72 mét
+visaid	Đi được một ngàn hai bước	Đi được 1200 bước
+visaid	Nhiệt độ 36,8 độ	Thân nhiệt 36,8 độ
+visaid	Nhiệt độ của bà ba mươi bảy độ hai	Thân nhiệt của bà 37,2 độ
+visaid	Nhiệt độ nước ba mươi tám độ	Nhiệt độ nước 38 độ
+visaid	Nhiệt độ nước ba tám độ	Nhiệt độ nước 38 độ
+visaid	Bác bệnh ba bốn năm rồi	Bác bệnh 3-4 năm rồi
+visaid	Thứ hai ba ngày nữa	Thứ Hai ba ngày nữa
+visaid	Tháng ba bốn người nghỉ	Tháng 3 bốn người nghỉ
+visaid	Bác ở phòng ba bốn người	Bác ở phòng ba bốn người
+visaid	Hai ba năm trước	2-3 năm trước
+visaid	Mỗi ngày đi bốn năm vòng	Mỗi ngày đi 4-5 vòng
+visaid	Ăn được năm sáu miếng	Ăn được 5-6 miếng
+visaid	Tiêm tám chín đơn vị	Tiêm 8-9 đơn vị
+visaid	Ngủ được chín mười tiếng	Ngủ được 9-10 tiếng
+visaid	Huyết áp trên một trăm sáu mươi dưới chín mươi thì báo em	Huyết áp trên 160 hoặc dưới 90 thì báo em
+visaid	Cao một mét bảy mươi	Cao 1,7 mét
+visaid	Đi được hai mét rồi nghỉ	Đi được hai mét rồi nghỉ
+visaid	Cách giường một mét hai bên	Cách giường một mét hai bên
+visaid	Uống một lít hai chai	Uống một lít hai chai
+visaid	Uống một lít hai nước rồi	Uống 1,2 lít nước rồi
+visaid	Cách giường một mét hai	Cách giường 1,2 mét
+visaid	Đợi mười mười lăm phút nhé	Đợi 10-15 phút nhé
+visaid	Đợi mười lăm hai mươi phút nhé	Đợi 15-20 phút nhé
+visaid	Mất hai mươi ba mươi phút	Mất 20-30 phút
+visaid	Mất hai mươi hai lăm phút	Mất 20-25 phút
+visaid	Mất ba bốn mươi phút	Mất 30-40 phút
+visaid	Có hai ba chục người	Có 20-30 người
+visaid	Năm bảy ngày nữa sẽ khỏi	5-7 ngày nữa sẽ khỏi
+visaid	Ba năm ngày nữa sẽ khỏi	3-5 ngày nữa sẽ khỏi
+visaid	Khoảng hai ba trăm mi li lít	Khoảng 200-300 ml
+visaid	Khoảng một hai trăm mi li lít	Khoảng 100-200 ml
+visaid	Uống khoảng bốn năm trăm mi li lít	Uống khoảng 400-500 ml
+visaid	Bác khoảng bảy tám mươi tuổi	Bác khoảng 70-80 tuổi
+visaid	Bác sáu bảy mươi tuổi	Bác 60-70 tuổi
+visaid	Mỗi lần hai ba phút	Mỗi lần 2-3 phút
+visaid	Đo lại sau mười lăm phút	Đo lại sau 15 phút
+visaid	Đo lại sau hai tiếng hai mươi phút	Đo lại sau hai tiếng 20 phút
+visaid	Năm mười phút nữa	5-10 phút nữa
+visaid	Tám giờ mười lăm	Tám giờ 15
+visaid	Tám chín giờ tối	8-9 giờ tối
+visaid	Bốn mươi bốn mốt độ	40-41 độ
+visaid	Uống hai mươi hai mươi lăm miligam	Uống 20-25 mg
+visaid	Mười hai mươi phút nữa	10-20 phút nữa
+visaid	Mỗi hai ba tiếng một lần	Mỗi 2 tới 3 tiếng một lần
+visaid	Uống năm sáu trăm mi li lít một ngày	Uống 500-600 ml một ngày
+visaid	Có khoảng ba bốn chục người	Có khoảng 30-40 người
+visaid	Bác nặng bốn năm mươi ký	Bác nặng 40-50 kg
+visaid	Nặng năm mươi năm lăm ký	Nặng 50-55 kg
+visaid	Hai mươi hai phút	22 phút
+visaid	Mười hai phút	12 phút
+visaid	Ba mươi ba mươi lăm phút	30-35 phút
+visaid	Mười một mười hai giờ đêm	11-12 giờ đêm
+visaid	Bốn năm giờ sáng	4-5 giờ sáng
+visaid	Lúc ba bốn giờ chiều	Lúc 3-4 giờ chiều
+visaid	Một hai mươi trên tám mươi	Một 20 trên 80
+visaid	Hai ba lần một ngày	2-3 lần một ngày
+visaid	Tháng năm sáu này	Tháng 5 sáu này
+visaid	Năm hai nghìn không trăm hai mươi	Năm 2020
+visaid	Hai ba nghìn đồng	2000-3000 đồng
+visaid	Đi bốn năm trăm bước	Đi 400-500 bước
+visaid	Cứ hai ba tiếng uống một lần	Cứ 2 tới 3 tiếng uống một lần
+visaid	Uống thuốc hai ba tiếng một lần	Uống thuốc cứ 2 tới 3 tiếng một lần
+visaid	Hai ba ngày thay băng một lần	cứ 2 tới 3 ngày thay băng một lần
+visaid	Mỗi 2-3 tiếng một lần	Mỗi 2-cứ 3 tiếng một lần
+visaid	Mỗi 2 đến 3 tiếng một lần	Mỗi 2 đến cứ 3 tiếng một lần
+visaid	Mỗi 2 - 3 tiếng một lần	Mỗi 2 - cứ 3 tiếng một lần
+visaid	Cứ 2-3 tiếng uống một lần	Cứ 2-cứ 3 tiếng uống một lần
+visaid	Hai ba tuần đi khám một lần	cứ 2 tới 3 tuần đi khám một lần
+visaid	Ba bốn tiếng thay tã cho bà một lần	3-4 tiếng thay tã cho bà một lần
+visaid	Mỗi ba bốn tiếng trở người cho bác một lần	Mỗi 3-4 tiếng trở người cho bác một lần
+visaid	Hai ba tiếng một lần	cứ 2 tới 3 tiếng một lần
+visaid	Đau hai ba tiếng một lần	Đau 2 tới 3 tiếng một lần
+visaid	Hai ba tiếng nữa đo lại một lần nữa	2-3 tiếng nữa đo lại một lần nữa
+visaid	Một hai tiếng xoay người một lần	cứ 1 tới 2 tiếng xoay người một lần
+visaid	Bốn năm ngày đi cầu một lần	cứ 4 tới 5 ngày đi cầu một lần
+visaid	bà sốt ba tám rưỡi báo y tá đi	bà sốt 38,5 độ. Hãy báo y tá đi
+visaid	bác sốt ba chín độ hai em gọi bác sĩ nhé	bác sốt 39,2 độ. Em sẽ gọi bác sĩ nhé
+visaid	huyết áp một trăm bảy mươi trên chín mươi báo y tá đi	huyết áp là 170/90 mmHg. Hãy báo y tá đi
+visaid	uống một viên rưỡi nhé nghỉ một chút rồi ăn cơm	uống 1,5 viên thuốc nhé nghỉ một chút rồi ăn cơm
+visaid	bà sốt ba tám phẩy năm chị ơi gọi y tá đi	bà sốt 38,5 độ. Chị ơi hãy gọi y tá đi
+visaid	mạch một trăm hai mươi oxy chín mươi báo bác sĩ nhé	mạch 120 SpO2 là 90. Báo bác sĩ nhé
+visaid	ông uống hai trăm rưỡi mi li lít nước rồi bác ăn cơm chưa	ông uống 250 ml nước rồi. Bác ăn cơm chưa
+visaid	huyết áp cao quá một trăm tám mươi trên một trăm chị ơi gọi bác sĩ đi	huyết áp cao quá, 180/100 mmHg. Chị ơi hãy gọi bác sĩ đi
+visaid	đường huyết sáu phẩy tám bác ăn sáng chưa	đường huyết là 6,8 bác ăn sáng chưa
+visaid	nặng bốn tám ký tám cao một mét sáu lăm	nặng 48,8 kg cao 1,65 mét
+visaid	Đừng uống quá hai viên một ngày	Đừng uống quá hai viên một ngày
+visaid	Không được uống quá ba viên một ngày	Không được uống quá ba viên một ngày
+visaid	Đừng cho bác uống quá một lít nước	Đừng cho bác uống quá một lít nước
+visaid	Đừng đi quá mười phút nhé	Đừng đi quá mười phút nhé
+visaid	Bác đừng ngồi quá hai tiếng	Bác đừng ngồi quá hai tiếng
+visaid	Đừng để bác nằm một bên quá hai tiếng	Đừng để bác nằm một bên quá hai tiếng
+visaid	Không tiêm quá mười đơn vị insulin	Không tiêm quá 10 đơn vị insulin
+visaid	Không được tắm quá mười lăm phút	Không được tắm quá 15 phút
+visaid	Mỗi ngày không uống quá bốn viên thuốc giảm đau	Mỗi ngày không uống quá bốn viên thuốc giảm đau
+visaid	Đau quá hai ngày rồi chưa đỡ	Đau quá hai ngày rồi. Chưa đỡ
+visaid	Mệt quá hai hôm nay không ăn được	Mệt quá hai hôm nay không ăn được
+visaid	Nóng quá ba mươi chín độ rồi	Nóng quá 39 độ rồi
+visaid	Huyết áp cao quá một trăm tám mươi rồi chị ơi	Huyết áp cao quá 180 rồi
+visaid	Không để đường huyết xuống quá bảy mươi	Không để đường huyết xuống quá 70
+visaid	Uống nhiều quá hai viên rồi	Uống nhiều quá hai viên rồi
+visaid	Nếu sốt quá ba mươi tám độ thì gọi bác sĩ	Nếu sốt quá 38 độ thì gọi bác sĩ
+visaid	Đừng uống hơn hai viên một ngày	Đừng uống hơn hai viên một ngày
+visaid	Uống tối đa ba viên một ngày thôi nhé	Uống tối đa ba viên một ngày thôi nhé
+visaid	bà không ăn được báo y tá đi	bà không ăn được báo y tá đi
+visaid	bà bị ngã rồi báo y tá đi	bà bị ngã rồi. Hãy báo y tá đi
+visaid	bác đau ngực báo bác sĩ ngay	bác đau ngực báo bác sĩ ngay
+visaid	ông nôn hai lần rồi báo chị điều dưỡng giúp em	ông nôn hai lần rồi. Hãy báo chị điều dưỡng
+visaid	có gì thì báo em nhé	có gì thì hãy báo cho tôi biết nhé
+visaid	Mạch của bác bảy tám lần một phút	Mạch của bác là 78 lần một phút
+visaid	Mạch bác sáu bảy lần một phút	Mạch của bác là 67 lần một phút
+visaid	Nhịp tim tám chín lần một phút	Nhịp tim là 89 lần một phút
+visaid	Đo mạch bốn năm lần một ngày	Đo mạch 4-5 lần một ngày
+visaid	Bác nào chưa ăn sáng thì ăn cháo nhé	Bác nào chưa ăn sáng thì ăn cháo nhé
+visaid	Bác nào sốt thì báo em	Bác nào sốt thì báo em
+visaid	Bác nào sốt trên ba mươi tám độ thì đo lại	Bác nào sốt trên 38 độ thì đo lại
+visaid	Bác nào chưa uống thuốc	Bác nào chưa uống thuốc
+visaid	Sốt trên ba mươi tám độ thì báo em	Sốt trên 38 độ thì báo em
+visaid	Sốt trên ba mươi tám độ thì báo cho em	Sốt trên 38 độ thì báo cho em
+visaid	Mạch trên một trăm hai mươi thì gọi em ngay	Mạch trên 120 thì gọi em ngay
+visaid	Oxy dưới chín mươi thì báo em ngay	SpO2 dưới 90 thì báo em ngay
+visaid	Oxy dưới chín mươi thì gọi bác sĩ ngay	SpO2 dưới 90 thì gọi bác sĩ ngay
+visaid	Đường huyết dưới bảy mươi thì báo em	Đường huyết dưới 70 thì báo em
+visaid	Nếu bác đau thì báo em	Nếu bác đau thì báo em
+visaid	Có gì lạ thì báo em	Có gì lạ thì báo em
+visaid	Cho uống không phẩy một hai năm miligam.	Cho uống 0,125 mg.
+visaid	Huyết áp một trăm ba mươi tám mươi.	Huyết áp là 130/80 mmHg.
+visaid	Bác uống được một trăm rưỡi nước.	Bác uống được 150 ml nước.
+visaid	Bác uống một trăm rưỡi nước rồi.	Bác uống 150 ml nước rồi.
+visaid	Uống hai trăm nước.	Uống 200 ml nước.
+visaid	Bác uống một trăm rưỡi nước rồi	Bác uống 150 ml nước rồi
+visaid	Sáng nay ông uống được hai trăm nước	Sáng nay ông uống được 200 ml nước
+visaid	Cho bà uống một trăm hai nước nhé	Hãy cho bà uống 120 ml nước nhé
+visaid	Uống thuốc với hai trăm nước	Uống thuốc với 200 ml nước
+visaid	Pha sữa với một trăm tám nước ấm	Pha sữa với 180 ml nước ấm
+visaid	Bác đi được ba trăm nước tiểu	Bác đi được 300 ml nước tiểu
+visaid	Bà uống hết hai trăm rưỡi sữa	Bà uống hết 250 ml sữa
+visaid	Bác uống được 150 nước	Bác uống được 150 ml nước
+visaid	Bơm năm mươi nước qua ống	Bơm 50 ml nước qua ống
+visaid	Uống hai ly nước	Uống hai ly nước
+visaid	Có hơn hai trăm nước trên thế giới	Có hơn 200 nước trên thế giới
+visaid	Uống nước một trăm rưỡi	Uống nước 150
+visaid	Bác uống được một trăm rưỡi mi li lít nước	Bác uống được 150 ml nước
+visaid	Bác uống một trăm rưỡi nước cam	Bác uống 150 ml nước cam
+visaid	Hôm nay bác uống một ngàn hai nước	Hôm nay bác uống 1200 ml nước
+visaid	Bác uống được có tám mươi nước thôi	Bác uống được có 80 ml nước thôi
+visaid	Uống hai bốn miligam	Uống 24 mg
+visaid	Cho bác uống ba hai miligam nhé	Cho bác uống 32 mg nhé
+visaid	Truyền hai tám mi li lít một giờ	Truyền 28 ml một giờ
+visaid	Tiêm hai tám đơn vị insulin	Sẽ tiêm 28 đơn vị insulin
+visaid	Tiêm ba hai đơn vị insulin cho bà	Sẽ tiêm 32 đơn vị insulin cho bà
+visaid	Tiêm một tám đơn vị insulin	Sẽ tiêm 18 đơn vị insulin
+visaid	Tiêm hai hai đơn vị insulin	Sẽ tiêm hai 2 đơn vị insulin
+visaid	Uống hai hai miligam	Uống hai 2 mg
+visaid	Bà tám hai tuổi	Bà 82 tuổi
+visaid	Ông bảy chín tuổi rồi	Ông 79 tuổi rồi
+visaid	Cụ chín ba tuổi	Cụ 93 tuổi
+visaid	Bác sáu tám tuổi, bị tiểu đường	Bác 68 tuổi, bị tiểu đường
+visaid	Bà nặng bốn bảy ký	Bà nặng 47 kg
+visaid	Bác nằm viện hai sáu ngày rồi	Bác nằm viện 26 ngày rồi
+visaid	Đợi bốn hai phút nữa	Đợi 42 phút nữa
+visaid	Vòng bụng tám hai phân	Vòng bụng 82 cm
+visaid	Độ ẩm sáu hai phần trăm	Độ ẩm 62%
+visaid	Nhiệt độ phòng hai sáu độ	Nhiệt độ phòng 26 độ
+visaid	Bác ở phòng ba hai	Bác ở phòng 32
+visaid	Ăn được bảy ba phần trăm	Ăn được 73%
+visaid	Bệnh nhân bốn chín tuổi	Bệnh nhân 49 tuổi
+visaid	Uống bốn tám viên trong một tháng	Uống 48 viên trong một tháng
+visaid	Cho uống sáu hai mi li lít nước	Cho uống 62 ml nước
+visaid	Có ba bảy người đến khám	Có 37 người đến khám
+visaid	Tiêm hai năm đơn vị insulin	Sẽ tiêm 25 đơn vị insulin
+visaid	Uống hai năm miligam	Uống 25 mg
+visaid	Uống ba năm miligam	Uống 3-5 mg
+visaid	Tiêm ba năm đơn vị insulin	Tiêm 3-5 đơn vị insulin
+visaid	Tiêm bốn năm đơn vị insulin	Tiêm 4-5 đơn vị insulin
+visaid	Tiêm sáu bảy đơn vị insulin	Tiêm 6-7 đơn vị insulin
+visaid	Tiêm hai ba đơn vị insulin	Tiêm 2-3 đơn vị insulin
+visaid	Uống năm bảy miligam	Uống 5-7 mg
+visaid	Tiêm một hai đơn vị insulin	Tiêm 1-2 đơn vị insulin
+visaid	Tiêm bảy năm đơn vị insulin	Sẽ tiêm 75 đơn vị insulin
+visaid	Truyền tám năm mi li lít một giờ	Truyền 85 ml một giờ
+visaid	Bác hai sáu ngày rồi chưa về	Bác hai sáu ngày rồi chưa về
+visaid	Ngày hai bốn tháng bảy	Ngày 24 tháng 7
+visaid	Thứ hai bốn giờ chiều	Thứ Hai 4 giờ chiều
+visaid	Lần hai bốn giờ	Lần hai bốn giờ
+visaid	Phòng hai bốn người	Phòng hai bốn người
+visaid	Phòng ba hai rồi	Phòng 32 rồi
+visaid	Phòng ba hai bà ngủ rồi	Phòng ba hai bà ngủ rồi
+visaid	Tháng hai bốn ngày	Tháng 2 bốn ngày
+visaid	Hai giờ bốn hai phút	2 giờ 42 phút
+visaid	Nhiệt độ hai sáu độ	Nhiệt độ 26 độ
+visaid	Tiêm cho bác hai tám đơn vị insulin	Tiêm cho bác 28 đơn vị insulin
+visaid	Bác sốt ba tám hai ngày rồi	Bác sốt 38 độ, đã hai ngày rồi
+visaid	Truyền hai sáu giọt một phút	Truyền 26 giọt một phút
+visaid	Uống hai bốn phẩy năm miligam	Uống 24,5 mg
+visaid	Bé hai bốn tháng tuổi	Bé 24 tháng tuổi
+visaid	Tiêm hai bốn đơn vị insulin buổi sáng một sáu đơn vị buổi tối	Sẽ tiêm 24 đơn vị insulin buổi sáng 16 đơn vị buổi tối
+visaid	Cứ hai bốn giờ thay một lần	Cứ 24 giờ thay một lần
+visaid	Trong vòng hai bốn tiếng	Trong vòng 24 tiếng
+visaid	Liều hai bốn miligam	Liều 24 mg
+visaid	Uống thuốc này được trăm hai mươi ngày rồi	Uống thuốc này được 120 ngày rồi
+visaid	Bác ăn được hai trăm mốt gam cháo	Bác ăn được 210 gam cháo
+visaid	Cho bà ăn ba trăm năm gam cháo	Hãy cho bà ăn 350 gam cháo
+visaid	Huyết áp một trăm ba mươi tám lăm	Huyết áp là 130/85 mmHg
+visaid	Huyết áp một trăm hai chín tám	Huyết áp là 120/98 mmHg
+visaid	Huyết áp trăm hai bảy lăm	Huyết áp là 120/75 mmHg
+visaid	Huyết áp một trăm bốn mươi chín lăm mạch tám hai	Huyết áp là 140/95 mmHg. Mạch là 82
+visaid	Cho bà uống bảy lăm mi li lít thuốc	Sẽ cho bà uống 75 ml thuốc
+visaid	Tiêm sáu bốn đơn vị insulin chậm	Sẽ tiêm 64 đơn vị insulin chậm
+visaid	Truyền sáu hai mi li lít một giờ	Truyền 62 ml một giờ
+visaid	Nước tiểu bảy hai mi li lít	Nước tiểu 72 ml
+visaid	Bác đi được sáu hai bước	Bác đi được 62 bước
+visaid	Đường huyết hai bốn tám	Đường huyết là 248
+visaid	Đường huyết một sáu năm	Đường huyết là 165
+visaid	Mạch một không hai	Mạch là 102
+visaid	Mỗi năm một lần khám sức khoẻ	Mỗi năm một lần khám sức khoẻ
+visaid	Ba tám giờ mới về	Ba tám giờ mới về
+visaid	Cho ba hai viên thuốc	Cho ba hai viên thuốc
+visaid	Đường huyết ba bốn năm nay cao	Đường huyết 3-4 năm nay cao
+visaid	Đường huyết một bốn lăm	Đường huyết là 145
+visaid	Mạch một một hai lần một phút	Mạch là 112 lần một phút
+visaid	Mạch của bác một không năm	Mạch của bác là 105
+visaid	Đường huyết hai ba không	Đường huyết là 230
+visaid	Đường huyết hai trăm bốn tám	Đường huyết là 248
+visaid	Bác đo đường huyết hai ba lần rồi	Bác đo đường huyết 2-3 lần rồi
+visaid	Mạch một hai mươi	Mạch là 120
+visaid	Đường huyết sáu bảy năm nay ổn	Đường huyết 6-7 năm nay ổn
+visaid	Mạch một hai mươi lần một phút	Mạch là 120 lần một phút
+visaid	Đường huyết một tám mươi lăm	Đường huyết là 185
+visaid	Đường huyết của bà một hai mươi	Đường huyết của bà là 120
+visaid	Mạch một hai ba ngày nay	Mạch một hai ba ngày nay
+visaid	Bác nặng bốn bốn ký	Bác nặng 44 kg
+visaid	Cân nặng sáu sáu ký	Cân nặng 66 kg
+visaid	Bác nặng một trăm hai ký	Bác nặng 120 kg
+visaid	Nặng trăm hai ký	Nặng 120 kg
+visaid	Cân nặng một trăm lẻ hai ký	Cân nặng 102 kg
+visaid	Bà trăm lẻ hai tuổi rồi	Bà 102 tuổi rồi
+visaid	Bà một trăm lẻ hai tuổi	Bà 102 tuổi
+visaid	Bà trăm linh năm tuổi	Bà 105 tuổi
+visaid	Bà trăm mười tuổi	Bà 110 tuổi
+visaid	Uống hai không miligam	Uống 20 mg
+visaid	Tiêm một không đơn vị insulin	Sẽ tiêm 10 đơn vị insulin
+visaid	Tiêm một sáu đơn vị insulin	Sẽ tiêm 16 đơn vị insulin
+visaid	Tiêm một tám đơn vị	Sẽ tiêm 18 đơn vị
+visaid	Lần một sáu đơn vị, lần hai tám đơn vị	Lần một sáu đơn vị, lần hai tám đơn vị
+visaid	Lần một sáu đơn vị lần hai tám đơn vị	Lần một sáu đơn vị lần hai tám đơn vị
+visaid	Uống một nghìn hai trăm năm mi li lít	Uống 1250 ml
+visaid	Nước tiểu một nghìn hai trăm ba mi li lít	Nước tiểu 1230 ml
+visaid	Hôm nay bác uống một ngàn hai trăm rưỡi	Hôm nay bác uống 1250
+visaid	Bác tám hai tuổi	Bác 82 tuổi
+visaid	Bác năm nay bảy sáu tuổi	Bác năm nay 76 tuổi
+visaid	Bác năm nay bảy tám tuổi	Bác năm nay bảy tám tuổi
+visaid	Truyền năm trăm mi li lít một ngày	Truyền 500 ml một ngày
+visaid	Truyền năm trăm xê xê	Truyền 500 cc
+visaid	Bác nặng năm lăm ký	Bác nặng 55 kg
+visaid	Bác nặng năm năm ký	Bác nặng 55 kg
+visaid	Bác sụt hai ba ký	Bác sụt 2-3 kg
+visaid	Bà nặng một hai ký	Bà nặng 1-2 kg
+visaid	Bà nặng hai ba ký	Bà nặng 2-3 kg
+visaid	Bà nặng ba bốn ký	Bà nặng ba bốn kg
+visaid	Bà nặng bốn năm ký	Bà nặng 45 kg
+visaid	Bà nặng năm sáu ký	Bà nặng năm sáu kg
+visaid	Bà nặng bảy tám ký	Bà nặng bảy tám kg
+visaid	Bác bảy tám ký	Bác bảy tám kg
+visaid	Bác còn năm sáu ký	Bác còn năm sáu kg
+visaid	Mua bốn năm ký gạo	Mua 4-5 kg gạo
+visaid	Mang hai ba ký gạo lên	Mang 2-3 kg gạo lên
+visaid	Tháng này bác giảm hai ba ký	Tháng này bác giảm 2-3 kg
+visaid	Bác tăng một hai ký	Bác tăng 1-2 kg
+visaid	Bác sụt sáu bảy ký	Bác sụt 6-7 kg
+visaid	Bác nặng tới bảy tám ký	Bác nặng tới bảy tám kg
+visaid	Bác chỉ còn bốn năm ký	Bác chỉ còn 45 kg
+visaid	Bác sụt mất hai ba ký rồi	Bác sụt mất 2-3 kg rồi
+visaid	Uống một hai năm miligam	Uống 125 mg
+visaid	Uống hai năm không miligam	Uống 250 mg
+visaid	Uống năm không không miligam	Uống 500 mg
+visaid	Tiêm một trăm hai đơn vị	Sẽ tiêm 120 đơn vị
+visaid	Khoảng một trăm hai ký	Khoảng 120 kg
+visaid	Uống một hai mốt mi li lít	Uống 121 ml
+visaid	Uống một hai tư miligam	Uống 124 mg
+visaid	Lần một hai mươi đơn vị	Lần một 20 đơn vị
+visaid	Truyền một không không mi li lít	Truyền 100 ml
+visaid	Uống viên một không không miligam	Uống viên 100 mg
+visaid	Uống năm không miligam	Uống 50 mg
+visaid	Uống năm không mi li lít nước	Uống 50 ml nước
+visaid	Bác ăn được bốn năm không	Bác ăn được bốn năm không
+visaid	Uống hai ba năm rồi	Uống 2-3 năm rồi
+visaid	Bà bảy tám tuổi rồi	Bà bảy tám tuổi rồi
+visaid	Ông tám chín tuổi	Ông tám chín tuổi
+visaid	Cụ năm nay tám chín tuổi rồi	Cụ năm nay tám chín tuổi rồi
+visaid	Bác ấy sáu bảy tuổi	Bác ấy sáu bảy tuổi
+visaid	Bà ấy năm nay sáu bảy tuổi thôi	Bà ấy năm nay sáu bảy tuổi thôi
+visaid	Cháu của bà bảy tám tuổi	Cháu của bà bảy tám tuổi
+visaid	Cụ trăm linh năm tuổi	Cụ 105 tuổi
+visaid	Bà năm nay một trăm lẻ hai tuổi	Bà năm nay 102 tuổi
+visaid	Uống một nghìn hai trăm năm mi li lít nước	Uống 1250 ml nước
+visaid	Bà ấy nặng bốn năm ký thôi	Bà ấy nặng 45 kg thôi
+visaid	Bao gạo nặng bốn năm ký	Bao gạo nặng 4-5 kg
+visaid	Bác mua bao gạo nặng bốn năm ký	Bác mua bao gạo nặng 4-5 kg
+visaid	Cân nặng bốn năm ký	Cân nặng 45 kg
+visaid	Bác bốn năm ký	Bác 45 kg
+visaid	Bà giờ nặng bốn năm ký	Bà giờ nặng 45 kg
+visaid	Phòng hai không có ai.	Phòng hai không có ai.
+visaid	Phòng ba không ạ	Phòng ba không ạ
+visaid	Phòng hai không rồi	Phòng hai không rồi
+visaid	Giường hai không có người	Giường hai không có người
+visaid	Uống hai không có sao	Uống hai không có sao
+visaid	Tiêm hai không đơn vị	Sẽ tiêm 20 đơn vị
+visaid	Phòng một không có ai	Phòng một không có ai
+visaid	Trong vòng hai bốn giờ phải báo	Trong vòng 24 giờ phải báo
+visaid	Ngày hai ba tháng chín bác tái khám	Ngày 23 tháng 9 bác tái khám
+visaid	Hai ba tháng chín bác tái khám	ngày 23 tháng 9 bác tái khám
+visaid	Bác tái khám hai tám tháng một	Bác tái khám ngày 28 tháng 1
+visaid	Hai ba tháng một lần	cứ 2 tới 3 tháng một lần
+visaid	Bác nằm viện hai ba tháng rồi	Bác nằm viện 2-3 tháng rồi
+visaid	Tái khám ngày hai hai tháng chín	Tái khám ngày 22 tháng 9
+visaid	Tái khám ngày ba một tháng mười hai	Tái khám ngày 31 tháng 12
+visaid	Ngày hai lăm tháng một	Ngày 25 tháng 1
+visaid	Sinh ngày hai ba tháng năm	Sinh ngày 23 tháng 5
+visaid	Từ hai sáu đến ba mốt tháng này	Từ hai sáu đến 31 tháng này
+visaid	Ngày hai sáu bác về	Ngày 26 bác về
+visaid	Ngày hai ba bác về	Ngày 23 bác về
+visaid	Ngày hai bác về	Ngày hai bác về
+visaid	Ngày hai tám tháng này	Ngày 28 của tháng này
+visaid	Ngày hai chín tháng sau	Ngày 29 của tháng sau
+visaid	Ngày mười hai tháng ba	Ngày 12 tháng 3
+visaid	Cứ hai ba tháng một lần khám	Cứ 2 tới 3 tháng một lần khám
+visaid	Ngày hai lăm bác tái khám	Ngày 25 bác tái khám
+visaid	Uống thuốc hai ba tháng nữa	Uống thuốc 2-3 tháng nữa
+visaid	Ngày hai sáu có hẹn khám	Ngày 26 có hẹn khám
+visaid	Hai ba tháng năm nay bác yếu	2-3 tháng năm nay bác yếu
+visaid	Ngày ba một bác về	Ngày 31 bác về
+visaid	Ngày hai ba lần	Ngày hai ba lần
+visaid	Hai ba tháng bốn lần	2-3 tháng bốn lần
+visaid	Hai một tháng tám	ngày 21 tháng 8
+visaid	Ngày hai hai bác về	Ngày 22 bác về
+visaid	Trong hai ba tháng tới	Trong 2-3 tháng tới
+visaid	Hai ba tháng mười một	ngày 23 tháng 11
+visaid	Tết ngày hai chín tháng giêng	Tết ngày 29 tháng giêng
+visaid	Hẹn khám ngày hai sáu tháng 9	Hẹn khám ngày 26 tháng 9
+visaid	Bác uống ngày hai ba viên	Bác uống ngày hai ba viên
+visaid	Trong vòng ba bốn ngày	Trong vòng 3-4 ngày
+visaid	Bác tái khám hai lăm tháng một	Bác tái khám ngày 25 tháng 1
+visaid	Bác tái khám mười lăm tháng ba	Bác tái khám 15 tháng ba
+visaid	Bác về mười hai tháng tư	Bác về 12 tháng tư
+visaid	Tái khám hai mươi tháng năm	Tái khám 20 tháng 5
+visaid	Tái khám ba mươi tháng tư	Tái khám 30 tháng 4
+visaid	Tái khám hai mươi mốt tháng mười	Tái khám 21 tháng mười
+visaid	Mùng ba tháng hai bác tái khám	Ngày 3 tháng 2 bác tái khám
+visaid	Hẹn mùng tám tháng ba	Hẹn ngày 8 tháng 3
+visaid	Sinh nhật bà là mười ba tháng sáu	Sinh nhật. Bà là 13 tháng sáu
+visaid	Mười sáu tháng chín bác xuất viện	16 tháng chín. Bác xuất viện
+visaid	Bác xuất viện hai tư tháng chạp	Bác xuất viện ngày 24 tháng chạp
+visaid	Bác nhập viện từ mười tám tháng bảy	Bác nhập viện từ 18 tháng bảy
+visaid	Đến hai tám tháng một thì hết thuốc	Đến ngày 28 tháng 1 thì hết thuốc
+visaid	Bác uống thuốc mười hai tháng một lần	Bác uống thuốc cứ 12 tháng một lần
+visaid	Bác nằm đây mười hai tháng rồi	Bác nằm đây 12 tháng rồi
+visaid	Bác tái khám 25 tháng 1	Bác tái khám 25 tháng 1
+visaid	Bác tái khám ngày 25 tháng 1	Bác tái khám ngày 25 tháng 1
+visaid	Bác tái khám ngày mười lăm tháng ba	Bác tái khám ngày 15 tháng 3
+visaid	Sáng hai sáu tháng hai bác tiêm phòng	Sáng ngày 26 tháng 2 bác tiêm phòng
+visaid	Hai mươi lăm tháng mười hai có tiệc	25 tháng 12 có tiệc
+visaid	Hai mươi tháng mười một là ngày nhà giáo	20 tháng 11 là ngày nhà giáo
+visaid	Hẹn khám ngày mười hai tháng tư có hẹn	Hẹn khám ngày 12 tháng 4 có hẹn
+visaid	Tái khám hai mươi sáu tháng tư bác tái khám	Tái khám 26 tháng tư bác tái khám
+visaid	Bác về hôm thứ tư có hẹn khám	Bác về hôm thứ Tư có hẹn khám
+viam	Uống hai bốn miligam	Uống 24 mg
+viam	Cho bác uống ba hai miligam nhé	Cho bác uống 32 mg nhé
+viam	Truyền hai tám mi li lít một giờ	Truyền 28 ml một giờ
+viam	Tiêm hai tám đơn vị insulin	Tiêm 28 đơn vị insulin
+viam	Tiêm ba hai đơn vị insulin cho bà	Tiêm 32 đơn vị insulin cho bà
+viam	Tiêm một tám đơn vị insulin	Tiêm 18 đơn vị insulin
+viam	Tiêm hai hai đơn vị insulin	Tiêm hai hai đơn vị insulin
+viam	Uống hai hai miligam	Uống hai hai miligam
+viam	Bà tám hai tuổi	Bà tám hai tuổi
+viam	Ông bảy chín tuổi rồi	Ông bảy chín tuổi rồi
+viam	Cụ chín ba tuổi	Cụ chín ba tuổi
+viam	Bác sáu tám tuổi, bị tiểu đường	Bác sáu tám tuổi, bị tiểu đường
+viam	Bà nặng bốn bảy ký	Bà nặng 47 kg
+viam	Bác nằm viện hai sáu ngày rồi	Bác nằm viện 26 ngày rồi
+viam	Đợi bốn hai phút nữa	Đợi 42 phút nữa
+viam	Vòng bụng tám hai phân	Vòng bụng 82 cm
+viam	Độ ẩm sáu hai phần trăm	Độ ẩm 62%
+viam	Nhiệt độ phòng hai sáu độ	Nhiệt độ phòng 26 độ
+viam	Bác ở phòng ba hai	Bác ở phòng 32
+viam	Ăn được bảy ba phần trăm	Ăn được 73%
+viam	Bệnh nhân bốn chín tuổi	Bệnh nhân bốn chín tuổi
+viam	Uống bốn tám viên trong một tháng	Uống 48 viên trong một tháng
+viam	Cho uống sáu hai mi li lít nước	Cho uống 62 ml nước
+viam	Có ba bảy người đến khám	Có 37 người đến khám
+viam	Tiêm hai năm đơn vị insulin	Tiêm 25 đơn vị insulin
+viam	Uống hai năm miligam	Uống 25 mg
+viam	Uống ba năm miligam	Uống 3-5 mg
+viam	Tiêm ba năm đơn vị insulin	Tiêm 3-5 đơn vị insulin
+viam	Tiêm bốn năm đơn vị insulin	Tiêm 4-5 đơn vị insulin
+viam	Tiêm sáu bảy đơn vị insulin	Tiêm 6-7 đơn vị insulin
+viam	Tiêm hai ba đơn vị insulin	Tiêm 2-3 đơn vị insulin
+viam	Uống năm bảy miligam	Uống 5-7 mg
+viam	Tiêm một hai đơn vị insulin	Tiêm 1-2 đơn vị insulin
+viam	Tiêm bảy năm đơn vị insulin	Tiêm 75 đơn vị insulin
+viam	Truyền tám năm mi li lít một giờ	Truyền 85 ml một giờ
+viam	Bác hai sáu ngày rồi chưa về	Bác hai sáu ngày rồi chưa về
+viam	Ngày hai bốn tháng bảy	Ngày 24 tháng bảy
+viam	Thứ hai bốn giờ chiều	Thứ hai bốn giờ chiều
+viam	Lần hai bốn giờ	Lần hai bốn giờ
+viam	Phòng hai bốn người	Phòng hai bốn người
+viam	Phòng ba hai rồi	Phòng 32 rồi
+viam	Phòng ba hai bà ngủ rồi	Phòng ba hai bà ngủ rồi
+viam	Tháng hai bốn ngày	Tháng hai bốn ngày
+viam	Hai giờ bốn hai phút	Hai giờ 42 phút
+viam	Nhiệt độ hai sáu độ	Nhiệt độ 26 độ
+viam	Tiêm cho bác hai tám đơn vị insulin	Tiêm cho bác 28 đơn vị insulin
+viam	Bác sốt ba tám hai ngày rồi	Bác sốt 38 độ hai ngày rồi
+viam	Truyền hai sáu giọt một phút	Truyền 26 giọt một phút
+viam	Uống hai bốn phẩy năm miligam	Uống 24,5 mg
+viam	Bé hai bốn tháng tuổi	Bé 24 tháng tuổi
+viam	Tiêm hai bốn đơn vị insulin buổi sáng một sáu đơn vị buổi tối	Tiêm 24 đơn vị insulin buổi sáng 16 đơn vị buổi tối
+viam	Cứ hai bốn giờ thay một lần	Cứ 24 giờ thay một lần
+viam	Trong vòng hai bốn tiếng	Trong vòng 24 tiếng
+viam	Liều hai bốn miligam	Liều 24 mg
+viam	Uống thuốc này được trăm hai mươi ngày rồi	Uống thuốc này được 120 ngày rồi
+viam	Bác ăn được hai trăm mốt gam cháo	Bác ăn được 210 gam cháo
+viam	Cho bà ăn ba trăm năm gam cháo	Cho bà ăn 350 gam cháo
+viam	Huyết áp một trăm ba mươi tám lăm	Huyết áp là 130/85 mmHg
+viam	Huyết áp một trăm hai chín tám	Huyết áp là 120/98 mmHg
+viam	Huyết áp trăm hai bảy lăm	Huyết áp là 120/75 mmHg
+viam	Huyết áp một trăm bốn mươi chín lăm mạch tám hai	Huyết áp là 140/95 mmHg, mạch là 82
+viam	Cho bà uống bảy lăm mi li lít thuốc	Cho bà uống 75 ml thuốc
+viam	Tiêm sáu bốn đơn vị insulin chậm	Tiêm 64 đơn vị insulin chậm
+viam	Truyền sáu hai mi li lít một giờ	Truyền 62 ml một giờ
+viam	Nước tiểu bảy hai mi li lít	Nước tiểu 72 ml
+viam	Bác đi được sáu hai bước	Bác đi được 62 bước
+viam	Đường huyết hai bốn tám	Đường huyết là 248
+viam	Đường huyết một sáu năm	Đường huyết là 165
+viam	Mạch một không hai	Mạch là 102
+viam	Mỗi năm một lần khám sức khoẻ	Mỗi năm một lần khám sức khoẻ
+viam	Ba tám giờ mới về	Ba tám giờ mới về
+viam	Cho ba hai viên thuốc	Cho ba hai viên thuốc
+viam	Đường huyết ba bốn năm nay cao	Đường huyết 3-4 năm nay cao
+viam	Đường huyết một bốn lăm	Đường huyết là 145
+viam	Mạch một một hai lần một phút	Mạch là 112 lần một phút
+viam	Mạch của bác một không năm	Mạch của bác là 105
+viam	Đường huyết hai ba không	Đường huyết là 230
+viam	Đường huyết hai trăm bốn tám	Đường huyết là 248
+viam	Bác đo đường huyết hai ba lần rồi	Bác đo đường huyết 2-3 lần rồi
+viam	Mạch một hai mươi	Mạch là 120
+viam	Đường huyết sáu bảy năm nay ổn	Đường huyết 6-7 năm nay ổn
+viam	Mạch một hai mươi lần một phút	Mạch là 120 lần một phút
+viam	Đường huyết một tám mươi lăm	Đường huyết là 185
+viam	Đường huyết của bà một hai mươi	Đường huyết của bà là 120
+viam	Mạch một hai ba ngày nay	Mạch một hai ba ngày nay

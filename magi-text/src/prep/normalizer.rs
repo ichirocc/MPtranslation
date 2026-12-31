@@ -37,7 +37,7 @@ pub fn normalize(text: &str) -> String {
     let t = j::replace(&FILLERS, &t, "", 0);
     let t = j::replace(&LONG_MARKS, &t, "ー", 0);
     let t = j::replace(&SPACES, &t, " ", 0);
-    let t = numbers::to_digits(j::trim(&t));
+    let t = numbers::to_digits(&super::amounts::to_digits(j::trim(&t)));
     if j::replace(&ONLY_PUNCT, &t, "", 0).is_empty() {
         String::new()
     } else {

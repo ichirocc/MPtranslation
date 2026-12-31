@@ -556,6 +556,34 @@ fn vietnamese_numbers_told() {
     }
 }
 
+/// Doses and readings said in words: the model read 25 units as "the 20th", 28 as "8, twice", 16 as 6. More
+/// in java_parity.tsv (viam, visaid).
+#[test]
+fn vietnamese_amounts_said_in_words() {
+    for (said, read) in [
+        (
+            "Tiêm hai mươi lăm đơn vị insulin",
+            "Sẽ tiêm 25 đơn vị insulin",
+        ),
+        ("Tiêm hai tám đơn vị insulin", "Sẽ tiêm 28 đơn vị insulin"),
+        ("Tiêm một sáu đơn vị insulin", "Sẽ tiêm 16 đơn vị insulin"),
+        ("Uống hai không miligam", "Uống 20 mg"),
+        (
+            "Huyết áp một trăm ba mươi tám lăm",
+            "Huyết áp là 130/85 mmHg",
+        ),
+        ("Bác sụt hai ba ký", "Bác sụt 2-3 kg"),
+        ("Bà trăm lẻ hai tuổi rồi", "Bà 102 tuổi rồi"),
+        ("Phòng hai không có ai.", "Phòng hai không có ai."),
+        (
+            "Lần một sáu đơn vị, lần hai tám đơn vị",
+            "Lần một sáu đơn vị, lần hai tám đơn vị",
+        ),
+    ] {
+        assert_eq!(vi_said(said), read);
+    }
+}
+
 /// magi.526 and 527: a telephone number is no year, a second time no Monday.
 #[test]
 fn vietnamese_years_and_weekdays() {

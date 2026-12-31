@@ -789,7 +789,7 @@ impl Translator {
                     t
                 }
             }
-            "vi" if self.rules.vi_input => crate::rewrite::vi_input(&text),
+            "vi" if self.rules.vi_input => vi_as_read(&text),
             "ne" => {
                 let q = match spoken_to {
                     Some((c, rest)) => {
@@ -1536,7 +1536,7 @@ impl Translator {
                 };
                 crate::check::numbers::large(text, &t)
             }
-            "vi" if self.rules.vi_input => r::vi_input(text),
+            "vi" if self.rules.vi_input => vi_as_read(text),
             "ne" => {
                 let mut t = crate::prep::ne_model_input(text);
                 let more: [Step; 3] = [
@@ -2168,6 +2168,12 @@ fn names_read(names: &[(String, String)], text: &str, mut terms: Vec<Term>) -> V
     terms
 }
 
+/// What a Vietnamese text goes through before the model reads it: the amounts and readings said in
+/// words in digits, then the rest of the rules.
+fn vi_as_read(text: &str) -> String {
+    crate::rewrite::vi_said(text)
+}
+
 /// A rule for the text and whether it is on.
 type Step = (bool, fn(&str) -> String);
 
@@ -2225,6 +2231,18 @@ mod tests {
                     said.to_string(),
                     |t, (on, rule)| if *on { rule(&t) } else { t },
                 );
+            assert!(read.contains(digits), "{read}");
+        }
+    }
+
+    #[test]
+    fn amounts_said_in_vietnamese_words_are_digits_for_the_model() {
+        for (said, digits) in [
+            ("Cho uống không phẩy một hai năm miligam.", "0,125"),
+            ("Huyết áp một trăm ba mươi tám mươi.", "130/80"),
+            ("Tiêm hai mươi lăm đơn vị insulin.", "25 đơn vị"),
+        ] {
+            let read = super::vi_as_read(said);
             assert!(read.contains(digits), "{read}");
         }
     }

@@ -20,6 +20,8 @@ public final class Parity {
             case "punct": return NePunctuation.restore(c[1]);
             case "nereq": return SourceWords.ne(NeRequests.rewrite(c[1]));
             case "viin": return ViNormalizer.normalize(c[1]);
+            case "viam": return ViAmounts.toDigits(c[1]);
+            case "visaid": return ViNormalizer.forViJa(c[1]);
             case "call": return String.join("|", NeCalls.split(c[1]));
             case "last": return NeCalls.withoutLast(c[1]);
             case "quote": return NeQuotes.mark(c[1]);
