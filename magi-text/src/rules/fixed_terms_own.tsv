@@ -267,7 +267,8 @@ vi	ja	(?<!\p{L})không cho (?:tôi |em |mình )?đo nhiệt độ(?!\p{L})	熱�
 vi	ja	(?<=[Hh]uyết áp (?:[^.,?!]{0,12} )?)một trăm tám(?! mươi)(?!\p{L})	180	
 # a fall into Vietnamese: 頭を打ちました came out as "hit my face", とろみ as "made the degree of thickness" (public model, 2026-12-27)
 ja	vi	頭を打(?:ちました|った|って)(?!可能性|かも)	bị đập đầu	
-ja	vi	とろみをつけ(?!て(?!から))	pha chất làm đặc	
+# 「むせるので、とろみをつけてください」が公開モデルで pha loãng（薄めて）になった（高精度モードの担当、2026-12-31）。て の形にも付ける
+ja	vi	とろみをつけ	pha chất làm đặc	
 # sitting up after meals came out as "standing", 支えて as "support (a cause)" (public model, 2026-12-28)
 ja	vi	(?<=食後[^。]{0,12})(?:体|上体|上半身)を起こして(?=お)	giữ tư thế ngồi thẳng	
 ja	vi	(?<=(?:転び|倒れ|落ち|ふらつき)そうになったら、?)支えて	đỡ	

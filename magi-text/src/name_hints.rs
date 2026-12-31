@@ -81,7 +81,7 @@ pub(crate) fn read_places(table: &str) -> Readings {
         let kata = alternatives(readings.iter().filter(is_katakana));
         let hira = alternatives(readings.iter().filter(|r| !is_katakana(r)));
         format!(
-            r"(?<![\p{{InKatakana}}ー])({kata})(?![\p{{InKatakana}}ー])|(?<![\p{{InHiragana}}])({hira})(?=の|に|で|へ|から|まで|は|が|を|と|市|町|村|駅|県|$)"
+            r"(?<![\p{{InKatakana}}ー])({kata})(?![\p{{InKatakana}}ーっ])|(?<![\p{{InHiragana}}])(?<!時間|年)({hira})(?=の|に|で|へ|から|まで|は|が|を|と|市|町|村|駅|県|$)"
         )
     })
 }
@@ -314,7 +314,11 @@ fn heard_forms(entries: &[String]) -> Vec<Form> {
 /// The name of the form that stands at `at`, and how many characters are taken for it.
 fn forms_at<'a>(text: &[char], at: usize, forms: &'a [Form]) -> Option<(&'a str, usize)> {
     for f in forms {
-        if text[at..].starts_with(&f.heard) && whole_word(text, at, at + f.heard.len()) {
+        let end = at + f.heard.len();
+        if text[at..].starts_with(&f.heard)
+            && whole_word(text, at, end)
+            && !everyday_kana(text, end, f)
+        {
             return Some((&f.name, f.heard.len()));
         }
     }
@@ -342,6 +346,25 @@ fn forms_at<'a>(text: &[char], at: usize, forms: &'a [Form]) -> Option<(&'a str,
         }
     }
     None
+}
+
+/// Whether the kana form of a name in kanji, ending at `to`, may be an everyday word: of two letters (ゴミ for 五味),
+/// or in hiragana the beginning of a longer word (はな in はなして). Not before an honorific.
+fn everyday_kana(text: &[char], to: usize, f: &Form) -> bool {
+    const PARTICLES: [&str; 14] = [
+        "に", "は", "を", "が", "の", "で", "へ", "と", "から", "まで", "も", "や", "って", "だ",
+    ];
+    let ideograph = |c: char| matches!(c, '\u{3400}'..='\u{4DBF}' | '\u{4E00}'..='\u{9FFF}' | '\u{F900}'..='\u{FAFF}' | '々');
+    if !f.heard.iter().all(|&c| is_kana(c))
+        || !f.name.chars().all(ideograph)
+        || honorific_at(text, to)
+    {
+        return false;
+    }
+    let rest: String = text[to..].iter().take(2).collect();
+    let goes_on = rest.starts_with(|c| is_hiragana(c) || c == 'ー')
+        && !PARTICLES.iter().any(|p| rest.starts_with(p));
+    f.heard.len() <= 2 || f.heard.last().is_some_and(|&c| is_hiragana(c)) && goes_on
 }
 
 fn honorific_at(text: &[char], at: usize) -> bool {
@@ -595,5 +618,23 @@ mod tests {
             read_surnames("テストダ\t試田$1").replace("テストダさんとてすとださん"),
             "試田$1さんと試田$1さん"
         );
+    }
+
+    #[test]
+    fn everyday_kana_needs_an_honorific() {
+        assert_eq!(
+            fix("ゴミを拾う、ゴミさん", "五味=ゴミ"),
+            "ゴミを拾う、五味さん"
+        );
+        assert_eq!(fix("はなして、はなさん", "花=はな"), "はなして、花さん");
+        assert_eq!(
+            fix("さくらい、さくらが、さくらさん", "桜=さくら"),
+            "さくらい、桜が、桜さん"
+        );
+        assert_eq!(
+            builtin_fix("サクっと、時間たつのが、サクへ"),
+            "サクっと、時間たつのが、佐久へ"
+        );
+        assert_eq!(fix("アイを使う", "AI=アイ"), "AIを使う");
     }
 }
