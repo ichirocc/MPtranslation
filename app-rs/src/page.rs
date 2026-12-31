@@ -358,7 +358,11 @@ impl Page {
             } else {
                 !there.is_empty() && !own.is_empty() && own != numbers(&there.concat())
             };
-            if differ && f.doubt.is_empty() && !only_zeros_lost(&f.text, &there.join(" ")) {
+            let less = || {
+                let other = there.join(" ");
+                only_zeros_lost(&f.text, &other) || !exact && less_of_a_time(&f.text, &other)
+            };
+            if differ && f.doubt.is_empty() && !less() {
                 let show = |t: &str| each(t).join(" ");
                 let doubt = format!("{}か{}", show(&f.text), show(&there.join(" ")));
                 f.doubt.push(doubt);
@@ -869,15 +873,8 @@ pub fn unread(g: &Gray, read: &Read) -> Vec<Boxed> {
         return Vec::new();
     }
     let mut ink: Vec<bool> = g.px.iter().map(|&p| p < 128).collect();
-    for b in read.lines.iter().flatten() {
-        let more = 0.3 * h;
-        let to = |v: f32, most: usize| (v.max(0.0) as usize).min(most);
-        for y in to(b.y - more, g.h)..to(b.y + b.h + more, g.h) {
-            let row = y * g.w;
-            ink[row + to(b.x - more, g.w)..row + to(b.x + b.w + more, g.w)].fill(false);
-        }
-    }
-    // strokes longer than a letter are lines, frames, photos
+    // strokes longer than a letter are lines, frames, photos; looked for before the
+    // words are taken out, which cuts a ruled line into pieces as short as print
     let long = (1.6 * h) as usize;
     let mut stroke = vec![false; ink.len()];
     for y in 0..g.h {
@@ -892,6 +889,14 @@ pub fn unread(g: &Gray, read: &Read) -> Vec<Boxed> {
             if b - a > long {
                 (a..=b).for_each(|y| stroke[y * g.w + x] = true);
             }
+        }
+    }
+    for b in read.lines.iter().flatten() {
+        let more = 0.3 * h;
+        let to = |v: f32, most: usize| (v.max(0.0) as usize).min(most);
+        for y in to(b.y - more, g.h)..to(b.y + b.h + more, g.h) {
+            let row = y * g.w;
+            ink[row + to(b.x - more, g.w)..row + to(b.x + b.w + more, g.w)].fill(false);
         }
     }
     // the rest in squares of a quarter of a letter
@@ -2511,6 +2516,50 @@ fn only_zeros_lost(own: &str, other: &str) -> bool {
     stamp && parts(other).iter().all(|p| there.contains(p))
 }
 
+/// An hour and its minutes, nothing else: its digits.
+fn whole_time(t: &str) -> Option<String> {
+    let t: String = t.chars().filter(|c| !c.is_whitespace()).collect();
+    let (h, m) = t.split_once([':', '：'])?;
+    let two = |s: &str, most: u32| {
+        (1..=2).contains(&s.len())
+            && s.bytes().all(|b| b.is_ascii_digit())
+            && s.parse::<u32>().is_ok_and(|v| v <= most)
+    };
+    (two(h, 24) && m.len() == 2 && two(m, 59)).then(|| format!("{h}{m}"))
+}
+
+/// `own` is a whole time and `other` the same with digits left out or read as letters (19:5圓),
+/// so that it is no time itself: 6:45 does speak against 16:45.
+fn less_of_a_time(own: &str, other: &str) -> bool {
+    let Some(own) = whole_time(own) else {
+        return false;
+    };
+    let there: String = other.chars().filter(char::is_ascii_digit).collect();
+    let mut rest = own.chars();
+    whole_time(other).is_none()
+        && there.len() < own.len()
+        && there.chars().all(|c| rest.any(|o| o == c))
+}
+
+/// `new` is the time `was` with zeros where letters shaped like one or two of them stood.
+pub fn zeros_put_back(new: &str, was: &str) -> bool {
+    fn fits(new: &[char], was: &[char]) -> bool {
+        let Some((w, rest)) = was.split_first() else {
+            return new.is_empty();
+        };
+        if "圓園囗口ロ回〇○◯OoQDΟ".contains(*w) {
+            let zeros = new.iter().take_while(|c| **c == '0').count().min(2);
+            return (1..=zeros).any(|n| fits(&new[n..], rest));
+        }
+        new.first() == Some(w) && fits(&new[1..], rest)
+    }
+    let plain = |t: &str| -> Vec<char> {
+        let t = t.replace('：', ":");
+        t.chars().filter(|c| !c.is_whitespace()).collect()
+    };
+    whole_time(new).is_some() && fits(&plain(new), &plain(was))
+}
+
 /// The number of a member of staff and the name in kana beneath it, as record programs show who
 /// wrote: 004417 ﾐﾎﾝ ﾋﾟﾉｷｵ.
 pub fn numbered_name(t: &str) -> Option<(String, String)> {
@@ -2846,6 +2895,53 @@ mod tests {
             ("左＜右＞", "左＜右＞"),
         ] {
             assert_eq!(headings(was), right);
+        }
+    }
+
+    #[test]
+    fn a_time_needs_no_look_where_only_digits_were_lost() {
+        for (own, other, less) in [
+            ("19:50", "19:5圓", true),
+            ("10:00", "1圓:00", true),
+            ("11:30", ":30", true),
+            ("11:30", "1 :30", false),
+            ("16:45", "6:45", false),
+            ("19:50", "19:56", false),
+            ("19:50", "18:5圓", false),
+            ("140/90", "14圓/90", false),
+        ] {
+            assert_eq!(less_of_a_time(own, other), less, "{own} {other}");
+        }
+        assert!(zeros_put_back("10:00", "1圓:圓") && zeros_put_back("19:50", "1 9 :5口"));
+        assert!(!zeros_put_back("19:58", "19:5圓") && !zeros_put_back("4400", "44圓"));
+    }
+
+    /// Between two words the ruled lines are left as pieces no longer than print.
+    #[test]
+    fn the_corner_of_a_cell_is_no_print() {
+        let (w, h) = (300, 160);
+        for (gap, side, up, down) in [(31, 3, 10, 4), (28, 6, 9, 5), (24, 2, 8, 4)] {
+            let mut px = vec![255u8; w * h];
+            px[70 * w..71 * w].fill(0);
+            (0..h).for_each(|y| px[y * w + 100 + gap - side] = 0);
+            let word = |x: usize, y: usize, w: usize| {
+                vec![Boxed {
+                    text: "字".into(),
+                    x: x as f32,
+                    y: y as f32,
+                    w: w as f32,
+                    h: 16.0,
+                }]
+            };
+            let below = 71 + down;
+            let text = word(100 + gap, 54 - up, 120);
+            let read = Read {
+                lines: vec![word(40, below, 60), text, word(100 + gap, below, 120)],
+                w: w as f32,
+                h: h as f32,
+                ..Default::default()
+            };
+            assert_eq!(unread(&Gray { w, h, px }, &read), []);
         }
     }
 
