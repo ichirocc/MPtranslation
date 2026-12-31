@@ -1533,6 +1533,7 @@ mod tests {
             let mut page = crate::page::compose_parts(&read, &rules, &tables);
             page.compare(&other, true);
             page.by_neighbours();
+            page.marks();
             let high = read.letter_height();
             let clear = p.gray().flat(8.max(high as usize));
             let left = crate::page::unread(&clear, &page.shown(&read)).len();
