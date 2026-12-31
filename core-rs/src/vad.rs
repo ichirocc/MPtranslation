@@ -24,6 +24,9 @@ const VOICED_FRAME_MS: f32 = 40.0;
 const KEEP_TAIL_SILENCE_MS: usize = 300;
 /// A pause this long is looked at early (`Vad::ending_early`).
 const PAUSE_MS: usize = 300;
+/// A voice that has become softer than the gate (the end of a sentence, a face turned away) keeps its utterance
+/// open for this long after the last loud frame.
+const SOFT_VOICE_MS: usize = 1000;
 /// Speech that reaches the length limit is cut at the quietest point of its
 /// last 3 s (a breath, a gap between words); the rest begins the next utterance.
 const CUT_SEARCH_SAMPLES: usize = 3 * SAMPLE_RATE;
@@ -118,6 +121,8 @@ pub struct Vad {
     in_speech: bool,
     cur_id: i64,
     silence_ms: usize,
+    /// time below the gate that was still a voice, since the last frame above it
+    soft_ms: usize,
     speech_ms: usize,
     /// For every 100 ms of the utterance: above the gate or not.
     voiced: Vec<bool>,
@@ -159,6 +164,7 @@ impl Vad {
             in_speech: false,
             cur_id: 0,
             silence_ms: 0,
+            soft_ms: 0,
             speech_ms: 0,
             voiced: Vec::new(),
             last_partial_ms: 0,
@@ -304,7 +310,8 @@ impl Vad {
         let (gate, room) = self.gate.levels();
         let near = self.gate.is_voice(rms);
         // A soft part of the speech itself does not tell how loud the room is.
-        if !near && voiced(frame).0 < VOICED_FRAME_MS {
+        let pitched = !near && voiced(frame).0 >= VOICED_FRAME_MS;
+        if !near && !pitched {
             self.gate.hear_room(rms);
         }
 
@@ -336,12 +343,18 @@ impl Vad {
             self.speech_ms += 100;
             self.voiced.push(true);
             self.silence_ms = 0;
+            self.soft_ms = 0;
             self.in_pause = false;
         } else if self.in_speech {
             self.utterance.extend_from_slice(frame);
             self.voiced.push(false);
             self.speech_ms += 100;
             self.silence_ms += 100;
+            if pitched && self.gate.above_room(rms) && self.soft_ms < SOFT_VOICE_MS {
+                self.soft_ms += self.silence_ms;
+                self.silence_ms = 0;
+                self.in_pause = false;
+            }
             let soft_cut = self.speech_ms + 2000 >= self.max_utt_ms && self.silence_ms >= 300;
             if self.silence_ms >= self.silence_cut_ms || soft_cut || self.ends_early(sink) {
                 self.finish(sink);
@@ -537,6 +550,24 @@ mod tests {
                 (i as f32 * 0.07).sin() * 0.2 * edge.min(1.0)
             })
             .collect()
+    }
+
+    /// The end of a sentence said softly is part of the utterance; a soft voice that goes on and on is not.
+    #[test]
+    fn a_soft_end_is_kept() {
+        let kept = |soft_ms: usize| {
+            let mut v = Vad::new(12000, 1000, false);
+            let mut r = Rec::default();
+            v.feed(&noise(2000, 0.004), &mut r);
+            v.feed(&voice(2000), &mut r);
+            let soft: Vec<f32> = voice(soft_ms).iter().map(|s| s * 0.045).collect();
+            v.feed(&soft, &mut r);
+            v.feed(&noise(1500, 0.004), &mut r);
+            assert_eq!(r.chunks.len(), 1);
+            r.chunks[0].1 * 1000 / SAMPLE_RATE
+        };
+        assert_eq!(kept(800), 300 + 2000 + 800 + 300);
+        assert_eq!(kept(4000), 300 + 2000 + 1000 + 300);
     }
 
     #[test]

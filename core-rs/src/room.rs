@@ -56,6 +56,8 @@ const LASTING_RATIO: f32 = 1.6;
 /// Never lower than this (-54 dBFS): a faint sound in a silent room is not a voice. At 0.006 (-44 dBFS) half of
 /// the words of a soft voice at -44 dBFS were lost before recognition.
 const MIN_GATE: f32 = 0.002;
+/// The soft end of somebody's speech is still this many times louder than the room (2 dB).
+const SOFT_RATIO: f32 = 1.26;
 /// A room louder than this is not trusted.
 const ROOM_MAX: f32 = 0.0915;
 /// Taken as the level of the room before anything has been heard.
@@ -105,6 +107,17 @@ impl NoiseGate {
             ROOM_AT_START
         };
         (self.threshold(), room)
+    }
+
+    /// Whether a frame below the gate is still louder than the room and than any sound that does not stop
+    /// (a hum has a pitch too).
+    pub fn above_room(&self, rms: f32) -> bool {
+        let mut room = self.levels().1;
+        // a sound with a pitch is never among the quiet frames
+        if self.quiet.len() < QUIET_FRAMES && self.all.len() >= ALL_FRAMES {
+            room = room.max(percentile(&self.all, 10));
+        }
+        rms > room * SOFT_RATIO
     }
 
     fn threshold(&self) -> f32 {
