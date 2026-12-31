@@ -385,6 +385,30 @@ fn settle_with(usual: &CharModel, t: &str) -> (String, Vec<String>) {
                     && (is(before, |c| c.is_ascii_alphabetic())
                         || is(after, |c| c.is_ascii_alphabetic()))
             }
+            // meals eaten: 朝8昼5夕10
+            '夕' => is(after, |c| c.is_ascii_digit()),
+            // 上がったりズボンを触ったり
+            'り' => is(before, |c| matches!(c, 'た' | 'だ')),
+            // 二セット, 八パック; 千さん
+            '二' | '八' | '千' => {
+                let rest: String = was[i + 1..].iter().take(4).collect();
+                let unit = [
+                    "セット",
+                    "パック",
+                    "カップ",
+                    "コップ",
+                    "ボトル",
+                    "ページ",
+                    "リットル",
+                    "ミリ",
+                    "グラム",
+                    "キロ",
+                    "メートル",
+                    "さん",
+                    "様",
+                ];
+                unit.iter().any(|u| rest.starts_with(u))
+            }
             // よいしょっと is in no running text the model learned from
             'ょ' => was[..i].ends_with(&['よ', 'い', 'し']),
             _ => false,
@@ -560,6 +584,32 @@ mod tests {
             ("担当<山田>へ", "担当<山田>へ"),
         ] {
             assert_eq!(words(read), right);
+        }
+    }
+
+    #[test]
+    fn right_ones_that_were_changed() {
+        for t in [
+            "食事は朝8昼5夕10、水1200でした。",
+            "声がかすれたりゼロゼロしたら、すぐ報告を。",
+            "二セットも比べています。",
+            "千さんは80歳です。",
+        ] {
+            assert_eq!(settle(t), (t.to_string(), vec![]));
+        }
+    }
+
+    /// Right sentences (a line each, in the file $MAGI_RIGHT) that would be changed or marked.
+    #[test]
+    #[ignore]
+    fn right_text_stays() {
+        let t = std::fs::read_to_string(std::env::var("MAGI_RIGHT").unwrap()).unwrap();
+        for l in t.lines() {
+            let (a, look) = settle(l);
+            let (b, lost) = crate::negation::restore(&a, false);
+            if b != l || !look.is_empty() || !lost.is_empty() {
+                println!("RIGHT {l}\t{b}\t{look:?}\t{lost:?}");
+            }
         }
     }
 
