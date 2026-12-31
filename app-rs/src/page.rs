@@ -270,7 +270,11 @@ impl Page {
         let one = |(k, line): (usize, &str)| {
             let stays = || kept.get(k) == Some(&true);
             let t = cells.get(k)?.clone();
-            t.or_else(|| stays().then(|| line.to_string()))
+            Some(t.unwrap_or_else(|| match stays() {
+                true => line.to_string(),
+                // the other lines are not held back by one that failed
+                false => format!("〔訳せませんでした：{line}〕"),
+            }))
         };
         let all: Vec<String> = lines.enumerate().map(one).collect::<Option<_>>()?;
         Some(all.join("\n")).filter(|t| !t.is_empty())
@@ -285,7 +289,7 @@ impl Page {
             f.doubt.retain(|d| !before.contains(d));
             f.doubt.extend(broken_numbers(&text.replace("SpO2", "SpO")));
             f.doubt.extend(look);
-            f.text = text;
+            f.text = headings(&text);
         }
     }
 
@@ -339,6 +343,78 @@ impl Page {
                 let doubt = format!("{}か{}", show(&f.text), show(&there.join(" ")));
                 f.doubt.push(doubt);
             }
+        }
+    }
+
+    /// In a record the cell before the time is the person's name: its two halves stand apart in
+    /// print and are written so (`paste` keeps such a name as it is). `lines`: the words.
+    fn names_before_times(&mut self, lines: &[Vec<Boxed>]) {
+        let time = |f: &Frame| f.text.trim().chars().count() <= 5 && has_time(&f.text);
+        for i in 1..self.frames.len() {
+            let (a, b) = (&self.frames[i - 1], &self.frames[i]);
+            let beside = match (a.cell, b.cell) {
+                (Some(a), Some(b)) => a.0 == b.0 && a.1 + 1 == b.1,
+                _ => false,
+            };
+            if !beside || !time(b) || a.text.contains(char::is_whitespace) {
+                continue;
+            }
+            let p = &a.place;
+            let mut own: Vec<&Boxed> = lines.iter().flatten().collect();
+            own.retain(|w| {
+                let (x, y) = (mid_x(w), mid_y(w));
+                x > p.x && x < p.x + p.w && y > p.y && y < p.y + p.h
+            });
+            own.sort_by(|a, b| a.x.total_cmp(&b.x));
+            let gap = |w: &[&Boxed]| w[1].x - (w[0].x + w[0].w) > 0.6 * p.h;
+            let cuts: Vec<usize> = (1..own.len()).filter(|&k| gap(&own[k - 1..=k])).collect();
+            let [k] = cuts[..] else { continue };
+            let half = |w: &[&Boxed]| w.iter().map(|w| w.text.trim()).collect::<String>();
+            let (one, two) = (half(&own[..k]), half(&own[k..]));
+            if format!("{one}{two}") == a.text.trim() {
+                self.frames[i - 1].text = format!("{one} {two}");
+            }
+        }
+    }
+
+    /// Marks the frames whose print runs into the edge of the picture: the rest of the
+    /// sentence is not there, and the translation can only be a part.
+    pub fn cut_off(&mut self, g: &Gray) {
+        if g.w < 8 || g.h < 8 {
+            return;
+        }
+        for f in &mut self.frames {
+            let high = f.parts.iter().map(|b| b.h).fold(0.0, f32::max);
+            let near = 1.max((0.1 * high) as usize);
+            let p = &f.place;
+            let x = (p.x.max(0.0) as usize).min(g.w - 1)..((p.x + p.w) as usize).min(g.w);
+            let y = (p.y.max(0.0) as usize).min(g.h - 1)..((p.y + p.h) as usize).min(g.h);
+            if high < 4.0 || x.len() < 4 || y.len() < 4 || f.text.is_empty() {
+                continue;
+            }
+            let mut v: Vec<u8> = y
+                .clone()
+                .flat_map(|y| g.px[y * g.w + x.start..y * g.w + x.end].iter().copied())
+                .collect();
+            v.sort_unstable();
+            let paper = v[v.len() / 2];
+            // ink at `n` places along the edge: a part of them is print, all of them a line
+            let print = |n: usize, at: &dyn Fn(usize) -> u8| {
+                let ink = (0..n).filter(|&i| at(i).abs_diff(paper) > 70).count();
+                12 * ink >= n && 10 * ink < 8 * n
+            };
+            let at = |x: usize, y: usize| g.px[y * g.w + x];
+            let side = |c: usize| print(y.len(), &|i| at(c, y.start + i));
+            let level = |r: usize| print(x.len(), &|i| at(x.start + i, r));
+            let reach = |from: f32, to: f32, size: usize| {
+                (from < 0.3 * high, to > size as f32 - 0.3 * high)
+            };
+            let (left, right) = reach(p.x, p.x + p.w, g.w);
+            let (top, bottom) = reach(p.y, p.y + p.h, g.h);
+            f.clipped |= left && side(0)
+                || right && (1..=near).any(|k| side(g.w - k))
+                || top && level(0)
+                || bottom && level(g.h - 1);
         }
     }
 
@@ -444,6 +520,30 @@ impl Page {
             cell,
         });
     }
+}
+
+/// ＜食事＞ on a line of its own: the reader takes the first mark for く, or leaves it out, and
+/// the translation then has only the second.
+fn headings(t: &str) -> String {
+    let one = |l: &str| -> Option<String> {
+        let shut = l.trim_end().chars().next_back()?;
+        let open = match shut {
+            '＞' => '＜',
+            '>' => '<',
+            '〉' => '〈',
+            _ => return None,
+        };
+        let inside = l.trim().strip_suffix(shut)?;
+        // く before kana is a letter of its own (くすり), before a Chinese character the mark
+        let kana = |t: &&str| t.starts_with(|c| ('ぁ'..='ん').contains(&c));
+        let bare = inside.strip_prefix(['く', '(', '（', 'ㄑ']);
+        let inside = bare.filter(|t| !kana(t)).unwrap_or(inside);
+        let name = |c: char| c.is_alphabetic() || "・ー々／/ 　".contains(c);
+        let short = (2..=14).contains(&inside.chars().count());
+        (short && inside.chars().all(name)).then(|| format!("{open}{}{shut}", inside.trim()))
+    };
+    let lines = t.split('\n').map(|l| one(l).unwrap_or_else(|| l.into()));
+    lines.collect::<Vec<_>>().join("\n")
 }
 
 /// The last line is much lower than the others.
@@ -955,6 +1055,23 @@ impl Rules {
     /// A table cut out of a screen ends in the middle of its cells: where its lines run on to
     /// the edge of the picture, that edge closes the cells. `g`: evened print.
     pub fn closed(mut self, g: &Gray, letter: f32) -> Rules {
+        // A strip cut out of the middle of a row: only lines from its top to its bottom.
+        let strip = self.across.is_empty() && !self.down.is_empty();
+        if strip && g.h as f32 > 1.5 * letter && (g.h as f32) < 12.0 * letter {
+            let through = |l: &f32| {
+                let l = *l as usize;
+                let dark = |&y: &usize| {
+                    (l.saturating_sub(2)..(l + 3).min(g.w)).any(|x| g.px[y * g.w + x] < 170)
+                };
+                100 * (0..g.h).filter(dark).count() >= 97 * g.h
+            };
+            if self.down.iter().all(through) {
+                self.across = vec![0.0, g.h as f32];
+                self.down.insert(0, 0.0);
+                self.down.push(g.w as f32);
+            }
+            return self;
+        }
         let ends = |v: &[f32]| Some((*v.first()? as usize, *v.last()? as usize));
         let (Some((top, bottom)), Some((left, right))) = (ends(&self.across), ends(&self.down))
         else {
@@ -1149,7 +1266,7 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
         b = match long {
             // a value in its own box beside its name (脈拍 62 回/分) is one line with it
             true => lines.iter().filter_map(|l| paste::line_of(l)).collect(),
-            false => lines.into_iter().flatten().collect(),
+            false => lines.iter().flat_map(|l| one_line(l)).collect(),
         };
         // one line in the copied table; a sentence that was only wrapped has no space. A long
         // cell keeps its paragraphs: in one line a heading ran into the sentence after it
@@ -1159,8 +1276,27 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
         }
         page.push(&b, t, Some(c));
     }
+    page.names_before_times(&lines);
     free_text(&mut page, below, &[]);
     page
+}
+
+/// The pieces of one printed line of a cell: those that touch each other are one, a sentence
+/// that the reader found in pieces.
+fn one_line(pieces: &[Boxed]) -> Vec<Boxed> {
+    let mut out: Vec<Boxed> = Vec::new();
+    for b in pieces {
+        let touch = |a: &Boxed| b.x - (a.x + a.w) < 0.8 * a.h.max(b.h);
+        match out.last_mut().filter(|a| touch(a)) {
+            Some(a) => {
+                if let Some(l) = paste::line_of(&[a.clone(), b.clone()]) {
+                    *a = l;
+                }
+            }
+            None => out.push(b.clone()),
+        }
+    }
+    out
 }
 
 /// Where the colour of the ground changes all along a table (`x`: from, to) that was found from
@@ -1492,13 +1628,40 @@ fn is_prose(block: &[Boxed]) -> bool {
     block.len() >= 3 && 10 * full.count() >= 6 * block.len() && long >= 8.0
 }
 
+/// Running text whose printed lines were found in pieces (a cell cut out of a table): the
+/// lines whole again. Pieces taken for the cells of a table are not joined with the next line,
+/// and a word cut at the edge is translated in two halves.
+fn wrapped(all: &[Vec<Boxed>]) -> Option<Vec<Vec<Boxed>>> {
+    let near = |r: &Vec<Boxed>| {
+        r.windows(2)
+            .all(|w| w[1].x - (w[0].x + w[0].w) < 1.2 * w[0].h.max(w[1].h))
+    };
+    let parts = all.concat();
+    if all.iter().all(|r| r.len() < 2) || !all.iter().all(near) || blocks(&parts).len() > 1 {
+        return None;
+    }
+    let lines: Vec<Boxed> = all.iter().filter_map(|r| paste::line_of(r)).collect();
+    let left = around(&lines).x;
+    let level = lines.iter().all(|l| l.x < left + 1.5 * l.h);
+    // Before a word that is not parted (a measured value) a line ends earlier than in prose.
+    let right = around(&lines).x + around(&lines).w;
+    let full = |l: &&Boxed| l.x + l.w > right - 2.5 * l.h;
+    let count = |l: &Boxed| l.text.chars().count() as f32;
+    let long = median(lines.iter().map(count).collect()) >= 8.0;
+    let prose = lines.len() >= 3 && 2 * lines.iter().filter(full).count() >= lines.len() && long;
+    (level && prose).then(|| lines.into_iter().map(|l| vec![l]).collect())
+}
+
 /// Text outside a ruled grid: columns of text one after the other, or rows.
 fn free_text(page: &mut Page, parts: Vec<Boxed>, across: &[f32]) {
     if parts.is_empty() {
         return;
     }
-    // A heading may lie across the columns: look below the first rows too.
     let all = rows(parts, across);
+    if let Some(lines) = wrapped(&all) {
+        return by_rows(page, &lines, &[]);
+    }
+    // A heading may lie across the columns: look below the first rows too.
     for head in 0..all.len().min(4) {
         let bl = blocks(&all[head..].concat());
         if bl.len() < 2 || bl.iter().any(|b| b.len() < 2) {
@@ -2566,6 +2729,24 @@ mod tests {
     use serde_json::Value;
 
     #[test]
+    fn a_heading_keeps_both_marks() {
+        for (was, right) in [
+            ("く食事の様子＞", "＜食事の様子＞"),
+            ("入浴介助＞", "＜入浴介助＞"),
+            ("くすりの管理＞", "＜くすりの管理＞"),
+            ("見守り>\nよく眠る", "<見守り>\nよく眠る"),
+            ("＜食事＞", "＜食事＞"),
+            // no headings
+            ("体温 37>", "体温 37>"),
+            ("昼食、夕食＞", "昼食、夕食＞"),
+            ("くつ下をはく", "くつ下をはく"),
+            ("左＜右＞", "左＜右＞"),
+        ] {
+            assert_eq!(headings(was), right);
+        }
+    }
+
+    #[test]
     fn sure_times_and_names_under_one_number() {
         for (t, want) in [
             ("08:圓", "08:00"),
@@ -2743,6 +2924,93 @@ mod tests {
         assert_eq!(rules(&g).closed(&g, 16.0).across, [20.0, 100.0]);
     }
 
+    fn at(t: &str, x: f32, y: f32) -> Boxed {
+        Boxed {
+            text: t.into(),
+            x,
+            y,
+            w: 20.0 * t.chars().count() as f32,
+            h: 20.0,
+        }
+    }
+
+    #[test]
+    fn a_strip_cut_out_of_a_row() {
+        let (w, h) = (640, 50);
+        let mut g = Gray {
+            w,
+            h,
+            px: vec![255; w * h],
+        };
+        for x in [160, 260] {
+            (0..h).for_each(|y| g.px[y * w + x] = 0);
+        }
+        // print that ends at the right edge
+        (4..20).for_each(|y| g.px[y * w + 625..(y + 1) * w].fill(if y % 4 < 2 { 0 } else { 255 }));
+        let rules = rules(&g).closed(&g, 20.0);
+        assert!(rules.is_grid(), "{rules:?}");
+        let read = Read {
+            lines: vec![
+                vec![
+                    at("青", 10.0, 4.0),
+                    at("空", 30.0, 4.0),
+                    at("花", 80.0, 4.0),
+                    at("子", 100.0, 4.0),
+                ],
+                vec![at("15:30", 165.0, 4.0)],
+                vec![at("娘様が来られ、居室にて", 270.0, 4.0)],
+                vec![at("約20分間お話", 498.0, 4.0)],
+                vec![at("さ", 270.0, 27.0)],
+                vec![at("れた。", 291.0, 27.0)],
+            ],
+            angle: 0.0,
+            w: w as f32,
+            h: h as f32,
+        };
+        let mut page = compose(&read, &rules);
+        page.cut_off(&g);
+        let t: Vec<&str> = page.frames.iter().map(|f| f.text.as_str()).collect();
+        let note = "娘様が来られ、居室にて約20分間お話された。";
+        assert_eq!(t, ["青空 花子", "15:30", note]);
+        let cut: Vec<bool> = page.frames.iter().map(|f| f.clipped).collect();
+        assert_eq!(cut, [false, false, true]);
+    }
+
+    #[test]
+    fn a_cell_cut_out_without_its_rules() {
+        let line = |v: &[Boxed]| v.to_vec();
+        let read = Read {
+            lines: vec![
+                line(&[at("体温：36℃、", 10.0, 5.0)]),
+                line(&[at(
+                    "血圧（上/下）：120/70、酸素の飽和度：98%、脈",
+                    152.0,
+                    5.0,
+                )]),
+                line(&[at("拍：60回/分", 10.0, 30.0)]),
+                line(&[at(
+                    "夕食の後に少し咳が出たため、水分にとろみをつけてお出しし、様子を見て",
+                    10.0,
+                    55.0,
+                )]),
+                line(&[at("いる。また同じ事が", 10.0, 80.0)]),
+                line(&[at("あれば病院へ行く", 200.0, 80.0)]),
+                line(&[at("ことを希望すると昨日電話で次女", 365.0, 80.0)]),
+                line(&[at("様が話される。", 10.0, 105.0)]),
+            ],
+            angle: 0.0,
+            w: 740.0,
+            h: 130.0,
+        };
+        let page = compose(&read, &Rules::default());
+        let t: Vec<&str> = page.frames.iter().map(|f| f.text.as_str()).collect();
+        let vital = "体温：36℃、血圧（上/下）：120/70、酸素の飽和度：98%、脈拍：60回/分";
+        assert_eq!(page.frames.len(), 2, "{t:?}");
+        assert_eq!(t[0], vital);
+        assert!(t[1]
+            .contains("また同じ事があれば病院へ行くことを希望すると昨日電話で次女様が話される。"));
+    }
+
     #[test]
     fn a_table_cut_out_with_paper_beside_it() {
         // two rows, the time and the note; the lines end at the right edge of the table
@@ -2800,13 +3068,15 @@ mod tests {
         }
         let shown = page.by_frame(&job.cells(), &job.kept());
         assert_eq!(shown, [None, Some("क\nक\n780cc\nक".to_string())]);
-        // one that could not be translated leaves the whole cell as it was
+        // one that could not be translated is marked in its place
         let mut job = paste::Job::new(&page.text(), "ja", "ne");
         job.done("");
         while job.current().is_some() {
             job.done("क");
         }
-        assert_eq!(page.by_frame(&job.cells(), &job.kept()), [None, None]);
+        let lost = "〔訳せませんでした：現在の様子について〕\nक\n780cc\nक";
+        let shown = page.by_frame(&job.cells(), &job.kept());
+        assert_eq!(shown, [None, Some(lost.to_string())]);
     }
 
     #[test]

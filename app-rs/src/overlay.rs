@@ -5,9 +5,15 @@
 use crate::page::{Gray, Page};
 use crate::paste::Boxed;
 
-/// Text smaller than this share of the print it replaces is not put there: the print stays
-/// (Placed::cut). Half a sentence can say the opposite of the whole one.
+/// Text is not smaller than this share of the print it replaces, as long as blank rows
+/// (`Seen::roomier`) can give it room.
 const SMALLEST: f32 = 0.55;
+
+/// Where they cannot, it is this small at the least and gets a frame (Placed::tiny): it can be
+/// read large in the panel. Only below that the print stays (Placed::cut): the user wants no
+/// Japanese left where there is a translation. Half a sentence can
+/// say the opposite of the whole one, so it is never cut short.
+const TINY: f32 = 0.1;
 
 /// Width and height of a text of this letter size, wrapped at this width.
 pub type Measure<'a> = dyn Fn(&str, f32, f32) -> (f32, f32) + 'a;
@@ -50,6 +56,8 @@ pub struct Placed {
     pub ink: u32,
     /// it had no room: the print stays, and this is its place, to be framed
     pub cut: bool,
+    /// it is there, but in very small letters: to be framed too
+    pub tiny: bool,
 }
 
 fn luma(p: &[u8]) -> i32 {
@@ -310,10 +318,16 @@ fn cross(a: Area, b: Area) -> bool {
     a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b
 }
 
-/// The largest size, from `size` down to `SMALLEST` of it, at which the text has room.
-fn fit(text: &str, size: f32, w: f32, h: f32, measure: &Measure) -> Option<(f32, f32)> {
+/// The largest size, from `size` down to the share `least` of it, at which the text has room.
+fn fit(
+    text: &str,
+    size: f32,
+    least: f32,
+    (w, h): (f32, f32),
+    measure: &Measure,
+) -> Option<(f32, f32)> {
     let mut s = size;
-    while s >= SMALLEST * size {
+    while s >= least * size {
         let (tw, th) = measure(text, s, w);
         if tw <= w && th <= h {
             return Some((s, th));
@@ -321,6 +335,146 @@ fn fit(text: &str, size: f32, w: f32, h: f32, measure: &Measure) -> Option<(f32,
         s *= 0.94;
     }
     None
+}
+
+/// A translation with no room gets it by blank rows put into the picture, for letters of this
+/// share of the print.
+const WANTED: f32 = 0.75;
+
+/// A picture up to this height is seen whole: blank rows cost nothing there.
+const LOW: usize = 900;
+
+impl Seen {
+    /// The same with blank rows where a translation has no room, the ruled lines at the sides
+    /// going on through them: a long cell is read at once and not behind a click. None when
+    /// nothing had to be made larger.
+    pub fn roomier(&self, translated: &[Option<String>], measure: &Measure) -> Option<Seen> {
+        let mut new: Option<Seen> = None;
+        // a cell beside one that grew has grown with it: looked at again
+        for _ in 0..3 {
+            let now = new.as_ref().unwrap_or(self);
+            // a strip of two lines may become many times as high
+            let most = (2 * self.picture.h).max(LOW);
+            let left = most.saturating_sub(now.picture.h);
+            let more = now.blank_rows(translated, measure, left);
+            if more.is_empty() {
+                break;
+            }
+            new = Some(now.with_rows(&more));
+        }
+        new
+    }
+
+    /// After which rows blank ones are wanted, how many, and for which frame.
+    fn blank_rows(
+        &self,
+        translated: &[Option<String>],
+        measure: &Measure,
+        mut left: usize,
+    ) -> Vec<(usize, usize, usize)> {
+        let (_, _, tight) = placed_in(&self.page, &self.picture, translated, measure);
+        let mut out: Vec<(usize, usize, usize)> = Vec::new();
+        let mut done: Vec<Area> = Vec::new();
+        for (i, room, high) in tight {
+            let Some(Some(text)) = translated.get(i) else {
+                continue;
+            };
+            if done.iter().any(|d| d.t < room.b && room.t < d.b) {
+                continue;
+            }
+            let w = (room.r - room.l) as f32;
+            // smaller letters when the picture would become too long
+            let rows = [WANTED, 1.05 * SMALLEST].into_iter().find_map(|share| {
+                let (tw, th) = measure(text, share * 1.05 * high, w);
+                let n = (th + 0.5 * high).ceil() as usize;
+                let n = n.saturating_sub(room.b - room.t);
+                (tw <= w && n > 0 && n <= left).then_some(n)
+            });
+            let Some(n) = rows else {
+                continue;
+            };
+            let Some(y) = self.calm_row(i, room) else {
+                continue;
+            };
+            left -= n;
+            done.push(room);
+            out.push((y, n, i));
+        }
+        out.sort_unstable();
+        out
+    }
+
+    /// A row in the room of a frame that can be there many times: nothing but paper and the
+    /// strokes of ruled lines from top to bottom. The last one under the print, else the last
+    /// one between its lines.
+    fn calm_row(&self, frame: usize, room: Area) -> Option<usize> {
+        let p = &self.picture;
+        let parts: Vec<Area> = self
+            .page
+            .frames
+            .iter()
+            .flat_map(|f| &f.parts)
+            .filter_map(|b| p.area(b))
+            .collect();
+        let own = self.page.frames[frame].parts.first();
+        let paper = p.paper(own.and_then(|b| p.area(b))?);
+        let empty = |a: Area, y: usize, paper| {
+            let s = Area {
+                t: y,
+                b: y + 1,
+                ..a
+            };
+            p.marks(s, paper) <= size_of(s) / 40
+        };
+        let calm = |y: usize| {
+            let beside = parts.iter().filter(|a| a.t <= y && y < a.b);
+            let differ = (0..p.w).filter(|&x| {
+                let (a, b) = (luma(p.at(x, y)), luma(p.at(x, y - 1)));
+                (a - b).abs() > 36
+            });
+            empty(room, y, paper)
+                && beside.clone().all(|a| empty(*a, y, p.paper(*a)))
+                && differ.count() <= p.w / 50
+        };
+        (room.t.max(1)..room.b).rev().find(|&y| calm(y))
+    }
+
+    /// `more`: after which row, how many, for which frame; from the top.
+    fn with_rows(&self, more: &[(usize, usize, usize)]) -> Seen {
+        let p = &self.picture;
+        let line = 4 * p.w;
+        let mut px =
+            Vec::with_capacity(p.px.len() + more.iter().map(|m| m.1 * line).sum::<usize>());
+        for (y, row) in p.px.chunks_exact(line).enumerate() {
+            px.extend_from_slice(row);
+            for m in more.iter().filter(|m| m.0 == y) {
+                (0..m.1).for_each(|_| px.extend_from_slice(row));
+            }
+        }
+        let down = |y: f32| -> f32 {
+            let above = more.iter().filter(|m| (m.0 as f32) < y.floor());
+            y + above.map(|m| m.1).sum::<usize>() as f32
+        };
+        let moved = |b: &mut Boxed| {
+            let low = down(b.y + b.h - 1.0) + 1.0;
+            b.y = down(b.y);
+            b.h = low - b.y;
+        };
+        let mut page = self.page.clone();
+        for (i, f) in page.frames.iter_mut().enumerate() {
+            let low = f.place.y + f.place.h;
+            f.parts.iter_mut().for_each(moved);
+            moved(&mut f.place);
+            // rows under its print are its own too
+            let under = more.iter().filter(|m| m.2 == i && m.0 as f32 >= low - 1.0);
+            f.place.h += under.map(|m| m.1).sum::<usize>() as f32;
+        }
+        let h = px.len() / line;
+        Seen {
+            page,
+            picture: Picture { px, h, ..*p },
+        }
+    }
 }
 
 /// The picture without the print of the translated frames, and the translations in their
@@ -332,6 +486,19 @@ pub fn compose(
     translated: &[Option<String>],
     measure: &Measure,
 ) -> (Picture, Vec<Placed>) {
+    let (bare, placed, _) = placed_in(page, picture, translated, measure);
+    (bare, placed)
+}
+
+/// `compose`, and the room there was for each of those that had too little (the frame, the
+/// room, the height of its print; not for vertical writing).
+fn placed_in(
+    page: &Page,
+    picture: &Picture,
+    translated: &[Option<String>],
+    measure: &Measure,
+) -> (Picture, Vec<Placed>, Vec<(usize, Area, f32)>) {
+    let mut tight = Vec::new();
     let mut bare = picture.clone();
     let mut out: Vec<Placed> = Vec::new();
     // no room there for others: every frame's print, then the translations
@@ -395,13 +562,19 @@ pub fn compose(
             room = picture.grown(room, [right, 0, 0, 0], free);
             room.r = room.r.saturating_sub(gap).max(was.r);
             let wide = room;
-            room = picture.grown(room, [0, 0, 4 * high, high], free);
+            // (the rows `Seen::roomier` put under the print belong to its place)
+            let own = ((f.place.y + f.place.h) as usize).saturating_sub(room.b);
+            room = picture.grown(room, [0, 0, 4 * high + own, high], free);
             room.b = room.b.saturating_sub(gap / 3).max(wide.b);
             room.t = (room.t + gap / 3).min(wide.t);
         }
         let (w, h) = ((room.r - room.l) as f32, (room.b - room.t) as f32);
         let size = 1.05 * high as f32;
-        let Some((size, th)) = fit(text, size, w, h, measure) else {
+        let well = fit(text, size, SMALLEST, (w, h), measure);
+        if well.is_none() && !vertical {
+            tight.push((i, room, high as f32));
+        }
+        let Some((size, th)) = well.or_else(|| fit(text, size, TINY, (w, h), measure)) else {
             let all = parts.iter().fold(parts[0], join);
             out.push(Placed {
                 frame: i,
@@ -413,6 +586,7 @@ pub fn compose(
                 size: high as f32,
                 ink,
                 cut: true,
+                tiny: false,
             });
             continue;
         };
@@ -458,6 +632,7 @@ pub fn compose(
             size,
             ink,
             cut: false,
+            tiny: well.is_none(),
         };
         let used = Boxed {
             text: String::new(),
@@ -471,9 +646,9 @@ pub fn compose(
     }
     // One size in a column: a larger cell would look like emphasis.
     let column = |p: &Placed| page.frames[p.frame].cell.map(|c| c.1);
-    let drawn = out.iter().filter(|p| !p.cut);
+    let drawn = out.iter().filter(|p| !p.cut && !p.tiny);
     let sizes: Vec<_> = drawn.map(|p| (column(p), p.size)).collect();
-    for p in out.iter_mut().filter(|p| !p.cut) {
+    for p in out.iter_mut().filter(|p| !p.cut && !p.tiny) {
         let Some(c) = column(p) else { continue };
         let same = sizes.iter().filter(|s| s.0 == Some(c)).map(|s| s.1);
         let least = same.fold(p.size, f32::min);
@@ -483,7 +658,7 @@ pub fn compose(
             (p.size, p.h) = (least, th);
         }
     }
-    (bare, out)
+    (bare, out, tight)
 }
 
 #[cfg(test)]
@@ -640,7 +815,7 @@ mod tests {
         s.paint(80, 42, 3, 36, DARK);
         let (bare, p) = s.compose(&[
             "white on blue",
-            "far too many words for this small place here",
+            &"far too many words for this small place here ".repeat(60),
         ]);
         assert_eq!((p[0].ink, p[0].cut), (0xFFFFFF, false));
         assert_eq!(bare.at(10, 15), [130, 70, 40, 0]);
@@ -654,6 +829,65 @@ mod tests {
             }
         }
         assert_eq!(bare.at(81, 60), DARK);
+    }
+
+    #[test]
+    fn a_long_translation_gets_blank_rows_and_the_table_stays_whole() {
+        let mut s = Scene::new(400, 130);
+        for y in [5, 60, 122] {
+            s.paint(5, y, 390, 2, DARK);
+        }
+        for x in [5, 150, 393] {
+            s.paint(x, 5, 2, 119, DARK);
+        }
+        s.print(12, 20, 60, 24, Some((0, 0)), DARK);
+        s.print(160, 14, 200, 42, Some((0, 1)), DARK);
+        s.print(12, 80, 60, 24, Some((1, 0)), DARK);
+        s.print(160, 80, 60, 24, Some((1, 1)), DARK);
+        for f in s.1.frames.iter_mut().filter(|f| f.place.h > 40.0) {
+            // two printed lines
+            let mut two = [f.place.clone(), f.place.clone()];
+            two[0].h = 19.0;
+            (two[1].y, two[1].h) = (37.0, 19.0);
+            f.parts = two.to_vec();
+        }
+        let long = "many words that say what was done in the night ".repeat(3);
+        let t = [
+            None,
+            Some(long.trim().to_string()),
+            None,
+            Some("a word".into()),
+        ];
+        assert!(compose(&s.1, &s.0, &t, &measure).1[0].size < 0.55 * 24.0);
+        let seen = Seen {
+            page: s.1.clone(),
+            picture: s.0.clone(),
+        };
+        let r = seen.roomier(&t, &measure).unwrap();
+        let more = r.picture.h - 130;
+        assert!((30..260).contains(&more), "{more}");
+        assert_eq!(r.picture.px.len(), 4 * 400 * r.picture.h);
+        let (bare, p) = compose(&r.page, &r.picture, &t, &measure);
+        assert!(p.iter().all(|p| !p.cut && !p.tiny), "{p:?}");
+        assert!(p[0].size >= 0.7 * 19.0);
+        // inside its cell, whose rules go on; the row below moved down whole
+        assert!(
+            p[0].y >= 7.0 && p[0].y + p[0].h <= (60 + more) as f32,
+            "{p:?}"
+        );
+        for y in 5..122 + more {
+            assert_eq!(bare.at(150, y), DARK, "{y}");
+        }
+        assert_eq!(bare.at(200, 60 + more), DARK);
+        assert_eq!(r.page.frames[2].place.y, (80 + more) as f32);
+        assert_eq!(r.page.frames[2].place.h, 24.0);
+        assert_eq!(r.page.frames[1].place.h as usize, 42 + more);
+        // the print itself is all there
+        let dark = |p: &Picture| p.px.chunks_exact(4).filter(|c| **c == DARK).count();
+        assert_eq!(dark(&r.picture), dark(&s.0) + more * 6);
+        // with room for all nothing changes
+        let short = [None, Some("a word".to_string()), None, None];
+        assert!(seen.roomier(&short, &measure).is_none());
     }
 
     #[test]

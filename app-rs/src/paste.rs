@@ -394,6 +394,26 @@ fn is_name(cell: &str, head: bool) -> bool {
         && !NO_NAME.split_whitespace().any(|w| rest.contains(w))
 }
 
+/// 15:30
+fn is_time(t: &str) -> bool {
+    let two = |p: &str| (1..=2).contains(&p.len()) && p.chars().all(|c| c.is_ascii_digit());
+    t.trim()
+        .split_once([':', '：'])
+        .is_some_and(|(h, m)| two(h) && two(m))
+}
+
+/// A family name and a given name with a space between them. Of a name that is not in the
+/// table of names no reading can be sure.
+fn in_halves(cell: &str) -> bool {
+    let halves: Vec<&str> = cell.split_whitespace().collect();
+    let [a, b] = halves[..] else { return false };
+    let kanji = |t: &str| {
+        (1..=3).contains(&t.chars().count())
+            && t.chars().all(|c| ('一'..='龥').contains(&c) || c == '々')
+    };
+    kanji(a) && kanji(b) && is_name(cell, true)
+}
+
 /// The sentences of a pasted text in order; its lines and empty lines are kept.
 pub fn pieces(text: &str, src: &str, dst: &str) -> Vec<Piece> {
     let mut out: Vec<Piece> = Vec::new();
@@ -414,7 +434,9 @@ pub fn pieces(text: &str, src: &str, dst: &str) -> Vec<Piece> {
         }
         for (i, cell) in cells.iter().enumerate() {
             let head = under.get(i) == Some(&true) && !heads(cell);
-            let name = table && is_name(cell, head);
+            // a record: the name in two halves, then the time
+            let timed = cells.get(i + 1).is_some_and(|c| is_time(c));
+            let name = table && (is_name(cell, head) || timed && in_halves(cell));
             let all = sentences(cell).into_iter().flat_map(cut_long);
             let all = match src {
                 "ja" => all.flat_map(at_arrows).collect(),
@@ -534,8 +556,12 @@ impl Job {
         let mut out = vec![None; n];
         for (cell, out) in out.iter_mut().enumerate() {
             let own = || (0..self.pieces.len()).filter(|&i| self.pieces[i].cell == cell);
-            let ready = own().all(|i| i < self.at && !self.lost.contains(&i));
-            if ready && own().any(|i| !self.pieces[i].copy || self.pieces[i].fixed.is_some()) {
+            // a sentence that failed stands in its cell with its mark, the others translated
+            let done = |i: usize| {
+                let p = &self.pieces[i];
+                (!p.copy || p.fixed.is_some()) && !self.lost.contains(&i)
+            };
+            if own().all(|i| i < self.at) && own().any(done) {
                 let t: Vec<&str> = own().map(|i| self.parts[i].as_str()).collect();
                 *out = Some(t.join(self.space));
             }
