@@ -4904,6 +4904,23 @@ mod tests {
         );
     }
 
+    /// How many of a window and what stands on it wait to be drawn.
+    fn undrawn(hwnd: HWND) -> usize {
+        let mut n = 0;
+        let mut next = Some(hwnd);
+        while let Some(h) = next {
+            unsafe {
+                n += (IsWindowVisible(h).as_bool() && GetUpdateRect(h, None, false).as_bool())
+                    as usize;
+                next = match h == hwnd {
+                    true => GetWindow(hwnd, GW_CHILD).ok(),
+                    false => GetWindow(h, GW_HWNDNEXT).ok(),
+                };
+            }
+        }
+        n
+    }
+
     /// The window looks as it does when all of it is drawn anew: no pieces of buttons that were
     /// moved.
     fn clean(hwnd: HWND, name: &str) {
@@ -5454,6 +5471,14 @@ mod tests {
             unsafe { SendMessageW(set, WM_MOUSEWHEEL, Some(turn), None) };
             settle(12);
         }
+        // and nothing on the page comes after it: all is drawn when the wheel is done with
+        let t = std::time::Instant::now();
+        for by in [120i16, 120, -120, -120] {
+            let turn = WPARAM((by as u16 as usize) << 16);
+            unsafe { SendMessageW(set, WM_MOUSEWHEEL, Some(turn), None) };
+            assert_eq!(undrawn(set), 0, "still to be drawn after the wheel");
+        }
+        println!("SCREEN the wheel took {} ms", t.elapsed().as_millis() / 4);
         clean(set, "21_settings_wheel");
         prefs::to_end();
         shoot(prefs::window().unwrap(), "15_settings_end");
