@@ -103,6 +103,19 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
         // everyday words that only Nepali gets wrong (JaRequests.WORDS): "is flowing", "the fifth
         // meat", "there is no place where snow fell"
         words: vec![
+            // written care records: a lost "not", 上肢 as the face, 腸骨 as the gut, 踵部 as the armpit
+            (j::p(r"(?<=[はが])あるも、?(?=協力|同意|了承|理解|拒否|返答|返事|意欲|指示|自力|自発|発語|疎通|全介助)"), "ありますが、"),
+            (j::p(r"(協力|同意|了承|許可|理解)[がはも]?得られず(?!に)、?(?=[^。])"), "$1が得られないため、"),
+            (j::p(r"(?:姿勢変換|体位変換)(?=実施|介助)"), "体位変換の"),
+            (j::p(r"(車椅子|車いす)(?:にて|で)移動して来られる(?=。|$)"), "$1に乗って来られました"),
+            (j::p(r"(車椅子|車いす)(?:にて|で)移動して来られ"), "$1に乗って来られ"),
+            (j::p(r"リフト(?:にて|で)継続(?:実施)?し、?"), "リフトを使って続け、"),
+            (j::p(r"(?<=^|。)家族対応(?=。|$)"), "家族が対応します"),
+            (j::p(r"上肢(?!帯|装具|機能)"), "腕"),
+            (j::p(r"上後腸骨棘部?"), "腰の後ろの骨のあたり"),
+            (j::p(r"(?<![前後下])腸骨(?:稜|部)部?"), "腰骨のあたり"),
+            (j::p(r"大転子部?"), "足の付け根の外側の骨のあたり"),
+            (j::p(r"(?:踵骨|踵|かかと)部"), "かかと"),
             // The toilet: 失敗 is wetting or soiling oneself; 夜勤者 "children of the night shift";
             // 水分は1日1500ミリリットルまで lost "a day"
             (j::p(r"トイレの失敗は(?=ありませんでした|なかった|ありません)"), "トイレで服を汚すことは"),

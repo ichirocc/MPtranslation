@@ -7137,16 +7137,16 @@ own	vi	ja	Cho ăn qua ống thông mũi.	Cho ăn qua ống thông=管から栄�
 own	vi	ja	Hãy đưa cho tôi cái điều khiển.	điều khiển=リモコン
 own	ne	ja	नेलकटर ल्याउनुहोस्।	नेलकटर=爪切り
 own	vi	ja	Cái điều khiển tivi đâu rồi?	điều khiển=リモコン
-viin	Cho bà uống ba viên rưỡi.	Hãy cho bà uống 3,5 viên thuốc.
-own	vi	ja	Hãy cho bà uống 3,5 viên thuốc.	bà=おばあさん
+viin	Cho bà uống ba viên rưỡi.	Sẽ cho bà uống 3,5 viên thuốc.
+own	vi	ja	Sẽ cho bà uống 3,5 viên thuốc.	bà=おばあさん
 viin	Cho bà uống viên rưỡi nhé.	Hãy cho bà uống 1,5 viên thuốc nhé.
 own	vi	ja	Hãy cho bà uống 1,5 viên thuốc nhé.	bà=おばあさん
-viin	Cho bà uống hai viên rưỡi sau bữa tối.	Hãy cho bà uống 2,5 viên thuốc sau bữa tối.
-own	vi	ja	Hãy cho bà uống 2,5 viên thuốc sau bữa tối.	bà=おばあさん
+viin	Cho bà uống hai viên rưỡi sau bữa tối.	Sẽ cho bà uống 2,5 viên thuốc sau bữa tối.
+own	vi	ja	Sẽ cho bà uống 2,5 viên thuốc sau bữa tối.	bà=おばあさん
 viin	Cho ông uống viên rưỡi nhé.	Hãy cho ông uống 1,5 viên thuốc nhé.
 own	vi	ja	Hãy cho ông uống 1,5 viên thuốc nhé.	ông=おじいさん
-viin	Cho ông uống ba viên rưỡi.	Hãy cho ông uống 3,5 viên thuốc.
-own	vi	ja	Hãy cho ông uống 3,5 viên thuốc.	ông=おじいさん
+viin	Cho ông uống ba viên rưỡi.	Sẽ cho ông uống 3,5 viên thuốc.
+own	vi	ja	Sẽ cho ông uống 3,5 viên thuốc.	ông=おじいさん
 viin	Em cho bà uống viên rưỡi rồi ạ.	Em đã cho bà uống 1,5 viên thuốc rồi ạ.
 own	vi	ja	Em đã cho bà uống 1,5 viên thuốc rồi ạ.	bà=おばあさん
 viin	Chị cho ông uống viên rưỡi giúp em nhé.	Chị hãy cho ông uống 1,5 viên thuốc nhé.
@@ -7160,8 +7160,8 @@ viin	Bà uống một viên rưỡi thuốc ngủ.	Bà uống 1,5 viên thuốc 
 viin	Bà uống một viên rưỡi.	Bà uống 1,5 viên thuốc.
 viin	Bác ăn bát rưỡi cơm.	Bác ăn một bát rưỡi cơm.
 viin	Uống ba viên rưỡi sau bữa sáng.	Uống 3,5 viên thuốc sau bữa sáng.
-viin	Cho bà uống 2 viên rưỡi thuốc ngủ.	Hãy cho bà uống 2,5 viên thuốc ngủ.
-own	vi	ja	Hãy cho bà uống 2,5 viên thuốc ngủ.	bà=おばあさん
+viin	Cho bà uống 2 viên rưỡi thuốc ngủ.	Sẽ cho bà uống 2,5 viên thuốc ngủ.
+own	vi	ja	Sẽ cho bà uống 2,5 viên thuốc ngủ.	bà=おばあさん
 viin	Cho cháu một viên rưỡi kẹo.	Cho cháu một viên rưỡi kẹo.
 viin	Bà chỉ được uống một viên rưỡi thôi, không được uống ba viên.	Bà chỉ được uống 1,5 viên thuốc thôi, không được uống ba viên.
 viin	Tối qua ông uống hai viên thuốc rưỡi.	Tối hôm qua ông uống 2,5 viên thuốc.
@@ -7918,7 +7918,7 @@ viin	Tối uống nửa viên thuốc ngủ.	Tối uống nửa viên thuốc ng
 own	vi	ja	Tối uống nửa viên thuốc ngủ.	nửa viên=半錠
 viin	Từ hôm nay thuốc giảm xuống nửa viên.	Từ hôm nay thuốc giảm xuống còn nửa viên thuốc.
 own	vi	ja	Từ hôm nay thuốc giảm xuống còn nửa viên thuốc.	nửa viên=半錠
-viin	Cho bà uống nửa viên.	Hãy cho bà uống nửa viên.
+viin	Cho bà uống nửa viên.	Sẽ cho bà uống nửa viên.
 own	vi	ja	Hãy cho bà uống nửa viên.	nửa viên=半錠
 viin	Bà ăn nửa viên kẹo.	Bà ăn nửa viên kẹo.
 own	vi	ja	Bà ăn nửa viên kẹo.	
@@ -8588,3 +8588,6 @@ own	vi	ja	Hôm nay bác sĩ đã giảm oxy xuống còn một lít.	oxy=酸素
 viin	Từ hôm nay giảm oxy xuống một lít.	Từ hôm nay giảm oxy xuống còn một lít.
 own	vi	ja	Từ hôm nay giảm oxy xuống còn một lít.	oxy=酸素
 viin	Tăng liều lên hai viên.	Sẽ tăng liều lên hai viên.
+whovi	熱は下がりましたが、まだ食欲が戻っていません。	熱が下がりましたが、まだ食欲が戻っていません。
+whone	主治医の指示で、明日の朝食は抜きです。	主治医の指示で、明日の朝食はなしです。
+whovi	私は朝ごはん抜きです。	私は朝ごはん抜きです。
