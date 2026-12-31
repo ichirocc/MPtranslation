@@ -7,7 +7,7 @@ import re
 import sys
 
 JA = ("phr", "phrne", "phrvi", "withback", "usual", "near", "declines", "count", "heard", "surname")
-NE = ("nenum", "spell", "punct", "nereq", "call", "last", "quote")
+NE = ("nenum", "nesaid", "spell", "punct", "nereq", "call", "last", "quote")
 # what was said before, for the rules that need a word of it
 EARLIER = "ベッドから車椅子へ移乗します。食事の介助と、入浴と排泄の介助をします。体位交換の時間です。"
 # the names a user registered, in every form the setting takes, and terms of the dictionaries

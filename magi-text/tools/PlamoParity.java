@@ -17,11 +17,15 @@ import java.util.stream.IntStream;
  * prompt, slot, draft and token cap, every log line, every answer and the notes after it must be the same (plamo_parity.sh).
  * The model is made up too: mostly the right translation of the pair, else something wrong in one of the ways the rules
  * are there for (a lost sentence, an earlier turn again, a loop, another number, nothing, a prompt too long, a cancel).
+ * The Nepali texts of the repository with a number said in words are each said once as well: the pairs hold too few of them.
  * Then sentences of Japanese and Vietnamese the same way through JaViTranslator (RustPlamo, src/plamo/vi.rs).
  */
 public final class PlamoParity {
     private static final List<String[]> PAIRS = new ArrayList<>();
     private static final Map<String, String> RIGHT = new HashMap<>();
+    /** Nepali texts the number rules change (NeNumberNormalizer), those of the rules' own tests among them */
+    private static final List<String> NUMBERS = new ArrayList<>();
+    private static final int STEPS = 30;
     private static final ThreadLocal<Session> NOW = new ThreadLocal<>();
     private static final AtomicLong SENTENCES = new AtomicLong(), CALLS = new AtomicLong();
     private static final Map<String, AtomicLong> LABELS = new java.util.concurrent.ConcurrentSkipListMap<>();
@@ -34,6 +38,8 @@ public final class PlamoParity {
         final PlamoTranslator pt;
         long clock = 1_000_000;
         String spoken = "";
+        /** what is said first, in Nepali, before anything made up */
+        final java.util.ArrayDeque<String> given = new java.util.ArrayDeque<>();
 
         Session(long seed, Glossary glossary, PhraseBook phrases, boolean count) {
             say = new Random(seed);
@@ -176,8 +182,8 @@ public final class PlamoParity {
                     return;
                 default:
             }
-            boolean ja = say.nextInt(5) > 1;
-            String text = text(ja);
+            boolean ja = given.isEmpty() && say.nextInt(5) > 1;
+            String text = given.isEmpty() ? text(ja) : given.poll();
             switch (say.nextInt(12)) {
                 case 0: pt.noHistoryNext(); break;
                 case 1: pt.lastTurnNext(); break;
@@ -210,10 +216,17 @@ public final class PlamoParity {
 
         List<String> all(int steps) {
             NOW.set(this);
-            for (int i = 0; i < steps; i++) step();
+            for (int i = 0; i < steps || !given.isEmpty(); i++) step();
             NOW.remove();
             return log;
         }
+    }
+
+    /** conversation i of a run: the first n are made up, those after them say the numbers */
+    private static List<String> session(int i, int n, long first, Glossary glossary, PhraseBook phrases, boolean count) {
+        Session s = new Session(first + i, glossary, phrases, count);
+        if (i >= n) s.given.addAll(NUMBERS.subList((i - n) * STEPS, Math.min(NUMBERS.size(), (i - n + 1) * STEPS)));
+        return s.all(i < n ? STEPS : 0);
     }
 
     /** Japanese, Vietnamese: sentences said, and those a translation is made up of */
@@ -325,6 +338,7 @@ public final class PlamoParity {
     public static void main(String[] a) throws Exception {
         for (String l : Files.readAllLines(Paths.get(a[0]), StandardCharsets.UTF_8)) {
             String[] c = l.split("\t", -1);
+            if (c[0].equals("nenum") && !NeNumberNormalizer.normalize(c[1]).equals(c[1])) NUMBERS.add(c[1]);
             if (c[0].equals("phrvi") || c[0].equals("viin")) SAID.get(c[0].equals("viin") ? 1 : 0).add(c[1]);
             if (!c[0].equals("app:check_ne")) continue;
             PAIRS.add(new String[]{c[1], c[2]});
@@ -345,13 +359,14 @@ public final class PlamoParity {
         PlamoTranslator.remote = (s, t, x, c) -> NOW.get().far(s, t, x, c);
         JaBelowZero.enabled = first % 2 == 1;
 
-        List<List<String>> java = IntStream.range(0, n).parallel().mapToObj(i -> new Session(first + i, glossary, phrases, true).all(30)).collect(Collectors.toList());
+        int all = n + (NUMBERS.size() + STEPS - 1) / STEPS;
+        List<List<String>> java = IntStream.range(0, all).parallel().mapToObj(i -> session(i, n, first, glossary, phrases, true)).collect(Collectors.toList());
         MagiText.configure(MagiText.ON);
         if (MagiText.mode() != MagiText.ON) throw new IllegalStateException("not on: " + MagiText.line());
         PlamoTranslator.setRust(true);
         AtomicLong different = new AtomicLong();
-        IntStream.range(0, n).parallel().forEach(i -> {
-            List<String> j = java.get(i), r = new Session(first + i, glossary, phrases, false).all(30);
+        IntStream.range(0, all).parallel().forEach(i -> {
+            List<String> j = java.get(i), r = session(i, n, first, glossary, phrases, false);
             if (j.equals(r)) return;
             int at = 0;
             while (at < j.size() && at < r.size() && j.get(at).equals(r.get(at))) at++;
@@ -366,9 +381,9 @@ public final class PlamoParity {
         MagiText.onDiff = (kind, in) -> { if (beside.incrementAndGet() <= 20) System.out.println("beside the Java: differs " + kind + " " + in); };
         MagiText.configure(MagiText.COMPARE);
         IntStream.range(0, n / 4).parallel().forEach(i -> {
-            if (!java.get(i).equals(new Session(first + i, glossary, phrases, false).all(30))) { beside.incrementAndGet(); System.out.println("another answer with the comparison on: " + (first + i)); }
+            if (!java.get(i).equals(session(i, n, first, glossary, phrases, false))) { beside.incrementAndGet(); System.out.println("another answer with the comparison on: " + (first + i)); }
         });
-        System.out.println("compared " + n + " conversations, " + SENTENCES + " sentences, " + CALLS + " calls: " + different + " different, " + RustPlamo.LEFT + " left to the Java; beside the Java: " + MagiText.line());
+        System.out.println("compared " + n + " conversations and " + NUMBERS.size() + " Nepali texts with numbers, " + SENTENCES + " sentences, " + CALLS + " calls: " + different + " different, " + RustPlamo.LEFT + " left to the Java; beside the Java: " + MagiText.line());
         System.out.println(LABELS);
         different.addAndGet(vietnamese(n * 20, first));
         System.exit(different.get() + beside.get() + RustPlamo.LEFT.get() == 0 ? 0 : 1);

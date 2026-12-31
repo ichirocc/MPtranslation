@@ -1163,3 +1163,57 @@ ne	ja	एसिडिटी	胸やけ
 ne	ja	हट वाटर ब्याग	湯たんぽ	
 ne	ja	वेट टिस्[युू]+	ウェットティッシュ	
 ne	ja	(?<![\u0900-\u0963\u0966-\u097F])हाकिम	上司	
+# 「部屋へどうぞ」: 公開モデルが「làm gì đi phòng」と崩し、招く文にならなかった（パソコン版の担当、2026-12-31）
+ja	vi	お?部屋(?:へ|に)どうぞ(?=[。！!、]|\s*$)	mời vào phòng	
+# 「どうぞ、お茶です」「お茶をどうぞ」: 公開モデルが「Cho tôi uống trà」（お茶をください）と逆に訳した（2026-12-31）
+ja	vi	(?:どうぞ[、,]?\s*お茶です|お茶をどうぞ)(?=[。！!、]|\s*$)	mời uống trà	
+ja	vi	(?:どうぞ[、,]?\s*お水です|お水をどうぞ)(?=[。！!、]|\s*$)	mời uống nước	
+ja	ne	対応(?=(?:を|も)(?:記録|書|記入|メモ|報告|伝え))	के गरियो	
+ja	ne	意識が(?:はっきり|しっかり)(?:しません|しない|していません|していない|しなく)	होस राम्रोसँग नभएको	
+ja	ne	意識が?(?=は?(?:はっきり|しっかり)(?:しています|している|してい?る))	होस	
+# Vietnamese: スキンテア came out as 白血病 (leukaemia) and as the skin alone, 意識 as "tâm thức", 渡した人 as the one who got it, 対応 as "mốc giờ"; ants as mites, a mop as a floor cloth (made-up sentences, 2026-12-31)
+ja	vi	スキンテア	vết rách da	
+ja	vi	意識(?=(?:状態)?(?:を|は|の|も|や|レベル))	ý thức	意識して|意識し|ない|無い|ありません|なく|なし|失|もうろう|ぼんやり|朦朧
+ja	vi	対応(?=(?:を|も)(?:記録|書|記入|メモ|報告|伝え))	việc đã làm	
+ja	vi	薬を渡した人	người đã đưa thuốc	
+vi	ja	(?<!\p{L})[Kk]iến(?= (?:bò|vào|cắn|đốt|lửa|đen|vàng|gió|làm tổ|đầy|kéo)(?!\p{L}))	アリ	
+vi	ja	(?<=(?<!\p{L})(?:[Cc]on|[Cc]ó|[Đđ]àn|[Nn]hiều|[Bb]ị|[Tt]ổ|[Dd]iệt|[Đđ]uổi) )kiến(?! (?:thức|nghị|trúc|tạo|thiết|giải|quốc|lập|tập|văn)(?!\p{L}))(?!\p{L})	アリ	
+vi	ja	(?<!\p{L})[Cc]ây lau nhà(?!\p{L})	モップ	
+# Vietnamese: words of care work that came out as another word in the 487 training sentences and in made-up ones (応援 as "cứu thần", 遺品 as "phật vật", 圧迫 as "chịu lực", 修正液 as water, 段差 as stairs, 袋の口を閉じ as shutting one's mouth; 2026-12-31)
+ja	vi	急がせ(?=ない|ず|る|て|た)	hối thúc	
+ja	vi	圧迫(?=し(?:て|ます)|止血)(?!して(?:いない|いません|いるか|しま))	ấn chặt để cầm máu	床ずれ|褥瘡|じょくそう|胸|耳|かかと|ベルト|服
+ja	vi	空欄	ô trống	
+ja	vi	修正液	bút xóa	
+ja	vi	修正テープ	băng xóa	
+ja	vi	座幅	chiều rộng mặt ghế	
+ja	vi	大腿(?!骨)|太もも|太腿	đùi	
+ja	vi	遺品	di vật của người đã mất	
+ja	vi	段差	chỗ có bậc thềm	
+ja	vi	かかと|踵	gót chân	
+ja	vi	骨[のが](?:飛び)?出(?:っ張っ)?ている(?:場所|ところ|所|部分)|骨突出部?	chỗ xương nhô ra	
+ja	vi	送り込み(?=を|が|は|に|と|も|、)	việc đưa thức ăn xuống họng	患者|人を
+ja	vi	飲み込み(?=が(?:弱|悪|難|むずかし|うまく))	việc nuốt	
+ja	vi	(?<=(?:地震の|余震の|大きな|強い)?)揺れ(?=が(?:収|おさ|止|続|強)|の間|を感じ)	rung lắc	車|椅子|頭|体
+ja	vi	大声(?=で(?:知らせ|呼|叫|助け))	hô to	
+ja	vi	死亡(?=の(?:判断|確認))	đã tử vong	
+ja	vi	尊厳を(?:守|保)	giữ gìn phẩm giá	
+ja	vi	ふやけ(?=て|た)	bợt trắng vì ẩm	
+ja	vi	合図	tín hiệu	
+ja	vi	応援(?=を(?:呼|頼|お願|求)|に(?:来|入|行)|が(?:来|必要|要|ほし|欲し))	người đến hỗ trợ	スポーツ|試合|選手|野球|サッカー|チーム|運動会|大会|ライブ|コンサート|声援|ファン
+ja	vi	食事?形態	dạng thức ăn	
+ja	vi	関係職種|多職種	các bộ phận chuyên môn liên quan	
+ja	vi	申し送(?:って|り(?=ます|ました|ください))	bàn giao lại cho ca sau	
+ja	vi	(?<=袋[^。、]{0,12})口を(?:しっかり)?(?:閉じ|縛|しば|結)	buộc kín miệng túi	
+ja	vi	入浴を中止	ngừng tắm	
+ja	vi	別の連絡先	số liên lạc khác	
+ja	vi	判断(?=を分け)	nhận định	
+ja	vi	(?<=^|[。、\s]|ず|ないで|めずに)相談して(?=ください|下さい)	xin ý kiến	
+ja	vi	相手(?=を(?:記録|書)|も(?:記録|書))	người có liên quan	
+ja	vi	清拭(?=して(?:から)?(?:戻|片付|返|しま))	lau sạch bằng khăn	
+ja	vi	小さく回	xoay từng bước nhỏ	
+ja	vi	理由を決めつけ	tự suy đoán lý do	
+ja	vi	「見守り」	"theo dõi"	
+ja	vi	預か(?=り(?:ます|ました|に)|って)	giữ hộ	預かり金|預かり所
+# a clock is fast or slow: the rewrite to "nhanh 5 phút" lost the meaning (時計は5分です), so a hint instead (2026-12-31)
+vi	ja	(?<=[Đđ]ồng hồ[^.!?\n]{0,24} )(?:bị |đang )?chạy nhanh(?!\p{L})	進んでいる	
+vi	ja	(?<=[Đđ]ồng hồ[^.!?\n]{0,24} )(?:bị |đang )?chạy chậm(?!\p{L})	遅れている	

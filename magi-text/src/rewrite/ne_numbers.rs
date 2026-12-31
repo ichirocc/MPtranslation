@@ -153,7 +153,7 @@ fn fold(t: &str) -> String {
 }
 
 /// The value of a number word (1-99).
-fn word(t: &str) -> Option<i64> {
+pub(super) fn word(t: &str) -> Option<i64> {
     if let Some(&v) = T.num.get(t) {
         return Some(v);
     }

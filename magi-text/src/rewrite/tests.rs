@@ -68,6 +68,23 @@ fn nepali_numbers_and_requests() {
 }
 
 #[test]
+fn nepali_numbers_as_they_are_said() {
+    for (said, read) in [
+        ("शून्य दशमलव एक दुई पाँच मिलिग्राम", "0.125 मिलिग्राम"),
+        ("डेढ एमजी नदिनुहोस्", "1.5 एमजी नदिनुहोस्"),
+        ("पिसाब तीन सय सिसी भयो", "पिसाब 300 एमएल भयो"),
+        ("प्रेसर वान ट्वेन्टी ओभर एटी छ", "प्रेसर 120/80 छ"),
+        ("फिभर वान ओ टु छ", "फिभर 102 छ"),
+        ("दुई 10 एमजी दिनुहोस्", "10 एमजी दुई वटा दिनुहोस्"),
+        ("दुई तीन मिनेट", "2-3 मिनेट"),
+        ("अक्सिजन नब्बे दुई प्रतिशत छ", "अक्सिजन 92 प्रतिशत छ"),
+        ("एक चक्की दुई पटक", "एक चक्की दुई पटक"),
+    ] {
+        assert_eq!(ne_said_numbers(said), read);
+    }
+}
+
+#[test]
 fn people_and_speakers() {
     // the person spoken to is no part of the sentence; the one who acts is
     let call = |t: &str| ne_call(t);
