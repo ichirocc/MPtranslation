@@ -103,6 +103,10 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
         // everyday words that only Nepali gets wrong (JaRequests.WORDS): "is flowing", "the fifth
         // meat", "there is no place where snow fell"
         words: vec![
+            // まだ飲んでいないのは、夜の薬だけです: "only the evening medicine was taken"
+            (j::p(r"(?<=^|[。、！!？?])([^。、！!？?はがをもに]{1,10}(?:さん|さま|様|くん|君|ちゃん))が、?まだ(飲んで|食べて|さして|塗って|貼って|打って|測って|計って|はかって|書いて|記入して|閉めて|開けて)(?:い)?ない(?:の|もの)は、?([^。、！!？?はがをも]{0,8}(?:薬|くすり|クスリ|錠|剤|湿布|軟膏|インスリン|サプリ|水|お茶|牛乳|ジュース|汁|スープ|おかず|ご飯|ごはん|お粥|おかゆ|パン|野菜|魚|肉|果物|デザート|おやつ|主食|副食|主菜|副菜|血圧|体温|熱|脈|脈拍|体重|血糖値|名前|日付|時刻|記録|窓|ドア|鍵|カーテン))だけ(?:です|でした)(?=[。！!よね]|$|が、|ので|から)"), "$1は、$3だけまだ$2いません"),
+            (j::p(r"(?<=^|[。、！!？?])まだ(飲んで|食べて|さして|塗って|貼って|打って|測って|計って|はかって|書いて|記入して|閉めて|開けて)(?:い)?ない(?:の|もの)は、?([^。、！!？?はがをも]{0,8}(?:薬|くすり|クスリ|錠|剤|湿布|軟膏|インスリン|サプリ|水|お茶|牛乳|ジュース|汁|スープ|おかず|ご飯|ごはん|お粥|おかゆ|パン|野菜|魚|肉|果物|デザート|おやつ|主食|副食|主菜|副菜|血圧|体温|熱|脈|脈拍|体重|血糖値|名前|日付|時刻|記録|窓|ドア|鍵|カーテン))だけ(?:です|でした)(?=[。！!よね]|$|が、|ので|から)"), "$2だけまだ$1いません"),
+            (j::p(r"(?<=^|[。、！!？?])(飲め|食べられ)なかった(?:の|もの)は、?([^。、！!？?はがをも]{0,8}(?:薬|くすり|クスリ|錠|剤|湿布|軟膏|インスリン|サプリ|水|お茶|牛乳|ジュース|汁|スープ|おかず|ご飯|ごはん|お粥|おかゆ|パン|野菜|魚|肉|果物|デザート|おやつ|主食|副食|主菜|副菜|血圧|体温|熱|脈|脈拍|体重|血糖値|名前|日付|時刻|記録|窓|ドア|鍵|カーテン))だけ(?:です|でした)(?=[。！!よね]|$|が、|ので|から)"), "$2だけ$1ませんでした"),
             // written care records: a lost "not", 上肢 as the face, 腸骨 as the gut, 踵部 as the armpit
             (j::p(r"(?<=[はが])あるも、?(?=協力|同意|了承|理解|拒否|返答|返事|意欲|指示|自力|自発|発語|疎通|全介助)"), "ありますが、"),
             (j::p(r"(協力|同意|了承|許可|理解)[がはも]?得られず(?!に)、?(?=[^。])"), "$1が得られないため、"),
@@ -469,11 +473,13 @@ pub fn ja_for_vi(ja: &str) -> String {
 /// most" (一回に一個だけ使います is one at a time); 目薬は右目だけで、左目にはささないでください came out
 /// reversed (右目だけです。 is read right); 酸素は二リットルで流しています as "every 2 litres" (the flow is
 /// 酸素の流量は毎分二リットルです); 痛み止めは6時間あけないと次を飲めません garbled (6時間あけてから次を飲みます
-/// is read right); エアコンを一度上げました as "turned it up once" (エアコンの温度を1度上げました).
+/// is read right); 薬だけ飲んでいません as "not only the medicine" (薬だけは、飲んでいません);
+/// エアコンを一度上げました as "turned it up once" (エアコンの温度を1度上げました).
 fn doses_and_oxygen(t: &str) -> String {
-    static P: LazyLock<[Regex; 6]> = LazyLock::new(|| {
+    static P: LazyLock<[Regex; 7]> = LazyLock::new(|| {
         let p = |n: &str| tables::pattern(&format!("JaRequests.{n}"));
         [
+            p("ONLY_NOT"),
             p("ONE_EACH"),
             p("ONLY_HERE"),
             p("OXYGEN_NOW"),
@@ -482,13 +488,19 @@ fn doses_and_oxygen(t: &str) -> String {
             p("AIRCON"),
         ]
     });
-    let [one_each, only_here, oxygen_now, oxygen_set, next_dose, aircon] = &*P;
+    let [only_not, one_each, only_here, oxygen_now, oxygen_set, next_dose, aircon] = &*P;
     let mut t = t.to_string();
     if t.contains("まで") {
         t = j::replace_java(one_each, &t, "$1回に$2$3だけ使います", 0);
     }
     if t.contains("だけで、") {
         t = j::replace(only_here, &t, "だけです。", 0);
+    }
+    if t.contains("だけ") {
+        t = j::replace_all_with(only_not, &t, |c| match j::group(c, 1) {
+            "" => "だけは、".to_string(),
+            thing => format!("ただ{thing}だけは"),
+        });
     }
     if t.contains("エアコンを") {
         t = j::replace_all_with(aircon, &t, |c| {

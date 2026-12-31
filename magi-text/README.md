@@ -57,7 +57,7 @@ the second tries and the choice between the answers. The app keeps the conversat
 
 `plamo::vi` is jane/JaViTranslator, Japanese and Vietnamese: a sentence without a conversation.
 
-- The setting rustPlamo (a trial, off) uses it; what it cannot take goes the Java's way.
+- The setting rustPlamo (always on) uses it; what it cannot take goes the Java's way.
 - With rustTextCompare the Java's answer is used and the Rust goes the same way beside it by what the model answered the
   Java: the model does not run twice. Differences are counted under the kinds `plamo` and
   `plamo_vi`.
@@ -72,7 +72,7 @@ door: `photo_page` for a page, `photo_cells` for its table, and jane/RustPhoto.j
 `photo::fix`, `second` and `shapes` are PhotoFix, PhotoSecond and PhotoShapes: what is likely misread and offered to the
 user (`photo_ask`, `photo_answer`, `photo_second`, `photo_shapes`, `photo_doubtful`; PhotoRepair.java writes the fields).
 
-- The setting rustPhoto (a trial, off) uses it; what it cannot take goes the Java's way. With rustTextCompare both run and
+- The setting rustPhoto (always on) uses it; what it cannot take goes the Java's way. With rustTextCompare both run and
   differences are counted under these kinds and `photo_grid`.
 - A change to one of these Java files needs the same here; `sh magi-text/tools/photo_parity.sh` runs made-up photos
   through both. The Windows version has its own order (its recogniser gives other boxes) and does not use this module.
