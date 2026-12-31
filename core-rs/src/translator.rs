@@ -24,9 +24,9 @@ const HARD_PROMPT_LIMIT: usize = 1280;
 const MAX_GEN: usize = 512;
 const MAX_HISTORY: usize = 3;
 /// Examples given after the conversation: at most this many, at least this similar
-/// (Dice on character bigrams): the Android app's setting. One, not three: of 55 invented
-/// sentences 9 changed, none for the worse in meaning, 14 % less time (2026-12-31).
-const MAX_EXAMPLES: usize = 1;
+/// (Dice on character bigrams): ja -> ne chrF++ up on all three test sets, 2026-11-28. One
+/// instead of three takes 14 % less time and costs 1.5 points on care talk (2026-12-31).
+const MAX_EXAMPLES: usize = 3;
 const MIN_EXAMPLE_SIMILARITY: f64 = 0.3;
 /// Tokens per pass when a history is computed ahead of time (`warm`): about
 /// as fast per token as one long pass; a pass given up halfway (warming
@@ -213,7 +213,7 @@ pub struct Translator {
     /// (crate::phrases): the user's phrases.tsv, then the built-in ones
     phrases: Arc<PhraseBook>,
     /// Japanese -> Vietnamese sentences (the user's phrases_ja_vi.tsv, then the built-in ones)
-    vi_phrases: ViPhrases,
+    vi_phrases: Arc<ViPhrases>,
     /// similar phrase-book sentences given to the model as examples
     examples: bool,
     /// whole sentences answered from the phrase books
@@ -300,7 +300,7 @@ impl Translator {
             alone: false,
             phrasebook: phrasebook(),
             phrases: PhraseBook::builtin(),
-            vi_phrases: ViPhrases::builtin(),
+            vi_phrases: Arc::new(ViPhrases::builtin()),
             examples: true,
             phrase_answers: true,
             glossary: Glossary::default(),
@@ -393,8 +393,17 @@ impl Translator {
         let text = texts.fold(String::new(), |a, t| a + &t + "\n");
         let vi = ViPhrases::load(&text);
         let n_vi = vi.len();
-        self.vi_phrases = vi.with_builtin();
+        self.vi_phrases = Arc::new(vi.with_builtin());
         (n, n_vi)
+    }
+
+    /// The books and the user's words for a sentence that waits (crate::ready).
+    pub fn ready(&self) -> crate::ready::Ready {
+        crate::ready::Ready {
+            phrases: self.phrases.clone(),
+            vi_phrases: self.vi_phrases.clone(),
+            words: self.words.clone(),
+        }
     }
 
     /// The short-phrase table (Vietnamese): an input asking with only "?" gets an
