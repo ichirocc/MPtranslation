@@ -10508,3 +10508,454 @@ whone	電車で出かけるだけです。	電車で出かけるだけです。
 whovi	電車で出かけるだけです。	電車で出かけるだけです。
 whone	財布を見つけるだけです。	財布を見つけるだけです。
 whovi	財布を見つけるだけです。	財布を見つけるだけです。
+whone	薬を飲み込んだことを、確認してください。	利用者さんが薬を飲み込んだことを、確認してください。
+whovi	薬を飲み込んだことを、確認してください。	利用者さんが薬を飲み込んだことを、確認してください。
+whone	説明が分かったか、確認してください。	利用者さんが説明を理解できたか、確認してください。
+whovi	説明が分かったか、確認してください。	利用者さんが説明を理解できたか、確認してください。
+whone	好きな食べ物を、家族に聞いてください。	利用者さんの好きな食べ物を、家族に聞いてください。
+whovi	好きな食べ物を、家族に聞いてください。	利用者さんの好きな食べ物を、家族に聞いてください。
+whone	帰りたい気持ちを受け止めてください。	利用者さんの帰りたい気持ちを受け止めてください。
+whovi	帰りたい気持ちを受け止めてください。	利用者さんの帰りたい気持ちを受け止めてください。
+whone	入浴を中止した場合は、理由を記録してください。	利用者さんの入浴を中止した場合は、理由を記録してください。
+whovi	入浴を中止した場合は、理由を記録してください。	利用者さんの入浴を中止した場合は、理由を記録してください。
+whone	食事を断った時は、時間を記録してください。	利用者さんが食事を断った時は、時間を記録してください。
+whovi	食事を断った時は、時間を記録してください。	利用者さんが食事を断った時は、時間を記録してください。
+whone	以前転倒した場所を、共有してください。	利用者さんが以前転倒した場所を、共有してください。
+whovi	以前転倒した場所を、共有してください。	利用者さんが以前転倒した場所を、共有してください。
+whone	目を見て、名前を呼んで声をかけてください。	利用者さんの目を見て、名前を呼んで声をかけてください。
+whovi	目を見て、名前を呼んで声をかけてください。	利用者さんの目を見て、名前を呼んで声をかけてください。
+whone	同じ目線で話しかけてください。	利用者さんと同じ目線で話しかけてください。
+whovi	同じ目線で話しかけてください。	利用者さんと同じ目線で話しかけてください。
+whone	本人の同意を確認してください。	利用者さん本人の同意を確認してください。
+whovi	本人の同意を確認してください。	利用者さん本人の同意を確認してください。
+whone	手すりを清拭してください。	手すりを拭いてください。
+whovi	手すりを清拭してください。	手すりを拭いてください。
+whone	車椅子を清拭しないでください。	車椅子を拭かないでください。
+whovi	車椅子を清拭しないでください。	車椅子を拭かないでください。
+whone	連絡が取れない職員は、名前を記録してください。	連絡が取れない職員の名前を記録してください。
+whovi	連絡が取れない職員は、名前を記録してください。	連絡が取れない職員の名前を記録してください。
+whone	けんかになったら、利用者さん同士を離してください。	けんかになったら、利用者さん同士を離れた場所に移してください。
+whovi	けんかになったら、利用者さん同士を離してください。	けんかになったら、利用者さん同士を離れた場所に移してください。
+whone	薬を飲み込んだか教えてください。	薬を飲み込んだか教えてください。
+whovi	薬を飲み込んだか教えてください。	薬を飲み込んだか教えてください。
+whone	私の好きな食べ物を、家族に聞いてください。	私の好きな食べ物を、家族に聞いてください。
+whovi	私の好きな食べ物を、家族に聞いてください。	私の好きな食べ物を、家族に聞いてください。
+whone	私の目を見て話しかけてください。	私の目を見て話しかけてください。
+whovi	私の目を見て話しかけてください。	私の目を見て話しかけてください。
+whone	息子が薬を飲み込んだか、確認してください。	息子が薬を飲み込んだか、確認してください。
+whovi	息子が薬を飲み込んだか、確認してください。	息子が薬を飲み込んだか、確認してください。
+whone	祖父のことです。薬を飲み込んだか、確認してください。	祖父のことです。薬を飲み込んだか、確認してください。
+whovi	祖父のことです。薬を飲み込んだか、確認してください。	祖父のことです。薬を飲み込んだか、確認してください。
+whone	職員の休みは、本人の希望を確認してください。	職員の休みは、本人の希望を確認してください。
+whovi	職員の休みは、本人の希望を確認してください。	職員の休みは、本人の希望を確認してください。
+whone	椅子に座ったまま、足を清拭してください。	椅子に座ったまま、足を清拭してください。
+whovi	椅子に座ったまま、足を清拭してください。	椅子に座ったまま、足を清拭してください。
+whone	手すりにつかまってもらって清拭してください。	手すりにつかまってもらって清拭してください。
+whovi	手すりにつかまってもらって清拭してください。	手すりにつかまってもらって清拭してください。
+whone	利用者さんから目を離してください。	利用者さんから目を離してください。
+whovi	利用者さんから目を離してください。	利用者さんから目を離してください。
+viin	đường huyết đo được một phòng sau bữa ăn	đường huyết đo được một phòng sau bữa ăn
+viin	bà sốt hai xê xê báo y tá đi	bà sốt 2 cc báo y tá đi
+viin	cho bà uống ba muỗng thuốc hạ sốt nhé	hãy cho bà uống ba thìa thuốc hạ sốt nhé
+viin	ông vừa uống bốn nghìn đồng lúc nãy	ông vừa uống 4000 đồng lúc nãy
+viin	sáu viên insulin đã tiêm cho bà chưa	sáu viên insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được bảy gam	hôm nay bà tiểu được bảy gam
+viin	bác sĩ dặn tiêm tám giờ insulin trước bữa ăn	bác sĩ dặn tiêm tám giờ insulin trước bữa ăn
+viin	tiêm insulin chín nhịp cho bà	tiêm insulin chín nhịp cho bà
+viin	huyết áp của ông là mười cân rồi	huyết áp của ông là 10 kg rồi
+viin	lượng thuốc là mười một giọt đừng cho thêm	lượng thuốc là 11 giọt. Đừng cho thêm
+viin	bà tiêm mười hai mililít insulin rồi	bà tiêm 12 ml insulin rồi
+viin	đường huyết đo được mười ba gờ ram sau bữa ăn	đường huyết đo được 13 gờ ram sau bữa ăn
+viin	bà sốt mười bốn muỗng báo y tá đi	bà sốt 14 thìa. Hãy báo y tá đi
+viin	cho bà uống mười lăm yên thuốc hạ sốt nhé	hãy cho bà uống 15 yên thuốc hạ sốt nhé
+viin	ông vừa uống mười bảy ml lúc nãy	ông vừa uống 17 ml. Lúc nãy
+viin	mười tám gam insulin đã tiêm cho bà chưa	18 gam insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được mười chín phút	hôm nay bà tiểu được 19 phút
+viin	bác sĩ dặn tiêm hai mươi nhịp insulin trước bữa ăn	bác sĩ dặn tiêm 20 nhịp insulin trước bữa ăn
+viin	tiêm insulin hai chục tuổi cho bà	tiêm insulin hai chục tuổi cho bà
+viin	huyết áp của ông là hai mươi mốt ống rồi	huyết áp của ông là 21 ống rồi
+viin	lượng thuốc là hai mốt mililít đừng cho thêm	lượng thuốc là hai mốt ml. Đừng cho thêm
+viin	bà tiêm hai mươi hai ly insulin rồi	bà tiêm 22 ly insulin rồi
+viin	đường huyết đo được hai hai bước sau bữa ăn	đường huyết đo được hai hai bước sau bữa ăn
+viin	bà sốt hai mươi ba yên báo y tá đi	bà sốt 23 yên. Hãy báo y tá đi
+viin	cho bà uống hai mươi bốn miligam thuốc hạ sốt nhé	hãy cho bà uống 24 mg thuốc hạ sốt nhé
+viin	ông vừa uống hai bốn lít lúc nãy	ông vừa uống hai bốn lít lúc nãy
+viin	hai mươi tư phút insulin đã tiêm cho bà chưa	24 phút insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được hai tư kí	hôm nay bà tiểu được hai 4 kg
+viin	bác sĩ dặn tiêm hai mươi lăm tuổi insulin trước bữa ăn	bác sĩ dặn tiêm 25 tuổi insulin trước bữa ăn
+viin	tiêm insulin hai lăm người cho bà	tiêm insulin hai lăm người cho bà
+viin	huyết áp của ông là hai mươi nhăm cc rồi	huyết áp của ông là 25 cc rồi
+viin	lượng thuốc là hai nhăm ly đừng cho thêm	lượng thuốc là hai nhăm ly. Đừng cho thêm
+viin	bà tiêm hai mươi sáu mét insulin rồi	bà tiêm 26 mét insulin rồi
+viin	đường huyết đo được hai mươi bảy đơn vị sau bữa ăn	đường huyết đo được 27 đơn vị sau bữa ăn
+viin	bà sốt hai bảy miligam báo y tá đi	bà sốt hai 7 mg. Hãy báo y tá đi
+viin	cho bà uống hai mươi tám lần thuốc hạ sốt nhé	hãy cho bà uống 28 lần thuốc hạ sốt nhé
+viin	ông vừa uống hai tám ngày lúc nãy	ông vừa uống hai tám ngày lúc nãy
+viin	hai mươi chín kí insulin đã tiêm cho bà chưa	29 kg insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được hai chín phần trăm	hôm nay bà tiểu được hai chín phần trăm
+viin	bác sĩ dặn tiêm ba mươi người insulin trước bữa ăn	bác sĩ dặn tiêm 30 người insulin trước bữa ăn
+viin	tiêm insulin ba chục xê xê cho bà	tiêm insulin ba chục xê xê cho bà
+viin	huyết áp của ông là ba mươi mốt thìa rồi	huyết áp của ông là 31 thìa rồi
+viin	lượng thuốc là ba mốt mét đừng cho thêm	lượng thuốc là ba mốt mét. Đừng cho thêm
+viin	bà tiêm ba hai viên insulin rồi	bà tiêm ba hai viên insulin rồi
+viin	đường huyết đo được ba mươi ba mg sau bữa ăn	đường huyết đo được 33 mg sau bữa ăn
+viin	bà sốt ba ba lần báo y tá đi	bà sốt ba ba lần báo y tá đi
+viin	cho bà uống ba mươi bốn độ thuốc hạ sốt nhé	hãy cho bà uống 34 độ thuốc hạ sốt nhé
+viin	ông vừa uống ba bốn ký lúc nãy	ông vừa uống ba 4 kg lúc nãy
+viin	ba mươi tư phần trăm insulin đã tiêm cho bà chưa	34 phần trăm insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được ba tư phòng	hôm nay bà tiểu được ba tư phòng
+viin	bác sĩ dặn tiêm ba mươi lăm xê xê insulin trước bữa ăn	bác sĩ dặn tiêm 35 cc insulin trước bữa ăn
+viin	tiêm insulin ba lăm muỗng cho bà	tiêm insulin ba lăm thìa cho bà
+viin	huyết áp của ông là ba mươi nhăm nghìn đồng rồi	huyết áp của ông là 35000 đồng rồi
+viin	lượng thuốc là ba mươi sáu viên đừng cho thêm	lượng thuốc là 36 viên. Đừng cho thêm
+viin	bà tiêm ba sáu gam insulin rồi	bà tiêm ba sáu gam insulin rồi
+viin	đường huyết đo được ba mươi bảy giờ sau bữa ăn	đường huyết đo được 37 giờ sau bữa ăn
+viin	bà sốt ba bảy độ báo y tá đi	bà sốt 37 độ báo y tá đi
+viin	cho bà uống ba mươi tám cân thuốc hạ sốt nhé	hãy cho bà uống 38 kg thuốc hạ sốt nhé
+viin	ông vừa uống ba tám giọt lúc nãy	ông vừa uống ba tám giọt lúc nãy
+viin	ba mươi chín phòng insulin đã tiêm cho bà chưa	39 phòng insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được ba chín gờ ram	hôm nay bà tiểu được ba chín gờ ram
+viin	bác sĩ dặn tiêm bốn mươi muỗng insulin trước bữa ăn	bác sĩ dặn tiêm 40 thìa insulin trước bữa ăn
+viin	tiêm insulin bốn chục yên cho bà	tiêm insulin bốn chục yên cho bà
+viin	huyết áp của ông là bốn mốt ml rồi	huyết áp của ông là bốn mốt ml rồi
+viin	lượng thuốc là bốn mươi hai gam đừng cho thêm	lượng thuốc là 42 gam. Đừng cho thêm
+viin	bà tiêm bốn hai phút insulin rồi	bà tiêm bốn hai phút insulin rồi
+viin	đường huyết đo được bốn mươi ba nhịp sau bữa ăn	đường huyết đo được 43 nhịp sau bữa ăn
+viin	bà sốt bốn ba cân báo y tá đi	bà sốt bốn 3 kg báo y tá đi
+viin	cho bà uống bốn mươi bốn ống thuốc hạ sốt nhé	hãy cho bà uống 44 ống thuốc hạ sốt nhé
+viin	ông vừa uống bốn bốn mililít lúc nãy	ông vừa uống bốn 4 ml lúc nãy
+viin	bốn mươi tư gờ ram insulin đã tiêm cho bà chưa	44 gờ ram insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được bốn tư bước	hôm nay bà tiểu được bốn tư bước
+viin	bác sĩ dặn tiêm bốn mươi lăm yên insulin trước bữa ăn	bác sĩ dặn tiêm 45 yên insulin trước bữa ăn
+viin	tiêm insulin bốn mươi nhăm miligam cho bà	tiêm insulin 45 mg cho bà
+viin	huyết áp của ông là bốn nhăm lít rồi	huyết áp của ông là bốn nhăm lít rồi
+viin	lượng thuốc là bốn mươi sáu phút đừng cho thêm	lượng thuốc là 46 phút. Đừng cho thêm
+viin	bà tiêm bốn sáu kí insulin rồi	bà tiêm bốn 6 kg insulin rồi
+viin	đường huyết đo được bốn mươi bảy tuổi sau bữa ăn	đường huyết đo được 47 tuổi sau bữa ăn
+viin	bà sốt bốn bảy ống báo y tá đi	bà sốt bốn bảy ống. Hãy báo y tá đi
+viin	cho bà uống bốn mươi tám cc thuốc hạ sốt nhé	hãy cho bà uống 48 cc. Thuốc hạ sốt nhé
+viin	ông vừa uống bốn tám ly lúc nãy	ông vừa uống bốn tám ly. Lúc nãy
+viin	bốn mươi chín bước insulin đã tiêm cho bà chưa	49 bước insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được năm mươi đơn vị	hôm nay bà tiểu được 50 đơn vị
+viin	bác sĩ dặn tiêm năm chục miligam insulin trước bữa ăn	bác sĩ dặn tiêm năm chục miligam insulin trước bữa ăn
+viin	tiêm insulin năm mươi mốt lần cho bà	tiêm insulin 51 lần cho bà
+viin	huyết áp của ông là năm mốt ngày rồi	huyết áp của ông là năm mốt ngày rồi
+viin	lượng thuốc là năm mươi hai kí đừng cho thêm	lượng thuốc là 52 kg. Đừng cho thêm
+viin	bà tiêm năm hai phần trăm insulin rồi	bà tiêm năm hai phần trăm insulin rồi
+viin	đường huyết đo được năm mươi ba người sau bữa ăn	đường huyết đo được 53 người sau bữa ăn
+viin	bà sốt năm ba cc báo y tá đi	bà sốt năm 3 cc. Hãy báo y tá đi
+viin	cho bà uống năm mươi bốn thìa thuốc hạ sốt nhé	hãy cho bà uống 54 thìa thuốc hạ sốt nhé
+viin	ông vừa uống năm bốn mét lúc nãy	ông vừa uống năm bốn mét. Lúc nãy
+viin	năm tư đơn vị insulin đã tiêm cho bà chưa	năm 4 đơn vị insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được năm mươi lăm mg	hôm nay bà tiểu được 55 mg
+viin	bác sĩ dặn tiêm năm lăm lần insulin trước bữa ăn	bác sĩ dặn tiêm năm lăm lần insulin trước bữa ăn
+viin	tiêm insulin năm mươi nhăm độ cho bà	tiêm insulin 55 độ cho bà
+viin	huyết áp của ông là năm nhăm ký rồi	huyết áp của ông là năm nhăm ký rồi
+viin	lượng thuốc là năm mươi sáu phần trăm đừng cho thêm	lượng thuốc là 56 phần trăm. Đừng cho thêm
+viin	bà tiêm năm sáu phòng insulin rồi	bà tiêm năm sáu phòng insulin rồi
+viin	đường huyết đo được năm mươi bảy xê xê sau bữa ăn	đường huyết đo được 57 cc sau bữa ăn
+viin	bà sốt năm bảy thìa báo y tá đi	bà sốt năm bảy thìa. Hãy báo y tá đi
+viin	cho bà uống năm mươi tám nghìn đồng thuốc hạ sốt nhé	hãy cho bà uống 58000 đồng thuốc hạ sốt nhé
+viin	ông vừa uống năm mươi chín viên lúc nãy	ông vừa uống 59 viên lúc nãy
+viin	năm chín mg insulin đã tiêm cho bà chưa	năm 9 mg insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được sáu mươi giờ	hôm nay bà tiểu được 60 giờ
+viin	bác sĩ dặn tiêm sáu chục độ insulin trước bữa ăn	bác sĩ dặn tiêm sáu chục độ insulin trước bữa ăn
+viin	tiêm insulin sáu mươi mốt cân cho bà	tiêm insulin 61 kg cho bà
+viin	huyết áp của ông là sáu mốt giọt rồi	huyết áp của ông là sáu mốt giọt rồi
+viin	lượng thuốc là sáu mươi hai phòng đừng cho thêm	lượng thuốc là 62 phòng. Đừng cho thêm
+viin	bà tiêm sáu hai gờ ram insulin rồi	bà tiêm sáu hai gờ ram insulin rồi
+viin	đường huyết đo được sáu mươi ba muỗng sau bữa ăn	đường huyết đo được 63 thìa sau bữa ăn
+viin	bà sốt sáu ba nghìn đồng báo y tá đi	bà sốt sáu 3000 đồng báo y tá đi
+viin	cho bà uống sáu bốn ml thuốc hạ sốt nhé	hãy cho bà uống sáu 4 ml thuốc hạ sốt nhé
+viin	ông vừa uống sáu mươi tư gam lúc nãy	ông vừa uống 64 gam lúc nãy
+viin	sáu tư giờ insulin đã tiêm cho bà chưa	sáu tư giờ insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được sáu mươi lăm nhịp	hôm nay bà tiểu được 65 nhịp
+viin	bác sĩ dặn tiêm sáu lăm cân insulin trước bữa ăn	bác sĩ dặn tiêm sáu lăm cân insulin trước bữa ăn
+viin	tiêm insulin sáu mươi nhăm ống cho bà	tiêm insulin 65 ống cho bà
+viin	huyết áp của ông là sáu nhăm mililít rồi	huyết áp của ông là sáu nhăm ml rồi
+viin	lượng thuốc là sáu mươi sáu gờ ram đừng cho thêm	lượng thuốc là 66 gờ ram. Đừng cho thêm
+viin	bà tiêm sáu sáu bước insulin rồi	bà tiêm sáu sáu bước insulin rồi
+viin	đường huyết đo được sáu mươi bảy yên sau bữa ăn	đường huyết đo được 67 yên sau bữa ăn
+viin	bà sốt sáu mươi tám ml báo y tá đi	bà sốt 68 ml báo y tá đi
+viin	cho bà uống sáu tám lít thuốc hạ sốt nhé	hãy cho bà uống sáu tám lít thuốc hạ sốt nhé
+viin	ông vừa uống sáu mươi chín phút lúc nãy	ông vừa uống 69 phút. Lúc nãy
+viin	sáu chín nhịp insulin đã tiêm cho bà chưa	sáu chín nhịp insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được bảy mươi tuổi	hôm nay bà tiểu được 70 tuổi
+viin	bác sĩ dặn tiêm bảy chục ống insulin trước bữa ăn	bác sĩ dặn tiêm bảy chục ống insulin trước bữa ăn
+viin	tiêm insulin bảy mươi mốt cc cho bà	tiêm insulin 71 cc cho bà
+viin	huyết áp của ông là bảy mốt ly rồi	huyết áp của ông là bảy mốt ly rồi
+viin	lượng thuốc là bảy mươi hai bước đừng cho thêm	lượng thuốc là 72 bước. Đừng cho thêm
+viin	bà tiêm bảy mươi ba đơn vị insulin rồi	bà tiêm 73 đơn vị insulin rồi
+viin	đường huyết đo được bảy ba miligam sau bữa ăn	đường huyết đo được bảy 3 mg sau bữa ăn
+viin	bà sốt bảy mươi bốn lít báo y tá đi	bà sốt 74 lít báo y tá đi
+viin	cho bà uống bảy bốn ngày thuốc hạ sốt nhé	hãy cho bà uống bảy bốn ngày thuốc hạ sốt nhé
+viin	ông vừa uống bảy mươi tư kí lúc nãy	ông vừa uống 74 kg lúc nãy
+viin	bảy tư tuổi insulin đã tiêm cho bà chưa	74 tuổi insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được bảy mươi lăm người	hôm nay bà tiểu được 75 người
+viin	bác sĩ dặn tiêm bảy lăm cc insulin trước bữa ăn	bác sĩ dặn tiêm bảy lăm cc insulin trước bữa ăn
+viin	tiêm insulin bảy mươi nhăm thìa cho bà	tiêm insulin 75 thìa cho bà
+viin	huyết áp của ông là bảy nhăm mét rồi	huyết áp của ông là bảy nhăm mét rồi
+viin	lượng thuốc là bảy sáu đơn vị đừng cho thêm	lượng thuốc là bảy sáu đơn vị. Đừng cho thêm
+viin	bà tiêm bảy mươi bảy mg insulin rồi	bà tiêm 77 mg insulin rồi
+viin	đường huyết đo được bảy bảy lần sau bữa ăn	đường huyết đo được bảy bảy lần sau bữa ăn
+viin	bà sốt bảy mươi tám ngày báo y tá đi	bà sốt 78 ngày. Hãy báo y tá đi
+viin	cho bà uống bảy tám ký thuốc hạ sốt nhé	hãy cho bà uống bảy 8 kg thuốc hạ sốt nhé
+viin	ông vừa uống bảy mươi chín phần trăm lúc nãy	ông vừa uống 79 phần trăm lúc nãy
+viin	bảy chín người insulin đã tiêm cho bà chưa	bảy chín người insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được tám mươi xê xê	hôm nay bà tiểu được 80 cc
+viin	bác sĩ dặn tiêm tám chục thìa insulin trước bữa ăn	bác sĩ dặn tiêm tám chục thìa insulin trước bữa ăn
+viin	tiêm insulin tám mươi mốt nghìn đồng cho bà	tiêm insulin 81000 đồng cho bà
+viin	huyết áp của ông là tám mươi hai viên rồi	huyết áp của ông là 82 viên rồi
+viin	lượng thuốc là tám hai mg đừng cho thêm	lượng thuốc là tám 2 mg. Đừng cho thêm
+viin	bà tiêm tám mươi ba giờ insulin rồi	bà tiêm 83 giờ insulin rồi
+viin	đường huyết đo được tám ba độ sau bữa ăn	đường huyết đo được tám ba độ sau bữa ăn
+viin	bà sốt tám mươi bốn ký báo y tá đi	bà sốt 84 kg báo y tá đi
+viin	cho bà uống tám bốn giọt thuốc hạ sốt nhé	hãy cho bà uống tám bốn giọt thuốc hạ sốt nhé
+viin	ông vừa uống tám mươi tư phòng lúc nãy	ông vừa uống 84 phòng lúc nãy
+viin	tám tư xê xê insulin đã tiêm cho bà chưa	tám 4 cc insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được tám mươi lăm muỗng	hôm nay bà tiểu được 85 thìa
+viin	bác sĩ dặn tiêm tám lăm nghìn đồng insulin trước bữa ăn	bác sĩ dặn tiêm tám lăm nghìn đồng insulin trước bữa ăn
+viin	tiêm insulin tám nhăm ml cho bà	tiêm insulin tám nhăm ml cho bà
+viin	huyết áp của ông là tám mươi sáu gam rồi	huyết áp của ông là 86 gam rồi
+viin	lượng thuốc là tám sáu giờ đừng cho thêm	lượng thuốc là tám sáu giờ. Đừng cho thêm
+viin	bà tiêm tám mươi bảy nhịp insulin rồi	bà tiêm 87 nhịp insulin rồi
+viin	đường huyết đo được tám bảy cân sau bữa ăn	đường huyết đo được tám 7 kg sau bữa ăn
+viin	bà sốt tám mươi tám giọt báo y tá đi	bà sốt 88 giọt báo y tá đi
+viin	cho bà uống tám tám mililít thuốc hạ sốt nhé	hãy cho bà uống tám 8 ml thuốc hạ sốt nhé
+viin	ông vừa uống tám mươi chín gờ ram lúc nãy	ông vừa uống 89 gờ ram. Lúc nãy
+viin	tám chín muỗng insulin đã tiêm cho bà chưa	tám chín thìa insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được chín mươi yên	hôm nay bà tiểu được 90 yên
+viin	bác sĩ dặn tiêm chín mươi mốt ml insulin trước bữa ăn	bác sĩ dặn tiêm 91 ml insulin trước bữa ăn
+viin	tiêm insulin chín mốt lít cho bà	tiêm insulin chín mốt lít cho bà
+viin	huyết áp của ông là chín mươi hai phút rồi	huyết áp của ông là 92 phút rồi
+viin	lượng thuốc là chín hai nhịp đừng cho thêm	lượng thuốc là chín hai nhịp. Đừng cho thêm
+viin	bà tiêm chín mươi ba tuổi insulin rồi	bà tiêm 93 tuổi insulin rồi
+viin	đường huyết đo được chín ba ống sau bữa ăn	đường huyết đo được chín ba ống sau bữa ăn
+viin	bà sốt chín mươi bốn mililít báo y tá đi	bà sốt 94 ml. Hãy báo y tá đi
+viin	cho bà uống chín bốn ly thuốc hạ sốt nhé	hãy cho bà uống chín bốn ly thuốc hạ sốt nhé
+viin	ông vừa uống chín mươi tư bước lúc nãy	ông vừa uống 94 bước lúc nãy
+viin	chín tư yên insulin đã tiêm cho bà chưa	chín tư yên insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được chín lăm miligam	hôm nay bà tiểu được chín lăm mg
+viin	bác sĩ dặn tiêm chín mươi nhăm lít insulin trước bữa ăn	bác sĩ dặn tiêm 95 lít insulin trước bữa ăn
+viin	tiêm insulin chín nhăm ngày cho bà	tiêm insulin chín nhăm ngày cho bà
+viin	huyết áp của ông là chín mươi sáu kí rồi	huyết áp của ông là 96 kg rồi
+viin	lượng thuốc là chín sáu tuổi đừng cho thêm	lượng thuốc là 96 tuổi. Đừng cho thêm
+viin	bà tiêm chín mươi bảy người insulin rồi	bà tiêm 97 người insulin rồi
+viin	đường huyết đo được chín bảy cc sau bữa ăn	đường huyết đo được chín 7 cc sau bữa ăn
+viin	bà sốt chín mươi tám ly báo y tá đi	bà sốt 98 ly. Hãy báo y tá đi
+viin	cho bà uống chín tám mét thuốc hạ sốt nhé	hãy cho bà uống chín tám mét. Thuốc hạ sốt nhé
+viin	ông vừa uống chín chín đơn vị lúc nãy	ông vừa uống chín chín đơn vị lúc nãy
+viin	một trăm miligam insulin đã tiêm cho bà chưa	100 mg insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm linh một lần	hôm nay bà tiểu được 101 lần
+viin	bác sĩ dặn tiêm một trăm lẻ một ngày insulin trước bữa ăn	bác sĩ dặn tiêm 101 ngày insulin trước bữa ăn
+viin	tiêm insulin một trăm linh hai ký cho bà	tiêm insulin 102 kg cho bà
+viin	huyết áp của ông là một trăm lẻ hai phần trăm rồi	huyết áp của ông là 102 phần trăm rồi
+viin	lượng thuốc là một trăm linh ba người đừng cho thêm	lượng thuốc là 103 người. Đừng cho thêm
+viin	bà tiêm một trăm lẻ ba xê xê insulin rồi	bà tiêm 103 cc insulin rồi
+viin	đường huyết đo được một trăm linh bốn thìa sau bữa ăn	đường huyết đo được 104 thìa sau bữa ăn
+viin	bà sốt một trăm lẻ bốn mét báo y tá đi	bà sốt 104 mét. Hãy báo y tá đi
+viin	cho bà uống một trăm lẻ năm viên thuốc hạ sốt nhé	hãy cho bà uống 105 viên thuốc hạ sốt nhé
+viin	ông vừa uống một trăm linh sáu mg lúc nãy	ông vừa uống 106 mg. Lúc nãy
+viin	một trăm lẻ sáu lần insulin đã tiêm cho bà chưa	106 lần insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm linh bảy độ	hôm nay bà tiểu được 107 độ
+viin	bác sĩ dặn tiêm một trăm lẻ bảy ký insulin trước bữa ăn	bác sĩ dặn tiêm 107 kg insulin trước bữa ăn
+viin	tiêm insulin một trăm linh tám giọt cho bà	tiêm insulin 108 giọt cho bà
+viin	huyết áp của ông là một trăm lẻ tám phòng rồi	huyết áp của ông là 108 phòng rồi
+viin	lượng thuốc là một trăm linh chín xê xê đừng cho thêm	lượng thuốc là 109 cc đừng cho thêm
+viin	bà tiêm một trăm lẻ chín muỗng insulin rồi	bà tiêm 109 thìa insulin rồi
+viin	đường huyết đo được một trăm mười nghìn đồng sau bữa ăn	đường huyết đo được 110000 đồng sau bữa ăn
+viin	bà sốt một trăm mười hai viên báo y tá đi	bà sốt 112 viên báo y tá đi
+viin	cho bà uống một trăm mười ba gam thuốc hạ sốt nhé	hãy cho bà uống 113 gam thuốc hạ sốt nhé
+viin	ông vừa uống một trăm mười bốn giờ lúc nãy	ông vừa uống 114 giờ lúc nãy
+viin	một trăm mười lăm độ insulin đã tiêm cho bà chưa	115 độ insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm mười sáu cân	hôm nay bà tiểu được 116 kg
+viin	bác sĩ dặn tiêm một trăm mười bảy giọt insulin trước bữa ăn	bác sĩ dặn tiêm 117 giọt insulin trước bữa ăn
+viin	tiêm insulin một trăm mười tám mililít cho bà	tiêm insulin 118 ml cho bà
+viin	huyết áp của ông là một trăm mười chín gờ ram rồi	huyết áp của ông là 119 gờ ram rồi
+viin	lượng thuốc là một trăm hai mươi muỗng đừng cho thêm	lượng thuốc là 120 thìa. Đừng cho thêm
+viin	bà tiêm một trăm hai mươi mốt yên insulin rồi	bà tiêm 121 yên insulin rồi
+viin	đường huyết đo được một trăm hai mươi hai ml sau bữa ăn	đường huyết đo được 122 ml sau bữa ăn
+viin	bà sốt một trăm hai hai gam báo y tá đi	bà sốt một trăm hai hai gam. Hãy báo y tá đi
+viin	cho bà uống một trăm hai mươi ba phút thuốc hạ sốt nhé	hãy cho bà uống 123 phút. Thuốc hạ sốt nhé
+viin	ông vừa uống một trăm hai ba nhịp lúc nãy	ông vừa uống một trăm hai ba nhịp lúc nãy
+viin	một trăm hai mươi bốn cân insulin đã tiêm cho bà chưa	124 kg insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm hai bốn ống	hôm nay bà tiểu được một trăm hai bốn ống
+viin	bác sĩ dặn tiêm một trăm hai mươi tư mililít insulin trước bữa ăn	bác sĩ dặn tiêm 124 ml insulin trước bữa ăn
+viin	tiêm insulin một trăm hai tư ly cho bà	tiêm insulin một trăm hai tư ly cho bà
+viin	huyết áp của ông là một trăm hai mươi lăm bước rồi	huyết áp của ông là 125 bước rồi
+viin	lượng thuốc là một trăm hai lăm yên đừng cho thêm	lượng thuốc là một trăm hai lăm yên. Đừng cho thêm
+viin	bà tiêm một trăm hai nhăm miligam insulin rồi	bà tiêm một trăm hai nhăm mg insulin rồi
+viin	đường huyết đo được một trăm hai mươi sáu lít sau bữa ăn	đường huyết đo được 126 lít sau bữa ăn
+viin	bà sốt một trăm hai sáu phút báo y tá đi	bà sốt một trăm hai sáu phút. Hãy báo y tá đi
+viin	cho bà uống một trăm hai mươi bảy kí thuốc hạ sốt nhé	hãy cho bà uống 127 kg thuốc hạ sốt nhé
+viin	ông vừa uống một trăm hai bảy tuổi lúc nãy	ông vừa uống một trăm 27 tuổi. Lúc nãy
+viin	một trăm hai mươi tám ống insulin đã tiêm cho bà chưa	128 ống insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm hai tám cc	hôm nay bà tiểu được một trăm hai 8 cc
+viin	bác sĩ dặn tiêm một trăm hai mươi chín ly insulin trước bữa ăn	bác sĩ dặn tiêm 129 ly insulin trước bữa ăn
+viin	tiêm insulin một trăm hai chín mét cho bà	tiêm insulin một trăm hai chín mét cho bà
+viin	huyết áp của ông là một trăm ba mươi mốt đơn vị rồi	huyết áp của ông là 131 đơn vị rồi
+viin	lượng thuốc là một trăm ba mốt miligam đừng cho thêm	lượng thuốc là một trăm ba mốt mg. Đừng cho thêm
+viin	bà tiêm một trăm ba mươi hai lần insulin rồi	bà tiêm 132 lần insulin rồi
+viin	đường huyết đo được một trăm ba hai ngày sau bữa ăn	đường huyết đo được một trăm ba hai ngày sau bữa ăn
+viin	bà sốt một trăm ba mươi ba kí báo y tá đi	bà sốt 133 kg báo y tá đi
+viin	cho bà uống một trăm ba ba phần trăm thuốc hạ sốt nhé	hãy cho bà uống một trăm ba ba phần trăm thuốc hạ sốt nhé
+viin	ông vừa uống một trăm ba mươi bốn người lúc nãy	ông vừa uống 134 người lúc nãy
+viin	một trăm ba bốn cc insulin đã tiêm cho bà chưa	một trăm ba 4 cc insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm ba mươi tư thìa	hôm nay bà tiểu được 134 thìa
+viin	bác sĩ dặn tiêm một trăm ba tư mét insulin trước bữa ăn	bác sĩ dặn tiêm một trăm ba tư mét insulin trước bữa ăn
+viin	tiêm insulin một trăm ba lăm viên cho bà	tiêm insulin một trăm ba lăm viên cho bà
+viin	huyết áp của ông là một trăm ba mươi nhăm mg rồi	huyết áp của ông là 135 mg rồi
+viin	lượng thuốc là một trăm ba nhăm lần đừng cho thêm	lượng thuốc là một trăm ba nhăm lần. Đừng cho thêm
+viin	bà tiêm một trăm ba mươi sáu độ insulin rồi	bà tiêm 136 độ insulin rồi
+viin	đường huyết đo được một trăm ba sáu ký sau bữa ăn	đường huyết đo được một trăm ba 6 kg sau bữa ăn
+viin	bà sốt một trăm ba mươi bảy phần trăm báo y tá đi	bà sốt 137 phần trăm. Hãy báo y tá đi
+viin	cho bà uống một trăm ba bảy phòng thuốc hạ sốt nhé	hãy cho bà uống một trăm ba bảy phòng thuốc hạ sốt nhé
+viin	ông vừa uống một trăm ba mươi tám xê xê lúc nãy	ông vừa uống 138 cc lúc nãy
+viin	một trăm ba tám thìa insulin đã tiêm cho bà chưa	một trăm ba tám thìa insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm ba mươi chín nghìn đồng	hôm nay bà tiểu được 139000 đồng
+viin	bác sĩ dặn tiêm một trăm bốn mươi viên insulin trước bữa ăn	bác sĩ dặn tiêm 140 viên insulin trước bữa ăn
+viin	tiêm insulin một trăm bốn mươi mốt gam cho bà	tiêm insulin 141 gam cho bà
+viin	huyết áp của ông là một trăm bốn mốt giờ rồi	huyết áp của ông là một trăm bốn mốt giờ rồi
+viin	lượng thuốc là một trăm bốn mươi hai độ đừng cho thêm	lượng thuốc là 142 độ. Đừng cho thêm
+viin	bà tiêm một trăm bốn hai cân insulin rồi	bà tiêm một trăm bốn 2 kg insulin rồi
+viin	đường huyết đo được một trăm bốn mươi ba giọt sau bữa ăn	đường huyết đo được 143 giọt sau bữa ăn
+viin	bà sốt một trăm bốn ba phòng báo y tá đi	bà sốt một trăm bốn ba phòng báo y tá đi
+viin	cho bà uống một trăm bốn mươi bốn gờ ram thuốc hạ sốt nhé	hãy cho bà uống 144 gờ ram thuốc hạ sốt nhé
+viin	ông vừa uống một trăm bốn bốn muỗng lúc nãy	ông vừa uống một trăm bốn bốn thìa. Lúc nãy
+viin	một trăm bốn mươi tư nghìn đồng insulin đã tiêm cho bà chưa	144000 đồng insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm bốn mươi lăm ml	hôm nay bà tiểu được 145 ml
+viin	bác sĩ dặn tiêm một trăm bốn lăm gam insulin trước bữa ăn	bác sĩ dặn tiêm một trăm bốn lăm gam insulin trước bữa ăn
+viin	tiêm insulin một trăm bốn mươi nhăm phút cho bà	tiêm insulin 145 phút cho bà
+viin	huyết áp của ông là một trăm bốn nhăm nhịp rồi	huyết áp của ông là một trăm bốn nhăm nhịp rồi
+viin	lượng thuốc là một trăm bốn mươi sáu cân đừng cho thêm	lượng thuốc là 146 kg. Đừng cho thêm
+viin	bà tiêm một trăm bốn sáu ống insulin rồi	bà tiêm một trăm bốn sáu ống insulin rồi
+viin	đường huyết đo được một trăm bốn mươi bảy mililít sau bữa ăn	đường huyết đo được 147 ml sau bữa ăn
+viin	bà sốt một trăm bốn bảy gờ ram báo y tá đi	bà sốt một trăm bốn bảy gờ ram báo y tá đi
+viin	cho bà uống một trăm bốn mươi tám bước thuốc hạ sốt nhé	hãy cho bà uống 148 bước thuốc hạ sốt nhé
+viin	ông vừa uống một trăm bốn tám yên lúc nãy	ông vừa uống một trăm bốn tám yên. Lúc nãy
+viin	một trăm bốn chín ml insulin đã tiêm cho bà chưa	một trăm bốn 9 ml insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm năm mươi lít	hôm nay bà tiểu được 150 lít
+viin	bác sĩ dặn tiêm một trăm năm mươi mốt phút insulin trước bữa ăn	bác sĩ dặn tiêm 151 phút insulin trước bữa ăn
+viin	tiêm insulin một trăm năm mốt kí cho bà	tiêm insulin 100 năm mốt kí cho bà
+viin	huyết áp của ông là một trăm năm mươi hai tuổi rồi	huyết áp của ông là 152 tuổi rồi
+viin	lượng thuốc là một trăm năm hai ống đừng cho thêm	lượng thuốc là 100 năm hai ống. Đừng cho thêm
+viin	bà tiêm một trăm năm mươi ba cc insulin rồi	bà tiêm 153 cc insulin rồi
+viin	đường huyết đo được một trăm năm ba ly sau bữa ăn	đường huyết đo được 100 năm ba ly sau bữa ăn
+viin	bà sốt một trăm năm mươi bốn bước báo y tá đi	bà sốt 154 bước báo y tá đi
+viin	cho bà uống một trăm năm mươi tư đơn vị thuốc hạ sốt nhé	hãy cho bà uống 154 đơn vị thuốc hạ sốt nhé
+viin	ông vừa uống một trăm năm tư miligam lúc nãy	ông vừa uống 100 năm 4 mg lúc nãy
+viin	một trăm năm mươi lăm lít insulin đã tiêm cho bà chưa	155 lít insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm năm lăm ngày	hôm nay bà tiểu được 100 năm lăm ngày
+viin	bác sĩ dặn tiêm một trăm năm mươi nhăm kí insulin trước bữa ăn	bác sĩ dặn tiêm 155 kg insulin trước bữa ăn
+viin	tiêm insulin một trăm năm nhăm phần trăm cho bà	tiêm insulin 100 năm nhăm phần trăm cho bà
+viin	huyết áp của ông là một trăm năm mươi sáu người rồi	huyết áp của ông là 156 người rồi
+viin	lượng thuốc là một trăm năm sáu cc đừng cho thêm	lượng thuốc là 100 năm 6 cc. Đừng cho thêm
+viin	bà tiêm một trăm năm mươi bảy thìa insulin rồi	bà tiêm 157 thìa insulin rồi
+viin	đường huyết đo được một trăm năm bảy mét sau bữa ăn	đường huyết đo được 100 năm bảy mét sau bữa ăn
+viin	bà sốt một trăm năm tám đơn vị báo y tá đi	bà sốt 100 năm tám đơn vị báo y tá đi
+viin	cho bà uống một trăm năm mươi chín mg thuốc hạ sốt nhé	hãy cho bà uống 159 mg thuốc hạ sốt nhé
+viin	ông vừa uống một trăm năm chín lần lúc nãy	ông vừa uống 100 năm chín lần lúc nãy
+viin	một trăm sáu mươi ngày insulin đã tiêm cho bà chưa	160 ngày insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm sáu mươi mốt ký	hôm nay bà tiểu được 161 kg
+viin	bác sĩ dặn tiêm một trăm sáu mốt phần trăm insulin trước bữa ăn	bác sĩ dặn tiêm một trăm sáu mốt phần trăm insulin trước bữa ăn
+viin	tiêm insulin một trăm sáu mươi hai phòng cho bà	tiêm insulin 162 phòng cho bà
+viin	huyết áp của ông là một trăm sáu hai xê xê rồi	huyết áp của ông là một trăm sáu 2 cc rồi
+viin	lượng thuốc là một trăm sáu mươi ba thìa đừng cho thêm	lượng thuốc là 163 thìa. Đừng cho thêm
+viin	bà tiêm một trăm sáu ba nghìn đồng insulin rồi	bà tiêm một trăm sáu 3000 đồng insulin rồi
+viin	đường huyết đo được một trăm sáu bốn viên sau bữa ăn	đường huyết đo được một trăm sáu bốn viên sau bữa ăn
+viin	bà sốt một trăm sáu mươi tư mg báo y tá đi	bà sốt 164 mg. Hãy báo y tá đi
+viin	cho bà uống một trăm sáu tư giờ thuốc hạ sốt nhé	hãy cho bà uống một trăm sáu tư giờ thuốc hạ sốt nhé
+viin	ông vừa uống một trăm sáu mươi lăm độ lúc nãy	ông vừa uống 165 độ lúc nãy
+viin	một trăm sáu lăm ký insulin đã tiêm cho bà chưa	một trăm sáu lăm ký insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm sáu mươi nhăm giọt	hôm nay bà tiểu được 165 giọt
+viin	bác sĩ dặn tiêm một trăm sáu nhăm phòng insulin trước bữa ăn	bác sĩ dặn tiêm một trăm sáu nhăm phòng insulin trước bữa ăn
+viin	tiêm insulin một trăm sáu mươi sáu gờ ram cho bà	tiêm insulin 166 gờ ram cho bà
+viin	huyết áp của ông là một trăm sáu sáu muỗng rồi	huyết áp của ông là một trăm sáu sáu thìa rồi
+viin	lượng thuốc là một trăm sáu mươi bảy nghìn đồng đừng cho thêm	lượng thuốc là 167000 đồng. Đừng cho thêm
+viin	bà tiêm một trăm sáu mươi tám ml insulin rồi	bà tiêm 168 ml insulin rồi
+viin	đường huyết đo được một trăm sáu tám gam sau bữa ăn	đường huyết đo được một trăm sáu tám gam sau bữa ăn
+viin	bà sốt một trăm sáu mươi chín giờ báo y tá đi	bà sốt 169 giờ. Hãy báo y tá đi
+viin	cho bà uống một trăm sáu chín nhịp thuốc hạ sốt nhé	hãy cho bà uống một trăm sáu chín nhịp thuốc hạ sốt nhé
+viin	ông vừa uống một trăm bảy mươi cân lúc nãy	ông vừa uống 170 kg. Lúc nãy
+viin	một trăm bảy mươi mốt giọt insulin đã tiêm cho bà chưa	171 giọt insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm bảy mốt mililít	hôm nay bà tiểu được một trăm bảy mốt ml
+viin	bác sĩ dặn tiêm một trăm bảy mươi hai gờ ram insulin trước bữa ăn	bác sĩ dặn tiêm 172 gờ ram insulin trước bữa ăn
+viin	tiêm insulin một trăm bảy hai bước cho bà	tiêm insulin một trăm bảy hai bước cho bà
+viin	huyết áp của ông là một trăm bảy mươi ba yên rồi	huyết áp của ông là 173 yên rồi
+viin	lượng thuốc là một trăm bảy mươi bốn ml đừng cho thêm	lượng thuốc là 174 ml. Đừng cho thêm
+viin	bà tiêm một trăm bảy bốn lít insulin rồi	bà tiêm một trăm bảy bốn lít insulin rồi
+viin	đường huyết đo được một trăm bảy mươi tư phút sau bữa ăn	đường huyết đo được 174 phút sau bữa ăn
+viin	bà sốt một trăm bảy tư nhịp báo y tá đi	bà sốt một trăm bảy tư nhịp báo y tá đi
+viin	cho bà uống một trăm bảy mươi lăm tuổi thuốc hạ sốt nhé	hãy cho bà uống 175 tuổi. Thuốc hạ sốt nhé
+viin	ông vừa uống một trăm bảy lăm ống lúc nãy	ông vừa uống một trăm bảy lăm ống lúc nãy
+viin	một trăm bảy mươi nhăm mililít insulin đã tiêm cho bà chưa	175 ml insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm bảy nhăm ly	hôm nay bà tiểu được một trăm bảy nhăm ly
+viin	bác sĩ dặn tiêm một trăm bảy mươi sáu bước insulin trước bữa ăn	bác sĩ dặn tiêm 176 bước insulin trước bữa ăn
+viin	tiêm insulin một trăm bảy mươi bảy đơn vị cho bà	sẽ tiêm insulin 177 đơn vị cho bà
+viin	huyết áp của ông là một trăm bảy bảy miligam rồi	huyết áp của ông là một trăm bảy 7 mg rồi
+viin	lượng thuốc là một trăm bảy mươi tám lít đừng cho thêm	lượng thuốc là 178 lít. Đừng cho thêm
+viin	bà tiêm một trăm bảy tám ngày insulin rồi	bà tiêm một trăm bảy tám ngày insulin rồi
+viin	đường huyết đo được một trăm bảy mươi chín kí sau bữa ăn	đường huyết đo được 179 kg sau bữa ăn
+viin	bà sốt một trăm bảy chín tuổi báo y tá đi	bà sốt một trăm 79 tuổi. Hãy báo y tá đi
+viin	cho bà uống một trăm tám mươi người thuốc hạ sốt nhé	hãy cho bà uống 180 người thuốc hạ sốt nhé
+viin	ông vừa uống một trăm tám mươi mốt cc lúc nãy	ông vừa uống 181 cc lúc nãy
+viin	một trăm tám mốt ly insulin đã tiêm cho bà chưa	một trăm tám mốt ly insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm tám mươi hai mét	hôm nay bà tiểu được 182 mét
+viin	bác sĩ dặn tiêm một trăm tám mươi ba đơn vị insulin trước bữa ăn	bác sĩ dặn tiêm 183 đơn vị insulin trước bữa ăn
+viin	tiêm insulin một trăm tám ba mg cho bà	tiêm insulin một trăm tám 3 mg cho bà
+viin	huyết áp của ông là một trăm tám mươi bốn lần rồi	huyết áp của ông là 184 lần rồi
+viin	lượng thuốc là một trăm tám bốn ngày đừng cho thêm	lượng thuốc là một trăm tám bốn ngày. Đừng cho thêm
+viin	bà tiêm một trăm tám mươi tư ký insulin rồi	bà tiêm 184 kg insulin rồi
+viin	đường huyết đo được một trăm tám tư phần trăm sau bữa ăn	đường huyết đo được một trăm tám tư phần trăm sau bữa ăn
+viin	bà sốt một trăm tám mươi lăm người báo y tá đi	bà sốt 185 người báo y tá đi
+viin	cho bà uống một trăm tám lăm xê xê thuốc hạ sốt nhé	hãy cho bà uống một trăm tám lăm cc thuốc hạ sốt nhé
+viin	ông vừa uống một trăm tám mươi nhăm thìa lúc nãy	ông vừa uống 185 thìa lúc nãy
+viin	một trăm tám nhăm mét insulin đã tiêm cho bà chưa	một trăm tám nhăm mét insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm tám sáu viên	hôm nay bà tiểu được một trăm tám sáu viên
+viin	bác sĩ dặn tiêm một trăm tám mươi bảy mg insulin trước bữa ăn	bác sĩ dặn tiêm 187 mg insulin trước bữa ăn
+viin	tiêm insulin một trăm tám bảy giờ cho bà	tiêm insulin một trăm tám bảy giờ cho bà
+viin	huyết áp của ông là một trăm tám mươi tám độ rồi	huyết áp của ông là 188 độ rồi
+viin	lượng thuốc là một trăm tám tám ký đừng cho thêm	lượng thuốc là một trăm tám 8 kg. Đừng cho thêm
+viin	bà tiêm một trăm tám mươi chín giọt insulin rồi	bà tiêm 189 giọt insulin rồi
+viin	đường huyết đo được một trăm tám chín phòng sau bữa ăn	đường huyết đo được một trăm tám chín phòng sau bữa ăn
+viin	bà sốt một trăm chín mươi xê xê báo y tá đi	bà sốt 190 cc báo y tá đi
+viin	cho bà uống một trăm chín mươi mốt muỗng thuốc hạ sốt nhé	hãy cho bà uống 191 thìa thuốc hạ sốt nhé
+viin	ông vừa uống một trăm chín mốt nghìn đồng lúc nãy	ông vừa uống một trăm chín mốt nghìn đồng lúc nãy
+viin	một trăm chín hai viên insulin đã tiêm cho bà chưa	một trăm chín hai viên insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm chín mươi ba gam	hôm nay bà tiểu được 193 gam
+viin	bác sĩ dặn tiêm một trăm chín ba giờ insulin trước bữa ăn	bác sĩ dặn tiêm một trăm chín ba giờ insulin trước bữa ăn
+viin	tiêm insulin một trăm chín mươi bốn nhịp cho bà	tiêm insulin 194 nhịp cho bà
+viin	huyết áp của ông là một trăm chín bốn cân rồi	huyết áp của ông là một trăm chín 4 kg rồi
+viin	lượng thuốc là một trăm chín mươi tư giọt đừng cho thêm	lượng thuốc là 194 giọt. Đừng cho thêm
+viin	bà tiêm một trăm chín tư mililít insulin rồi	bà tiêm một trăm chín 4 ml insulin rồi
+viin	đường huyết đo được một trăm chín mươi lăm gờ ram sau bữa ăn	đường huyết đo được 195 gờ ram sau bữa ăn
+viin	bà sốt một trăm chín lăm muỗng báo y tá đi	bà sốt một trăm chín lăm thìa. Hãy báo y tá đi
+viin	cho bà uống một trăm chín mươi nhăm yên thuốc hạ sốt nhé	hãy cho bà uống 195 yên thuốc hạ sốt nhé
+viin	ông vừa uống một trăm chín mươi sáu ml lúc nãy	ông vừa uống 196 ml. Lúc nãy
+viin	một trăm chín sáu gam insulin đã tiêm cho bà chưa	một trăm chín sáu gam insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được một trăm chín mươi bảy phút	hôm nay bà tiểu được 197 phút
+viin	bác sĩ dặn tiêm một trăm chín bảy nhịp insulin trước bữa ăn	bác sĩ dặn tiêm một trăm chín bảy nhịp insulin trước bữa ăn
+viin	tiêm insulin một trăm chín mươi tám tuổi cho bà	tiêm insulin 198 tuổi cho bà
+viin	huyết áp của ông là một trăm chín tám ống rồi	huyết áp của ông là một trăm chín tám ống rồi
+viin	lượng thuốc là một trăm chín mươi chín mililít đừng cho thêm	lượng thuốc là 199 ml. Đừng cho thêm
+viin	bà tiêm một trăm chín chín ly insulin rồi	bà tiêm một trăm chín chín ly insulin rồi
+viin	đường huyết đo được năm trăm bước sau bữa ăn	đường huyết đo được 500 bước sau bữa ăn
+viin	bà sốt bảy trăm năm mươi yên báo y tá đi	bà sốt 750 yên. Hãy báo y tá đi
+viin	cho bà uống hai triệu miligam thuốc hạ sốt nhé	hãy cho bà uống hai triệu miligam thuốc hạ sốt nhé
+viin	ông vừa uống ba ngàn lít lúc nãy	ông vừa uống 3000 lít lúc nãy
+viin	ba mươi bảy phẩy năm phút insulin đã tiêm cho bà chưa	37,5 phút. Insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được ba mươi tám chấm hai kí	hôm nay bà tiểu được 38 chấm 2 kg
+viin	bác sĩ dặn tiêm không phẩy năm tuổi insulin trước bữa ăn	bác sĩ dặn tiêm 0,5 tuổi. Insulin trước bữa ăn
+viin	tiêm insulin ba mươi bảy độ năm người cho bà	tiêm insulin 37 độ năm người cho bà
+viin	huyết áp của ông là ba mươi tám độ rưỡi cc rồi	huyết áp của ông là 38,5 độ cc rồi
+viin	lượng thuốc là một trăm hai mươi trên tám mươi ly đừng cho thêm	lượng thuốc là 120 trên 80 ly. Đừng cho thêm
+viin	bà tiêm một trăm bốn mươi lăm trên chín mươi lăm mét insulin rồi	bà tiêm 145 trên 95 mét insulin rồi
+viin	đường huyết đo được năm sáu đơn vị sau bữa ăn	đường huyết đo được năm sáu đơn vị sau bữa ăn
+viin	bà sốt hai ba miligam báo y tá đi	bà sốt hai 3 mg. Hãy báo y tá đi
+viin	cho bà uống chín mươi lăm phần trăm lần thuốc hạ sốt nhé	hãy cho bà uống 95 phần trăm lần thuốc hạ sốt nhé
+viin	ông vừa uống không chín không ba bảy hai không năm một tám ngày lúc nãy	ông vừa uống không chín không ba bảy hai không năm một tám ngày. Lúc nãy
+viin	hai mươi đến hai mươi lăm kí insulin đã tiêm cho bà chưa	20 đến 25 kg insulin đã tiêm cho bà chưa
+viin	hôm nay bà tiểu được từ mười lăm tới hai mươi phần trăm	hôm nay bà tiểu được từ 15 tới 20 phần trăm
+viin	bác sĩ dặn tiêm nửa người insulin trước bữa ăn	bác sĩ dặn tiêm nửa người insulin trước bữa ăn
+viin	tiêm insulin một phần hai xê xê cho bà	tiêm insulin 1/2 cc cho bà
+viin	huyết áp của ông là hai rưỡi thìa rồi	huyết áp của ông là hai rưỡi thìa rồi

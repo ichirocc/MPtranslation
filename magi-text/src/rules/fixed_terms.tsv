@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator 0e4428bc; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator fa92ac7e; do not edit by hand.
 # from	to	pattern	translation ($1: the digits of group 1)	not when this is in the text
 ja	ne	(?<![0-9０-９〇一二三四五六七八九十百千.．第])九九(?![0-9０-９〇一二三四五六七八九十百千万億年月日時分度歳才%％パ.．点人個回番・]|です|でし|だった)	गुणन तालिका	
 ja	vi	(?<![0-9０-９〇一二三四五六七八九十百千.．第])九九(?![0-9０-９〇一二三四五六七八九十百千万億年月日時分度歳才%％パ.．点人個回番・]|です|でし|だった)	bảng cửu chương	
@@ -592,7 +592,7 @@ ja	vi	体重を(?:測|計|量|はか)	đo cân nặng
 ja	vi	ベッドを倒(?=[しすさ])	hạ đầu giường	
 ja	vi	(?<!車)(?:椅子|いす|イス|リクライニング|背もたれ)を倒(?=[しすさ])	ngả ghế	
 ja	vi	舌を出(?=[しすさ])	thè lưỡi	
-ja	vi	口を閉(?=[じめ])	ngậm miệng	
+ja	vi	(?<!袋[^。]{0,12})口を閉(?=[じめ])	ngậm miệng	
 ja	vi	袖に(?:手|腕)を通	xỏ tay vào tay áo	
 ja	vi	聞いて(?:きます|来ます)	đi hỏi	
 ja	vi	頭をぶつけ	bị đụng đầu	

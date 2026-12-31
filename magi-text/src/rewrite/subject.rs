@@ -156,6 +156,7 @@ pub fn who(ja: &str) -> String {
 /// out as "give me the medicine", 薬を飲んだか確認してください as "whether you took it" (public model, 2026-12-28).
 /// Only in a sentence that names nobody; 水を飲ませてください may be the resident's own wish (JaSubject.givenTo).
 pub fn given_to(ja: &str) -> String {
+    let ja = &ordered(ja);
     static GIVEN: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.GIVEN"));
     static CARED: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.CARED"));
     static RAISED: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.RAISED"));
@@ -185,6 +186,32 @@ pub fn given_to(ja: &str) -> String {
             all.to_string()
         }
     })
+}
+
+/// Whose food or swallowing an order to the staff means: 薬を飲み込んだことを確認してください came out as "that you
+/// have swallowed", 同じ目線で話しかけてください as "talk to me" (own sentences, both models, 2026-12-31). Only
+/// where nobody is named (JaSubject.ordered).
+fn ordered(ja: &str) -> String {
+    static GA: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.ORDER_GA"));
+    static UNDERSTOOD: LazyLock<Regex> =
+        LazyLock::new(|| tables::pattern("JaSubject.ORDER_UNDERSTOOD"));
+    static NO: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.ORDER_NO"));
+    static TO: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.ORDER_TO"));
+    static OWN_WILL: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.ORDER_SELF"));
+    static ASKED: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.ORDER_ASKED"));
+    static ANIMAL: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.ANIMAL"));
+    if !ja.contains("ください") && !ja.contains("下さい") {
+        return ja.to_string();
+    }
+    let rest = j::replace(&ASKED, ja, "", 0);
+    if j::is_match(&T.others, &rest) || j::is_match(&ANIMAL, &rest) {
+        return ja.to_string();
+    }
+    let t = j::replace_java(&GA, ja, "利用者さんが$0", 0);
+    let t = j::replace_java(&UNDERSTOOD, &t, "利用者さんが$1を理解できたか", 0);
+    let t = j::replace_java(&NO, &t, "利用者さんの$0", 0);
+    let t = j::replace_java(&TO, &t, "利用者さんと$0", 0);
+    j::replace_java(&OWN_WILL, &t, "利用者さん$0", 0)
 }
 
 /// Who may do something alone is the resident (this app only): 一人で立ち上がる可能性があります, as
