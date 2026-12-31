@@ -53,6 +53,8 @@ pub struct Piece {
     /// the box before a choice of a form (`form`): it stands before the translation in the
     /// text, and in the picture its print is still there
     tick: Option<char>,
+    /// the mark of a list before it (・, ①, 1.): put back before the translation
+    mark: String,
 }
 
 /// Marks in pairs that say something is a name, a heading or somebody's words.
@@ -417,6 +419,54 @@ fn in_halves(cell: &str) -> bool {
     kanji(a) && kanji(b) && is_name(cell, true)
 }
 
+/// The mark of a list at the start of a line (・, ※, ①, (1), 1.) with the space after it, and
+/// the rest. Not ○月, not 1.5錠.
+fn list_mark(t: &str) -> (&str, &str) {
+    let from = t.len() - t.trim_start().len();
+    let own = &t[from..];
+    let digits = |t: &str| t.len() - t.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+    let number = |t: &str| Some(digits(t)).filter(|n| (1..=2).contains(n));
+    let end = |i: usize, of: &str| {
+        let c = own[i..].chars().next().filter(|c| of.contains(*c));
+        c.map(|c| i + c.len_utf8())
+    };
+    let first = own.chars().next().unwrap_or(' ');
+    let one = first.len_utf8();
+    let len = match first {
+        '・' | '•' | '●' | '■' | '◆' | '◇' | '▶' | '▲' | '△' | '★' | '☆' | '※' | '①'..='⑳' => {
+            Some(one)
+        }
+        '○' | '◯' | '-' | '－' => own[one..].starts_with([' ', '\u{3000}']).then_some(one),
+        '(' | '（' => number(&own[one..]).and_then(|n| end(one + n, ")）")),
+        '0'..='9' => number(own).and_then(|n| end(n, ".．)）")),
+        _ => None,
+    };
+    let Some(len) = len.map(|l| from + l) else {
+        return ("", t);
+    };
+    let rest = t[len..].trim_start();
+    // 1.5錠, 1)2)
+    let digit = first.is_ascii_digit() && rest.len() == t.len() - len;
+    if !rest.contains(is_ja) || digit && rest.starts_with(|c: char| c.is_ascii_digit()) {
+        return ("", t);
+    }
+    t.split_at(t.len() - rest.len())
+}
+
+/// The phrase book has the whole sentence.
+fn in_book(t: &str, dst: &str) -> bool {
+    use magi_core::phrases::{PhraseBook, ViPhrases};
+    static VI: std::sync::OnceLock<ViPhrases> = std::sync::OnceLock::new();
+    match dst {
+        "ne" => PhraseBook::builtin().lookup_ja_ne(t).is_some(),
+        "vi" => {
+            let book = VI.get_or_init(ViPhrases::builtin);
+            book.lookup_ja_vi(t).is_some()
+        }
+        _ => false,
+    }
+}
+
 /// The sentences of a pasted text in order; its lines and empty lines are kept.
 pub fn pieces(text: &str, src: &str, dst: &str) -> Vec<Piece> {
     let mut out: Vec<Piece> = Vec::new();
@@ -444,12 +494,21 @@ pub fn pieces(text: &str, src: &str, dst: &str) -> Vec<Piece> {
             let ticked = bare.filter(|t| src == "ja" && !t.trim().is_empty());
             let mut tick = ticked.and(cell.trim_start().chars().next());
             let cell = &ticked.unwrap_or(cell);
+            let listed = (src == "ja" && !name).then_some(list_mark(cell));
+            let (mark, cell) = listed.unwrap_or(("", cell));
+            let mut mark = mark.to_string();
             let all = sentences(cell).into_iter().flat_map(cut_long);
-            let all = match src {
+            let all: Vec<String> = match src {
                 "ja" => all.flat_map(at_arrows).collect(),
                 _ => all.collect(),
             };
-            for (t, count) in together(all, src) {
+            // each of them in the book: its answer, not one from the model for all together
+            let known = src == "ja" && all.len() > 1 && all.iter().all(|t| in_book(t, dst));
+            let all = match known {
+                true => all.into_iter().map(|t| (t, 1)).collect(),
+                false => together(all, src),
+            };
+            for (t, count) in all {
                 let mut lead = String::new();
                 if !out.is_empty() {
                     lead = "\n".repeat(breaks.min(2));
@@ -474,6 +533,7 @@ pub fn pieces(text: &str, src: &str, dst: &str) -> Vec<Piece> {
                     cell: filled,
                     around,
                     tick: tick.take(),
+                    mark: std::mem::take(&mut mark),
                 });
             }
             filled += !cell.trim().is_empty() as usize;
@@ -597,8 +657,9 @@ impl Job {
             self.out.push_str(self.space);
         }
         self.out.extend(self.pieces[self.at].tick);
-        self.out.push_str(t);
-        self.parts.push(t.to_string());
+        let t = format!("{}{t}", self.pieces[self.at].mark);
+        self.out.push_str(&t);
+        self.parts.push(t);
         self.at += 1;
     }
 
@@ -620,7 +681,7 @@ impl Job {
             let again = self.doubt.iter().filter(|d| d.0 == i).map(|d| d.1.clone());
             let again: Vec<String> = again.collect();
             self.doubt.extend(again.into_iter().map(|d| (self.at, d)));
-            let t = self.parts[i].clone();
+            let t = self.parts[i][self.pieces[i].mark.len()..].to_string();
             self.add(&t);
         }
     }
@@ -1146,7 +1207,9 @@ mod tests {
             j.summary(),
             "完了 (5文) 訳せなかった文: 1 ⚠ 1文の訳を確認してください"
         );
-        let mut j = Job::new("はい。いいえ。", "ja", "ne");
+        // both in the phrase book: each gets its own answer
+        assert_eq!(pieces("はい。いいえ。", "ja", "ne").len(), 2);
+        let mut j = Job::new("傘は青です。靴は赤です。", "ja", "ne");
         assert_eq!(j.note(false, true), "── 翻訳中 1/2文 ──");
         j.done("हो। होइन।");
         assert_eq!((j.out.as_str(), j.position()), ("हो। होइन।", 2));
@@ -1396,5 +1459,33 @@ mod tests {
         // its box is still in the picture
         let cells = [Some("सामान्य".to_string()), Some("ह्वीलचियर".to_string())];
         assert_eq!(j.cells(), cells);
+    }
+}
+#[cfg(test)]
+mod listed {
+    use super::*;
+    #[test]
+    fn a_list_keeps_its_marks() {
+        for (t, mark) in [
+            ("・薬を飲みます", "・"),
+            ("① 薬を飲みます", "① "),
+            ("(1)薬を飲みます", "(1)"),
+            ("12. 薬を飲みます", "12. "),
+            ("○月から変わります", ""),
+            ("1.5錠を飲みます", ""),
+            ("3日出ていません", ""),
+            ("①10時に薬を飲みます", "①"),
+            ("1. 10時に薬を飲みます", "1. "),
+            ("2)", ""),
+            ("・", ""),
+        ] {
+            assert_eq!(list_mark(t), t.split_at(mark.len()), "{t}");
+        }
+        let mut p = Job::new("・痛いです。\n①痛いです。", "ja", "ne");
+        assert_eq!(p.current(), Some("痛いです。"));
+        p.done("दुख्छ।");
+        assert_eq!(p.current(), None);
+        let cells: Vec<_> = p.cells().into_iter().flatten().collect();
+        assert_eq!(cells, ["・दुख्छ।", "①दुख्छ।"]);
     }
 }

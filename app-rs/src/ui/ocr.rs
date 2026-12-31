@@ -372,7 +372,8 @@ const SMALLER: f32 = 0.6;
 /// The reading of the finer reader (and its other one), unless it is worse than what Windows read.
 fn second(fine: &Reader, read: &Read, picture: &Picture) -> Option<(Read, Read)> {
     let t = std::time::Instant::now();
-    let new = fine.read(picture);
+    let print = Some(read.letter_height());
+    let new = fine.read(picture, print);
     let ms = t.elapsed().as_millis();
     let new = match new {
         Ok(n) => n,
@@ -387,7 +388,8 @@ fn second(fine: &Reader, read: &Read, picture: &Picture) -> Option<(Read, Read)>
     let photo = picture.w.max(picture.h) >= 2000 && !picture.gray().is_shot();
     let small = photo.then(|| {
         let size = |v: usize| (v as f32 * SMALLER) as usize;
-        fine.read(&picture.shrunk(size(picture.w), size(picture.h)))
+        let print = print.map(|h| h * SMALLER);
+        fine.read(&picture.shrunk(size(picture.w), size(picture.h)), print)
     });
     let new = match small {
         Some(Ok(s)) => {

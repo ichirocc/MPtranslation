@@ -179,9 +179,10 @@ impl Reader {
         })
     }
 
-    /// What stands there, and the other reading of the lines it read twice.
-    pub fn read(&self, p: &Picture) -> Result<(Read, Read), String> {
-        let mut places = boxes_apart(self.lines(p)?, &p.gray());
+    /// What stands there, and the other reading of the lines it read twice. `print`: how high
+    /// the letters are in `p`, if another reader has told.
+    pub fn read(&self, p: &Picture, print: Option<f32>) -> Result<(Read, Read), String> {
+        let mut places = boxes_apart(self.lines(p, print)?, &p.gray());
         // the longest first, so that no thread is left with a long one at the end
         places.sort_by(|a, b| (b.long() / b.high()).total_cmp(&(a.long() / a.high())));
         let next = AtomicUsize::new(0);
@@ -228,10 +229,16 @@ impl Reader {
         Ok((read(both.0), read(both.1)))
     }
 
-    /// Where the lines of print stand.
-    fn lines(&self, p: &Picture) -> Result<Vec<Strip>, String> {
+    /// Where the lines of print stand; `print`: how high its letters are, if that is known.
+    fn lines(&self, p: &Picture, print: Option<f32>) -> Result<Vec<Strip>, String> {
         /// the longer side while looking for lines
         const LONG: f32 = 1280.0;
+        /// letters lower than this there are not found, or two lines as one
+        const LOW: f32 = 5.5;
+        /// the height they are brought to
+        const GOOD: f32 = 9.0;
+        /// a large photo of small print is not made larger than this
+        const MOST: f32 = 4096.0;
         // letters of a screen are small: lines that almost touch came out as one, or not at all
         let long = match p.gray().is_shot() {
             true => 1.5 * LONG,
@@ -240,27 +247,56 @@ impl Reader {
         if p.w < 8 || p.h < 8 {
             return Ok(Vec::new());
         }
-        let k = (long / p.w.max(p.h) as f32).min(2.0);
+        let side = p.w.max(p.h) as f32;
+        let k = (long / side).min(2.0);
+        let small = print.filter(|h| *h > 0.0 && h * k < LOW);
+        let larger = small.map_or(k, |h| (GOOD / h).min(2.0).min(MOST / side).max(k));
+        self.lines_at(p, larger)
+    }
+
+    /// The lines of the picture made `k` times as large. What is larger than one look takes
+    /// is looked at in parts, which overlap: a part knows little about what lies at its edge.
+    fn lines_at(&self, p: &Picture, k: f32) -> Result<Vec<Strip>, String> {
+        const WHOLE: usize = 1920;
         let of_32 = |v: usize| (((v as f32 * k / 32.0).round() as usize).max(1)) * 32;
         let (w, h) = (of_32(p.w), of_32(p.h));
-        let whole = Strip {
-            at: (0.0, 0.0),
-            along: (p.w as f32, 0.0),
-            down: (0.0, p.h as f32),
+        let (kx, ky) = (p.w as f32 / w as f32, p.h as f32 / h as f32);
+        let parts = |all: usize| match w.max(h) <= WHOLE {
+            true => vec![(0, all)],
+            false => parts(all),
         };
         let mean = [0.485, 0.456, 0.406];
         let std = [0.229, 0.224, 0.225];
-        let x = tensor(p, &whole, w, h, mean, std);
-        let out = self
-            .find
-            .run_one(x.view().into(), None)
-            .map_err(|e| e.to_string())?;
-        let out: NdTensor<f32, 4> = out.try_into().map_err(|e| format!("{e:?}"))?;
-        let on: Vec<f32> = out.iter().copied().collect();
-        if on.len() != w * h {
-            return Err(format!("{} places for {w} x {h}", on.len()));
+        let mut on = vec![0.0f32; w * h];
+        for (top, end) in parts(h) {
+            for (left, right) in parts(w) {
+                let (pw, ph) = (right - left, end - top);
+                let part = Strip {
+                    at: (left as f32 * kx, top as f32 * ky),
+                    along: (pw as f32 * kx, 0.0),
+                    down: (0.0, ph as f32 * ky),
+                };
+                let x = tensor(p, &part, pw, ph, mean, std);
+                let out = self
+                    .find
+                    .run_one(x.view().into(), None)
+                    .map_err(|e| e.to_string())?;
+                let out: NdTensor<f32, 4> = out.try_into().map_err(|e| format!("{e:?}"))?;
+                let seen: Vec<f32> = out.iter().copied().collect();
+                if seen.len() != pw * ph {
+                    return Err(format!("{} places for {pw} x {ph}", seen.len()));
+                }
+                // half of what two parts share comes from each
+                let from = |a: usize| if a == 0 { 0 } else { a + SHARED / 2 };
+                let to = |b: usize, all: usize| if b == all { all } else { b - SHARED / 2 };
+                for y in from(top)..to(end, h) {
+                    for x in from(left)..to(right, w) {
+                        on[y * w + x] = seen[(y - top) * pw + x - left];
+                    }
+                }
+            }
         }
-        Ok(spots(&on, w, p.w as f32 / w as f32, p.h as f32 / h as f32))
+        Ok(spots(&on, w, kx, ky))
     }
 
     /// The letters of one line, each with its place. Leaning letters are read as they are
@@ -1186,6 +1222,20 @@ fn tensor(
     x
 }
 
+/// What two parts of a large picture share at least.
+const SHARED: usize = 96;
+
+/// From where to where the parts of a side of `all` pixels go (a multiple of 32).
+fn parts(all: usize) -> Vec<(usize, usize)> {
+    const PART: usize = 1280;
+    if all <= PART {
+        return vec![(0, all)];
+    }
+    let n = (all - SHARED).div_ceil(PART - SHARED);
+    let at = |i: usize| (all - PART) * i / (n - 1) / 32 * 32;
+    (0..n).map(|i| (at(i), at(i) + PART)).collect()
+}
+
 /// The smallest rectangle around the points, as PP-OCR cuts its lines out: the middle, the
 /// direction of one side, the lengths along it and across.
 fn tightest(mut p: Vec<(f32, f32)>) -> ((f32, f32), (f32, f32), f32, f32) {
@@ -1315,6 +1365,19 @@ fn spots(on: &[f32], w: usize, kx: f32, ky: f32) -> Vec<Strip> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_large_picture_in_parts() {
+        for all in (32..=8192).step_by(32) {
+            let p = parts(all);
+            assert_eq!((p[0].0, p[p.len() - 1].1), (0, all));
+            assert!(p.iter().all(|p| p.0 % 32 == 0 && p.1 - p.0 <= 1280));
+            assert!(
+                p.windows(2).all(|w| w[0].1 >= w[1].0 + SHARED),
+                "{all} {p:?}"
+            );
+        }
+    }
 
     #[test]
     fn signs_of_japanese_only() {
@@ -1527,12 +1590,14 @@ mod tests {
             let shown = p;
             let form = std::sync::Arc::new(crate::form::Form::new(&shown));
             let p = form.without_ticks(&shown);
-            r.read(&p).unwrap();
+            let print = std::fs::read_to_string(f.with_extension("print"));
+            let print = print.ok().and_then(|t| t.trim().parse().ok());
+            r.read(&p, print).unwrap();
             let t = std::time::Instant::now();
-            r.lines(&p).unwrap();
+            r.lines(&p, print).unwrap();
             let find = t.elapsed().as_millis();
             let t = std::time::Instant::now();
-            let (mut read, other) = r.read(&p).unwrap();
+            let (mut read, other) = r.read(&p, print).unwrap();
             read.form = form.clone();
             read.cut_at_edges(&p.gray());
             let ms = t.elapsed().as_millis();
