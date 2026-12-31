@@ -203,6 +203,9 @@ struct OtherTask {
     /// `text` is a translation that goes back into `dst` (`translate_back`), instead of a search
     back: bool,
 }
+/// The rest of a cut word is heard this soon after what was before it.
+const CUT_DENIAL_WITHIN: Duration = Duration::from_secs(8);
+
 /// what the translation worker does next
 enum Work {
     Trans(TransTask),
@@ -228,6 +231,10 @@ struct State {
     ja_context: VecDeque<ContextEntry>,
     /// the last Japanese texts heard, for the care words told by what was said before
     ja_heard: VecDeque<String>,
+    /// the last thing heard, when it was Japanese (`cut_denial`)
+    last_ja: Option<(i64, String, Instant)>,
+    /// said wrongly for want of its end: its translation is not shown any more
+    taken_back: Option<i64>,
     next_utt_id: i64,
     /// ids up to this were cleared
     cleared_max_id: i64,
@@ -700,6 +707,7 @@ impl Runtime {
             st.pending_partial = None;
             st.pending_pause = None;
             st.heard_ahead = None;
+            st.last_ja = None;
             st.trans_queue.clear();
             st.ja_context.clear();
         }
@@ -1179,6 +1187,7 @@ impl Runtime {
             st.pending_partial = None;
             st.pending_pause = None;
             st.heard_ahead = None;
+            st.last_ja = None;
             st.trans_queue.clear();
             st.ja_context.clear();
             st.ja_heard.clear();
@@ -1529,6 +1538,12 @@ impl Runtime {
             self.put_care_words_right(&mut res, task.hist_gen);
         }
         self.asr_busy.store(false, Ordering::SeqCst);
+        let whole = self.with_cut_denial(&task, &res.text);
+        let alone = whole.is_some();
+        if let Some(whole) = whole {
+            res.text = whole;
+            res.refined = false;
+        }
         let text = res.text.clone();
         if text.is_empty() || !self.listen_gen_valid(task.gen) || task.hist_gen != self.hist_gen() {
             self.notify_partial(task.id, "", &task.src, 1, 0.0);
@@ -1565,10 +1580,36 @@ impl Runtime {
             src: task.src.clone(),
             dst: task.dst.clone(),
             ctx_ok,
-            alone: false,
+            // the turn before says the opposite
+            alone,
         });
         self.show_ready(task.id, &text, &task.src, &task.dst);
         self.update_status();
+    }
+
+    /// The sentence before this utterance with its denial, when this is the rest of its last word
+    /// (`cut_denial`). The translation made without it says the opposite: it is taken back.
+    fn with_cut_denial(&self, task: &AsrTask, text: &str) -> Option<String> {
+        if text.is_empty() {
+            return None;
+        }
+        let mut st = lock(&self.state);
+        let last = st.last_ja.take();
+        if task.src != "ja" || st.history_gen != task.hist_gen {
+            return None;
+        }
+        let now = Instant::now();
+        let found = last
+            .filter(|l| l.0 > st.cleared_max_id && now - l.2 < CUT_DENIAL_WITHIN)
+            .and_then(|l| Some((l.0, crate::cut_denial::joined(&l.1, text)?)));
+        let whole = found.as_ref().map_or(text, |f| &f.1).to_string();
+        st.last_ja = Some((task.id, whole, now));
+        let (id, whole) = found?;
+        st.trans_queue.retain(|t| t.id != id);
+        st.taken_back = Some(id);
+        drop(st);
+        self.notify_status(&format!("taken_back:{id}"));
+        Some(whole)
     }
 
     fn run_partial(&self, p: PartialTask) {
@@ -1801,7 +1842,8 @@ impl Runtime {
         self.trans_busy.store(false, Ordering::SeqCst);
         let tr = outcome.text;
         let mut shown = false;
-        if task.hist_gen == self.hist_gen() {
+        let wrong = lock(&self.state).taken_back == Some(task.id);
+        if task.hist_gen == self.hist_gen() && !wrong {
             self.notify_trans(
                 task.id,
                 &task.text,

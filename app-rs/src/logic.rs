@@ -98,6 +98,15 @@ fn has_hint(text: &str, hints: &[&str]) -> bool {
     })
 }
 
+/// In the place of a translation that says the opposite, for its reader (the phone's TakenBack).
+pub fn taken_back(to: &str) -> &'static str {
+    match to {
+        "ne" => "यो अनुवाद गलत थियो। तलको अनुवाद हेर्नुहोस्।",
+        "vi" => "Bản dịch này bị sai. Vui lòng xem bản dịch bên dưới.",
+        _ => "この訳は間違いです。下の訳を見てください。",
+    }
+}
+
 /// Under a phrase of the book that no native speaker has read yet.
 pub const DRAFT: &str = "仮訳（母語話者は未確認）";
 
@@ -182,7 +191,12 @@ pub const READING: &str = "文字を読み取り中...";
 
 /// Bubble text that is not a translation (not copied).
 pub fn is_placeholder(t: &str) -> bool {
-    t == "認識中..." || t == "翻訳中..." || t == "(スキップ)" || t == "(中止)" || t == READING
+    t == "認識中..."
+        || t == "翻訳中..."
+        || t == "(スキップ)"
+        || t == "(中止)"
+        || ["ne", "vi", ""].iter().any(|l| t == taken_back(l))
+        || t == READING
 }
 
 /// The settings on one line, after a short number that is the same only for the same settings.
