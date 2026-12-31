@@ -627,6 +627,7 @@ mod tests {
             angle: 0.0,
             w: W as f32,
             h: H as f32,
+            ..Default::default()
         }
     }
 
@@ -708,6 +709,7 @@ mod tests {
             angle: 0.0,
             w: W as f32,
             h: H as f32,
+            ..Default::default()
         };
         let white = Gray {
             w: W,
@@ -745,6 +747,7 @@ mod tests {
             angle: 0.0,
             w: 400.0,
             h: 240.0,
+            ..Default::default()
         };
         let mut g = Gray {
             w: 400,

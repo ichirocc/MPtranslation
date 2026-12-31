@@ -350,15 +350,22 @@ fn fit(
     (w, h): (f32, f32),
     measure: &Measure,
 ) -> Option<(f32, f32)> {
+    // a word that is wider than the room would be torn (न / याँ)
+    let word = widest_word(text, size, measure);
     let mut s = size;
     while s >= least * size {
         let (tw, th) = measure(text, s, w);
-        if tw <= w && th <= h {
+        if tw <= w && th <= h && word * s <= w * size {
             return Some((s, th));
         }
         s *= 0.94;
     }
     None
+}
+
+fn widest_word(text: &str, size: f32, measure: &Measure) -> f32 {
+    let all = text.split_whitespace();
+    all.map(|t| measure(t, size, 1e5).0).fold(0.0, f32::max)
 }
 
 /// A translation with no room gets it by blank rows put into the picture, for letters of this
@@ -456,7 +463,8 @@ impl Seen {
                 let n = n.saturating_sub(room.b - room.t);
                 // a long text in a narrow button would pull the whole picture apart
                 let fair = n as f32 <= w.max(6.0 * high);
-                (tw <= w && n > 0 && n <= left && fair).then_some(n)
+                let whole = widest_word(text, share * 1.05 * high, measure) <= w;
+                (tw <= w && whole && n > 0 && n <= left && fair).then_some(n)
             });
             let Some(n) = rows else {
                 continue;
@@ -640,6 +648,28 @@ fn placed_in(
             room = picture.grown(room, [0, 0, 4 * high + own, high], free);
             room.b = room.b.saturating_sub(gap / 3).max(wide.b);
             room.t = (room.t + gap / 3).min(wide.t);
+            // Print of an old program touches the line over it, and the reader's box holds the
+            // line too: the translation goes between the lines, not over them.
+            let line = |y: usize| {
+                let s = Area {
+                    l: room.l.saturating_sub(high / 2),
+                    r: (room.r + high / 2).min(picture.w),
+                    t: y,
+                    b: y + 1,
+                };
+                10 * picture.marks(s, paper) >= 9 * size_of(s)
+            };
+            let near = high * 2 / 5;
+            if let Some(y) = (room.t..(was.t + near).min(room.b))
+                .rev()
+                .find(|y| line(*y))
+            {
+                room.t = y + 1;
+            }
+            let low = was.b.saturating_sub(near).max(room.t + 1);
+            if let Some(y) = (low..room.b).find(|y| line(*y)) {
+                room.b = y;
+            }
         }
         let (w, h) = ((room.r - room.l) as f32, (room.b - room.t) as f32);
         let size = 1.05 * high as f32;
@@ -992,5 +1022,28 @@ mod tests {
         };
         let c = s.0.crop(&c, 1.0);
         assert_eq!((c.w, c.h, c.at(3, 3)), (7, 6, &DARK[..]));
+    }
+
+    /// Print that touches the line over it: the translation goes under the line.
+    #[test]
+    fn not_over_a_ruled_line() {
+        let mut s = Scene::new(400, 200);
+        s.paint(10, 50, 380, 1, [60, 60, 60, 0]);
+        s.paint(10, 100, 380, 1, [60, 60, 60, 0]);
+        s.print(20, 49, 200, 20, Some((0, 0)), [30, 30, 30, 0]);
+        let (_, placed) = s.compose(&["one two three four"]);
+        assert!(placed[0].y >= 51.0, "{placed:?}");
+        assert!(placed[0].y + placed[0].h <= 100.0, "{placed:?}");
+    }
+
+    /// A word wider than its button is made smaller, not torn.
+    #[test]
+    fn a_word_stays_whole() {
+        let torn = |t: &str, size: f32, w: f32| {
+            let n = t.chars().count() as f32 * size / 2.0;
+            (n.min(w), 1.3 * size * (n / w).ceil())
+        };
+        let (size, _) = fit("abcdefgh", 20.0, 0.1, (40.0, 100.0), &torn).unwrap();
+        assert!(size <= 10.0, "{size}");
     }
 }

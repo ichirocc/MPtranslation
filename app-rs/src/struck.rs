@@ -652,6 +652,7 @@ mod tests {
                 angle: 0.0,
                 w: p.w as f32,
                 h: p.h as f32,
+                ..Default::default()
             };
             let t = std::time::Instant::now();
             let found = find(&p, &read);

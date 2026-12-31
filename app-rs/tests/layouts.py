@@ -275,3 +275,9 @@ im, truth = records.pale()
 save("pale", im, 40, [truth])
 save("pale_150", records.scale(im, 1.5), 40, [truth])
 
+# a sheet of questions with boxes to tick, buttons that touch, close lines; as an old program is enlarged by Windows
+import forms
+im, must = forms.questions(path)
+for name, im in (("questions", im), ("questions_140", im.resize((1920, 1079), Image.BILINEAR))):
+    save(name, im, 0, must)
+    open(f"{out}/{name}.must", "w", encoding="utf-8").write(f"{20}\n" + "\n".join(must))

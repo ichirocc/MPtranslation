@@ -222,6 +222,7 @@ impl Reader {
                 angle: 0.0,
                 w: p.w as f32,
                 h: p.h as f32,
+                ..Default::default()
             }
         };
         Ok((read(both.0), read(both.1)))
@@ -231,10 +232,15 @@ impl Reader {
     fn lines(&self, p: &Picture) -> Result<Vec<Strip>, String> {
         /// the longer side while looking for lines
         const LONG: f32 = 1280.0;
+        // letters of a screen are small: lines that almost touch came out as one, or not at all
+        let long = match p.gray().is_shot() {
+            true => 1.5 * LONG,
+            false => LONG,
+        };
         if p.w < 8 || p.h < 8 {
             return Ok(Vec::new());
         }
-        let k = (LONG / p.w.max(p.h) as f32).min(2.0);
+        let k = (long / p.w.max(p.h) as f32).min(2.0);
         let of_32 = |v: usize| (((v as f32 * k / 32.0).round() as usize).max(1)) * 32;
         let (w, h) = (of_32(p.w), of_32(p.h));
         let whole = Strip {
@@ -1518,19 +1524,24 @@ mod tests {
                 h: v(4),
                 px: b[8..].to_vec(),
             };
+            let shown = p;
+            let form = std::sync::Arc::new(crate::form::Form::new(&shown));
+            let p = form.without_ticks(&shown);
             r.read(&p).unwrap();
             let t = std::time::Instant::now();
             r.lines(&p).unwrap();
             let find = t.elapsed().as_millis();
             let t = std::time::Instant::now();
-            let (read, other) = r.read(&p).unwrap();
+            let (mut read, other) = r.read(&p).unwrap();
+            read.form = form.clone();
+            read.cut_at_edges(&p.gray());
             let ms = t.elapsed().as_millis();
             // as `ui::ocr` does it
             let h = read.level_height();
             let r = 8.max((1.1 * h) as usize);
             let flat = p.gray().dark_on_light(r).flat(r).evened(r);
             let (rules, tables) = crate::page::grids(&flat, &p, h);
-            let mut page = crate::page::compose_parts(&read, &rules, &tables);
+            let mut page = crate::page::compose_form(&read, &rules, &tables);
             page.compare(&other, true);
             page.by_neighbours();
             page.marks();
@@ -1541,9 +1552,10 @@ mod tests {
             let want = std::fs::read_to_string(f.with_extension("txt")).unwrap();
             let share = crate::page::share_right(&text, want.split_once('\n').unwrap().1);
             println!(
-                "PP {} {share}% {ms} ms ({find} to find the lines) {:?} {text:?} unread {left}",
+                "PP {} {share}% {ms} ms ({find} to find the lines) {:?} {text:?} unread {left} ticks {}",
                 f.file_stem().unwrap().to_string_lossy(),
-                page.doubts()
+                page.doubts(),
+                form.ticks.len()
             );
         }
     }

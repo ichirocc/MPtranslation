@@ -1,5 +1,6 @@
 //! The Japanese text of a picture, read by the reader built into Windows (Windows.Media.Ocr):
 //! on this computer, without a network.
+use crate::form::Form;
 use crate::overlay::{Picture, Seen};
 use crate::page::{self, Gray, Page, Read, Rules};
 use crate::paste::{self, Boxed};
@@ -7,6 +8,7 @@ use crate::ppocr::Reader;
 use crate::signs;
 use crate::struck;
 use crate::warp;
+use std::sync::Arc;
 use windows::core::{Result, HSTRING};
 use windows::Globalization::Language;
 use windows::Graphics::Imaging::*;
@@ -58,7 +60,21 @@ pub fn read(bytes: &[u8], fine: Option<&Reader>) -> std::result::Result<Seen, St
 /// direction of writing, the slant of the photo, tables and lines, what was left out.
 fn upright(engine: &OcrEngine, bytes: &[u8], fine: Option<&Reader>) -> Result<Seen> {
     let plain = |r: &(Read, Picture)| page::compose(&r.0, &Rules::default()).text();
+    // the boxes of a form are taken out before anything is read
+    let shown = first_look(bytes)?;
+    let form = Arc::new(Form::new(&shown));
+    let bare = (!form.ticks.is_empty()).then(|| {
+        crate::settings::log(&format!("boxes to tick: {}", form.ticks.len()));
+        let p = form.without_ticks(&shown);
+        paste::bmp_file(&paste::part_dib(&p.px, (p.w, p.h), [0, 0, p.w, p.h]))
+    });
+    let bare = bare.flatten();
+    let bytes = bare.as_deref().unwrap_or(bytes);
     let mut reads = vec![words(engine, bytes, 0)?];
+    let same = |p: &Picture| (p.w, p.h) == (shown.w, shown.h);
+    if same(&reads[0].1) {
+        reads[0].0.form = form;
+    }
     let mut texts = vec![plain(&reads[0])];
     let well = paste::reads_well(&texts[0]);
     // a heading and a note can read well around a table that was left out
@@ -81,8 +97,20 @@ fn upright(engine: &OcrEngine, bytes: &[u8], fine: Option<&Reader>) -> Result<Se
     crate::settings::log(&format!("picture read, turned {} degrees", i * 90));
     let (read, picture) = reads.swap_remove(i);
     let (page, picture) = page(engine, read, picture, fine)?;
-    let picture = picture.levelled(page.tilt);
+    // what was read had no boxes: the user sees them
+    let picture = match bare.is_some() && i == 0 && page.tilt == 0.0 && same(&picture) {
+        true => shown,
+        false => picture.levelled(page.tilt),
+    };
     Ok(Seen { page, picture })
+}
+
+/// The picture as it is read first.
+fn first_look(bytes: &[u8]) -> Result<Picture> {
+    let dec = open(bytes)?;
+    let limit = OcrEngine::MaxImageDimension()?;
+    let k = paste::reading_scale(dec.PixelWidth()?, dec.PixelHeight()?, limit, None);
+    picture(&bitmap(&dec, k, 0)?)
 }
 
 fn signs_left_out((read, picture): &(Read, Picture)) -> bool {
@@ -300,8 +328,11 @@ fn level(
     picture: &Picture,
     fine: Option<&Reader>,
 ) -> Result<(Page, Picture)> {
-    let (read, angle) = read.levelled();
+    let (mut read, angle) = read.levelled();
     let picture = picture.levelled(angle);
+    if angle.abs() >= 0.05 {
+        read.form = Arc::default(); // its lines stood in the picture as it was
+    }
     let h = read.letter_height();
     let there = page::compose(&read, &Rules::default()).text();
     // the direction is settled: not `reads_well`, which a table of numbers and short words
@@ -322,7 +353,7 @@ fn level(
         let good = as_good(&page::compose(&again, &Rules::default()).text(), &there);
         crate::settings::log(&format!("picture made straight, used: {good}"));
         if good && !again.is_vertical() {
-            return gaps(engine, again, straight, fine);
+            return gaps(engine, again, straight, fine); // (a photo: it has no form)
         }
     }
     gaps(engine, read, picture, fine)
@@ -384,6 +415,7 @@ fn gaps(
     picture: Picture,
     fine: Option<&Reader>,
 ) -> Result<(Page, Picture)> {
+    let form = read.form.clone();
     // what the writer crossed out is paper to all that follows; the user sees the whole picture
     let taken = struck::find(&picture, &read);
     let shown = picture;
@@ -421,7 +453,8 @@ fn gaps(
     let compose = |read: &Read| {
         let mut read = read.clone();
         read.cut_at_edges(&gray);
-        let mut p = page::compose_parts(&read, &rules, &tables);
+        read.form = form.clone();
+        let mut p = page::compose_form(&read, &rules, &tables);
         if let Some((windows, leaning)) = &other {
             p.compare(leaning, true);
             p.compare(windows, false);
@@ -703,6 +736,7 @@ fn recognize(engine: &OcrEngine, bmp: &SoftwareBitmap) -> Result<Read> {
         angle: r.TextAngle().and_then(|a| a.Value()).unwrap_or(0.0) as f32,
         w: bmp.PixelWidth()? as f32,
         h: bmp.PixelHeight()? as f32,
+        ..Default::default()
     })
 }
 
@@ -775,6 +809,18 @@ mod tests {
             let share = page::share_right(&p.text(), want);
             n += 1;
             bad += (share < least.trim().parse().unwrap()) as u32;
+            // frames that have to be there, each by itself, and how many of them at least
+            if let Ok(must) = std::fs::read_to_string(f.with_extension("must")) {
+                let (least, must) = must.split_once('\n').unwrap();
+                let bare = |t: &str| t.replace(char::is_whitespace, "").replace('?', "？");
+                let own: Vec<String> = p.frames.iter().map(|f| bare(&f.text)).collect();
+                let lost: Vec<&str> = must.lines().filter(|m| !own.contains(&bare(m))).collect();
+                bad += (must.lines().count() - lost.len() < least.parse().unwrap()) as u32;
+                println!(
+                    "BAD {} without {lost:?}",
+                    f.file_stem().unwrap().to_string_lossy()
+                );
+            }
             println!(
                 "PAGE {} {share}% (at least {}%) {} ms {:?} doubts {:?} unread {}",
                 f.file_stem().unwrap().to_string_lossy(),

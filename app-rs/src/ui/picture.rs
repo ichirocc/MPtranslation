@@ -289,6 +289,8 @@ struct View {
     zoom: f32,
     /// nobody chose the zoom yet: small letters are shown larger from the start
     own_zoom: bool,
+    /// what the user chose last with the button; the next picture opens so
+    fit: Fit,
     middle: (f32, f32),
     /// the button is down since here; true once it moved
     drag: Option<(i32, i32, bool)>,
@@ -299,6 +301,17 @@ struct View {
     /// where the button back to the conversation ends
     after_back: f32,
     open: bool,
+}
+
+/// How large a picture is shown.
+#[derive(Clone, Copy, PartialEq)]
+enum Fit {
+    /// all of it
+    Screen,
+    /// its width
+    Width,
+    /// so that its letters can be read
+    Letters,
 }
 
 struct Panel {
@@ -494,13 +507,49 @@ impl View {
         self.middle = at;
         self.settle_middle();
         *self.ready.borrow_mut() = [None, None];
-        let (sign, t) = if self.zoom > 1.0 {
-            (icon::SMALLER, "全体を見る")
-        } else {
-            (icon::LARGER, "拡大")
+        let (sign, t) = match self.next() {
+            Fit::Screen => (icon::SMALLER, "画面に合わせる"),
+            Fit::Width => (icon::LARGER, "幅に合わせる"),
+            Fit::Letters => (icon::LARGER, "拡大"),
         };
         theme::change(self.buttons[1], Kind::Quiet, Some(sign), t);
         self.place();
+    }
+
+    /// The zoom at which the picture is as wide as its card.
+    fn as_wide(&self) -> f32 {
+        let (card, _) = self.sides()[0];
+        let p = &self.show.original;
+        let (w, h) = (card.right - card.left - 16.0, card.bottom - card.top - 16.0);
+        let (pw, ph) = (p.w.max(1) as f32, p.h.max(1) as f32);
+        let whole = (w / pw).min(h / ph).clamp(0.01, 2.0);
+        ((w / pw).min(2.0) / whole).clamp(1.0, LARGEST)
+    }
+
+    /// What the button does now: from large to the whole picture, from there to its width (where
+    /// that is another size), then large again.
+    fn next(&self) -> Fit {
+        let wide = self.as_wide();
+        let other = wide > 1.1;
+        if self.zoom <= 1.02 {
+            match other {
+                true => Fit::Width,
+                false => Fit::Letters,
+            }
+        } else if other && (self.zoom / wide - 1.0).abs() < 0.02 {
+            Fit::Letters
+        } else {
+            Fit::Screen
+        }
+    }
+
+    /// The zoom of a picture nobody chose one for: as the last one was left.
+    fn usual(&self) -> f32 {
+        match self.fit {
+            Fit::Screen => 1.0,
+            Fit::Width => self.as_wide(),
+            Fit::Letters => self.readable(),
+        }
     }
 
     /// Past the edge there is nothing: turning back has to show at once.
@@ -909,7 +958,7 @@ pub fn arrange(x: i32, y: i32, w: i32, h: i32) -> bool {
         if v.own_zoom {
             // from the start of the text, or at the chosen frame
             let at = v.chosen.map_or((0.0, 0.0), |i| v.middle_of(Some(i)));
-            v.enlarge(v.readable(), at);
+            v.enlarge(v.usual(), at);
         }
         v.settle_middle();
         *v.ready.borrow_mut() = [None, None];
@@ -1103,6 +1152,7 @@ fn create(owner: HWND, font: HFONT, show: Shown) -> Result<()> {
             panel,
             zoom: 1.0,
             own_zoom: true,
+            fit: Fit::Letters,
             middle: (0.0, 0.0),
             drag: None,
             ready: RefCell::new([None, None]),
@@ -1226,13 +1276,19 @@ fn command(hwnd: HWND, id: i32) {
         }
         ID_LARGER => {
             with_view(|v| {
-                let zoom = if v.zoom > 1.0 {
-                    1.0
-                } else {
-                    LARGER.max(v.readable())
+                let to = v.next();
+                let zoom = match to {
+                    Fit::Screen => 1.0,
+                    Fit::Width => v.as_wide(),
+                    Fit::Letters => LARGER.max(v.readable()),
                 };
-                v.own_zoom = false;
-                let at = v.middle_of(v.chosen);
+                // fitted: it stays so when the window changes, and for the next picture
+                v.fit = to;
+                v.own_zoom = to != Fit::Letters;
+                let mut at = v.middle_of(v.chosen);
+                if to == Fit::Width && v.chosen.is_none() {
+                    at.1 = 0.0; // read from the top
+                }
                 v.enlarge(zoom, at);
             });
         }
