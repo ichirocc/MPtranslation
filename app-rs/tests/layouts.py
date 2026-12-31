@@ -203,6 +203,16 @@ for space in (1, 3):
     im, truth = records.cut(records.PART, False, space)
     save(f"record_part{space}", im, 90, [truth])
     save(f"record_part{space}_150", records.scale(im, 1.5), 92, [truth])
+# parts of a table cut out small: one cell without its rules, and a strip of one row
+im, truth = records.cell_alone()
+save("cell_alone", im, 80, [truth])
+# small and pale
+im, truth = records.cell_alone(14, (225, 130, 130))
+save("cell_alone_pale", im, 60, [truth])
+im, truth = records.strip()
+save("strip", im, 70, [truth])
+# its first line without its top
+save("strip_cut", im.crop((0, 7, im.width, im.height)), 50, [truth])
 # a long cell with marked lines
 im, truth = records.long()
 save("record_long", im, 90, [truth])

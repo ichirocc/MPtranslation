@@ -107,14 +107,24 @@ pub fn printed(w: usize, h: usize, lines: &[[usize; 4]], texts: &[(&str, f32, f3
             size: 24.0,
             ink: 0x202020,
             cut: false,
+            tiny: false,
         })
         .collect();
     let dw = unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED).unwrap() };
     draw(&dw, &p, &placed).unwrap()
 }
 
-/// The picture with its translations (by frame), and how many of them had no room.
-pub fn translated(seen: &Seen, texts: &[Option<String>]) -> Result<(Picture, Vec<usize>)> {
+/// The picture with its translations.
+pub struct Drawn {
+    /// the original, larger and with the blank rows that long translations needed; None: as it was
+    pub roomier: Option<Seen>,
+    pub picture: Picture,
+    /// the frames whose translation is very small or had no room even so
+    pub cut: Vec<usize>,
+}
+
+/// `texts`: by frame.
+pub fn translated(seen: &Seen, texts: &[Option<String>]) -> Result<Drawn> {
     let dw: IDWriteFactory = unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)? };
     let measure = |t: &str, size: f32, w: f32| {
         let mut m = DWRITE_TEXT_METRICS::default();
@@ -123,9 +133,21 @@ pub fn translated(seen: &Seen, texts: &[Option<String>]) -> Result<(Picture, Vec
             Err(_) => (f32::MAX, f32::MAX),
         }
     };
+    let larger = seen.larger();
+    let roomier = larger.as_ref().unwrap_or(seen).roomier(texts, &measure);
+    let roomier = roomier.or(larger);
+    let seen = roomier.as_ref().unwrap_or(seen);
     let (bare, placed) = overlay::compose(&seen.page, &seen.picture, texts, &measure);
-    let cut = placed.iter().filter(|p| p.cut).map(|p| p.frame).collect();
-    Ok((draw(&dw, &bare, &placed)?, cut))
+    let cut = placed
+        .iter()
+        .filter(|p| p.cut || p.tiny)
+        .map(|p| p.frame)
+        .collect();
+    Ok(Drawn {
+        picture: draw(&dw, &bare, &placed)?,
+        roomier,
+        cut,
+    })
 }
 
 fn info(p: &Picture) -> BITMAPINFO {
@@ -195,7 +217,7 @@ fn draw(dw: &IDWriteFactory, bare: &Picture, placed: &[Placed]) -> Result<Pictur
             None,
         );
         for p in placed {
-            if p.cut {
+            if p.cut || p.tiny {
                 let orange = rt.CreateSolidColorBrush(&color(0xE07000), None)?;
                 let r = D2D_RECT_F {
                     left: p.x - 2.0,
@@ -204,6 +226,8 @@ fn draw(dw: &IDWriteFactory, bare: &Picture, placed: &[Placed]) -> Result<Pictur
                     bottom: p.y + p.h + 2.0,
                 };
                 rt.DrawRectangle(&r, &orange, (p.size / 10.0).max(2.0), None);
+            }
+            if p.cut {
                 continue;
             }
             let ink = rt.CreateSolidColorBrush(&color(p.ink), None)?;
@@ -296,7 +320,7 @@ const HINT: f32 = 48.0;
 const LARGER: f32 = 2.5;
 const LARGEST: f32 = 8.0;
 /// letters lower than this (in DIPs) cannot be read; they are then shown this high
-const READABLE: (f32, f32) = (11.0, 15.0);
+const READABLE: (f32, f32) = (13.0, 18.0);
 
 thread_local! {
     static VIEW: RefCell<Option<View>> = const { RefCell::new(None) };
@@ -767,6 +791,9 @@ impl View {
                 if self.chosen == Some(i) {
                     p.fill_a(r, 4.0, theme::ON_PAPER, 0.14)?;
                     p.ring(r, 4.0, theme::ON_PAPER)?;
+                } else if !f.mark.is_empty() && !original {
+                    // no colour over the letters that are to be read
+                    p.ring(r, 4.0, c.look)?;
                 } else if !f.mark.is_empty() {
                     p.fill_a(r, 4.0, c.look, 0.26)?;
                 } else if row.is_some() && f.row == row {
@@ -787,7 +814,7 @@ impl View {
         let Some(f) = self.chosen.and_then(|i| self.show.items.get(i)) else {
             let n = self.marks();
             let cut = self.show.items.iter().any(|i| i.cut);
-            let more = "橙色の枠は、長くて入らなかった訳です。押すと全部読めます";
+            let more = "橙色の枠は、訳の字が小さい所です。押すと大きく読めます";
             let (t, rgb) = if n > 0 {
                 let t = format!("⚠ 確かめてほしい所が{n}か所あります");
                 let more = format!("{t}。{more}");
@@ -1440,6 +1467,8 @@ mod tests {
             "record_long_150",
             "record_desk",
             "record_desk_150",
+            "cell_alone",
+            "strip",
         ] {
             let dir = std::env::var("MAGI_LAYOUTS").unwrap();
             let bytes = std::fs::read(format!("{dir}/{name}.png")).unwrap();
@@ -1451,17 +1480,20 @@ mod tests {
                 job.done(&word.repeat(n.div_ceil(12)));
             }
             let texts = seen.page.by_frame(&job.cells(), &job.kept());
-            let (p, cut) = translated(&seen, &texts).unwrap();
-            assert_eq!((p.w, p.h), (seen.picture.w, seen.picture.h));
+            let d = translated(&seen, &texts).unwrap();
+            let (p, cut) = (d.picture, d.cut);
+            let as_was = d.roomier.as_ref().unwrap_or(&seen);
+            assert_eq!((p.w, p.h), (as_was.picture.w, as_was.picture.h));
             assert!(p.px != seen.picture.px);
             let f = png(&p).unwrap();
             // what was drawn can be read back
             assert!(f.starts_with(b"\x89PNG"));
             std::fs::write(to.join(format!("{name}.png")), f).unwrap();
             println!(
-                "DRAWN {name} {} frames, {} cut",
+                "DRAWN {name} {} frames, {} cut, {} rows more",
                 seen.page.frames.len(),
-                cut.len()
+                cut.len(),
+                p.h as i32 - seen.picture.h as i32
             );
         }
     }

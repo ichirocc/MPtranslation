@@ -74,6 +74,8 @@ pub fn usual() -> Option<&'static CharModel> {
 /// The text with each such letter as its neighbours want it, and what of it is to be looked
 /// at (0かO).
 pub fn settle(t: &str) -> (String, Vec<String>) {
+    // 一郎: nothing else stands before that letter as a stroke
+    let t = &t.replace("-郎", "一郎").replace("ー郎", "一郎");
     let (t, mut look) = signs(&litres(&oxygen(t)));
     look.extend(bare_m(&t));
     match &*USUAL {

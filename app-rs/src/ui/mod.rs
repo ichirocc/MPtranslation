@@ -189,6 +189,8 @@ struct Kept {
     seen: Seen,
     dst: String,
     translated: Vec<Option<String>>,
+    /// the frames whose translation failed: their Japanese stays, with a mark
+    lost: Vec<bool>,
     doubts: Vec<String>,
 }
 
@@ -200,11 +202,14 @@ impl Kept {
             if f.text.is_empty() {
                 m.push("字があるのに読めませんでした。日本語を入れると訳せます".into());
             }
+            if self.lost.get(i) == Some(&true) {
+                m.push("訳せませんでした。日本語を直すと、もう一度訳します".into());
+            }
             if !f.doubt.is_empty() {
                 m.push(format!("読みの確認：{}", f.doubt.join("、")));
             }
             if f.clipped {
-                m.push("最後の行が途中で切れているかもしれません".into());
+                m.push("文の端が切れているようです。広めに切り取ると全部訳せます".into());
             }
             if let Some(d) = self.doubts.get(i).filter(|d| !d.is_empty()) {
                 m.push(format!("訳の{d}"));
@@ -2429,6 +2434,7 @@ impl App {
             seen,
             dst: self.target_lang.clone(),
             translated: Vec::new(),
+            lost: Vec::new(),
             doubts: Vec::new(),
         });
     }
@@ -2439,23 +2445,25 @@ impl App {
             return self.status("この画像はもう残っていません。もう一度貼ってください");
         };
         match picture::translated(&p.seen, &p.translated) {
-            Ok((t, cut)) => {
+            Ok(d) => {
+                let seen = d.roomier.as_ref().unwrap_or(&p.seen);
                 let item = |((i, f), mark): ((usize, &crate::page::Frame), String)| picture::Item {
                     place: f.place.clone(),
                     ja: f.text.clone(),
                     translated: p.translated.get(i).cloned().flatten(),
                     mark,
                     row: f.cell.map(|c| c.0),
-                    cut: cut.contains(&i),
+                    cut: d.cut.contains(&i),
                     // the sides of a line change when it is written from top to bottom
                     letters: f.parts.iter().map(|p| p.h.min(p.w)).fold(0.0, f32::max),
                 };
-                let frames = p.seen.page.frames.iter().enumerate();
+                let frames = seen.page.frames.iter().enumerate();
+                let items = frames.zip(p.marks()).map(item).collect();
                 let shown = picture::Shown {
                     key,
-                    original: p.seen.picture.clone(),
-                    translated: t,
-                    items: frames.zip(p.marks()).map(item).collect(),
+                    original: seen.picture.clone(),
+                    translated: d.picture,
+                    items,
                 };
                 picture::show(self.hwnd, self.ui_font, shown);
                 self.layout();
@@ -2475,8 +2483,13 @@ impl App {
             return false;
         };
         let cells = b.job.cells();
+        let kept = b.job.kept();
+        p.lost.resize(p.seen.page.frames.len(), false);
         if let Some(i) = b.frame {
-            let whole = p.seen.page.of_frame(i, &cells, &b.job.kept());
+            let whole = p.seen.page.of_frame(i, &cells, &kept);
+            if let Some(l) = p.lost.get_mut(i) {
+                *l = whole.is_none() && kept.contains(&false);
+            }
             if let Some(t) = p.translated.get_mut(i) {
                 *t = whole;
             }
@@ -2484,14 +2497,18 @@ impl App {
             if cells.iter().all(Option::is_none) {
                 return false;
             }
-            p.translated = p.seen.page.by_frame(&cells, &b.job.kept());
+            p.translated = p.seen.page.by_frame(&cells, &kept);
+            for (i, l) in p.lost.iter_mut().enumerate() {
+                let own = kept.get(p.seen.page.cells_of(i)).unwrap_or(&[]);
+                *l = p.translated[i].is_none() && own.contains(&false);
+            }
         }
         let (ja, tr) = (p.seen.page.text(), p.seen.page.text_with(&p.translated));
         let head = picture_head(&p.seen.page);
         let thumb = match picture::translated(&p.seen, &p.translated) {
-            Ok((t, cut)) => {
+            Ok(d) => {
                 let (w, h) = self.chat.thumb_room();
-                Some((t.shrunk(w, h), cut.len()))
+                Some((d.picture.shrunk(w, h), d.cut.len()))
             }
             Err(e) => {
                 log(&format!("picture not drawn: {e}"));
@@ -2510,7 +2527,7 @@ impl App {
             }
             if let Some(n) = cut.filter(|n| *n > 0) {
                 bubble.head += &format!(
-                    "\n⚠ 訳が長くて画像に入らない所が{n}か所（オレンジの枠）。訳の全文は画像の上にあります"
+                    "\n⚠ 訳が長くて字がとても小さい所が{n}か所（オレンジの枠）。訳の全文は画像の上にあります"
                 );
             }
             bubble.invalidate();
@@ -4999,6 +5016,7 @@ mod tests {
                 seen: Seen { page, picture },
                 dst: "ne".into(),
                 translated: tr,
+                lost: Vec::new(),
                 doubts: Vec::new(),
             });
             a.show_picture(key);

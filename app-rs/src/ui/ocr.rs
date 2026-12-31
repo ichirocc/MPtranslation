@@ -434,6 +434,7 @@ fn gaps(
         }
         page.marks();
         page.same_names();
+        page.cut_off(&gray);
     };
     let mut page = compose(&read);
     let gaps = page::unread(&clear, &read);

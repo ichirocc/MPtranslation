@@ -536,3 +536,33 @@ def pale():
     truth += ["一日の予定", "時間\tリズム\t手伝いの必要なこと"] + left
     truth += ["日々の記録", "実日時\tリズム\tデータ\tその時の様子\t記録者\t日報"] + right
     return im, "\n".join(truth)
+
+
+# A cell cut out alone, the lines wrapped wherever the cell ended, even inside a word.
+NOTE = ["体温：36℃、血圧（上/下）：120/70、酸素飽和度：98%、脈", "拍：60回/分",
+        "夕食の後に少し咳が出たため、水分にとろみを付けてお出しする", "。食後は座って過ごされる。明日の朝も様子を見る。次女様に連",
+        "絡済み。また同じ事があれば病院へ行くことを希望すると次", "女様が話される。"]
+
+
+def cell_alone(size=28, ink=(200, 60, 60)):
+    f = ImageFont.truetype(path_, size)
+    im = Image.new("RGB", (int(max(f.getlength(l) for l in NOTE)) + 30, len(NOTE) * (size + 4) + 6), (246, 247, 249))
+    d = ImageDraw.Draw(im)
+    for i, l in enumerate(NOTE):
+        d.text((4, 3 + i * (size + 4)), l, font=f, fill=ink)
+    return im, "".join(NOTE[:2]) + "\n" + "".join(NOTE[2:])
+
+
+def strip(size=28):
+    """Two lines out of a row of the table: the name, the time, and a note that goes on past the right edge."""
+    f = ImageFont.truetype(path_, size)
+    im = Image.new("RGB", (920, 2 * size + 8), (246, 247, 249))
+    d = ImageDraw.Draw(im)
+    d.text((10, 3), "例田", font=f, fill="black")
+    d.text((10 + 3 * size, 3), "一郎", font=f, fill="black")
+    d.text((222, 3), "15:30", font=f, fill="black")
+    d.text((326, 3), "娘様が来られ、居室にて約20分間お話しに", font=f, fill="black")
+    d.text((326, 5 + size), "なる。娘様より手作りのいちごジャムを頂", font=f, fill="black")
+    for x in (194, 318):
+        d.line([(x, 0), (x, im.height)], fill=(40, 40, 90), width=2)
+    return im, "例田 一郎\t15:30\t娘様が来られ、居室にて約20分間お話しになる。娘様より手作りのいちごジャムを頂"
