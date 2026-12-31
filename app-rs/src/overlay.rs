@@ -454,7 +454,9 @@ impl Seen {
                 let (tw, th) = measure(text, share * 1.05 * high, w);
                 let n = (th + 0.5 * high).ceil() as usize;
                 let n = n.saturating_sub(room.b - room.t);
-                (tw <= w && n > 0 && n <= left).then_some(n)
+                // a long text in a narrow button would pull the whole picture apart
+                let fair = n as f32 <= w.max(6.0 * high);
+                (tw <= w && n > 0 && n <= left && fair).then_some(n)
             });
             let Some(n) = rows else {
                 continue;

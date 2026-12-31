@@ -76,6 +76,7 @@ pub fn usual() -> Option<&'static CharModel> {
 pub fn settle(t: &str) -> (String, Vec<String>) {
     // 一郎: nothing else stands before that letter as a stroke
     let t = &t.replace("-郎", "一郎").replace("ー郎", "一郎");
+    let t = &words(t);
     let (t, mut look) = signs(&litres(&oxygen(t)));
     look.extend(bare_m(&t));
     match &*USUAL {
@@ -86,6 +87,28 @@ pub fn settle(t: &str) -> (String, Vec<String>) {
         }
         None => (t, look),
     }
+}
+
+/// Words of a record in a small pixel font, as they were read where no such word exists.
+const NO_WORDS: &[(&str, &str)] = &[
+    ("血庄", "血圧"),
+    ("幅吐", "嘔吐"),
+    ("誤燕", "誤嚥"),
+    ("再人居", "再入居"),
+    ("惠化", "悪化"),
+    ("恵化", "悪化"),
+    ("移秉", "移乗"),
+    ("体干", "体幹"),
+];
+
+fn words(t: &str) -> String {
+    NO_WORDS.iter().fold(t.to_string(), |t, (read, word)| {
+        // 布団を一体干した
+        match *read == "体干" && (t.contains("体干し") || t.contains("体干す")) {
+            true => t,
+            false => t.replace(read, word),
+        }
+    })
 }
 
 fn japanese_letter(c: char) -> bool {
@@ -413,6 +436,8 @@ mod tests {
     fn by_the_letters_around() {
         for (read, want) in [
             ("ロ腔ケア", "口腔ケア"),
+            ("血庄(高/低)：120/70", "血圧(高/低)：120/70"),
+            ("夜間に幅吐あり、誤燕に注意", "夜間に嘔吐あり、誤嚥に注意"),
             ("タ食後に薬を飲む", "夕食後に薬を飲む"),
             ("右手にカが入らない", "右手に力が入らない"),
             ("力ーテンを閉める", "カーテンを閉める"),

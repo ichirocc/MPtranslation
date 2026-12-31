@@ -1903,6 +1903,44 @@ impl Laid {
 
 // ---------------- doubtful numbers ----------------
 
+/// 112みどり病院受診予定: three or four digits before a visit that name no unit can be a date
+/// whose stroke was lost (1/12, 11/2). Only to be looked at: which one it was is not known.
+fn lost_slash(t: &str) -> Vec<String> {
+    const VISIT: [&str; 7] = ["受診", "通院", "入院", "退院", "外来", "往診", "予定"];
+    const UNIT: &str = "年月日時分秒回人名個錠本枚歩件号番円度割点歳才床室階食杯滴単";
+    let mut out = Vec::new();
+    for s in t.split(['。', '\n', '\t']) {
+        let cs: Vec<char> = s.chars().collect();
+        let mut i = 0;
+        while i < cs.len() {
+            let n = cs[i..].iter().take_while(|c| c.is_ascii_digit()).count();
+            let apart = |c: &char| !".:/,・．：-－".contains(*c) && !c.is_ascii_alphanumeric();
+            let alone = i == 0 || apart(&cs[i - 1]);
+            let next = cs.get(i + n);
+            let word = next.is_some_and(|c| japanese(*c) && !UNIT.contains(*c));
+            if (3..=4).contains(&n) && alone && word {
+                let d: String = cs[i..i + n].iter().collect();
+                let rest: String = cs[i + n..].iter().take(20).collect();
+                let date = (1..n).any(|k| {
+                    let part = |s: &str, most: u32| {
+                        !s.starts_with('0') && s.parse::<u32>().is_ok_and(|v| v <= most)
+                    };
+                    part(&d[..k], 12) && part(&d[k..], 31)
+                });
+                if date && VISIT.iter().any(|v| rest.contains(v)) {
+                    out.push(format!("{d}は日付？"));
+                }
+            }
+            i += n.max(1);
+        }
+    }
+    out
+}
+
+fn japanese(c: char) -> bool {
+    ('ぁ'..='ヺ').contains(&c) || ('一'..='龥').contains(&c)
+}
+
 /// Numbers whose form looks broken, as read: a space inside (0. 25mg, 1 2 00), a point or a
 /// colon that stands off (7 .30). They are shown, never put right.
 pub fn broken_numbers(t: &str) -> Vec<String> {
@@ -1968,6 +2006,7 @@ pub fn broken_numbers(t: &str) -> Vec<String> {
         let from = i - cs[..i].iter().rev().take(3).take_while(word).count();
         out.push(cs[from..end].iter().collect());
     }
+    out.extend(lost_slash(t));
     let mut i = 0;
     while i < cs.len() {
         if !cs[i].is_ascii_digit() {
@@ -2727,6 +2766,16 @@ pub fn share_right(got: &str, want: &str) -> usize {
 mod tests {
     use super::*;
     use serde_json::Value;
+
+    #[test]
+    fn a_date_that_lost_its_stroke() {
+        let mark = |t: &str| broken_numbers(t);
+        assert_eq!(mark("悪化なし。112みどり病院受診予定。"), ["112は日付？"]);
+        assert!(mark("1/12みどり病院受診予定。").is_empty());
+        assert!(mark("水分200ml、受診予定なし").is_empty());
+        assert!(mark("112号室へ入院予定").is_empty());
+        assert!(mark("食後に450歩いて外来へ").is_empty());
+    }
 
     #[test]
     fn a_heading_keeps_both_marks() {
