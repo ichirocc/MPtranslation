@@ -334,6 +334,9 @@ fn clear_print(p: &Picture, h: f32) -> Gray {
     p.gray().dark_on_light(r).flat(r).evened(r)
 }
 
+/// A photo is read once more at this share of its size.
+const SMALLER: f32 = 0.6;
+
 /// The reading of the finer reader (and its other one), unless it is worse than what Windows read.
 fn second(fine: &Reader, read: &Read, picture: &Picture) -> Option<(Read, Read)> {
     let t = std::time::Instant::now();
@@ -347,6 +350,28 @@ fn second(fine: &Reader, read: &Read, picture: &Picture) -> Option<(Read, Read)>
         }
     };
     let text = |r: &Read| page::compose(r, &Rules::default()).text();
+    // A photo of a screen has stripes that tear its lines: smaller they are gone. (Not for a
+    // picture of the screen itself: its letters are as fine as they can be.)
+    let photo = picture.w.max(picture.h) >= 2000 && !picture.gray().is_shot();
+    let small = photo.then(|| {
+        let size = |v: usize| (v as f32 * SMALLER) as usize;
+        fine.read(&picture.shrunk(size(picture.w), size(picture.h)))
+    });
+    let new = match small {
+        Some(Ok(s)) => {
+            let s = (s.0.shrunk(SMALLER), s.1.shrunk(SMALLER));
+            let (a, b) = (text(&s.0), text(&new.0));
+            let score = paste::reading_score;
+            let better = score(&a) > score(&b) && 10 * digits(&a) >= 9 * digits(&b);
+            crate::settings::log(&format!("photo read smaller, used: {better}"));
+            if better {
+                s
+            } else {
+                new
+            }
+        }
+        _ => new,
+    };
     let used = as_good(&text(&new.0), &text(read));
     crate::settings::log(&format!("second reader: {ms} ms, used: {used}"));
     used.then_some(new)
