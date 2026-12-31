@@ -5,7 +5,8 @@ use crate::phrases::{phrase_key, PhraseBook, ViPhrases};
 use crate::post::ne_digits;
 use crate::text_util;
 use crate::word_table::WordTable;
-use std::sync::Arc;
+use fancy_regex::Regex;
+use std::sync::{Arc, LazyLock};
 
 /// Questions of the kinds that decide what a short answer means (はい to "is it not painful?").
 const ASKED: [&str; 4] = [
@@ -16,6 +17,13 @@ const ASKED: [&str; 4] = [
 ];
 /// Shorter than this a sentence may mean what was said before it (the length `near` asks for).
 const MIN_CHARS: usize = 7;
+
+/// A short order says itself what it means (止めて, 離さないで, 看護師を呼んでください): not 見て or 食べて, which may
+/// tell of something done.
+static ORDER: LazyLock<Regex> = LazyLock::new(|| {
+    let order = "^(?:.*(?:ないで|[てで](?:ください|下さい))|(?:今すぐ)?止めて|待って|離れて|逃げて|(?:救急車|看護師)を呼んで)[。！!]*$";
+    Regex::new(order).unwrap()
+});
 
 /// The user's words and the phrase books, apart from the translator, which is busy.
 #[derive(Default)]
@@ -37,7 +45,8 @@ impl Ready {
             return None;
         }
         let norm = crate::prep::normalize(&crate::prep::standard(&said));
-        if phrase_key(&norm).chars().count() < MIN_CHARS
+        if (phrase_key(&norm).chars().count() < MIN_CHARS
+            && !ORDER.is_match(&norm).unwrap_or(false))
             || ASKED.iter().any(|q| crate::prep::clarify(q, &norm) != norm)
         {
             return None;
@@ -71,6 +80,16 @@ mod tests {
         let ne = PhraseBook::builtin().lookup_ja_ne(ja).unwrap();
         assert_eq!(r.answer(ja, "ja", "ne").as_deref(), Some(ne.as_str()));
         assert!(r.answer("えっと、駅はどこですか？", "ja", "vi").is_some());
+    }
+
+    #[test]
+    fn a_short_order_does_not_wait() {
+        let r = ready();
+        for t in ["飲ませないで", "救急車を呼んで！", "離れて"] {
+            for to in ["ne", "vi"] {
+                assert!(r.answer(t, "ja", to).is_some(), "{t} {to}");
+            }
+        }
     }
 
     #[test]

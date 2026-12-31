@@ -13,6 +13,8 @@
 文の終わりの見分けと聞き取りの試し 3 つ（magi.496、PR 213・214、依頼 22）も写しました。どれも既定はオフです。写すのは音声の担当です。
 
 - 文の終わりの見分け：`core-rs/src/sentence_end.rs` は `SentenceEnd.java`、`core/data/sentence_end.tsv` は `app/src/main/resources/jane/` の写し（中身は変えない）。
+- 定型文の仮訳（`DraftPhrases`）：転倒、身体拘束と権利、看取りの 84 文は、訳の下に「仮訳（母語話者は未確認）」と出します（`core-rs/src/drafts.rs`、状態 `phrase_draft`）。短い禁止と緊急の言い方は、前の文を待たずに出します（`ready.rs` の `ORDER`）。
+- 先頭の文が定型文のとき（`PhraseBook.leading`）：その訳を答えの書き出しとしてモデルに渡し、残りだけを訳させます（`translator.rs` の `lead`、手順の記録は `+lead`）。
 - 話の途中で切らない（`Recorder.holdForVoice`）：大きさの線を下回っても、声の高さがあって部屋の音より 2 dB 大きい間は、最大 1 秒、区切りを続けます（`vad.rs` の `SOFT_VOICE_MS`、`room.rs` の `above_room`）。公開の録音 34 文の後ろ半分を 8〜12 dB 小さくすると、消えた声は 18〜22% から 7〜12% になりました。声の高さは音の大きさに関係なく調べるので、Android 版の「調べる音だけ 24 dB 大きくする」は要りません。
 - 文が終わったらすぐ訳す（`EndAtSentence`）：この版には 1 フレーム 32 ms の声の検出器が無く、100 ms ごとの大きさで見ているので、声がとだえて 0.3 秒で先に聞き取ります（`vad.rs` の `PAUSE_MS`。Android 版は検出器の 0.3 秒＋0.1 秒）。区切るときと同じ音を渡すので、後で同じ所で終わったら、その結果をそのまま使います。
 - 話す人ごとに分ける（`SpeakerSplit`）：`speaker.rs` の決まりと数は同じ。CAM++ の計算は `nn/campplus.rs` に書き直しました（ONNX Runtime との差は 1 要素で 0.00001 以下。同じ印を渡すと、試した 50 本すべてで Android 版の決まりと同じ所で切れます）。声の検出器の代わりに、声の高さのある所を話している所とします（`voice::speech`）。

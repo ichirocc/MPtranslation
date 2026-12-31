@@ -50,6 +50,8 @@ struct Run<'a, H> {
     /// what the larger model has answered: it would say the same again
     answered: HashSet<String>,
     far_answer: bool,
+    /// a text and its first sentences as the phrase book has them: the start of the first answer to it, not of a retry
+    lead: Option<(String, String)>,
 }
 
 /// The same text without punctuation, symbols and spaces is empty: nothing for the model.
@@ -126,6 +128,7 @@ impl State {
             retry_turns: 0,
             answered: HashSet::new(),
             far_answer: false,
+            lead: None,
         };
         if run.s.set.cold_no_history && !way.no_history {
             run.leave_out_if_unread(text, cold_at);
@@ -323,7 +326,11 @@ impl<H: Host> Run<'_, H> {
         };
         let terms = self.terms(&m);
         let required = required(&terms);
-        let mut best = self.run(&m, &terms)?;
+        let first = (q.is_none() && !m.contains('\n')).then(|| self.books.phrases.leading(&norm));
+        self.lead = first.flatten().map(|l| (m.clone(), l));
+        let best = self.run(&m, &terms);
+        self.lead = None;
+        let mut best = best?;
         let who = retry::ja_person(&m);
         if retry::contradicts(who, &best.output) {
             best = self.with_ja_subject(&m, who, &terms, best)?;
@@ -1003,7 +1010,11 @@ impl<H: Host> Run<'_, H> {
         if !self.retrying {
             self.s.way(self.ja).cached = of_conversation;
         }
-        let prompt = build(src, tgt, text, history, terms, self.s.set.polite);
+        let mut begun = String::new();
+        if let Some((_, l)) = self.lead.take_if(|(of, _)| of == text) {
+            begun = l + " ";
+        }
+        let prompt = build(src, tgt, text, history, terms, self.s.set.polite) + &begun;
         if self.s.set.parts {
             let turns = match self.retrying {
                 true => self.retry_turns,
@@ -1015,7 +1026,7 @@ impl<H: Host> Run<'_, H> {
             }
             self.host.parts(&line);
         }
-        let draft = self.lines_before.clone() + &self.shown;
+        let draft = self.lines_before.clone() + &self.shown + &begun;
         let call = Call {
             slot,
             prompt: &prompt,
@@ -1023,7 +1034,7 @@ impl<H: Host> Run<'_, H> {
             repeats: if self.ja { traps::ja_repeats(text) } else { 0 },
             draft: self.showing.then_some(&draft[..]),
         };
-        self.host.complete(&call).map(read)
+        self.host.complete(&call).map(|out| read(begun + &out))
     }
 }
 
