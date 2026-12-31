@@ -159,6 +159,38 @@ fn greeting(ja: &str, lookup: impl Fn(&str) -> Option<String>, stop: &str) -> Op
 /// the other. One that is not there, or is too short to stand alone (大丈夫です。 answers something),
 /// leaves the whole to the model, which reads them together.
 fn sentences(ja: &str, lookup: impl Fn(&str) -> Option<String>, stop: &str) -> Option<String> {
+    let parts = parts(ja);
+    if parts.len() < 2 {
+        return None;
+    }
+    let (n, out) = known(&parts, lookup, stop);
+    (n == parts.len()).then_some(out)
+}
+
+fn ends_ne(s: &str) -> bool {
+    s.ends_with(['।', '.', '?', '!', '…'])
+}
+
+/// The translations of the first sentences that are in the book, and how many they are.
+fn known(parts: &[&str], lookup: impl Fn(&str) -> Option<String>, stop: &str) -> (usize, String) {
+    let mut out = String::new();
+    for (n, part) in parts.iter().enumerate() {
+        let known = (!near::key(part).is_empty()).then(|| lookup(part));
+        let Some(v) = known.flatten() else {
+            return (n, out);
+        };
+        if !out.is_empty() {
+            if !ends_ne(&out) {
+                out.push_str(stop);
+            }
+            out.push(' ');
+        }
+        out.push_str(&v);
+    }
+    (parts.len(), out)
+}
+
+fn parts(ja: &str) -> Vec<&str> {
     let ends = |c: char| "。！？!?".contains(c);
     let mut parts = Vec::new();
     let mut from = 0;
@@ -174,24 +206,7 @@ fn sentences(ja: &str, lookup: impl Fn(&str) -> Option<String>, stop: &str) -> O
     if !rest.is_empty() {
         parts.push(rest);
     }
-    if parts.len() < 2 {
-        return None;
-    }
-    let mut out = String::new();
-    for part in parts {
-        if near::key(part).is_empty() {
-            return None;
-        }
-        let v = lookup(part)?;
-        if !out.is_empty() {
-            if !out.ends_with(['।', '.', '?', '!', '…']) {
-                out.push_str(stop);
-            }
-            out.push(' ');
-        }
-        out.push_str(&v);
-    }
-    Some(out)
+    parts
 }
 
 /// The lookup key of a Nepali sentence: the spelling variants Nepali writers mix
@@ -389,6 +404,19 @@ impl PhraseBook {
             .or_else(|| greeting(ja, |t| self.lookup_ja_ne(t), "। "))
             .or_else(|| self.near_ja_ne(ja))
             .or_else(|| sentences(ja, |t| self.lookup_ja_ne(t), "।"))
+    }
+
+    /// The first sentences of `ja` from the book when others follow that are not in it: the start of the model's answer.
+    pub fn leading(&self, ja: &str) -> Option<String> {
+        let parts = parts(ja);
+        let (n, mut out) = known(&parts, |t| self.lookup_ja_ne(t), "।");
+        if n == 0 || n == parts.len() {
+            return None;
+        }
+        if !ends_ne(&out) {
+            out.push('।');
+        }
+        Some(out)
     }
 
     /// A sentence that differs from a line only by what `near` takes away.

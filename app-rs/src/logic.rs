@@ -98,12 +98,16 @@ fn has_hint(text: &str, hints: &[&str]) -> bool {
     })
 }
 
+/// Under a phrase of the book that no native speaker has read yet.
+pub const DRAFT: &str = "仮訳（母語話者は未確認）";
+
 /// What a check doubts in the translation just made (否定・数字), None for any other status.
 pub fn doubt_kinds(status: &str) -> Option<String> {
     Some(match status {
         "check_numbers" => "数字".into(),
         "check_language" => "言語".into(),
         "output_truncated" => "途中で切れた訳".into(),
+        "phrase_draft" => "仮訳の定型文".into(),
         s if s.starts_with("check_meaning:") => {
             let l = check_label(s);
             let from = l.find('「').map_or(0, |i| i + '「'.len_utf8());
@@ -163,6 +167,7 @@ pub fn status_label(st: &str, last_latency: &str) -> String {
         "mic_disconnected" => "マイクが切断されました".into(),
         "output_truncated" => "⚠ 訳文が長すぎて途中で切れました".into(),
         "translation_empty" => "翻訳結果が空でした（言い換えてください）".into(),
+        "phrase_draft" => DRAFT.into(),
         "check_numbers" => "⚠ 訳文の数字と単位を確認してください".into(),
         "check_language" => "⚠ 訳文が目的の言語ではありません".into(),
         "idle" if last_latency.is_empty() => "待機中".into(),

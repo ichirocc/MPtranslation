@@ -1431,7 +1431,10 @@ impl App {
         let Some(b) = self.last_done.and_then(|k| self.chat.get(k)) else {
             return;
         };
-        let line = format!("⚠ {what}を確かめてください");
+        let line = match st {
+            "phrase_draft" => logic::DRAFT.to_string(),
+            _ => format!("⚠ {what}を確かめてください"),
+        };
         if !b.note.contains(&line) {
             if !b.note.is_empty() {
                 b.note.push('\n');

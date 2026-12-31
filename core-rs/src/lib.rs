@@ -15,6 +15,7 @@ pub mod asr;
 pub mod bench;
 pub mod capture;
 pub mod denoise;
+pub mod drafts;
 pub mod fbank;
 pub mod kaldi;
 pub mod latin_case;

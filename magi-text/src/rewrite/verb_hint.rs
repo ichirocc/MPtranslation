@@ -42,8 +42,15 @@ pub fn fit(text: &str, source: &str, target: &str) -> String {
     let Some(from) = text.find(source).filter(|_| !source.is_empty()) else {
         return same();
     };
+    let goes_on = text[from + source.len()..].starts_with('、');
+    // बन्द गर्नु हुँदैन, "must not": before 、 it is "without" as well (電気を消さないで、待ってください)
+    if let Some(verb) = target.strip_suffix("नु हुँदैन") {
+        if source.ends_with("ないで") && goes_on {
+            let last = verb.rfind(' ').map_or(0, |i| i + 1);
+            return without(source, &format!("{}न{}", &verb[..last], &verb[last..]));
+        }
+    }
     if let Some(request) = target.strip_suffix("नुहोस्") {
-        let goes_on = text[from + source.len()..].starts_with('、');
         return if source.ends_with("ないで") && goes_on {
             without(source, request)
         } else {

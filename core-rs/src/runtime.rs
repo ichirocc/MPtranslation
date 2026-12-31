@@ -1825,6 +1825,9 @@ impl Runtime {
         }
         // Warnings for the reader; the translation is still shown.
         if shown && !tr.is_empty() {
+            if task.dst == "ne" && crate::drafts::is_draft(&tr) {
+                self.notify_status("phrase_draft");
+            }
             let said = if outcome.input.is_empty() {
                 &task.text
             } else {

@@ -60,6 +60,7 @@ static PHRASES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
 static BEFORE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.BEFORE"));
 static KANJI_BEFORE: LazyLock<Regex> =
     LazyLock::new(|| tables::pattern("JaNumberPhrases.KANJI_BEFORE"));
+static PRESSURE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.PRESSURE"));
 static NOT_YET: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.NOT_YET"));
 static TENTHS: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.TENTHS"));
 static SHARE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.SHARE"));
@@ -100,6 +101,12 @@ pub fn ja_input(ja: &str) -> String {
     if t.contains("分前") {
         t = j::replace_all_with(&KANJI_BEFORE, &t, |c| {
             crate::check::numbers::to_digits(j::group(c, 0))
+        });
+    }
+    // 血圧が上百八十、下百十です: the lower one came out as 11
+    if t.contains("血圧") {
+        t = j::replace_all_with(&PRESSURE, &t, |c| {
+            crate::check::numbers::parse(j::group(c, 0)).to_string()
         });
     }
     let t = j::replace_all_with(&BEFORE, &t, |c| {

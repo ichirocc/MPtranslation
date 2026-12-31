@@ -265,6 +265,9 @@ pub struct Translator {
     draft: RefCell<Option<DraftSink>>,
     /// True while that first translation is being written.
     drafting: std::cell::Cell<bool>,
+    /// The first sentences of the text as the phrase book has them: the start of the first answer to it, not of
+    /// another try (`PhraseBook::leading`).
+    lead: RefCell<Option<String>>,
     /// Instead of `time_limit`, for measurements.
     fixed_limit: Option<std::time::Duration>,
     /// When the translation being made counts as slow (None: not looked at, as for `warm`, or told).
@@ -339,6 +342,7 @@ impl Translator {
             tone: true,
             draft: RefCell::new(None),
             drafting: std::cell::Cell::new(false),
+            lead: RefCell::new(None),
             fixed_limit: None,
             slow_at: std::cell::Cell::new(None),
             slow: None,
@@ -738,6 +742,11 @@ impl Translator {
         if !valid() {
             return res;
         }
+        // The first sentences are in the book, the ones after them are not: the model reads all of it and writes
+        // only the rest.
+        let lead = ((src_code, dst_code) == ("ja", "ne") && self.phrase_answers && !written_out)
+            .then(|| self.phrases.leading(&text))
+            .flatten();
 
         let hist = {
             let h = self.history.entry(pair.clone()).or_default();
@@ -988,8 +997,10 @@ impl Translator {
         let mut best = Cand::default();
         // the first translation is shown while it is written (set_draft)
         self.drafting.set(true);
+        self.lead.replace(lead.filter(|_| !text.contains('\n')));
         let first_ok = cand(self, &text, true, true, true, &mut best, &mut err);
         self.drafting.set(false);
+        self.lead.take();
         if !first_ok {
             res.err = err;
             return res;
@@ -1803,6 +1814,12 @@ impl Translator {
             *err = TransErr::DecodeError;
             return false;
         };
+        let mut tokens = tokens;
+        let begun = self.lead.take().map(|l| l + " ").unwrap_or_default();
+        if !begun.is_empty() && !self.tokenize(&mut tokens, &begun, false, false) {
+            *err = TransErr::DecodeError;
+            return false;
+        }
         let nt = tokens.len();
         if nt == 0 || nt >= HARD_PROMPT_LIMIT {
             *err = if nt >= HARD_PROMPT_LIMIT {
@@ -1823,7 +1840,8 @@ impl Translator {
             *err = TransErr::DecodeError;
             return false;
         }
-        let mut out: Vec<u8> = Vec::new();
+        let led = !begun.is_empty();
+        let mut out: Vec<u8> = begun.into_bytes();
         c.ended = false;
         // The Android app's loop guard (PlamoEngine.loopCut): the same 1-4 words three times
         // in a row (one more than the Japanese says them) stop the generation and the copies
@@ -1887,7 +1905,11 @@ impl Translator {
             }
         }
         // the loop guard's mark; the caller puts how the prompt was made in front
-        c.label = if looped.is_some() { "+looped" } else { "" }.to_string();
+        c.label = format!(
+            "{}{}",
+            if led { "+lead" } else { "" },
+            if looped.is_some() { "+looped" } else { "" }
+        );
         let s = match looped {
             Some(kept) => kept,
             None => text_util::strip_invalid_utf8(&out),
