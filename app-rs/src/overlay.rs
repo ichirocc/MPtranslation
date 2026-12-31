@@ -193,6 +193,30 @@ impl Picture {
         })
     }
 
+    /// The paper of a printed line of this height. Dense letters fill their box: then the paper
+    /// is what lies around it.
+    fn paper_of(&self, a: Area, high: usize) -> [u8; 4] {
+        let inside = self.paper(self.grown(a, [1; 4], |_| true));
+        let edge = high.div_ceil(6).max(2);
+        let rim = self.rim(self.grown(a, [edge; 4], |_| true), a);
+        match (luma(&inside) - luma(&rim)).abs() > 20 {
+            true => rim,
+            false => inside,
+        }
+    }
+
+    /// The middle of the colours between an area and one inside it.
+    fn rim(&self, a: Area, inside: Area) -> [u8; 4] {
+        let mut all: Vec<&[u8]> = (a.t..a.b)
+            .flat_map(|y| (a.l..a.r).map(move |x| (x, y)))
+            .filter(|&(x, y)| x < inside.l || x >= inside.r || y < inside.t || y >= inside.b)
+            .map(|(x, y)| self.at(x, y))
+            .collect();
+        all.sort_by_key(|c| luma(c));
+        let mid = all.get(all.len() / 2);
+        mid.map_or_else(|| self.paper(inside), |c| [c[0], c[1], c[2], c[3]])
+    }
+
     /// The colour of the print in an area: the middle of what differs most from the paper.
     fn ink(&self, a: Area, paper: [u8; 4]) -> u32 {
         let p = luma(&paper);
@@ -459,7 +483,8 @@ impl Seen {
             .filter_map(|b| p.area(b))
             .collect();
         let own = self.page.frames[frame].parts.first();
-        let paper = p.paper(own.and_then(|b| p.area(b))?);
+        let own = own.and_then(|b| p.area(b))?;
+        let paper = p.paper_of(own, own.b - own.t);
         let empty = |a: Area, y: usize, paper| {
             let s = Area {
                 t: y,
@@ -505,7 +530,11 @@ impl Seen {
         let mut page = self.page.clone();
         for (i, f) in page.frames.iter_mut().enumerate() {
             let low = f.place.y + f.place.h;
-            f.parts.iter_mut().for_each(moved);
+            // print is as high as it was: rows can only have come into the blank rim of its box
+            for b in &mut f.parts {
+                let above = more.iter().filter(|m| (m.0 as f32) < b.y + b.h / 2.0);
+                b.y += above.map(|m| m.1).sum::<usize>() as f32;
+            }
             moved(&mut f.place);
             // rows under its print are its own too
             let under = more.iter().filter(|m| m.2 == i && m.0 as f32 >= low - 1.0);
@@ -564,7 +593,7 @@ fn placed_in(
         print.sort_unstable();
         let high = print[print.len() / 2].max(4);
 
-        let paper = picture.paper(parts[0]);
+        let paper = picture.paper_of(parts[0], high);
         let ink = picture.ink(parts[0], paper);
         // Lines side by side (vertical writing): the largest group of one tier.
         let mut room = parts[0];
@@ -635,8 +664,7 @@ fn placed_in(
         for &a in &parts {
             // the paper beside each line of its own: a shadow, a band of colour
             let edge = high.div_ceil(6).max(2);
-            let around = picture.grown(a, [1; 4], |_| true);
-            let paper = picture.paper(around);
+            let paper = picture.paper_of(a, high);
             // over the edges of the letters, not over a ruled line
             let clear = |s: Area| 2 * picture.marks(s, paper) < size_of(s);
             let mut all = picture.grown(a, [edge; 4], clear);

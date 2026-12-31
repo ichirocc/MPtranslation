@@ -320,7 +320,7 @@ const HINT: f32 = 48.0;
 const LARGER: f32 = 2.5;
 const LARGEST: f32 = 8.0;
 /// letters lower than this (in DIPs) cannot be read; they are then shown this high
-const READABLE: (f32, f32) = (14.0, 18.0);
+const READABLE: (f32, f32) = (13.0, 18.0);
 
 thread_local! {
     static VIEW: RefCell<Option<View>> = const { RefCell::new(None) };

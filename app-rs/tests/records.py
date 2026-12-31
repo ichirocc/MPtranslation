@@ -539,17 +539,17 @@ def pale():
 
 
 # A cell cut out alone, the lines wrapped wherever the cell ended, even inside a word.
-NOTE = ["体温：36℃、血圧（上/下）：120/70、SpO2：98%、脈", "拍：60回/分",
+NOTE = ["体温：36℃、血圧（上/下）：120/70、酸素飽和度：98%、脈", "拍：60回/分",
         "夕食の後に少し咳が出たため、水分にとろみを付けてお出しする", "。食後は座って過ごされる。明日の朝も様子を見る。次女様に連",
         "絡済み。また同じ事があれば病院へ行くことを希望すると次", "女様が話される。"]
 
 
-def cell_alone(size=28):
+def cell_alone(size=28, ink=(200, 60, 60)):
     f = ImageFont.truetype(path_, size)
     im = Image.new("RGB", (int(max(f.getlength(l) for l in NOTE)) + 30, len(NOTE) * (size + 4) + 6), (246, 247, 249))
     d = ImageDraw.Draw(im)
     for i, l in enumerate(NOTE):
-        d.text((4, 3 + i * (size + 4)), l, font=f, fill=(200, 60, 60))
+        d.text((4, 3 + i * (size + 4)), l, font=f, fill=ink)
     return im, "".join(NOTE[:2]) + "\n" + "".join(NOTE[2:])
 
 
