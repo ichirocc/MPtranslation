@@ -31,6 +31,7 @@ pub mod subject;
 pub mod surnames;
 pub mod tables;
 mod verb_hint;
+mod vi_amounts;
 mod vi_names;
 mod vi_numbers;
 mod vi_requests;
@@ -46,6 +47,7 @@ pub use requests::{ja as ja_requests, ne as ne_requests};
 pub(crate) use requests::{not_but_do, not_without};
 pub use source_words::{ja as ja_words, ne as ne_words, vi as vi_words};
 pub(crate) use source_words::{rules, Rules};
+pub use vi_amounts::to_digits as vi_amounts;
 pub use vi_requests::rewrite as vi_requests;
 
 use crate::check::jregex as j;
@@ -190,9 +192,11 @@ fn said_by_me(t: String) -> String {
 /// its "yet" in 3 of 7 sentences.
 pub fn ja_input_vi(ja: &str) -> String {
     // 37度5分 came out as "five minutes"; for Nepali the numerals are read before this
-    let t = j::replace_all_with(&TENTHS, &ja_input(ja), |c| {
-        crate::check::numbers::to_digits(&j::nfkc(j::group(c, 0)))
-    });
+    let t = j::replace_all_with(
+        &TENTHS,
+        &ja_input(&crate::prep::amounts::to_digits(ja)),
+        |c| crate::check::numbers::to_digits(&j::nfkc(j::group(c, 0))),
+    );
     let t = subject::takes_medicine(&requests::ja_for_vi(&subject::on_a_round(&t)));
     let t = said_by_me(t);
     j::replace_java(&NOT_YET, &t, "$1今は$2", 0)
@@ -209,6 +213,12 @@ pub fn ne_written(ne: &str) -> String {
 /// (PlamoTranslator.neToJa after the number words).
 pub fn ne_input(ne: &str) -> String {
     ne_words(&ne_requests(ne))
+}
+
+/// ViNormalizer.forViJa, what the model reads: amounts and readings in digits, then `vi_input`. The stops come
+/// first, because none is put back into a text that has the point of a decimal in it.
+pub fn vi_said(vi: &str) -> String {
+    vi_input(&vi_amounts(&vi_stops::restore(vi)))
 }
 
 /// ViNormalizer.normalize: Vietnamese for vi -> ja. Misread words, requests with hãy,

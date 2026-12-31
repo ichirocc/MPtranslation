@@ -162,7 +162,7 @@ fn figure(w: &str) -> Option<i64> {
 }
 
 /// Character.isLetterOrDigit of one UTF-16 unit: a character outside the BMP is two units, neither a letter
-fn letter_or_digit(c: char) -> bool {
+pub(super) fn letter_or_digit(c: char) -> bool {
     static R: LazyLock<Regex> = LazyLock::new(|| j::p(r"[\p{L}\p{Nd}]"));
     if c > '\u{FFFF}' {
         false

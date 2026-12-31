@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
  */
 public final class DumpRules {
     private static final String[] CLASSES = {"SourceWords", "HintWords", "JaNumberPhrases", "JaRequests", "NeRequests", "NeNumberNormalizer", "NeEnglishNumbers", "NeNumberPairs", "NeSpelling", "NePunctuation",
-            "NeStops", "NeCalls", "NeQuotes", "NeVerbHint", "NegRequest", "JaSubject", "PersonNames", "ViNormalizer", "ViRequests", "ViCapitals", "ViNames", "SafetyCheck", "SourceNumbers"};
+            "JaAmounts", "NeStops", "NeCalls", "NeQuotes", "NeVerbHint", "NegRequest", "JaSubject", "PersonNames", "ViNormalizer", "ViAmounts", "ViRequests", "ViCapitals", "ViNames", "SafetyCheck", "SourceNumbers"};
 
     private static String esc(String s) { return s.replace("\t", "\\t").replace("\n", "\\n"); }
 

@@ -13,6 +13,7 @@
 //!
 //! Pure functions, no models: every pattern is compiled once and shared by
 //! all threads.
+pub mod amounts;
 mod answer;
 mod idioms;
 pub(crate) mod normalizer;
