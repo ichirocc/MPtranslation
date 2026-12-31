@@ -35,8 +35,8 @@ def table(font, size, rows):
 
 def cases(fonts):
     for n, font in enumerate(fonts):
-        # 12 and 32 and a month of 20 people (16) were measured too: docs/picture-translation.md 2c
-        for size, how, least in ((14, "", 85), (18, "", 95), (18, "_photo", 90), (18, "_90", 95), (24, "_photo", 90)):
+        # 32 and a month of 20 people (16) were measured too: docs/picture-translation.md 2c
+        for size, how, least in ((12, "", 50), (12, "_photo", 40), (14, "_photo", 70), (14, "", 85), (18, "", 95), (18, "_photo", 90), (18, "_90", 95), (24, "_photo", 90)):
             yield f"shift{n}_{size}{how}", font, size, rows_of(14, 8, 10 * n + size), how, least
 
 
