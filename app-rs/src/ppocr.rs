@@ -96,9 +96,18 @@ fn makes_term(text: &[char], k: usize, c: char) -> bool {
     })
 }
 
-/// 樋口 様, 鈴木 一郎さん; and a line without any hiragana may be a name by itself.
+/// 樋口 様, 鈴木 一郎さん; a line without any hiragana may be a name by itself, and so may one
+/// kanji before a particle: 轟が, 塙に became 春が, 端に.
 fn in_a_name(text: &[char], k: usize) -> bool {
     if !text.iter().any(|c| ('ぁ'..='ん').contains(c)) {
+        return true;
+    }
+    let kanji = |i: Option<usize>| {
+        let c = i.and_then(|i| text.get(i));
+        c.is_some_and(|c| ('一'..='龥').contains(c))
+    };
+    let next = text.get(k + 1).copied().unwrap_or('。');
+    if !kanji(k.checked_sub(1)) && "がにへをはのともより、。 ".contains(next) {
         return true;
     }
     let rest = &text[k + 1..];
@@ -1486,7 +1495,7 @@ mod tests {
         assert_eq!(put("椅子で遇〓す。", 3, '過'), None);
         let name = |t: &str, k: usize| in_a_name(&t.chars().collect::<Vec<_>>(), k);
         assert!(name("桶口 様は起きた。", 0) && name("鈴木一郎さんを移す", 1));
-        assert!(name("桶口　志津江", 0));
+        assert!(name("桶口　志津江", 0) && name("夜勤の塙に引き継いだ。", 3));
         let term = |t: &str, k: usize, c: char| makes_term(&t.chars().collect::<Vec<_>>(), k, c);
         assert!(term("片麻德", 2, '痺') && term("健廁の腕", 1, '側') && !term("桶口 様", 0, '樋'));
         assert_eq!(put("患側の腕", 0, '健'), None);
