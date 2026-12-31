@@ -4473,7 +4473,7 @@ own	ja	vi	とろみをつけてから、お茶を飲ませてください。	飲
 whone	とろみをつけてください。	とろみ剤を入れてください。
 whovi	とろみをつけてください。	とろみをつけてください。
 own	ja	ne	とろみをつけてください。	
-own	ja	vi	とろみをつけてください。	
+own	ja	vi	とろみをつけてください。	とろみをつけ=pha chất làm đặc
 whone	食後三十分は、体を起こしておいてください。	食後三十分は、体を起こしておいてください。
 whovi	食後三十分は、体を起こしておいてください。	食後三十分は、体を起こしておいてください。
 own	ja	ne	食後三十分は、体を起こしておいてください。	
@@ -9455,7 +9455,7 @@ own	vi	ja	Truyền dịch hết chai này mất bốn tiếng.	Truyền dịch=�
 viin	Tám giờ rồi bà chưa ăn.	Bây giờ đã là tám giờ rồi mà bà chưa ăn.
 viin	Tám tiếng rồi ông chưa ăn gì.	Ông chưa ăn gì suốt tám giờ đồng hồ rồi.
 viin	Tôi chưa ăn gì tám tiếng rồi.	Tôi chưa ăn gì suốt tám giờ đồng hồ rồi.
-viin	Tôi sốt mấy tiếng rồi mà không hạ.	Đã mấy giờ đồng hồ kể từ khi tôi bắt đầu sốt. tôi vẫn không hạ.
+viin	Tôi sốt mấy tiếng rồi mà không hạ.	Đã mấy giờ đồng hồ kể từ khi tôi bắt đầu sốt. tôi vẫn không hạ sốt.
 viin	Tôi đau bụng hai tiếng rồi.	Đã hai giờ đồng hồ kể từ khi tôi bắt đầu đau bụng.
 viin	Vết thương vẫn còn chảy máu, chưa cầm được.	Vết thương vẫn còn chảy máu, vẫn chưa cầm được máu.
 viin	Ông bất tỉnh một tiếng rồi.	Đã một giờ đồng hồ kể từ khi ông bất tỉnh.
@@ -10304,7 +10304,7 @@ viin	Bà co giật gọi cấp cứu đi	Bà co giật. Hãy gọi cấp cứu �
 own	vi	ja	Bà co giật. Hãy gọi cấp cứu đi	co giật=けいれん
 viin	Bà ngã rồi gọi bác sĩ giúp em	Bà ngã rồi. Hãy gọi bác sĩ giúp em
 viin	Bà không thở được gọi cấp cứu ngay	Bà không thở được. Hãy gọi cấp cứu ngay
-viin	Bà không thở chị gọi cấp cứu đi	Bà không thở. Hãy gọi cấp cứu đi
+viin	Bà không thở chị gọi cấp cứu đi	Bà không thở. Chị gọi cấp cứu đi
 viin	Bà ngất năm phút rồi gọi cấp cứu	Đã 5 phút kể từ khi bà ngất. Hãy gọi cấp cứu
 viin	Nếu bà không thở gọi cấp cứu	Nếu bà không thở, hãy gọi cấp cứu
 viin	Khi bà đau gọi y tá nhé	Khi bà đau, hãy gọi y tá nhé
@@ -10330,11 +10330,11 @@ viin	Bà cầm kéo kìa!	Bà đang cầm kéo kìa!
 own	vi	ja	Bà đang cầm kéo kìa!	kéo=はさみ
 viin	Cất dao với kéo vào tủ.	Hãy cất dao và kéo vào tủ.
 own	vi	ja	Hãy cất dao và kéo vào tủ.	kéo=はさみ
-viin	Bà không thở tôi gọi cấp cứu	Bà không thở tôi gọi cấp cứu
+viin	Bà không thở tôi gọi cấp cứu	Bà không thở. Tôi gọi cấp cứu
 own	vi	ja	Bà không thở tôi gọi cấp cứu	
 viin	Hôm qua bà ngất gọi cấp cứu	Hôm qua bà ngất gọi cấp cứu
 own	vi	ja	Hôm qua bà ngất gọi cấp cứu	
-viin	Bà đau quá bà gọi y tá	Bà đau quá bà gọi y tá
+viin	Bà đau quá bà gọi y tá	Bà đau quá. Bà gọi y tá
 own	vi	ja	Bà đau quá bà gọi y tá	
 viin	Khi bà gọi y tá	Khi bà gọi y tá
 own	vi	ja	Khi bà gọi y tá	
@@ -10370,13 +10370,16 @@ viin	Để dao xa tầm tay của bà chưa?	Để dao xa tầm tay của bà ch
 own	vi	ja	Để dao xa tầm tay của bà chưa?	xa tầm tay=手の届かないところ
 viin	Để dao xa tầm tay của bà rồi.	Để dao xa tầm tay của bà rồi.
 own	vi	ja	Để dao xa tầm tay của bà rồi.	xa tầm tay=手の届かないところ
-viin	Bà không thở đừng gọi cấp cứu	Bà không thở đừng gọi cấp cứu
+viin	Bà không thở đừng gọi cấp cứu	Bà không thở. Đừng gọi cấp cứu
 own	vi	ja	Bà không thở đừng gọi cấp cứu	
 viin	Bà ngất gọi bác sĩ rồi nhưng chưa đến	Bà ngất gọi bác sĩ rồi nhưng chưa đến
 own	vi	ja	Bà ngất gọi bác sĩ rồi nhưng chưa đến	
 whone	瞳孔が散大しています。	利用者さんの瞳孔が散大しています。
 whone	母の瞳孔が開いています。	母の瞳孔が開いています。
 whone	急に瞳孔が開いています。	利用者さんの瞳孔が急に開いています。
+own	vi	ja	Bà không thở. Tôi gọi cấp cứu	
+own	vi	ja	Bà đau quá. Bà gọi y tá	
+own	vi	ja	Bà không thở. Đừng gọi cấp cứu	
 whone	父が倒れました。瞳孔が開いています。	父が倒れました。瞳孔が開いています。
 whone	瞳孔が散大しています。	利用者さんの瞳孔が散大しています。
 whone	母の瞳孔が開いています。	母の瞳孔が開いています。
@@ -10427,3 +10430,11 @@ whone	仕事は今日が峠です。	仕事は今日が峠です。
 whovi	仕事は今日が峠です。	仕事は今日が峠です。
 whone	暑さは今週が峠です。	暑さは今週が峠です。
 whovi	暑さは今週が峠です。	暑さは今週が峠です。
+phrne	マヒはありますか？	麻痺はありますか？
+phrvi	マヒはありますか？	麻痺はありますか？
+phrvi	片まひがあります。	片麻痺があります。
+phrvi	ヒマヒマしていました。	ヒマヒマしていました。
+whone	薬がきれて、痛がっています。	薬の効き目が切れて、痛がっています。
+whovi	薬がきれて、痛がっています。	薬の効き目が切れて、痛がっています。
+whovi	薬がきれいに並んでいます。	薬がきれいに並んでいます。
+whovi	おじいさんのことが大好きです。。お尻が濡れていないか、毎回見てください。。薬を二回飲ませてください。。	私はおじいさんのことが大好きです。。お尻が濡れていないか、毎回見てください。。利用者さんに薬を二回飲ませてください。。

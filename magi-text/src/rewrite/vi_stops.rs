@@ -1,0 +1,210 @@
+//! ViStops: full stops for Vietnamese speech, which comes without a single mark. A gap is weighed
+//! by the words around it: vi_stops.bin holds one signed byte for each of 2^20 boxes (CRC-32 of
+//! the clue). The table is a copy of app/src/main/resources/jane/vi_stops.bin.
+
+static TABLE: &[u8; 1 << 20] = include_bytes!("../rules/vi_stops.bin");
+const LINE: i32 = 44;
+const ASKED_FOR: i32 = 32;
+const LONGEST: usize = 24;
+const PERSON: &str =
+    "bà ông cụ bác cô chú anh chị em con cháu tôi mình chúng mẹ bố ba má họ nó cậu tớ ta";
+const GOES_ON_AFTER: &str = "đỡ cho giúp mời tới ơi và của là thì nếu khi để đừng đã đang sẽ phải bị mà kẻo dìu nhờ xin bảo";
+const GOES_ON_WITH: &str = "nên và nhưng mà để kẻo thì là rồi hoặc hay vì do khi nếu ạ nhé nha à đấy đó sau quá một hai ba bốn năm sáu bảy tám chín mười trăm nghìn lại khoảng vậy thấp";
+const POLITE: &str = "ạ nhé à ơi nha";
+const ASKED: &str = "chưa à hả nhỉ";
+const DO: &str = "báo lấy gọi đỡ dìu dọn rót lau đo xoa thay nhắc mang đưa đắp bật tắt mở đóng cho ra xem kiểm giữ đừng để cởi mặc rửa đút mau chờ";
+const REQUEST_ENDS: &str = "đi với nhé em giùm ngay liền";
+const HELPER: &str = "chị anh em cô chú bạn cháu con";
+const AND_THEN: &str = "uống ăn ngủ về đi mới hãy tắm nằm ngồi ép thổi";
+const NUMBER: &str = "không một hai ba bốn năm sáu bảy tám chín mười mươi trăm nghìn";
+const DATE: &str = "năm tháng ngày thứ lúc hôm sáng trưa chiều tối đêm";
+const BEWARE: &str = "cẩn coi chào thành";
+const LAID: &str = "nằm ngồi uống ăn đi dậy đứng nghỉ mặc xuống ngủ";
+const HARM: &str = "ngã té cảm sặc nghẹn trượt bỏng";
+const SIDED: &str = "ngực tay chân mắt tai bên vai hông mông đùi sườn";
+const HEARD: &str = "hiểu rõ nghe thấy";
+
+fn is(set: &str, w: &str) -> bool {
+    set.split(' ').any(|x| x == w)
+}
+
+fn capital(w: &str) -> String {
+    let mut c = w.chars();
+    c.next()
+        .map(|f| f.to_uppercase().collect::<String>() + c.as_str())
+        .unwrap_or_default()
+}
+
+pub fn restore(t: &str) -> String {
+    if t.contains(|c| ".,!?;:…\n\"()".contains(c)) {
+        return t.to_string();
+    }
+    let said: Vec<&str> = t.split(' ').filter(|w| !w.is_empty()).collect();
+    if said.len() < 4 || said.len() > LONGEST {
+        return t.to_string();
+    }
+    let lower: Vec<String> = said.iter().map(|w| w.to_lowercase()).collect();
+    let w: Vec<&str> = lower.iter().map(String::as_str).collect();
+    let mut out = said[0].to_string();
+    let mut last = 0;
+    for i in 1..w.len() {
+        let told = told_to(&w, i);
+        let line = if told || asked_for(&w, i, last) {
+            LINE - ASKED_FOR
+        } else {
+            LINE
+        };
+        if may_end(&w, i, last)
+            && (weight(&w, i, last) >= line || told && weight(&w, i + 1, last) >= line)
+        {
+            out.push_str(if is(ASKED, w[i - 1]) { "? " } else { ". " });
+            out.push_str(&capital(said[i]));
+            last = i;
+        } else {
+            out.push(' ');
+            out.push_str(said[i]);
+        }
+    }
+    if last == 0 {
+        t.to_string()
+    } else {
+        out
+    }
+}
+
+fn may_end(w: &[&str], i: usize, last: usize) -> bool {
+    let (left, right) = (i - last, w.len() - i);
+    let (before, next, first) = (w[i - 1], w[i], w[last]);
+    if left < 2 || right < 2 || is(GOES_ON_AFTER, before) || is(GOES_ON_WITH, next) {
+        return false;
+    }
+    if goes_on(w, i, last) {
+        return false;
+    }
+    // chưa bà chưa uống thuốc: cut behind chưa it becomes "drink it"
+    if matches!(before, "chưa" | "không") && !is(PERSON, next) {
+        return false;
+    }
+    if next.starts_with(char::is_numeric) || next == "không" && w.get(i + 1) == Some(&"trăm") {
+        return false;
+    }
+    // năm hai nghìn không trăm mười bà bị ngã
+    if is(DATE, first) && (is(NUMBER, before) || before.starts_with(char::is_numeric)) {
+        return false;
+    }
+    // gọi cấp cứu rồi ép tim: call, then press
+    if before == "rồi" && w[(last + 2).min(i)..i].contains(&"gọi") {
+        return false;
+    }
+    // bà ăn rồi uống thuốc: "and then"
+    if before == "rồi" && is(AND_THEN, next) && w.get(i + 1) != Some(&"nhanh") {
+        return false;
+    }
+    if first == "để" {
+        return false;
+    }
+    if left == 2 {
+        // bác đi đứng cẩn thận, bác thôi hút thuốc đi
+        let person = is(PERSON, first);
+        if is(BEWARE, first)
+            || person && (is(PERSON, before) || matches!(before, "ta" | "đi" | "thôi"))
+        {
+            return false;
+        }
+    }
+    !(right == 2 && is(PERSON, next) && is(POLITE, w[i + 1]))
+}
+
+/// tay em bẩn, chị mở cửa giúp em; tôi ở đây, anh hãy gọi: the one who is asked begins the next sentence
+fn told_to(w: &[&str], i: usize) -> bool {
+    let next = w.get(i + 1).copied().unwrap_or("#");
+    is(HELPER, w[i])
+        && (i == 0 || w[i - 1] != "ơn")
+        && (next == "hãy" || is(DO, next) && is(REQUEST_ENDS, w[w.len() - 1]))
+}
+
+/// The two words around the gap belong together.
+fn goes_on(w: &[&str], i: usize, last: usize) -> bool {
+    let at = |k: usize| w.get(k).copied().unwrap_or("#");
+    let b = if i >= last + 2 { w[i - 2] } else { "^" };
+    let (a, x, y) = (w[i - 1], w[i], at(i + 1));
+    let number = |v: &str| is(NUMBER, v) || v.starts_with(char::is_numeric);
+    // không được đứng dậy kẻo ngã: cut behind được it becomes "stand up"
+    if i - last == 2 && b == "không" && a == "được" || is(NUMBER, w[last]) && a == "sau" {
+        return true;
+    }
+    if told_to(w, i - 1) {
+        return true;
+    }
+    // bà ngã rồi, đi nhanh lên; chào bà, hôm nay bà khỏe không
+    if a == "đi" && x == "nhanh" || b == "hôm" && matches!(a, "nay" | "qua") && is(PERSON, x) {
+        return true;
+    }
+    // không là ngã đấy: a sentence that begins with không is read as the answer "no"
+    if x == "không" && matches!(y, "lại" | "là" | "thì") {
+        return true;
+    }
+    // cho bà nằm xuống; đường huyết có bốn mươi, bà lơ mơ rồi
+    if is(PERSON, a) && a != "mình" && (b == "cho" && is(LAID, x) || number(b)) {
+        return true;
+    }
+    // dán vào ngực phải; ngã bây giờ; bà hiểu con nói gì không
+    if is(SIDED, a) && matches!(x, "phải" | "trái") || is(HARM, a) && x == "bây" {
+        return true;
+    }
+    if is(HEARD, a) && b != "không" && (y == "nói" || at(i + 2) == "nói") {
+        return true;
+    }
+    if x == "giúp" && !matches!(a, "rồi" | "quá") {
+        return true;
+    }
+    matches!((a, x), ("phanh", "xe") | ("người", "tránh"))
+        || matches!((x, y), ("từ", "từ") | ("xin", "nghe") | ("không", "quá"))
+        || x == "còn" && number(y)
+}
+
+/// bà lạnh lấy chăn cho bà đi: how she is, then what to do
+fn asked_for(w: &[&str], i: usize, last: usize) -> bool {
+    is(DO, w[i])
+        && (w[i] == "đừng" || is(REQUEST_ENDS, w[w.len() - 1]))
+        && !is(HELPER, w[last])
+        && !is(DO, w[last])
+}
+
+fn weight(w: &[&str], i: usize, last: usize) -> i32 {
+    let at = |k: usize| w.get(k).copied().unwrap_or("#");
+    let back = |n: usize| if i >= last + n { w[i - n] } else { "^" };
+    let (a, b, c) = (w[i - 1], back(2), back(3));
+    let (x, y, z, s) = (at(i), at(i + 1), at(i + 2), at(last));
+    let d = i - last;
+    [
+        format!("a {a}"),
+        format!("x {x}"),
+        format!("ba {b} {a}"),
+        format!("xy {x} {y}"),
+        format!("cba {c} {b} {a}"),
+        format!("xyz {x} {y} {z}"),
+        format!("ax {a} {x}"),
+        format!("bax {b} {a} {x}"),
+        format!("axy {a} {x} {y}"),
+        format!("b {b}"),
+        format!("y {y}"),
+        format!("d {}", d.min(8)),
+        format!("e {}", (w.len() - i).min(6)),
+        format!("ad {a} {}", d.min(4)),
+        format!("s {s} {}", d.min(6)),
+        format!("sx {s} {x}"),
+    ]
+    .iter()
+    .map(|clue| TABLE[(crc32(clue.as_bytes()) & ((1 << 20) - 1)) as usize] as i8 as i32)
+    .sum()
+}
+
+/// java.util.zip.CRC32
+fn crc32(bytes: &[u8]) -> u32 {
+    !bytes.iter().fold(!0u32, |crc, b| {
+        (0..8).fold(crc ^ u32::from(*b), |c, _| {
+            (c >> 1) ^ (0xEDB8_8320 & (c & 1).wrapping_neg())
+        })
+    })
+}

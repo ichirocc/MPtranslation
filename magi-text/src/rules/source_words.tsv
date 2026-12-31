@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator 6c8cbc28; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator b0847a91; do not edit by hand.
 # language	pattern	replacement
 ja	(我慢|がまん|辛抱)(?:しないで|せずに)[、,]?(すぐに?|早めに|遠慮なく)?(?:言って|いって|教えて|おしえて|伝えて)(?=(?:ください|下さい|ね|[。！!]|$))	$1しないで$2知らせて
 ja	((?:トイレ|お手洗い|おしっこ|お小水)[はを]?(?:我慢|がまん))(?:しないで|せずに)(?=(?:すぐ)?(?:声を(?:かけ|掛け)|呼んで|よんで|ナースコール))	$1しないで、
@@ -593,6 +593,7 @@ vi	(?i)((?<!\p{L})kể từ khi [^,.!?\n]{2,50}), ?(?=(?:hãy|mau|nhanh|gọi|é
 vi	(?i)((?<!\p{L})kể từ khi ((?:(?:(?:ông cụ|bà cụ|ông|bà|cụ|bác|cô|chú|anh|chị)(?: ấy)?|bệnh nhân|người bệnh)|(?:vợ|chồng|con|mẹ|bố|cha|ba|má|bạn) (?:tôi|em|cháu)|tôi|em|con|cháu|mẹ|bố|má)) [^,.!?\n]{2,40}?)(?:,? (?:mà|nhưng)|,) (?:(?:(?:ông cụ|bà cụ|ông|bà|cụ|bác|cô|chú|anh|chị)(?: ấy)?|bệnh nhân|người bệnh) )?(?:vẫn |còn )*(?=(?:chưa|không) )	$1. $2 vẫn 
 vi	(?i)((?<!\p{L})kể từ khi bắt đầu [^,.!?\n]{2,40}?)(?:,? (?:mà|nhưng)|,) (?:vẫn |còn )*(?=(?:chưa|không) )	$1. Vẫn 
 vi	(?i)(?<=[Vv]ẫn )chưa (?:dứt|ngừng|ngưng|hết|ngớt)(?: cơn| hẳn| lại)?(?=\s*(?:[,.!]|$))(?<=(?:co giật|động kinh)[^,!?\n]{0,60})	chưa hết co giật
+vi	(?i)(?<=[Vv]ẫn (?:không|chưa) )(?:hạ|giảm|lui)(?=(?: ạ)?\s*(?:[,.!]|$))(?<=sốt[^,!?\n]{0,60})	hạ sốt
 vi	(?i)(?<=(?<!\p{L})bắt đầu chảy máu(?: (?:mũi|cam))?[.,] ?)(?:(?:(?:ông cụ|bà cụ|ông|bà|cụ|bác|cô|chú|anh|chị)(?: ấy)?|bệnh nhân|người bệnh) )?(?:vẫn )?chưa cầm(?: được)?(?: máu)?(?=\s*(?:[,.!]|$))	máu vẫn chưa ngừng chảy
 vi	(?i)(?<=(?<!\p{L})(?:chảy máu|máu chảy)[^!?\n]{0,60})(?:vẫn )?chưa cầm(?: được)?(?: máu)?(?=\s*(?:[,.!]|$))	vẫn chưa cầm được máu
 vi	(?i)(?<=^|[.!?,\n]\s?)((?:khoảng |chừng |tầm )?(?:(?:[0-9]{1,3}|(?:một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|mấy|vài|\d+|mươi|lăm|mốt|tư|trăm)(?: (?:một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|mấy|vài|\d+|mươi|lăm|mốt|tư|trăm)){0,3})|vài) (?:tiếng|giờ)) nữa,? (?:thì )?(?:hãy |nhớ )*(?=(?:đo|cho|uống|thay|kiểm tra|xem|gọi|trở|tiêm|chích|rút|tháo|đổi|lật|xoay|đỡ|dìu|đưa|làm|hâm|bật|tắt)(?![\p{L}\p{M}])[^.!?\n]*(?<!\p{L})(?:nhé|nha|nghe|nghen|đi|giùm|giúp|với)\s*(?:[.!]|$))	sau $1 nữa, hãy 
@@ -1156,6 +1157,7 @@ ja-modern	(?<=[\p{IsHan}いぎじびみにんえげぜべめれ])じゃいまし
 ja-modern	(?:お口、?|口を?)?あーん(?:って)?して	口を開けて
 ja-modern	(呼んで|言って|教えて|押して|待って|知らせて)くれな(?:きゃ|いと)困ります(?!よね|けど|し)	$1ください
 ja-modern	転んじゃう(?=から)|転んでしまう(?=から)	転ぶといけない
+ja-modern	(?<![ァ-ヶー])マヒ(?![ァ-ヶー])|(?<=[片左右半])まひ(?!る)	麻痺
 ja-modern	ムセ	むせ
 ja-modern	(?:手指|手の)?振戦	手の震え
 ja-modern	(?<![炊作])ご飯の(とき|時|最中)(?=[、にむ])	食事の$1
