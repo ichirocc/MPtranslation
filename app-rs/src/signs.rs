@@ -249,6 +249,83 @@ impl Table {
         out
     }
 
+    /// The cells whose sign the writer struck out with a line, level or at a slant. The line is
+    /// longer than a letter is high; a sign that is always so (its cells of one print show it)
+    /// was printed that way.
+    pub fn struck(&self, groups: &[usize]) -> Vec<bool> {
+        const LONG: f32 = 1.3;
+        let cores = std::thread::available_parallelism().map_or(4, |n| n.get());
+        let part = self.cells.len().div_ceil(cores).max(1);
+        let long: Vec<f32> = std::thread::scope(|s| {
+            let all: Vec<_> = self
+                .cells
+                .chunks(part)
+                .map(|c| s.spawn(|| c.iter().map(|c| self.stroke(c)).collect::<Vec<_>>()))
+                .collect();
+            // a thread that stopped found nothing
+            let end = |(t, c): (std::thread::ScopedJoinHandle<Vec<f32>>, &[Cell])| {
+                t.join().unwrap_or_else(|_| vec![0.0; c.len()])
+            };
+            let all = all.into_iter().zip(self.cells.chunks(part));
+            all.flat_map(end).collect()
+        });
+        let mut by: std::collections::BTreeMap<usize, Vec<f32>> = Default::default();
+        for (g, l) in groups.iter().zip(&long) {
+            by.entry(*g).or_default().push(*l);
+        }
+        let printed = |g: &usize| by[g].len() > 2 && median(by[g].clone()) >= LONG - 0.05;
+        let body = |c: &Cell| c.at.0 > 0 && c.at.1 > 0;
+        (self.cells.iter().zip(groups).zip(&long))
+            .map(|((c, g), l)| body(c) && *l >= LONG && !printed(g))
+            .collect()
+    }
+
+    /// How long the longest straight stroke through a cell is, in heights of a letter.
+    fn stroke(&self, c: &Cell) -> f32 {
+        let g = self.bare.cut(&c.place, 2).resized(LETTER / self.letter);
+        let (w, h) = (g.w as f32, g.h as f32);
+        let dark = |x: f32, y: f32| {
+            let at =
+                |x: usize, y: usize| 255.0 - g.px[y.min(g.h - 1) * g.w + x.min(g.w - 1)] as f32;
+            let (x0, y0) = (x as usize, y as usize);
+            let (u, v) = (x.fract(), y.fract());
+            (at(x0, y0) * (1.0 - u) + at(x0 + 1, y0) * u) * (1.0 - v)
+                + (at(x0, y0 + 1) * (1.0 - u) + at(x0 + 1, y0 + 1) * u) * v
+        };
+        let mut all: Vec<u8> = g.px.clone();
+        all.sort_unstable();
+        let ink = 255.0 - all[all.len() / 50] as f32;
+        let least = 0.4 * ink;
+        let mut best = 0f32;
+        for a in -23..=23 {
+            let a = (3.0 * a as f32).to_radians();
+            let (dx, dy) = (a.cos(), a.sin());
+            // lines apart by one pixel, across the middle
+            let far = w.hypot(h) / 2.0;
+            for off in -(far as i32)..=far as i32 {
+                let (mx, my) = (w / 2.0 - dy * off as f32, h / 2.0 + dx * off as f32);
+                let (mut run, mut gap) = (0f32, 0f32);
+                let mut t = -far;
+                while t <= far {
+                    let (x, y) = (mx + dx * t, my + dy * t);
+                    let on =
+                        x >= 0.0 && y >= 0.0 && x < w - 1.0 && y < h - 1.0 && dark(x, y) > least;
+                    if on {
+                        run += 1.0 + gap;
+                        gap = 0.0;
+                        best = best.max(run);
+                    } else if run > 0.0 && gap < 1.0 {
+                        gap += 1.0;
+                    } else {
+                        (run, gap) = (0.0, 0.0);
+                    }
+                    t += 1.0;
+                }
+            }
+        }
+        best / LETTER
+    }
+
     /// The first reading left most of the signs out (one takes two letters or a kanji).
     pub fn unread<'a>(&self, words: impl Iterator<Item = &'a Boxed>) -> bool {
         let p = &self.place;
@@ -821,5 +898,50 @@ mod tests {
             })
             .collect();
         assert!(!t.unread(read.iter()));
+    }
+
+    /// Two letters of a box and a bar each; one of the cells is struck out at a slant.
+    #[test]
+    fn a_sign_struck_out() {
+        let (w, h, n) = (60, 40, 5);
+        let mut px = vec![255u8; w * n * h];
+        let mut cells = Vec::new();
+        for i in 0..n {
+            for x0 in [i * w + 18, i * w + 30] {
+                for y in 10..30 {
+                    for x in 0..9 {
+                        if x < 2 || y < 12 || (18..20).contains(&y) {
+                            px[y * w * n + x0 + x] = 20;
+                        }
+                    }
+                }
+            }
+            let (mut x, mut y, mut cw, mut ch) = (18, 10, 21, 20);
+            if i == 3 {
+                for t in 0..36 {
+                    let at = (33 - t * 3 / 4) * w * n + i * w + 11 + t;
+                    (px[at], px[at + w * n]) = (30, 30);
+                }
+                (x, y, cw, ch) = (11, 7, 36, 28);
+            }
+            cells.push(Cell {
+                at: (1, i + 1),
+                place: Boxed {
+                    text: String::new(),
+                    x: (i * w + x) as f32,
+                    y: y as f32,
+                    w: cw as f32,
+                    h: ch as f32,
+                },
+            });
+        }
+        let table = Table {
+            bare: Gray { w: w * n, h, px },
+            place: cells[0].place.clone(),
+            cells,
+            letter: 20.0,
+        };
+        let struck = table.struck(&table.groups());
+        assert_eq!(struck, [false, false, false, true, false]);
     }
 }

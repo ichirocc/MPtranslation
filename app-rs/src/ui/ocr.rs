@@ -189,12 +189,16 @@ fn signs_of(engine: &OcrEngine, picture: &Picture) -> Result<Option<(Seen, usize
     let readings = table.cells.iter().map(read).collect::<Result<Vec<_>>>()?;
     let agreed = agreed(&readings);
     let mut page = Page::default();
-    for (c, (text, doubt)) in
-        table
-            .cells
-            .iter()
-            .zip(signs::settle(&table.cells, &table.groups(), &readings))
-    {
+    let groups = table.groups();
+    let struck = table.struck(&groups);
+    let settled = signs::settle(&table.cells, &groups, &readings);
+    for ((c, (text, doubt)), struck) in table.cells.iter().zip(settled).zip(struck) {
+        // an old shift must not pass for the one that counts
+        let doubt = match struck {
+            true if text.is_empty() => Some("線で消した記号かもしれません".into()),
+            true => Some(format!("「{text}」は線で消した記号かもしれません")),
+            false => doubt,
+        };
         page.add_cell(text, doubt, c);
     }
     // the heading above and the notes below
