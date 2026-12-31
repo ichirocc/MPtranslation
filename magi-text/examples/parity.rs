@@ -4,7 +4,9 @@ use magi_text::glossary::{Glossary, Term};
 use magi_text::name_hints;
 use magi_text::phrases::{PhraseBook, ViPhrases};
 use magi_text::rewrite::{bans, counting, hints, kana_devanagari, names, subject, surnames};
-use magi_text::rewrite::{ja_input, ja_input_ne, ja_input_vi, ne_call, ne_input, ne_numbers};
+use magi_text::rewrite::{
+    ja_input, ja_input_ne, ja_input_vi, ne_call, ne_input, ne_numbers, ne_said_numbers,
+};
 use magi_text::rewrite::{ne_punctuation, ne_quotes, ne_spelling, ne_without_last, vi_input};
 use std::sync::LazyLock;
 
@@ -52,6 +54,7 @@ fn answer(c: &[&str]) -> Option<String> {
         "spell" => ne_spelling(c[1]),
         "punct" => ne_punctuation(c[1]),
         "nenum" => ne_numbers(c[1]),
+        "nesaid" => ne_said_numbers(c[1]),
         "nereq" => ne_input(c[1]),
         "viin" => vi_input(c[1]),
         "call" => {

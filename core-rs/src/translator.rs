@@ -661,12 +661,7 @@ impl Translator {
         let mut as_said: Vec<String> = Vec::new();
         let mut text = text;
         if src_code == "ne" {
-            use crate::rewrite::{ne_numbers, ne_pieces, ne_written};
-            for (on, rule) in [
-                (self.rules.ne_written, ne_written as fn(&str) -> String),
-                (self.rules.ne_numbers, ne_numbers),
-                (self.rules.ne_numbers, ne_pieces),
-            ] {
+            for (on, rule) in ne_as_read(&self.rules) {
                 let next = if on { rule(&text) } else { text.clone() };
                 if next != text {
                     as_said.push(std::mem::replace(&mut text, next));
@@ -1544,14 +1539,12 @@ impl Translator {
             "vi" if self.rules.vi_input => r::vi_input(text),
             "ne" => {
                 let mut t = crate::prep::ne_model_input(text);
-                for (on, rule) in [
-                    (self.rules.ne_written, r::ne_written as fn(&str) -> String),
-                    (self.rules.ne_numbers, r::ne_numbers),
-                    (self.rules.ne_numbers, r::ne_pieces),
+                let more: [Step; 3] = [
                     (true, |s: &str| crate::prep::deliberative(s)),
                     (self.rules.ne_input, r::ne_input),
                     (self.rules.quotes, r::ne_quotes),
-                ] {
+                ];
+                for (on, rule) in ne_as_read(&self.rules).into_iter().chain(more) {
                     if on {
                         t = rule(&t);
                     }
@@ -2175,6 +2168,20 @@ fn names_read(names: &[(String, String)], text: &str, mut terms: Vec<Term>) -> V
     terms
 }
 
+/// A rule for the text and whether it is on.
+type Step = (bool, fn(&str) -> String);
+
+/// What a Nepali text goes through before anything looks at it: the usual spelling, then the
+/// numbers in digits, also those said in English (टु मिनेट) or digit by digit.
+fn ne_as_read(rules: &Rules) -> [Step; 3] {
+    use crate::rewrite::{ne_pieces, ne_said_numbers, ne_written};
+    [
+        (rules.ne_written, ne_written),
+        (rules.ne_numbers, ne_said_numbers),
+        (rules.ne_numbers, ne_pieces),
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::{names_read, Term};
@@ -2196,6 +2203,29 @@ mod tests {
             "窓を開けてくれませんか？",
         ] {
             assert!(!ends_in_not(t), "{t}");
+        }
+    }
+
+    #[test]
+    fn nepali_numbers_said_in_english_are_digits_for_the_model() {
+        let rules = super::Rules {
+            ne_written: true,
+            ne_numbers: true,
+            ..Default::default()
+        };
+        for (said, digits) in [
+            ("टु मिनेट थिच्नुहोस्।", "2 मिनेट"),
+            ("शून्य दशमलव एक दुई पाँच मिलिग्राम दिनुहोस्।", "0.125 मिलिग्राम"),
+            ("प्रेसर वान थर्टी बाइ एटी छ।", "130/80"),
+            ("दुई तीन मिनेट काँप्नुभयो।", "2-3 मिनेट"),
+        ] {
+            let read = super::ne_as_read(&rules)
+                .iter()
+                .fold(
+                    said.to_string(),
+                    |t, (on, rule)| if *on { rule(&t) } else { t },
+                );
+            assert!(read.contains(digits), "{read}");
         }
     }
 

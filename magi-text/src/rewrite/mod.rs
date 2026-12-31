@@ -1,6 +1,6 @@
 //! Set expressions the translation model misreads, and hints for the words it does not
 //! know: the Android app's JaNumberPhrases, JaRequests, NeRequests, SourceWords,
-//! NeSpelling, NePunctuation, NeStops, NeCalls, NeQuotes, NeNumberNormalizer, ViDialect,
+//! NeSpelling, NePunctuation, NeStops, NeCalls, NeQuotes, NeNumberNormalizer, NeEnglishNumbers, NeNumberPairs, ViDialect,
 //! ViCapitals, ViNormalizer, ViRequests, JaSubject, CountingNumbers, FixedTerms, PersonNames,
 //! NeVerbHint, HintSkip, HintWords, JapaneseSurnames and KanaDevanagari (package jane).
 //!
@@ -17,6 +17,8 @@ pub mod counting;
 pub mod hints;
 pub mod kana_devanagari;
 pub mod names;
+mod ne_english_numbers;
+mod ne_number_pairs;
 mod ne_numbers;
 mod ne_spelling;
 mod num;
@@ -49,6 +51,12 @@ pub use vi_requests::rewrite as vi_requests;
 use crate::check::jregex as j;
 use fancy_regex::Regex;
 use std::sync::LazyLock;
+
+/// All that is done with the numbers of a Nepali sentence before ne -> ja (NeNumberNormalizer.forNeJa).
+pub fn ne_said_numbers(t: &str) -> String {
+    let t = ne_number_pairs::write(&ne_english_numbers::to_digits(t));
+    ne_english_numbers::units(&ne_numbers(&t))
+}
 
 static PHRASES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
     tables::pairs("JaNumberPhrases.WORDS")

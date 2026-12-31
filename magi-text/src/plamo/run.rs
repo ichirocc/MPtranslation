@@ -363,7 +363,7 @@ impl<H: Host> Run<'_, H> {
     fn ne_to_ja(&mut self, raw: &str) -> Result<Answer, Fail> {
         let said = prep::ne_model_input(raw);
         let written = rewrite::ne_written(&said);
-        let t = rewrite::ne_numbers(&written);
+        let t = rewrite::ne_said_numbers(&written);
         if t.is_empty() {
             return Ok(Answer::default());
         }
