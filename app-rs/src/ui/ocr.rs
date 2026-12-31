@@ -604,7 +604,10 @@ fn as_numbers(gray: &Gray, page: &mut Page) -> Result<()> {
             .collect();
         if let Some(t) = page::as_number(&words, &f.text) {
             crate::settings::log("a number read again by the reader for English");
-            f.doubt = vec![format!("{t}か{}", f.text.trim())];
+            f.doubt = match page::zeros_put_back(&t, &f.text) {
+                true => Vec::new(), // both read the same digits, and only 0 fits the rest
+                false => vec![format!("{t}か{}", f.text.trim())],
+            };
             f.text = t;
         }
     }

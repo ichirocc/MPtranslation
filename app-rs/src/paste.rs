@@ -495,6 +495,12 @@ pub fn pieces(text: &str, src: &str, dst: &str) -> Vec<Piece> {
             let mut tick = ticked.and(cell.trim_start().chars().next());
             let cell = &ticked.unwrap_or(cell);
             let listed = (src == "ja" && !name).then_some(list_mark(cell));
+            // a sign alone (・) stays with a sentence that goes to the model: without it one of six
+            // orders came out as "I will do it"; ① goes, the model reads it as 1
+            let known = |t: &str| sentences(t).iter().all(|t| in_book(t, dst));
+            let sign =
+                |m: &str| !m.contains(|c: char| c.is_ascii_digit() || ('①'..='⑳').contains(&c));
+            let listed = listed.filter(|(m, t)| !sign(m) || known(t));
             let (mark, cell) = listed.unwrap_or(("", cell));
             let mut mark = mark.to_string();
             let all = sentences(cell).into_iter().flat_map(cut_long);
@@ -1481,6 +1487,11 @@ mod listed {
         ] {
             assert_eq!(list_mark(t), t.split_at(mark.len()), "{t}");
         }
+        assert_eq!(
+            pieces("・傘は青です。", "ja", "ne")[0].text,
+            "・傘は青です。"
+        );
+        assert_eq!(pieces("①傘は青です。", "ja", "ne")[0].text, "傘は青です。");
         let mut p = Job::new("・痛いです。\n①痛いです。", "ja", "ne");
         assert_eq!(p.current(), Some("痛いです。"));
         p.done("दुख्छ।");
