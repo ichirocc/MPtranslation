@@ -114,6 +114,16 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             format!(r"(?<![{NE}])अभ्यास(?=(को|का|की|मा|मै|बाट)?(?![{NE}]))"),
             "कार्यस्थल",
         ),
+        // 杖 without its glossary hint came out as the male organ or a word like it (both models, 2026-12-31);
+        // the word also means gender: not where the Japanese speaks of that or of the body part
+        rule(
+            "(?<!松葉)杖|(?<![ぁ-ん])つえ|ステッキ",
+            Some("性|陰|男|女|泌尿|尿道|カテーテル|導尿|ペニス|おちん|亀頭|包皮|睾丸|股|松葉"),
+            format!(
+                r"(?<![{NE}])लि(?:ङ्|ं)ग(?:डोरी|्रा|्रो|ा|ो)?(?=(?:ले|लाई|को|का|की|मा|बाट|सँग|हरू|हरु|सहित)*(?![{NE}]))"
+            ),
+            "लौरो",
+        ),
         // 2: पाउने मान्छे (colloquial) -> हेरचाह पाउने व्यक्ति, the one wording of the table (सेवा पाउने
         // मान्छे too: it had become सेवा हेरचाह पाउने व्यक्ति)
         rule(

@@ -103,6 +103,14 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
         // everyday words that only Nepali gets wrong (JaRequests.WORDS): "is flowing", "the fifth
         // meat", "there is no place where snow fell"
         words: vec![
+            // The toilet: 失敗 is wetting or soiling oneself; 夜勤者 "children of the night shift";
+            // 水分は1日1500ミリリットルまで lost "a day"
+            (j::p(r"トイレの失敗は(?=ありませんでした|なかった|ありません)"), "トイレで服を汚すことは"),
+            (j::p(r"(トイレ[^。！!？?]{0,14})失敗は(ありませんでした|なかった|ありません)"), "$1服を汚すことは$2"),
+            (j::p(r"トイレの失敗(?=が)"), "便や尿を漏らすこと"),
+            (j::p(r"(トイレに間に合わ(?:ず|なくて)、?)失敗(?=し)"), "$1漏ら"),
+            (j::p(r"(?<=[夜日])勤者(?=[はがもにかの、])"), "勤の職員"),
+            (j::p(r"(水分|お?水|塩分)は1日に?([0-9]{1,5}(?:\.[0-9])?(?:ml|mL|cc|ミリリットル|リットル|グラム|g))(?=まで)"), "1日の$1は$2"),
             (
                 j::p(
                     r"(水|お湯|白湯|お?茶|水分|牛乳|ジュース|スープ|経口補水液)を([0-9０-９.]{1,6}(?:ml|mL|ｍｌ|cc|ミリリットル|ミリ))(?=飲ませて(?:あげて)?(?:ください|下さい))",
