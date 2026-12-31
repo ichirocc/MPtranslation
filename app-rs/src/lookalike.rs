@@ -2,6 +2,7 @@
 //! letters around them can. As Nagata did (COLING-ACL 1998): of the letters that look alike
 //! the one that makes the more usual text, by the statistics of Japanese the core has.
 //! ビ and ピ or 1 and 7 do look different: such a misreading is never put right here.
+use fancy_regex::Regex;
 use magi_core::terms::char_model::CharModel;
 use std::sync::LazyLock;
 
@@ -99,10 +100,40 @@ const NO_WORDS: &[(&str, &str)] = &[
     ("恵化", "悪化"),
     ("移秉", "移乗"),
     ("体干", "体幹"),
+    ("少食後", "夕食後"),
+    ("眠刻", "眠剤"),
+    ("意議", "意識"),
+    ("週院", "退院"),
+    ("暖引", "吸引"),
 ];
 
+/// The same by the words beside it: 業を飲む, 疾が切れません, 食欲な<、.
+static BY_THE_NEXT: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
+    [
+        (
+            "(?<![一-龥ァ-ヺー])[業果莱](?=[をはがも](?:飲|服用|内服|切れ|塗|処方|貼|効))",
+            "薬",
+        ),
+        (
+            "(?<![一-龥])[疾疲疫](?=[がをはも](?:切れ|絡|からみ|出|多|吸|詰))",
+            "痰",
+        ),
+        ("(?m)(?:^|(?<=[。、\\s]))[-ー—](?=人で)", "一"),
+        (
+            "(?:(?<=[ぁ-ん])|(?<=[一-龥])(?=.(?:[ぁ-ん、。]|$)))[<＜《](?=[ぁ-ん一-龥、。]|$)(?![^\\n]*[>＞》])",
+            "く",
+        ),
+    ]
+    .into_iter()
+    .map(|(p, to)| (Regex::new(p).unwrap(), to))
+    .collect()
+});
+
 fn words(t: &str) -> String {
-    NO_WORDS.iter().fold(t.to_string(), |t, (read, word)| {
+    let t = BY_THE_NEXT.iter().fold(t.to_string(), |t, (read, word)| {
+        read.replace_all(&t, *word).into_owned()
+    });
+    NO_WORDS.iter().fold(t, |t, (read, word)| {
         // 布団を一体干した
         match *read == "体干" && (t.contains("体干し") || t.contains("体干す")) {
             true => t,
@@ -513,6 +544,25 @@ mod tests {
     }
 
     /// Text of the app itself with every such letter read as another one of its shape.
+    #[test]
+    fn a_letter_by_the_word_after_it() {
+        for (read, right) in [
+            ("夕食後の業は飲まれず。", "夕食後の薬は飲まれず。"),
+            ("果が切れて痛みが出た。", "薬が切れて痛みが出た。"),
+            ("疾が切れません。", "痰が切れません。"),
+            ("-人で歩かせない。", "一人で歩かせない。"),
+            ("食欲な<、半分残す。", "食欲なく、半分残す。"),
+            (
+                "効果が切れて、作業は終わり。",
+                "効果が切れて、作業は終わり。",
+            ),
+            ("脈拍<60、体温<37", "脈拍<60、体温<37"),
+            ("担当<山田>へ", "担当<山田>へ"),
+        ] {
+            assert_eq!(words(read), right);
+        }
+    }
+
     #[test]
     fn restores_what_was_mixed_up() {
         let all = include_str!("../../magi-text/src/phrases/builtin.tsv");
