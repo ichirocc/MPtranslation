@@ -44,6 +44,7 @@ const SETS: &[&str] = &[
     "POSTURE",
     "A_LITTLE",
     "STAFF",
+    "SPASM",
 ];
 
 static T: LazyLock<HashMap<&'static str, HashSet<&'static str>>> = LazyLock::new(|| {
@@ -383,8 +384,9 @@ fn clause(part: &str, young: bool) -> Option<String> {
     }
     let soft = last < size - 1;
     let first = if verb < last { l(verb + 1) } else { "" };
-    // để em: let me
+    // để em: let me; bà co giật gọi cấp cứu đi: a fit, not "bend"
     if l(last) == "rồi"
+        || (l(verb) == "co" && is("SPASM", first))
         || (l(verb) == "để" && (first.is_empty() || is("PEOPLE", first) || is("NOT_THING", first)))
         || (l(verb) == "làm" && first == "ơn")
     {

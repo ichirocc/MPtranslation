@@ -199,6 +199,18 @@ impl Near {
         some.filter(|(n, _)| self.may(*n, s)).flat_map(|(_, r)| r)
     }
 
+    /// The same for rows that may match in one text or the other.
+    pub fn of_either<'a, T>(
+        &'a self,
+        rows: &'a [T],
+        s: &'a str,
+        other: Option<&'a str>,
+    ) -> impl Iterator<Item = &'a T> {
+        let some = rows.chunks(TOGETHER).enumerate();
+        some.filter(move |(n, _)| self.may(*n, s) || other.is_some_and(|o| self.may(*n, o)))
+            .flat_map(|(_, r)| r)
+    }
+
     /// `rows` on the text one after another, each on what the one before it left.
     pub fn fold<T>(&self, rows: &[T], s: &str, f: impl Fn(&T, String) -> String) -> String {
         let mut s = s.to_string();

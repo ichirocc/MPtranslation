@@ -645,6 +645,95 @@ pub const MIN_KEY_CHARS: usize = 8;
 /// From Japanese: how alike the closest example must be when it does not stand in the utterance.
 const NEAR: f64 = 0.70;
 
+static NOT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new("な(?:い|く(?!な)|か[っろ]|けれ|きゃ)|ません|ず(?!つ)|禁止|だめ|ダメ").unwrap()
+});
+const APART: [&str; 15] = [
+    "右左",
+    "上下",
+    "前後",
+    "朝昼夕夜晩",
+    "内外",
+    "男女",
+    "高低",
+    "強弱",
+    "多少",
+    "早遅",
+    "開閉",
+    "入出",
+    "増減",
+    "熱冷",
+    "0123456789一二三四五六七八九十半",
+];
+
+/// Whether a Japanese example can stand beside a sentence it is much alike: a thing was changed,
+/// not what is said of it. 雪を下ろしてから運転してください made "do not drive" into "drive": the
+/// negations, sides, times and numbers must be the same, and the letters that differ may not be
+/// the ending of a verb.
+fn same_sense(a: &str, b: &str) -> bool {
+    let count = |s: &str| NOT.find_iter(s).flatten().count();
+    if count(a) != count(b) {
+        return false;
+    }
+    for set in APART {
+        let only = |s: &str| s.chars().filter(|&c| set.contains(c)).collect::<String>();
+        let (x, y) = (only(a), only(b));
+        if !x.is_empty() && !y.is_empty() && x != y {
+            return false;
+        }
+    }
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    let from = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    let most = a.len().min(b.len()) - from;
+    let (ra, rb) = (a.iter().rev(), b.iter().rev());
+    let end = ra.zip(rb).take(most).take_while(|(x, y)| x == y).count();
+    let mut apart = a[from..a.len() - end].iter().chain(&b[from..b.len() - end]);
+    let n = apart.clone().count();
+    n == 0
+        || apart.clone().any(|c| !('ぁ'..='ゖ').contains(c))
+        || n <= 2 && apart.all(|c| "をがはもにへ".contains(*c))
+}
+
+static NOT_NE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new("(?:दैन|छैन|होइन|एन|हुन्न|ैनन्|इनँ|िनँ|दिन)$").unwrap());
+const APART_NE: [(&str, &str); 7] = [
+    ("दायाँ", "बायाँ"),
+    ("अघि", "पछि"),
+    ("पहिले", "पछि"),
+    ("बिहान", "बेलुका"),
+    ("बिहान", "राति"),
+    ("माथि", "तल"),
+    ("भित्र", "बाहिर"),
+];
+
+/// The same for a Nepali one: खुवाउनुहोस् / नखुवाउनुहोस्, छ / छैन, left / right.
+fn same_sense_ne(a: &str, b: &str) -> bool {
+    let words = |s: &str| -> HashSet<String> {
+        s.split(|c: char| {
+            matches!(
+                c,
+                ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r' | '।' | ',' | '.' | '?' | '!'
+            )
+        })
+        .filter(|w| !w.is_empty())
+        .map(str::to_string)
+        .collect()
+    };
+    let (a, b) = (words(a), words(b));
+    let x: HashSet<&str> = a.difference(&b).map(String::as_str).collect();
+    let y: HashSet<&str> = b.difference(&a).map(String::as_str).collect();
+    let turned = |w: &&str| {
+        y.contains(format!("न{w}").as_str()) || w.strip_prefix('न').is_some_and(|r| y.contains(r))
+    };
+    let not = |s: &HashSet<&str>| s.iter().any(|w| NOT_NE.is_match(w).unwrap_or(false));
+    if x.iter().any(turned) || not(&x) != not(&y) {
+        return false;
+    }
+    !APART_NE
+        .iter()
+        .any(|(p, q)| x.contains(p) && y.contains(q) || x.contains(q) && y.contains(p))
+}
+
 /// The last four letters are the same: 飲みますか is not shown 飲みましたか.
 fn same_end(a: &str, b: &str) -> bool {
     let end = |s: &str| s.chars().rev().take(4).collect::<String>();
@@ -725,7 +814,12 @@ impl ExampleBank {
             // and the closest one when it is very much alike (one word of
             // it changed), its end the same
             let alike = taken == 0 && d >= NEAR && same_end(&key, pk);
-            if !(whole && ja) || key.contains(pk.as_str()) || alike {
+            let shown = if ja {
+                !whole || key.contains(pk.as_str()) || alike && same_sense(&key, pk)
+            } else {
+                same_sense_ne(text, s)
+            };
+            if shown {
                 out.push((s.clone(), t.clone()));
             }
             taken += 1;

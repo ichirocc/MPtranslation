@@ -24,6 +24,7 @@ table! {
     DIGITS "SourceNumbers.DIGITS"
     ONE_BY_ONE "SourceNumbers.ONE_BY_ONE"
     GROUPED "SourceNumbers.GROUPED"
+    EACH_TIME "SourceNumbers.EACH_TIME"
 }
 
 /// The number whose unit changed, "not" when a ban or a "not yet" was lost.
@@ -92,6 +93,13 @@ fn one_in_words(after: &str, out: &str) -> bool {
     unit.is_some_and(|(_, said)| j::is_match(said, out))
 }
 
+/// 1回1滴: the 1滴 is the amount and 1回 only "each time", which "nhỏ một giọt" leaves out rightly. Not before 2 or more.
+fn each_time(after: &str, out: &str) -> bool {
+    let found = EACH_TIME.find(after).ok().flatten();
+    let found = found.filter(|m| m.start() == 0);
+    found.is_some_and(|m| one_in_words(&after[m.end() + 1..], out))
+}
+
 /// The first number written in digits in the source that is not in the translation.
 pub fn number_lost(src: &str, out: &str) -> Option<String> {
     let out = half_digits(out);
@@ -105,7 +113,7 @@ pub fn number_lost(src: &str, out: &str) -> Option<String> {
         out.contains(n)
             || joined.contains(n)
             || joined.contains(&in_man)
-            || n == "1" && one_in_words(&read[end..], &out)
+            || n == "1" && (one_in_words(&read[end..], &out) || each_time(&read[end..], &out))
     };
     let mut numbers = DIGITS.find_iter(&read).flatten();
     let lost = numbers.find(|m| !kept(m.as_str(), m.end()));
@@ -131,6 +139,27 @@ mod tests {
             wrong(false, "Bác uống thuốc chưa", "お薬は飲みましたか。"),
             None
         );
+    }
+
+    #[test]
+    fn instead_of() {
+        let source = "うがい薬は飲み込まないで、吐き出してください。";
+        let out = "Hãy nhổ nước súc miệng ra thay vì nuốt vào.";
+        assert_eq!(wrong(true, source, out), None);
+    }
+
+    #[test]
+    fn each_time_one() {
+        let lost = |a, b| number_lost(a, b).is_some();
+        let drops = "目薬は1回1滴、両目にさしてください。";
+        assert!(!lost(
+            drops,
+            "Hãy nhỏ một giọt thuốc nhỏ mắt vào cả hai mắt."
+        ));
+        assert!(lost(drops, "Hãy nhỏ thuốc vào cả hai mắt."));
+        assert!(lost("1回2錠飲んでください。", "Hãy uống 2 viên."));
+        assert!(lost("1日1回1錠飲んでください。", "Hãy uống một viên."));
+        assert!(lost("1回10滴です。", "Mười giọt."));
     }
 
     #[test]

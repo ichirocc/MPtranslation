@@ -23,6 +23,7 @@ pub mod nepali;
 pub mod nn;
 pub mod plamo;
 pub mod platform;
+pub mod ready;
 pub mod refine;
 pub mod ring;
 pub mod room;

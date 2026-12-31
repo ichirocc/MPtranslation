@@ -27,6 +27,7 @@
 
 use crate::asr::{AsrEngine, AsrResult};
 use crate::capture::{self, Capture};
+use crate::ready::Ready;
 use crate::refine::{self, ContextItem};
 use crate::replace::Replacements;
 use crate::sentence_end;
@@ -369,6 +370,8 @@ pub struct Runtime {
     asr_cv: Condvar,
     trans_cv: Condvar,
     llm: Mutex<Option<Translator>>,
+    /// the phrase books, for a sentence that waits while the translator is busy
+    ready: Mutex<Arc<Ready>>,
     asr: AsrEngine,
     capture: Mutex<Capture>,
     /// heard next instead of the microphone (`replay`)
@@ -429,6 +432,7 @@ impl Runtime {
             asr_cv: Condvar::new(),
             trans_cv: Condvar::new(),
             llm: Mutex::new(None),
+            ready: Mutex::default(),
             asr: AsrEngine::default(),
             capture: Mutex::new(Capture::default()),
             sound: Mutex::new(None),
@@ -601,6 +605,7 @@ impl Runtime {
         });
         *lock(&self.replacements) = Replacements::parse(&text);
         tr.load_user_words(&dirs);
+        *lock(&self.ready) = Arc::new(tr.ready());
     }
 
     /// Whether the word table is used; from the next `load_words` or `init`.
@@ -1059,7 +1064,27 @@ impl Runtime {
             id
         };
         self.trans_cv.notify_one();
+        if !alone {
+            self.show_ready(id, txt, s, d);
+        }
         id
+    }
+
+    /// A sentence of the phrase book that waits for the ones before it: its translation is shown
+    /// now, as a draft. Its own turn gives the final one.
+    fn show_ready(&self, id: i64, text: &str, src: &str, dst: &str) {
+        let waits = self.trans_busy.load(Ordering::SeqCst)
+            || lock(&self.state).trans_queue.iter().any(|t| t.id != id);
+        let Some(f) = self.callbacks().draft.filter(|_| waits) else {
+            return;
+        };
+        let ready = lock(&self.ready).clone();
+        if let Some(out) = ready.answer(text, src, dst) {
+            let (text, out, pair) = (cs(text), cs(&out), cs(&format!("{src}->{dst}")));
+            let ud = self.callbacks().user_data;
+            // SAFETY: a C callback the host registered for our threads.
+            unsafe { f(id, text.as_ptr(), out.as_ptr(), pair.as_ptr(), ud) };
+        }
     }
 
     /// Looks for other wordings of the translation `shown` once nothing is to be translated; a
@@ -1536,12 +1561,13 @@ impl Runtime {
         self.enqueue_trans(TransTask {
             id: task.id,
             hist_gen: task.hist_gen,
-            text,
-            src: task.src,
-            dst: task.dst,
+            text: text.clone(),
+            src: task.src.clone(),
+            dst: task.dst.clone(),
             ctx_ok,
             alone: false,
         });
+        self.show_ready(task.id, &text, &task.src, &task.dst);
         self.update_status();
     }
 

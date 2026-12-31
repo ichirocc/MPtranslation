@@ -50,6 +50,9 @@ pub struct Piece {
     pub cell: usize,
     /// the marks around all of it (＜体の様子＞), put back around the translation
     around: Option<(char, char)>,
+    /// the box before a choice of a form (`form`): it stands before the translation in the
+    /// text, and in the picture its print is still there
+    tick: Option<char>,
 }
 
 /// Marks in pairs that say something is a name, a heading or somebody's words.
@@ -177,7 +180,7 @@ fn at_arrows(t: String) -> Vec<String> {
     out.filter(|p| !p.is_empty()).collect()
 }
 
-/// The name of a program with its version (見本ソフト Ver3.01.0112): not translated, and the
+/// The name of a program with its version (見本ソフト Ver2.10.0045): not translated, and the
 /// model shortened the number.
 fn has_version(t: &str) -> bool {
     let t = t.to_ascii_lowercase();
@@ -437,6 +440,10 @@ pub fn pieces(text: &str, src: &str, dst: &str) -> Vec<Piece> {
             // a record: the name in two halves, then the time
             let timed = cells.get(i + 1).is_some_and(|c| is_time(c));
             let name = table && (is_name(cell, head) || timed && in_halves(cell));
+            let bare = cell.trim_start().strip_prefix(['□', '☑']);
+            let ticked = bare.filter(|t| src == "ja" && !t.trim().is_empty());
+            let mut tick = ticked.and(cell.trim_start().chars().next());
+            let cell = &ticked.unwrap_or(cell);
             let all = sentences(cell).into_iter().flat_map(cut_long);
             let all = match src {
                 "ja" => all.flat_map(at_arrows).collect(),
@@ -455,7 +462,9 @@ pub fn pieces(text: &str, src: &str, dst: &str) -> Vec<Piece> {
                 let bare = unwrapped(&t).filter(|_| src == "ja" && !copy);
                 let around = bare.map(|b| b.0);
                 let t = bare.map_or_else(|| t.clone(), |b| b.1.to_string());
-                let fixed = (table && !name).then(|| heading(&t, dst)).flatten();
+                let fixed = ((table || ticked.is_some()) && !name)
+                    .then(|| heading(&t, dst))
+                    .flatten();
                 out.push(Piece {
                     lead,
                     text: t,
@@ -464,6 +473,7 @@ pub fn pieces(text: &str, src: &str, dst: &str) -> Vec<Piece> {
                     count,
                     cell: filled,
                     around,
+                    tick: tick.take(),
                 });
             }
             filled += !cell.trim().is_empty() as usize;
@@ -586,6 +596,7 @@ impl Job {
         } else if !self.out.is_empty() {
             self.out.push_str(self.space);
         }
+        self.out.extend(self.pieces[self.at].tick);
         self.out.push_str(t);
         self.parts.push(t.to_string());
         self.at += 1;
@@ -1241,7 +1252,7 @@ mod tests {
         assert_eq!(j.doubts().map(|d| d.0).collect::<Vec<_>>(), [0, 2, 3]);
 
         let kept = |t: &str| Job::new(t, "ja", "ne").current().is_none();
-        assert!(kept("見本ソフト Ver3.01.0112") && kept("004417 ﾐﾎﾝ ﾋﾟﾉｷｵ"));
+        assert!(kept("見本ソフト Ver2.10.0045") && kept("004417 ﾐﾎﾝ ﾋﾟﾉｷｵ"));
         assert!(!kept("見本ソフト") && !kept("004417 入浴"));
     }
 
@@ -1374,5 +1385,16 @@ mod tests {
         assert_eq!(reading_scale(800, 600, 9000, Some(2.0)), 4.0);
         assert!((reading_scale(800, 600, 9000, Some(18.0)) - 1.444).abs() < 0.01);
         assert_eq!(reading_scale(800, 600, 9000, Some(0.0)), 2.0);
+    }
+
+    #[test]
+    fn a_choice_of_a_form() {
+        let mut j = Job::new("□普通\n☑車いす", "ja", "ne");
+        assert_eq!(j.current(), Some("車いす"));
+        j.done("ह्वीलचियर");
+        assert_eq!(j.out, "□सामान्य\n☑ह्वीलचियर");
+        // its box is still in the picture
+        let cells = [Some("सामान्य".to_string()), Some("ह्वीलचियर".to_string())];
+        assert_eq!(j.cells(), cells);
     }
 }

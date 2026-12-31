@@ -6,6 +6,7 @@
 mod amount;
 mod care;
 mod engine;
+mod form;
 mod gpu_probe;
 mod logfile;
 mod logic;

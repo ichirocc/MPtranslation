@@ -243,7 +243,9 @@ pub fn watched(ja: &str) -> String {
     static WATCHED: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaSubject.WATCHED"));
     j::replace_all_with(&WATCHED, ja, |c| {
         let (when, what) = (j::group(c, 1), j::group(c, 2));
-        if j::is_match(&T.somebody, what) {
+        let start = c.get(0).map_or(0, |m| m.start());
+        // 祖父のことです。危篤です: the one named before is meant, not the resident
+        if j::is_match(&T.somebody, what) || j::is_match(&T.others, &ja[..start]) {
             return j::group(c, 0).to_string();
         }
         format!("{when}利用者さんが{what}")

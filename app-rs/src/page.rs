@@ -1,6 +1,7 @@
 //! The text of a picture with its layout: from the reader's words and their places, the
 //! cells of a table, its rows, columns of text and vertical lines, in reading order
 //! (docs/picture-translation.md, 3.1). Nothing here depends on the reader.
+use crate::form::Form;
 use crate::overlay::Picture;
 use crate::paste::{self, Boxed};
 
@@ -190,6 +191,8 @@ pub struct Read {
     pub angle: f32,
     pub w: f32,
     pub h: f32,
+    /// the lines of a shot, over which nothing is joined
+    pub form: crate::form::Shared,
 }
 
 /// A part that is read, translated and copied by itself: a cell, a paragraph.
@@ -480,7 +483,7 @@ impl Page {
     pub fn shown(&self, read: &Read) -> Read {
         Read {
             lines: self.frames.iter().map(|f| f.parts.clone()).collect(),
-            ..*read
+            ..read.clone()
         }
     }
 
@@ -522,6 +525,14 @@ impl Page {
         }
         self.frames.splice(0..0, above);
         self.frames.append(&mut below);
+    }
+
+    /// A frame of its own at this place in the order.
+    pub fn insert(&mut self, at: usize, parts: &[Boxed], text: String) {
+        self.push(parts, text, None);
+        if let Some(f) = self.frames.pop() {
+            self.frames.insert(at.min(self.frames.len()), f);
+        }
     }
 
     fn push(&mut self, parts: &[Boxed], text: String, cell: Option<(usize, usize)>) {
@@ -798,7 +809,7 @@ impl Read {
         let level = Read {
             lines,
             angle: 0.0,
-            ..*self
+            ..self.clone()
         };
         (level, if in_picture { 0.0 } else { self.angle })
     }
@@ -1241,7 +1252,8 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
         for i in 1..=l.len() {
             let cut = i == l.len() || {
                 let (a, b) = (&l[i - 1], &l[i]);
-                cell_of(a) != cell_of(b) || cell_of(a).is_none() && b.x - (a.x + a.w) > WIDE * h
+                let other = cell_of(a) != cell_of(b) && !read.form.touch(a, b);
+                other || cell_of(a).is_none() && b.x - (a.x + a.w) > WIDE * h
             };
             if cut {
                 if let Some(b) = paste::line_of(&l[from..i]) {
@@ -1263,12 +1275,12 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
     let (cells, free): (Vec<_>, Vec<_>) = parts.into_iter().partition(|p| p.0.is_some());
     let free: Vec<Boxed> = free.into_iter().map(|p| p.1).collect();
     if cells.is_empty() {
-        free_text(&mut page, free, &rules.across);
+        free_text(&mut page, free, &rules.across, &read.form);
         return page;
     }
     let top = rules.across[0];
     let (above, below): (Vec<_>, Vec<_>) = free.into_iter().partition(|b| mid_y(b) < top);
-    free_text(&mut page, above, &[]);
+    free_text(&mut page, above, &[], &read.form);
     let mut at: Vec<(usize, usize)> = cells.iter().filter_map(|p| p.0).collect();
     at.sort_unstable();
     at.dedup();
@@ -1278,23 +1290,27 @@ pub fn compose(read: &Read, rules: &Rules) -> Page {
             .filter(|p| p.0 == Some(c))
             .map(|p| p.1.clone())
             .collect();
-        let lines = rows(b, &[]);
-        let long = lines.len() >= LONG_CELL;
-        b = match long {
-            // a value in its own box beside its name (脈拍 62 回/分) is one line with it
-            true => lines.iter().filter_map(|l| paste::line_of(l)).collect(),
-            false => lines.iter().flat_map(|l| one_line(l)).collect(),
-        };
-        // one line in the copied table; a sentence that was only wrapped has no space. A long
-        // cell keeps its paragraphs: in one line a heading ran into the sentence after it
-        let mut t = paste::text_of(&b);
-        if !long {
-            t = t.replace('\n', " ");
+        // a line that `rules` missed
+        for (i, own) in read.form.groups(&b).into_iter().enumerate() {
+            b = own;
+            let lines = rows(b, &[]);
+            let long = lines.len() >= LONG_CELL;
+            b = match long {
+                // a value in its own box beside its name (脈拍 62 回/分) is one line with it
+                true => lines.iter().filter_map(|l| paste::line_of(l)).collect(),
+                false => lines.iter().flat_map(|l| one_line(l)).collect(),
+            };
+            // one line in the copied table; a sentence that was only wrapped has no space. A
+            // long cell keeps its paragraphs: in one line a heading ran into the sentence after it
+            let mut t = paste::text_of(&b);
+            if !long {
+                t = t.replace('\n', " ");
+            }
+            page.push(&b, t, (i == 0).then_some(c));
         }
-        page.push(&b, t, Some(c));
     }
     page.names_before_times(&lines);
-    free_text(&mut page, below, &[]);
+    free_text(&mut page, below, &[], &read.form);
     page
 }
 
@@ -1559,9 +1575,14 @@ pub fn compose_parts(read: &Read, rules: &Rules, tables: &[Rules]) -> Page {
     let top = tables.iter().map(|t| t.across[0]).fold(f32::MAX, f32::min);
     for l in &level.lines {
         let mut parts = vec![Vec::new(); own.len()];
+        let mut before: Option<(usize, &Boxed)> = None;
         for b in l {
             let above = mid_y(b) < top;
-            let i = of(b).map_or(if above { 0 } else { tables.len() + 1 }, |i| i + 1);
+            let i = match before.filter(|(_, a)| read.form.touch(a, b)) {
+                Some((i, _)) => i,
+                None => of(b).map_or(if above { 0 } else { tables.len() + 1 }, |i| i + 1),
+            };
+            before = Some((i, b));
             parts[i].push(b.clone());
         }
         for (o, p) in own.iter_mut().zip(parts) {
@@ -1586,6 +1607,16 @@ pub fn compose_parts(read: &Read, rules: &Rules, tables: &[Rules]) -> Page {
             f
         }));
     }
+    page
+}
+
+/// `compose_parts`, with the choices of a form as frames of their own.
+pub fn compose_form(read: &Read, rules: &Rules, tables: &[Rules]) -> Page {
+    let mut read = read.clone();
+    let form = read.form.clone();
+    let taken = form.take(&mut read.lines);
+    let mut page = compose_parts(&read, rules, tables);
+    form.put(taken, &mut page);
     page
 }
 
@@ -1670,13 +1701,15 @@ fn wrapped(all: &[Vec<Boxed>]) -> Option<Vec<Vec<Boxed>>> {
 }
 
 /// Text outside a ruled grid: columns of text one after the other, or rows.
-fn free_text(page: &mut Page, parts: Vec<Boxed>, across: &[f32]) {
+fn free_text(page: &mut Page, parts: Vec<Boxed>, across: &[f32], form: &Form) {
     if parts.is_empty() {
         return;
     }
     let all = rows(parts, across);
-    if let Some(lines) = wrapped(&all) {
-        return by_rows(page, &lines, &[]);
+    let ruled = all.concat();
+    let ruled = ruled.windows(2).any(|w| form.apart(&w[0], &w[1]));
+    if let Some(lines) = wrapped(&all).filter(|_| !ruled) {
+        return by_rows(page, &lines, &[], form);
     }
     // A heading may lie across the columns: look below the first rows too.
     for head in 0..all.len().min(4) {
@@ -1702,25 +1735,25 @@ fn free_text(page: &mut Page, parts: Vec<Boxed>, across: &[f32]) {
             even += l as usize;
         }
         let table = 10 * beside >= 6 * whole && 10 * even >= 7 * n;
-        if !table || bl.iter().all(|b| is_prose(b)) {
-            by_rows(page, &all[..head], &[]);
+        if !table || !ruled && bl.iter().all(|b| is_prose(b)) {
+            by_rows(page, &all[..head], &[], form);
             for b in bl {
-                by_rows(page, &rows(b, across), &[]);
+                by_rows(page, &rows(b, across), &[], form);
             }
             return;
         }
         if head == 0 {
             let edges: Vec<f32> = bl.iter().map(|b| around(b).x).collect();
-            by_rows(page, &all, &edges);
+            by_rows(page, &all, &edges, form);
             return;
         }
     }
-    by_rows(page, &all, &[]);
+    by_rows(page, &all, &[], form);
 }
 
 /// Rows of several parts are rows of a table (`edges`: where its columns begin); lines that
 /// stand alone are text, joined where a sentence was only wrapped.
-fn by_rows(page: &mut Page, all: &[Vec<Boxed>], edges: &[f32]) {
+fn by_rows(page: &mut Page, all: &[Vec<Boxed>], edges: &[f32], form: &Form) {
     let first = page
         .frames
         .iter()
@@ -1751,6 +1784,9 @@ fn by_rows(page: &mut Page, all: &[Vec<Boxed>], edges: &[f32]) {
         // alone, but under the second column of a table: its first cell was not read
         let inside = |b: &Boxed| edges.get(1).is_some_and(|&e| e <= b.x + 1.0);
         if let Some(one) = r.first().filter(|b| r.len() == 1 && !inside(b)) {
+            if alone.last().is_some_and(|a| form.apart(a, one)) {
+                flush(page, &mut alone);
+            }
             alone.push(one.clone());
             continue;
         }
@@ -2238,6 +2274,7 @@ impl Apart {
             angle: 0.0,
             w: g.w as f32,
             h: g.h as f32,
+            ..Default::default()
         }
     }
 }
@@ -2977,6 +3014,7 @@ mod tests {
             angle: 0.0,
             w: w as f32,
             h: h as f32,
+            ..Default::default()
         };
         let whole = Rules {
             down: vec![60.0, 150.0, 290.0],
@@ -3032,6 +3070,7 @@ mod tests {
             angle: 0.0,
             w: w as f32,
             h: h as f32,
+            ..Default::default()
         };
         let mut page = compose(&read, &rules);
         page.cut_off(&g);
@@ -3067,6 +3106,7 @@ mod tests {
             angle: 0.0,
             w: 740.0,
             h: 130.0,
+            ..Default::default()
         };
         let page = compose(&read, &Rules::default());
         let t: Vec<&str> = page.frames.iter().map(|f| f.text.as_str()).collect();
@@ -3119,6 +3159,7 @@ mod tests {
             angle: 0.0,
             w: w as f32,
             h: h as f32,
+            ..Default::default()
         };
         let page = compose(&read, &closed);
         assert_eq!(page.frames.len(), 2, "{page:?}");
@@ -3222,6 +3263,7 @@ mod tests {
             angle: 0.0,
             w: w as f32,
             h: h as f32,
+            ..Default::default()
         };
         let gaps = unread(&g, &read);
         assert_eq!(gaps.len(), 1, "{gaps:?}");
@@ -3438,6 +3480,7 @@ mod tests {
             angle: 0.0,
             w: 400.0,
             h: 300.0,
+            ..Default::default()
         };
         let mut rules = Rules {
             across: vec![60.0, 100.5, 140.0, 180.0, 220.0],
@@ -3481,6 +3524,7 @@ mod tests {
             angle: 0.0,
             w: 300.0,
             h: 200.0,
+            ..Default::default()
         };
         let text = "時刻\t項目\n7:30\t検温\n9:00\t入浴";
         assert_eq!(compose(&read, &rules).text(), text);
@@ -3528,6 +3572,7 @@ mod tests {
             angle: 0.0,
             w: 400.0,
             h: 200.0,
+            ..Default::default()
         };
         let clear = g.dark_on_light(22).flat(22).evened(22);
         let gaps = unread(&clear, &read);
@@ -3784,6 +3829,7 @@ mod tests {
                 angle: s["angle"].as_f64().unwrap() as f32,
                 w: s["size"][0].as_f64().unwrap() as f32,
                 h: s["size"][1].as_f64().unwrap() as f32,
+                ..Default::default()
             };
             let page = compose(
                 &read,
@@ -3972,6 +4018,7 @@ mod tests {
             angle: 0.0,
             w: w as f32,
             h: h as f32,
+            ..Default::default()
         };
         let page = compose_parts(&read, &rules(&g), &found);
         assert_eq!(
@@ -4001,6 +4048,7 @@ mod tests {
             angle: 0.0,
             w: 200.0,
             h: 100.0,
+            ..Default::default()
         };
         assert_eq!(r.level_height(), r.letter_height());
         r.lines.extend([column(60.0), column(80.0), column(100.0)]);
