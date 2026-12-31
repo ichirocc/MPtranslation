@@ -7,7 +7,7 @@ use crate::paste::Boxed;
 
 /// Text is not smaller than this share of the print it replaces, as long as blank rows
 /// (`Seen::roomier`) can give it room.
-const SMALLEST: f32 = 0.55;
+const SMALLEST: f32 = 0.7;
 
 /// Where they cannot, it is this small at the least and gets a frame (Placed::tiny): it can be
 /// read large in the panel. Only below that the print stays (Placed::cut): the user wants no
@@ -339,10 +339,13 @@ fn fit(
 
 /// A translation with no room gets it by blank rows put into the picture, for letters of this
 /// share of the print.
-const WANTED: f32 = 0.75;
+const WANTED: f32 = 0.9;
 
-/// A picture up to this height is seen whole: blank rows cost nothing there.
-const LOW: usize = 900;
+/// Print lower than this (pixels) is made twice as large first: the letters of the translation
+/// have more fine strokes than print of an old program has room for.
+const FINE: f32 = 24.0;
+/// No side longer than this after that.
+const LONGEST: usize = 6000;
 
 impl Seen {
     /// The same with blank rows where a translation has no room, the ruled lines at the sides
@@ -354,7 +357,7 @@ impl Seen {
         for _ in 0..3 {
             let now = new.as_ref().unwrap_or(self);
             // a strip of two lines may become many times as high
-            let most = (2 * self.picture.h).max(LOW);
+            let most = (5 * self.picture.h / 2).max(7 * self.picture.w / 10);
             let left = most.saturating_sub(now.picture.h);
             let more = now.blank_rows(translated, measure, left);
             if more.is_empty() {
@@ -363,6 +366,45 @@ impl Seen {
             new = Some(now.with_rows(&more));
         }
         new
+    }
+
+    /// Twice as large, where the print is so low that a translation would be hard to read.
+    pub fn larger(&self) -> Option<Seen> {
+        let p = &self.picture;
+        let parts = self.page.frames.iter().flat_map(|f| &f.parts);
+        let mut high: Vec<f32> = parts.map(|b| b.h.min(b.w)).collect();
+        high.sort_by(f32::total_cmp);
+        let usual = *high.get(high.len() / 2)?;
+        if usual >= FINE || 2 * p.w.max(p.h) > LONGEST {
+            return None;
+        }
+        let mut px = Vec::with_capacity(4 * p.px.len());
+        for row in p.px.chunks_exact(4 * p.w) {
+            let twice: Vec<u8> = row
+                .chunks_exact(4)
+                .flat_map(|c| c.iter().chain(c).copied())
+                .collect();
+            px.extend_from_slice(&twice);
+            px.extend_from_slice(&twice);
+        }
+        let mut page = self.page.clone();
+        let grow = |b: &mut Boxed| {
+            for v in [&mut b.x, &mut b.y, &mut b.w, &mut b.h] {
+                *v *= 2.0;
+            }
+        };
+        for f in &mut page.frames {
+            f.parts.iter_mut().for_each(grow);
+            grow(&mut f.place);
+        }
+        Some(Seen {
+            page,
+            picture: Picture {
+                w: 2 * p.w,
+                h: 2 * p.h,
+                px,
+            },
+        })
     }
 
     /// After which rows blank ones are wanted, how many, and for which frame.

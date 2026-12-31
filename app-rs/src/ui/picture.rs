@@ -116,7 +116,7 @@ pub fn printed(w: usize, h: usize, lines: &[[usize; 4]], texts: &[(&str, f32, f3
 
 /// The picture with its translations.
 pub struct Drawn {
-    /// the original with the blank rows that long translations needed; None: as it was
+    /// the original, larger and with the blank rows that long translations needed; None: as it was
     pub roomier: Option<Seen>,
     pub picture: Picture,
     /// the frames whose translation is very small or had no room even so
@@ -133,7 +133,9 @@ pub fn translated(seen: &Seen, texts: &[Option<String>]) -> Result<Drawn> {
             Err(_) => (f32::MAX, f32::MAX),
         }
     };
-    let roomier = seen.roomier(texts, &measure);
+    let larger = seen.larger();
+    let roomier = larger.as_ref().unwrap_or(seen).roomier(texts, &measure);
+    let roomier = roomier.or(larger);
     let seen = roomier.as_ref().unwrap_or(seen);
     let (bare, placed) = overlay::compose(&seen.page, &seen.picture, texts, &measure);
     let cut = placed
@@ -318,7 +320,7 @@ const HINT: f32 = 48.0;
 const LARGER: f32 = 2.5;
 const LARGEST: f32 = 8.0;
 /// letters lower than this (in DIPs) cannot be read; they are then shown this high
-const READABLE: (f32, f32) = (11.0, 15.0);
+const READABLE: (f32, f32) = (14.0, 18.0);
 
 thread_local! {
     static VIEW: RefCell<Option<View>> = const { RefCell::new(None) };
@@ -789,6 +791,9 @@ impl View {
                 if self.chosen == Some(i) {
                     p.fill_a(r, 4.0, theme::ON_PAPER, 0.14)?;
                     p.ring(r, 4.0, theme::ON_PAPER)?;
+                } else if !f.mark.is_empty() && !original {
+                    // no colour over the letters that are to be read
+                    p.ring(r, 4.0, c.look)?;
                 } else if !f.mark.is_empty() {
                     p.fill_a(r, 4.0, c.look, 0.26)?;
                 } else if row.is_some() && f.row == row {
@@ -1488,7 +1493,7 @@ mod tests {
                 "DRAWN {name} {} frames, {} cut, {} rows more",
                 seen.page.frames.len(),
                 cut.len(),
-                p.h - seen.picture.h
+                p.h as i32 - seen.picture.h as i32
             );
         }
     }
