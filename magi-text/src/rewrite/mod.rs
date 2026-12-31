@@ -61,6 +61,8 @@ static KANJI_BEFORE: LazyLock<Regex> =
 static NOT_YET: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.NOT_YET"));
 static TENTHS: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.TENTHS"));
 static SHARE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.SHARE"));
+static SHARE_OF_ONE: LazyLock<Regex> =
+    LazyLock::new(|| tables::pattern("JaNumberPhrases.SHARE_OF_ONE"));
 static HALVED: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.HALVED"));
 static HALVED_NE: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaNumberPhrases.HALVED_NE"));
 
@@ -107,7 +109,13 @@ pub fn ja_input(ja: &str) -> String {
             j::group(c, 0).to_string()
         }
     });
-    j::replace_all_with(&SHARE, &t, |c| {
+    share(&share(&t, &SHARE_OF_ONE), &SHARE)
+}
+
+/// JaNumberPhrases.share: 4分の3 -> 3/4.
+fn share(t: &str, r: &Regex) -> String {
+    let num = |s: &str| s.parse::<u32>().unwrap_or(0);
+    j::replace_all_with(r, t, |c| {
         let (of, n) = (num(j::group(c, 1)), num(j::group(c, 2)));
         if n >= 1 && n < of {
             format!("{n}/{of}")
@@ -154,7 +162,13 @@ pub fn ja_input_vi(ja: &str) -> String {
         crate::check::numbers::to_digits(&j::nfkc(j::group(c, 0)))
     });
     let t = subject::takes_medicine(&requests::ja_for_vi(&subject::on_a_round(&t)));
-    let t = subject::add(&t, None, &[]);
+    // the Java writes 利用者さんが (JaSubject.who) before it adds 私は, so a sentence that names the
+    // resident takes no 私は
+    let t = if subject::who(&t) == t {
+        subject::add(&t, None, &[])
+    } else {
+        t
+    };
     j::replace_java(&NOT_YET, &t, "$1今は$2", 0)
 }
 

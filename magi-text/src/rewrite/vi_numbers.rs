@@ -435,6 +435,7 @@ impl<'a> Run<'a> {
             .or_else(|| self.every(k, v, e))
             .or_else(|| self.tablet_half(k, v, e))
             .or_else(|| self.tablets(k, v, e))
+            .or_else(|| self.dose(k, v, e))
             .or_else(|| self.since(k, e))
         {
             return end;
@@ -849,6 +850,27 @@ impl<'a> Run<'a> {
             k
         };
         if self.before(m) != "lần" || !matches!(self.before(m - 1), "mỗi" | "một") {
+            return None;
+        }
+        Some(self.put(k, k, &v.plain()))
+    }
+
+    /// Cứ tám tiếng uống một viên (every eight hours) is read as eight tablets, Tiêm tám đơn vị
+    /// as eight times, năm ml as five plums; right in digits.
+    fn dose(&mut self, k: usize, v: Num, e: usize) -> Option<usize> {
+        if e != k + 1 || starts_with_digit(&self.tok[k]) || v.s > 0 || v.m == 0 {
+            return None;
+        }
+        let unit = self.at(e);
+        let hours = matches!(unit, "tiếng" | "giờ")
+            && v.gt(1)
+            && matches!(self.before(k), "cứ" | "mỗi")
+            && self.at(e + 1) != "rưỡi";
+        let units = unit == "đơn" && self.at(e + 1) == "vị" && {
+            let t: String = self.s.iter().collect();
+            j::is_match(&T.inject, &t) || j::is_match(&T.insulin, &t)
+        };
+        if !hours && !units && !matches!(unit, "ml" | "cc" | "mg" | "mm" | "cm") {
             return None;
         }
         Some(self.put(k, k, &v.plain()))

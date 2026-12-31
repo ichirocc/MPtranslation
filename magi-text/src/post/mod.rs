@@ -140,12 +140,20 @@ static NE_GENDERED_PERSON: LazyLock<Regex> = LazyLock::new(|| {
 static JA_GUESSED_PRONOUN: LazyLock<Regex> = LazyLock::new(|| p("彼女?([はがのを])"));
 static JA_GUESSED_ELSE: LazyLock<Regex> = LazyLock::new(|| p("彼女?(?=[にもとへ])"));
 
+/// 800 मिलि मात्र पिउनुभयो came out as 800mlしか飲まれました (2026-12-31): しか after an amount
+/// with no ない in its clause is だけ.
+static ONLY_WITHOUT_NOT: LazyLock<Regex> = LazyLock::new(|| {
+    p(
+        "(?<=[0-9０-９一二三四五六七八九十半](?:[A-Za-zａ-ｚ㎎㎏㏄%％℃]{1,3}|ミリ|リットル|グラム|キロ|錠|個|回|人|名|杯|本|口|滴|枚|分|粒|包|時間|日|歩|単位|切れ|度|つ)?)しか(?=(?:(?!な[いくか]|無[いく]|ません|ず|ぬ)[^。、！!？?]){1,24}(?:ました|ます|です|でした|た|る)(?:[。、！!？?]|$))",
+    )
+});
+
 /// JaNeTranslator.finishJa(ja, sourceNe): as `finish_ja`; a call at the start of
 /// the Nepali (दिदी, / दाइ,) is a colleague called, not a sister or a father
 /// (すみません、); a 彼 / 彼女 the model guessed for the honorific उहाँ (no
 /// gender) is あの方, once, unless the source names a gendered person.
 pub fn finish_ja_from_ne(ja: &str, source_ne: &str) -> String {
-    let mut t = finish_ja(ja);
+    let mut t = j::replace(&ONLY_WITHOUT_NOT, &finish_ja(ja), "だけ", 0);
     if j::is_match(&NE_KIN_VOCATIVE, source_ne) {
         t = j::replace(&JA_KIN_VOCATIVE, &t, "すみません、", 1);
     }

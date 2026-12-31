@@ -109,6 +109,42 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
                 ),
                 "$2の$1を",
             ),
+            // 10cc "10 centimetres", 2吸入 "breathe twice", 3錠に増えました "3 tablets more"
+            (
+                j::p(r"(?<=[0-9０-９])\s?(?:cc|CC|ｃｃ|ＣＣ|シーシー)(?![A-Za-zＡ-Ｚａ-ｚ])"),
+                "ml",
+            ),
+            (
+                j::p(
+                    r"(?<![0-9０-９.．〇一二三四五六七八九十])([1-9１-９一二三四])吸入(?!器|薬|剤|口)",
+                ),
+                "$1回吸入",
+            ),
+            (
+                j::p(r"(?<=[0-9０-９](?:錠|包|単位|カプセル|滴)に)増え(?=ました|ます)"),
+                "なり",
+            ),
+            // 酸素を3リットルに上げて "3 litres more"; まで is read right
+            (
+                j::p(
+                    r"(?<=[0-9０-９一二三四五六七八九十]\s?(?:リットル|ml|mL|ｍｌ|ミリ|ミリリットル))に(?=上げ|下げ|増や|減ら|落と)",
+                ),
+                "まで",
+            ),
+            // 点滴は1時間に60ミリです "60 millimetres"; 水分 and 尿 are read right
+            (
+                j::p(
+                    r"(?<=(?:点滴|輸液|経管栄養|栄養剤|流動食|注入|シロップ)[^。！!？?針管長太径幅厚ブ]{0,20}[0-9０-９何])ミリ(?!グラム|リットル|メートル|ｍ|m)",
+                ),
+                "ml",
+            ),
+            // 3日便が出なかったら "if there is no stool on the 3rd"
+            (
+                j::p(
+                    r"(?<=(?<![0-9０-９月一二三四五六七八九十])[1-9１-９一二三四五六七八九十]日)(?=(?:お?便(?![がはも]、?[^。、！!？?]{0,8}(?:届|着|欠航|飛|遅|予約|満席|間に合))|お?通じ|排便|おしっこ|尿|排尿)[がはも]、?[^。、！!？?]{0,8}(?:な|ませ))",
+                ),
+                "間",
+            ),
             (
                 j::p(r"バグって(?=い?(?:る|ます|ない|ません|た|ました))|バグっちゃって"),
                 "不具合が起きて",
@@ -265,6 +301,10 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
             ),
             // 目薬と塗り薬を間違えないで: "do not forget the eye drops and the ointment"
             (j::p(r"(?<=と[^。、！!？?うくすつぬむるたいだ]{1,20}を、?)間違えない(?=で|よう)"), "取り違えない"),
+            // reading round 9 (2026-12-30): 佐藤さんを担当してください was read as "give Sato the responsibility"
+            (j::p(r"(?<=さん|様|さま)を担当して(?=ください|下さい|ね|。|$)"), "の担当をして"),
+            // 粉薬は…水で飲んでもらってください: "drink it" (said to the carer)
+            (j::p(r"((?:^|[。！!？?])(?:(?!自分|自身|一人|ひとり|独り|本人|家族|ご家族)[^。！!？?])*?薬(?:(?!自分|自身|一人|ひとり|独り|本人|家族|ご家族)[^。！!？?]){0,20})飲んでもらってください"), "$1飲ませてください"),
             // 夜は…トイレが近かった: "the toilet was near"; said of the night or sleep only, not of
             // a room or seat (部屋はトイレが近い)
             (
@@ -367,6 +407,18 @@ pub fn ja_for_vi(ja: &str) -> String {
         // 息が苦しいと言ったら、すぐに私を呼んでください: "if you say" (JaRequests.SAYS_IF)
         static SAYS_IF: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaRequests.SAYS_IF"));
         t = j::replace_java(&SAYS_IF, &t, "利用者さんが$1", 0);
+    }
+    if t.contains("単位") {
+        // 朝のインスリンは8単位です: "drink the insulin of the morning" (JaRequests.UNITS_ARE)
+        static UNITS_ARE: LazyLock<Regex> =
+            LazyLock::new(|| tables::pattern("JaRequests.UNITS_ARE"));
+        t = j::replace(&UNITS_ARE, &t, "の量は", 0);
+    }
+    if t.contains("飲ませ") {
+        // 何錠飲ませればいいですか: "... , right?" (JaRequests.HOW_MANY_GIVEN)
+        static HOW_MANY_GIVEN: LazyLock<Regex> =
+            LazyLock::new(|| tables::pattern("JaRequests.HOW_MANY_GIVEN"));
+        t = j::replace(&HOW_MANY_GIVEN, &t, "るべき", 0);
     }
     if t.contains("十分ずつ") {
         // 足踏みを十分ずつ: "evenly", "bit by bit" (JaRequests.JUPPUN_EACH)
