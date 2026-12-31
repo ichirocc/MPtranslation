@@ -146,6 +146,8 @@ pub struct App {
     going_back: Option<(i64, u64)>,
     /// the bubble translated last: a doubt comes right after its translation
     last_done: Option<u64>,
+    /// the last translations and their bubbles (`take_back`)
+    spoken: std::collections::VecDeque<(i64, u64)>,
     closing: bool,
     /// × ends the app although it would wait beside the clock
     quitting: bool,
@@ -1360,6 +1362,10 @@ impl App {
                     b.said = said;
                     b.invalidate();
                     self.last_done = Some(k);
+                    self.spoken.push_back((id, k));
+                    if self.spoken.len() > 8 {
+                        self.spoken.pop_front();
+                    }
                     self.last_latency = format!("{ms:.0}ms");
                     self.status(&format!("完了 ({})", self.last_latency));
                 }
@@ -1394,6 +1400,13 @@ impl App {
             log(st); // what was done and how fast, no text
             return;
         }
+        if let Some(id) = st.strip_prefix("taken_back:").and_then(|s| s.parse().ok()) {
+            log(&format!(
+                "translation #{id} taken back: its denial came after"
+            ));
+            self.take_back(id);
+            return;
+        }
         if let Some(lang) = st.strip_prefix("model_released:") {
             log(&format!("little memory: recognition model {lang} let go"));
             return;
@@ -1420,6 +1433,29 @@ impl App {
         }
         self.doubt_in_bubble(st);
         self.status(&logic::status_label(st, &self.last_latency));
+    }
+
+    /// The end of the sentence was cut off and turned its meaning round: what stands there is not
+    /// true, and the whole sentence comes in the next bubble.
+    fn take_back(&mut self, id: i64) {
+        let done = self.spoken.iter().find(|d| d.0 == id).map(|d| d.1);
+        let Some(b) = self
+            .pending
+            .remove(&id)
+            .or(done)
+            .and_then(|k| self.chat.get(k))
+        else {
+            return;
+        };
+        let to = b.said.as_ref().map_or("", |s| s.dst.as_str());
+        b.translated = logic::taken_back(to).into();
+        b.set_draft("");
+        b.said = None;
+        b.back.clear();
+        b.note.clear();
+        b.is_final = true;
+        b.invalidate();
+        self.chat.redraw();
     }
 
     /// What is doubted stays under the translation: a line that goes away is not read.
@@ -4760,6 +4796,7 @@ fn create(smoke: bool) -> Option<HWND> {
             others: None,
             going_back: None,
             last_done: None,
+            spoken: Default::default(),
             closing: false,
             quitting: false,
             min_valid_id: 0,
@@ -5322,6 +5359,20 @@ mod tests {
         apart(hwnd);
         // a translation while it is written, then the finished one in its place
         with_app(|a| {
+            // the end of this one was cut off
+            let k = a.new_bubble("昨日から便が出ています。", "翻訳中...", true, true);
+            a.pending.insert(6, k);
+            a.on_event(Event::Trans {
+                id: 6,
+                src: "昨日から便が出ています。".into(),
+                tr: "हिजोदेखि दिसा भइरहेको छ।".into(),
+                pair: "ja->ne".into(),
+                ms: 900.0,
+            });
+            a.on_status("taken_back:6");
+            let b = a.chat.get(k).unwrap();
+            assert!(b.translated == logic::taken_back("ne") && !b.can_copy());
+            a.chat.remove(k);
             let k = a.new_bubble("夕食の後に2錠飲ませてください。", "翻訳中...", true, true);
             a.pending.insert(7, k);
             a.on_event(Event::TransDraft {

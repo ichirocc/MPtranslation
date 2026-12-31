@@ -14,6 +14,7 @@ pub use magi_text::{
 pub mod asr;
 pub mod bench;
 pub mod capture;
+pub mod cut_denial;
 pub mod denoise;
 pub mod drafts;
 pub mod fbank;
