@@ -21,6 +21,8 @@ struct Tables {
     hours: Vec<&'static str>,
     measures: Vec<&'static str>,
     halves_of: Vec<&'static str>,
+    /// छ is also "is"; six of these it is, never of days or times
+    six_of: Vec<&'static str>,
     pressure: Vec<&'static str>,
     every: HashSet<&'static str>,
     not_every: HashSet<&'static str>,
@@ -67,6 +69,11 @@ struct Tables {
     reading_now: Regex,
     read_thing: Regex,
     counted: Regex,
+    ten_thousands: Regex,
+    measured_value: Regex,
+    price_before: Regex,
+    price_after: Regex,
+    thousands: Regex,
 }
 
 static T: LazyLock<Tables> = LazyLock::new(|| {
@@ -80,6 +87,7 @@ static T: LazyLock<Tables> = LazyLock::new(|| {
         hours: tables::list(&n("HOURS")),
         measures: tables::list(&n("MEASURES")),
         halves_of: tables::list(&n("HALVES_OF")),
+        six_of: tables::list(&n("SIX_OF")),
         pressure: tables::list(&n("PRESSURE")),
         every: words("EVERY"),
         not_every: words("NOT_EVERY"),
@@ -124,6 +132,11 @@ static T: LazyLock<Tables> = LazyLock::new(|| {
         reading_now: p("READING_NOW"),
         read_thing: p("READ_THING"),
         counted: p("COUNTED"),
+        ten_thousands: p("TEN_THOUSANDS"),
+        measured_value: p("MEASURED_VALUE"),
+        price_before: p("PRICE_BEFORE"),
+        price_after: p("PRICE_AFTER"),
+        thousands: p("THOUSANDS"),
     }
 });
 
@@ -241,6 +254,10 @@ fn half_word(t: &str) -> Option<Num> {
         "अढाई" | "अढाइ" | "ढाई" | "ढाइ" => Some(Num { m: 25, s: 1 }),
         _ => None,
     }
+}
+
+fn six_of(t: &str) -> bool {
+    T.six_of.iter().any(|u| t.starts_with(u))
 }
 
 fn unit_or_scale(t: &str) -> bool {
@@ -379,6 +396,7 @@ fn apart_word(t: &str, before: &str, first: &str, after: &str) -> String {
     let fraction = fraction_quarters(before) != 0 || half_word(before).is_some();
     let scaled = (scale(before) > 0 && (number(first).is_some() || half_word(first).is_some()))
         || attached(before).is_some();
+    let point = T.point.contains(before);
     let ends: Vec<usize> = t.char_indices().map(|(i, _)| i).collect();
     for h in (1..ends.len().saturating_sub(1)).rev() {
         let (head, rest) = t.split_at(ends[h]);
@@ -399,7 +417,7 @@ fn apart_word(t: &str, before: &str, first: &str, after: &str) -> String {
         if half_word(head).is_some() && ending {
             return format!("{head}{HAIR}{rest}");
         }
-        let Some(v) = word(head) else {
+        let Some(v) = (if point { after_point(head) } else { word(head) }) else {
             continue;
         };
         if T.ordinal.contains(rest) {
@@ -413,7 +431,8 @@ fn apart_word(t: &str, before: &str, first: &str, after: &str) -> String {
         if !unit && !ending {
             continue;
         }
-        if fraction {
+        // सैँतीस दशमलव पाँचभन्दा was read as "37 degrees 500"
+        if fraction || point {
             return format!("{head}{gap}{rest}");
         }
         // पाँचजना, दुईलाई are read right. सत्रमा: in the session; असीमा: a name; सत्तरीको दशक: the
@@ -427,6 +446,15 @@ fn apart_word(t: &str, before: &str, first: &str, after: &str) -> String {
         return format!("{v}{gap}{rest}");
     }
     same()
+}
+
+/// What is said after दशमलव: a number of one or two figures, शून्य too.
+fn after_point(t: &str) -> Option<i64> {
+    match t {
+        "शून्य" | "जिरो" => Some(0),
+        _ if t.len() <= 2 && all_digits(t) => t.parse().ok(),
+        _ => word(t),
+    }
 }
 
 /// एउटा, दुईवटा, आधा: how many; "" for none.
@@ -563,6 +591,92 @@ fn degree(t: &str) -> String {
     out
 }
 
+/// अठार मान: 180000 yen, as those who work in Japan say it (万); right after a number मान is hardly
+/// anything else. पाँच सेन: 5000 yen.
+fn ten_thousands(t: &str) -> String {
+    let mut t = t.to_string();
+    if t.contains("मान") {
+        let measured = j::is_match(&T.measured_value, &t);
+        let (mut out, mut from) = (String::with_capacity(t.len() + 16), 0);
+        for m in T.ten_thousands.captures_iter(&t).flatten() {
+            let g = |i: usize| m.get(i).map(|g| g.as_str());
+            let all = m.get(0).unwrap();
+            let said = all.as_str();
+            // सुगर 120 मान छ, औषधि दिनुहोस्: a reading, whatever is said after it
+            if measured
+                && !said.ends_with("येन")
+                && !said.contains("सेन")
+                && !j::is_match(&T.price_before, &t[..all.start()])
+                && !j::is_match(&T.price_after, &t[all.end()..])
+            {
+                continue;
+            }
+            let more = match (g(6), g(7)) {
+                (Some(d), _) => Num::parse(d),
+                (_, Some(d)) => number(d).map(|n| n.mul(Num::int(1000))),
+                _ => Some(Num::int(0)),
+            };
+            let much = match (g(5), g(4)) {
+                (Some(_), _) => Some(Num { m: 15, s: 1 }),
+                (_, Some(d)) => number(d)
+                    .map(|n| n.add(QUARTER.mul(Num::int(g(3).map_or(0, fraction_quarters))))),
+                _ => None,
+            };
+            let (Some(more), Some(much)) = (more, much) else {
+                continue;
+            };
+            let Some(yen) = much.mul(Num::int(10_000)).add(more).whole() else {
+                continue;
+            };
+            if !much.gt(0) {
+                continue;
+            }
+            out.push_str(&t[from..all.start()]);
+            if let (Some(first), Some(between)) = (g(1), g(2)) {
+                // बीस पच्चीस मान, 20-25 मान: from 200000 to 250000; any other number in front stays
+                let least = number(first).unwrap_or(Num::int(0));
+                let range = least.gt(0)
+                    && least.cmp(much).is_lt()
+                    && (!between.trim().is_empty() || much.cmp(least.mul(Num::int(2))).is_le());
+                match least.mul(Num::int(10_000)).whole().filter(|_| range) {
+                    Some(least) => {
+                        out.push_str(&least);
+                        out.push_str(" देखि ");
+                    }
+                    None => {
+                        out.push_str(first);
+                        out.push_str(between);
+                    }
+                }
+            }
+            out.push_str(&yen);
+            out.push_str(" येन");
+            from = all.end();
+        }
+        out.push_str(&t[from..]);
+        t = out;
+    }
+    if !t.contains("सेन") {
+        return t;
+    }
+    let (mut out, mut from) = (String::with_capacity(t.len() + 16), 0);
+    for m in T.thousands.captures_iter(&t).flatten() {
+        let yen = m
+            .get(1)
+            .and_then(|d| number(d.as_str()))
+            .and_then(|n| n.mul(Num::int(1000)).whole());
+        let (Some(yen), Some(all)) = (yen, m.get(0)) else {
+            continue;
+        };
+        out.push_str(&t[from..all.start()]);
+        out.push_str(&yen);
+        out.push_str(" येन");
+        from = all.end();
+    }
+    out.push_str(&t[from..]);
+    out
+}
+
 /// बिहान 97 थियो was read as 午前97時: a reading that cannot be an hour, right after a time of the
 /// day; नाप्दा (when measured) keeps it a number.
 fn reading(t: &str) -> String {
@@ -687,14 +801,37 @@ impl Run {
         let mut last_big = i64::MAX;
         let (mut hundred, mut units, mut last_num) = (false, false, false);
         let (mut scales, mut end) = (0, at);
-        for k in at..self.tok.len() {
+        let mut next = at;
+        while next < self.tok.len() {
+            let mut k = next;
+            next += 1;
             if k > at && !self.joined[k] {
                 break;
             }
             let t = self.tok[k].as_str();
             let mut sc = scale(t);
             if sc == 0 {
-                let given = if k == at { first } else { None };
+                let mut given = if k == at { first } else { None };
+                let q = fraction_quarters(t);
+                if k > at && cur.m == 0 && !last_num && (q != 0 || half_word(t).is_some()) {
+                    // एक हजार डेढ सय = 1150, दुई हजार सवा तीन सय = 2325
+                    let alone = q == 0 || scale(self.at(k + 1)) > 0;
+                    let whole = match (q, alone) {
+                        (0, _) => half_word(t),
+                        (1, true) => Some(Num::int(1)),
+                        (_, true) => None,
+                        _ => number(self.at(k + 1)),
+                    };
+                    let on = if alone { k + 1 } else { k + 2 };
+                    let Some(v) = whole.filter(|_| scale(self.at(on)) > 0) else {
+                        break;
+                    };
+                    given = Some(v.add(QUARTER.mul(Num::int(q))));
+                    if !alone {
+                        k += 1;
+                        next += 1;
+                    }
+                }
                 let (v, on) = match given.or_else(|| number(t)) {
                     Some(v) => (v, 0),
                     None => match attached(t) {
@@ -705,7 +842,8 @@ impl Run {
                 if last_num {
                     break; // two numbers in a row: the number ended before
                 }
-                if k > at && t == "छ" && !unit_or_scale(self.at(k + 1)) {
+                if k > at && t == "छ" && !unit_or_scale(self.at(k + 1)) && !six_of(self.at(k + 1))
+                {
                     break; // सुगर दुई सय छ = 200 (is), not 206
                 }
                 if cur.m != 0 {
@@ -823,6 +961,20 @@ impl Run {
             .map(|v| (v, end))
     }
 
+    /// डेढ सय 150, सवा सय 125, पौने दुई सय 175: said of blood pressure (डेढ सय बाइ एक सय), and
+    /// its last word.
+    fn quarter_hundred(&self, k: usize) -> Option<(i64, usize)> {
+        let (half, n) = (half_word(&self.tok[k]), number(self.at(k + 1)));
+        let q = fraction_quarters(&self.tok[k]);
+        let (v, hundreds) = match (half, n) {
+            (Some(v), _) => (v, k + 1),
+            (None, Some(n)) if q != 0 => (n.add(QUARTER.mul(Num::int(q))), k + 2),
+            (None, None) if q == 1 => (QUARTER.add(Num::int(1)), k + 1),
+            _ => return None,
+        };
+        (self.at(hundreds) == "सय").then(|| (i64::from(v.mul(Num::int(100)).int_value()), hundreds))
+    }
+
     /// Set phrases that start at word k and that the model misreads: the last word and the
     /// replacement.
     fn phrase(&self, k: usize, pressure: bool) -> Option<(usize, String)> {
@@ -831,7 +983,9 @@ impl Run {
                 return Some((k + 1, format!("500 मिलिलिटर{rest}")));
             }
         }
-        let (a, e) = self.small(k)?;
+        let (a, e) = self
+            .small(k)
+            .or_else(|| pressure.then(|| self.quarter_hundred(k)).flatten())?;
         let (u, u2) = (self.at(e + 1), self.at(e + 2));
         if a <= 10 && (u.starts_with("तारिख") || u.starts_with("गते")) {
             return Some((e, a.to_string()));
@@ -846,8 +1000,7 @@ impl Run {
         }
         if T.point.contains(u) {
             // अठतीस दशमलव दुई -> 38.2
-            let f = number(u2)?.whole()?;
-            return (f.len() <= 2).then(|| (e + 2, format!("{a}.{f}")));
+            return Some((e + 2, format!("{a}.{}", after_point(u2)?)));
         }
         if u == "बज्न" && (1..=24).contains(&a) {
             // आठ बज्न दस मिनेट बाँकी -> 7:50 बजे
@@ -864,7 +1017,9 @@ impl Run {
         if pressure && (60..=260).contains(&a) {
             // एक सय चालीस नब्बे, एक सय चालीस बाइ नब्बे -> 140/90
             let by = matches!(u, "बाइ" | "बाई" | "बाय");
-            let (low, z) = self.small(if by { e + 2 } else { e + 1 })?;
+            let (low, z) = self
+                .small(if by { e + 2 } else { e + 1 })
+                .or_else(|| (by && u2 == "सय").then_some((100, e + 2)))?;
             if !(30..=160).contains(&low) || low >= a || unit_or_scale(self.at(z + 1)) {
                 return None;
             }
@@ -972,6 +1127,9 @@ impl Run {
             }
             Big::Left(end) => end,
             Big::None => {
+                if t == "छ" && six_of(&next) {
+                    self.put(k, k, "6".to_string());
+                }
                 // सत्र is also "session": a number only before a unit
                 if let Some(v) = word(&t).filter(|&v| v > 10) {
                     if t != "सत्र" || unit_or_scale(&next) {
@@ -1247,7 +1405,7 @@ pub fn normalize(text: &str) -> String {
     }
     r.times();
     r.words();
-    let t = r.result();
+    let t = ten_thousands(&r.result());
     // 205मा जानुहोस् was read as "go in the year 205": a room; not a price
     let t = if j::is_match(&T.price, &t) {
         t

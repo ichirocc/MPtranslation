@@ -981,3 +981,16 @@ fn a_hint_of_one_table_does_not_keep_out_the_other_tables() {
     let own = hints::fixed("ne", "ja", text, vec![]).remove(0);
     assert_eq!(hints::all_fixed("ne", "ja", text, vec![own]).len(), 1);
 }
+
+/// Yen (man, sen) only away from a measured value (same as ViAmountsTest).
+#[test]
+fn vi_yen_not_beside_a_measurement() {
+    assert_eq!(
+        vi_amounts("Đường huyết một trăm hai mươi man."),
+        "Đường huyết một trăm hai mươi man."
+    );
+    assert_eq!(
+        vi_amounts("Tiền nhà năm man một tháng."),
+        "Tiền nhà 50000 yên một tháng."
+    );
+}
