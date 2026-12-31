@@ -1,7 +1,7 @@
 //! Glossary hints beside the text: fixed expressions (FixedTerms: 明後日 -> पर्सि, अस्ति ->
 //! おととい), everyday words the model does not know (HintWords, `rules/hint_words.tsv`), and
 //! the glossary entries that make this model's translation worse (HintSkip).
-use super::{tables, verb_hint};
+use super::{tables, verb_hint, vi_names};
 use crate::check::jregex as j;
 use crate::glossary::Term;
 use crate::in_use::InUse;
@@ -114,13 +114,24 @@ fn add_fixed(
     } else {
         text
     };
-    for r in near.of(rules, text) {
-        let Some(c) = r.re.get().captures(text).ok().flatten() else {
+    // bà Yamada tỉnh rồi is found as bà tỉnh rồi
+    let bare = if src == "vi" {
+        vi_names::unnamed(text)
+    } else {
+        None
+    };
+    for r in near.of_either(rules, text, bare.as_ref().map(|b| b.text.as_str())) {
+        let in_text = j::captures(r.re.get(), text).map(|c| (c, text));
+        let found = in_text.or_else(|| {
+            let bare = bare.as_ref()?;
+            Some((bare.captures(r.re.get())?, bare.text.as_str()))
+        });
+        let Some((c, within)) = found else {
             continue;
         };
         if r.unless
             .as_ref()
-            .is_some_and(|u| j::is_match(u.get(), text))
+            .is_some_and(|u| j::is_match(u.get(), within))
         {
             continue;
         }

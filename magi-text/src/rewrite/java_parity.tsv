@@ -153,7 +153,7 @@ viin	Tôi buồn quá.	Tôi buồn quá.
 own	vi	ja	Tôi buồn quá.	
 viin	Bà ngừng thở rồi.	Bà ngừng thở rồi.
 own	vi	ja	Bà ngừng thở rồi.	ngừng thở=呼吸が止まった
-viin	Mau lên, bà không thở được.	Mau lên, bà không thở được.
+viin	Mau lên, bà không thở được.	Mau lên! Bà không thở được.
 own	vi	ja	Mau lên, bà không thở được.	Mau lên=急いで
 viin	Bà gọi không trả lời.	Bà gọi không trả lời.
 own	vi	ja	Bà gọi không trả lời.	gọi không trả lời=呼んでも返事がない
@@ -591,7 +591,7 @@ own	ja	vi	この薬はグレープフルーツと一緒に飲めません。	グ
 phrne	まだ痰が切れていません。	まだ痰が切れていません。
 phrvi	まだ痰が切れていません。	まだ痰が切れていません。
 own	ja	ne	まだ痰が切れていません。	痰=खकार
-own	ja	vi	まだ痰が切れていません。	痰が切れ=đờm long ra
+own	ja	vi	まだ痰が切れていません。	痰が切れていません=đờm không ra được
 phrne	顔の片方が下がっています。	利用者さんの顔の片方が下がっています。
 phrvi	顔の片方が下がっています。	利用者さんの顔の片方が下がっています。
 own	ja	ne	顔の片方が下がっています。	顔の片方=अनुहारको एक छेउ
@@ -606,7 +606,7 @@ own	ja	ne	巡視のときは眠っていました。
 own	ja	vi	巡視のときは眠っていました。	
 phrne	巡視のときは、利用者さんは眠っていました。	巡視のときは、利用者さんは眠っていました。
 phrvi	巡視のときは、利用者さんは眠っていました。	巡視のときは、利用者さんは眠っていました。
-own	ja	ne	巡視のときは、利用者さんは眠っていました。	
+own	ja	ne	巡視のときは、利用者さんは眠っていました。	利用者さん=सेवाग्राही
 own	ja	vi	巡視のときは、利用者さんは眠っていました。	利用者さん=người được chăm sóc
 phrne	2時の巡視では起きていました。	2時の巡視では、利用者さんは起きていました。
 phrvi	2時の巡視では起きていました。	2時の巡視では、利用者さんは起きていました。
@@ -614,7 +614,7 @@ own	ja	ne	2時の巡視では起きていました。
 own	ja	vi	2時の巡視では起きていました。	
 phrne	2時の巡視では、利用者さんは起きていました。	2時の巡視では、利用者さんは起きていました。
 phrvi	2時の巡視では、利用者さんは起きていました。	2時の巡視では、利用者さんは起きていました。
-own	ja	ne	2時の巡視では、利用者さんは起きていました。	
+own	ja	ne	2時の巡視では、利用者さんは起きていました。	利用者さん=सेवाग्राही
 own	ja	vi	2時の巡視では、利用者さんは起きていました。	利用者さん=người được chăm sóc
 phrne	見回りに行ったら、目を覚ましていました。	見回りに行ったら、利用者さんは目を覚ましていました。
 phrvi	見回りに行ったら、目を覚ましていました。	見回りに行ったら、利用者さんは目を覚ましていました。
@@ -622,7 +622,7 @@ own	ja	ne	見回りに行ったら、目を覚ましていました。
 own	ja	vi	見回りに行ったら、目を覚ましていました。	
 phrne	見回りに行ったら、利用者さんは目を覚ましていました。	見回りに行ったら、利用者さんは目を覚ましていました。
 phrvi	見回りに行ったら、利用者さんは目を覚ましていました。	見回りに行ったら、利用者さんは目を覚ましていました。
-own	ja	ne	見回りに行ったら、利用者さんは目を覚ましていました。	
+own	ja	ne	見回りに行ったら、利用者さんは目を覚ましていました。	利用者さん=सेवाग्राही
 own	ja	vi	見回りに行ったら、利用者さんは目を覚ましていました。	利用者さん=người được chăm sóc
 phrne	おはようございます。巡視の時は良眠でした。	おはようございます。巡視の時は、利用者さんは良眠でした。
 phrvi	おはようございます。巡視の時は良眠でした。	おはようございます。巡視の時は、利用者さんは良眠でした。
@@ -630,11 +630,11 @@ own	ja	ne	おはようございます。巡視の時は良眠でした。
 own	ja	vi	おはようございます。巡視の時は良眠でした。	
 phrne	おはようございます。巡視の時は、利用者さんは良眠でした。	おはようございます。巡視の時は、利用者さんは良眠でした。
 phrvi	おはようございます。巡視の時は、利用者さんは良眠でした。	おはようございます。巡視の時は、利用者さんは良眠でした。
-own	ja	ne	おはようございます。巡視の時は、利用者さんは良眠でした。	
+own	ja	ne	おはようございます。巡視の時は、利用者さんは良眠でした。	利用者さん=सेवाग्राही
 own	ja	vi	おはようございます。巡視の時は、利用者さんは良眠でした。	利用者さん=người được chăm sóc
 phrne	利用者さんは	利用者さんは
 phrvi	利用者さんは	利用者さんは
-own	ja	ne	利用者さんは	
+own	ja	ne	利用者さんは	利用者さん=सेवाग्राही
 own	ja	vi	利用者さんは	利用者さん=người được chăm sóc
 phrne	巡視のとき、田中さんは眠っていました。	巡視のとき、田中さんは眠っていました。
 phrvi	巡視のとき、田中さんは眠っていました。	巡視のとき、田中さんは眠っていました。
@@ -2435,7 +2435,7 @@ viin	Bà chỉ ăn có mấy miếng.	Bà chỉ ăn được vài miếng.
 viin	tôi tên là tú	tôi tên là Tú
 viin	anh hưng ơi, giúp em với	anh Hưng ơi, hãy giúp em
 viin	Em học thứ hai với thứ năm.	Em học thứ Hai với thứ Năm.
-viin	nhờ cô bích hồng đưa bác về phòng	nhờ cô Bích Hồng đưa bác về phòng
+viin	nhờ cô bích hồng đưa bác về phòng	cô Bích Hồng hãy đưa bác về phòng
 viin	hỏi anh công an.	hỏi anh Công An.
 viin	nhà em ở cần thơ	nhà em ở Cần Thơ
 viin	anh tiên ơi, giúp em với	anh Tiên ơi, hãy giúp em
@@ -4083,7 +4083,7 @@ viin	Đừng di chuyển xe.	Đừng di chuyển xe.
 own	vi	ja	Ông ngã rồi, đến nhanh lên!	đến nhanh lên=早く来てください
 viin	Ông ngã rồi, đến nhanh lên!	Ông ngã rồi, đến nhanh lên!
 own	vi	ja	Đến nhanh lên, ông bị hóc rồi!	bị hóc=のどに詰まった|Đến nhanh lên=早く来てください
-viin	Đến nhanh lên, ông bị hóc rồi!	Đến nhanh lên, ông bị hóc rồi!
+viin	Đến nhanh lên, ông bị hóc rồi!	Đến nhanh lên! Ông bị hóc rồi!
 own	vi	ja	Anh ấy đến nhanh lên được không?	
 viin	Anh ấy đến nhanh lên được không?	Anh ấy đến nhanh lên được không?
 own	vi	ja	Có mỗi mình em, ai đến giúp với.	mỗi mình em=私一人だけ
@@ -4172,7 +4172,7 @@ own	ja	vi	錠剤を砕いて飲ませてください。
 phr	吸入をしてください。	吸入をしてください。
 phrne	吸入をしてください。	吸入をしてください。
 phrvi	吸入をしてください。	吸入をしてください。
-own	ja	ne	吸入をしてください。	
+own	ja	ne	吸入をしてください。	吸入をし=इन्हेलर लिनु
 own	ja	vi	吸入をしてください。	吸入=hít thuốc
 phrne	持ち上げたまま動かして、落ちるとかないよね。	持ち上げたまま動かして、落ちる心配はないよね？
 phrvi	持ち上げたまま動かして、落ちるとかないよね。	持ち上げたまま動かして、落ちる心配はないよね？
@@ -4370,7 +4370,7 @@ own	ja	ne	薬を飲むのを嫌がっています。
 own	ja	vi	薬を飲むのを嫌がっています。	嫌がって=không chịu
 whone	利用者さんが薬を飲むのを嫌がっています。	利用者さんが薬を飲むのを嫌がっています。
 whovi	利用者さんが薬を飲むのを嫌がっています。	利用者さんが薬を飲むのを嫌がっています。
-own	ja	ne	利用者さんが薬を飲むのを嫌がっています。	
+own	ja	ne	利用者さんが薬を飲むのを嫌がっています。	利用者さん=सेवाग्राही
 own	ja	vi	利用者さんが薬を飲むのを嫌がっています。	利用者さん=người được chăm sóc|嫌がって=không chịu
 whone	お風呂を嫌がっています。	利用者さんが入浴を嫌がっています。
 whovi	お風呂を嫌がっています。	利用者さんが入浴を嫌がっています。
@@ -4378,11 +4378,11 @@ own	ja	ne	お風呂を嫌がっています。
 own	ja	vi	お風呂を嫌がっています。	嫌がって=không chịu
 whone	利用者さんが入浴を嫌がっています。	利用者さんが入浴を嫌がっています。
 whovi	利用者さんが入浴を嫌がっています。	利用者さんが入浴を嫌がっています。
-own	ja	ne	利用者さんが入浴を嫌がっています。	
+own	ja	ne	利用者さんが入浴を嫌がっています。	利用者さん=सेवाग्राही
 own	ja	vi	利用者さんが入浴を嫌がっています。	利用者さん=người được chăm sóc|嫌がって=không chịu
 whone	利用者さんがお風呂を嫌がっています。	利用者さんが入浴を嫌がっています。
 whovi	利用者さんがお風呂を嫌がっています。	利用者さんが入浴を嫌がっています。
-own	ja	ne	利用者さんがお風呂を嫌がっています。	
+own	ja	ne	利用者さんがお風呂を嫌がっています。	利用者さん=सेवाग्राही
 own	ja	vi	利用者さんがお風呂を嫌がっています。	利用者さん=người được chăm sóc|嫌がって=không chịu
 whone	田中さんはシャワーを嫌がっています。	田中さんはシャワーを浴びるのを嫌がっています。
 whovi	田中さんはシャワーを嫌がっています。	田中さんはシャワーを浴びるのを嫌がっています。
@@ -4394,19 +4394,19 @@ own	ja	ne	田中さんはシャワーを浴びるのを嫌がっています。
 own	ja	vi	田中さんはシャワーを浴びるのを嫌がっています。	嫌がって=không chịu
 whone	お茶でむせていました。	利用者さんがお茶でむせていました。
 whovi	お茶でむせていました。	利用者さんがお茶でむせていました。
-own	ja	ne	お茶でむせていました。	
+own	ja	ne	お茶でむせていました。	むせてい=सर्किरहेको
 own	ja	vi	お茶でむせていました。	
 whone	利用者さんがお茶でむせていました。	利用者さんがお茶でむせていました。
 whovi	利用者さんがお茶でむせていました。	利用者さんがお茶でむせていました。
-own	ja	ne	利用者さんがお茶でむせていました。	
+own	ja	ne	利用者さんがお茶でむせていました。	利用者さん=सेवाग्राही|むせてい=सर्किरहेको
 own	ja	vi	利用者さんがお茶でむせていました。	利用者さん=người được chăm sóc
 whone	母がお茶でむせていました。	母がお茶でむせていました。
 whovi	母がお茶でむせていました。	母がお茶でむせていました。
-own	ja	ne	母がお茶でむせていました。	
+own	ja	ne	母がお茶でむせていました。	むせてい=सर्किरहेको
 own	ja	vi	母がお茶でむせていました。	
 whone	私はむせていました。	私はむせていました。
 whovi	私はむせていました。	私はむせていました。
-own	ja	ne	私はむせていました。	
+own	ja	ne	私はむせていました。	むせてい=सर्किरहेको
 own	ja	vi	私はむせていました。	
 whone	車いすからずり落ちそうになっていました。	利用者さんが車いすからずり落ちそうになっていました。
 whovi	車いすからずり落ちそうになっていました。	利用者さんが車いすからずり落ちそうになっていました。
@@ -4414,7 +4414,7 @@ own	ja	ne	車いすからずり落ちそうになっていました。
 own	ja	vi	車いすからずり落ちそうになっていました。	
 whone	利用者さんが車いすからずり落ちそうになっていました。	利用者さんが車いすからずり落ちそうになっていました。
 whovi	利用者さんが車いすからずり落ちそうになっていました。	利用者さんが車いすからずり落ちそうになっていました。
-own	ja	ne	利用者さんが車いすからずり落ちそうになっていました。	
+own	ja	ne	利用者さんが車いすからずり落ちそうになっていました。	利用者さん=सेवाग्राही
 own	ja	vi	利用者さんが車いすからずり落ちそうになっていました。	利用者さん=người được chăm sóc
 whone	手すりにつかまらずに歩いていました。	利用者さんが手すりにつかまらずに歩いていました。
 whovi	手すりにつかまらずに歩いていました。	利用者さんが手すりにつかまらずに歩いていました。
@@ -4422,7 +4422,7 @@ own	ja	ne	手すりにつかまらずに歩いていました。
 own	ja	vi	手すりにつかまらずに歩いていました。	
 whone	利用者さんが手すりにつかまらずに歩いていました。	利用者さんが手すりにつかまらずに歩いていました。
 whovi	利用者さんが手すりにつかまらずに歩いていました。	利用者さんが手すりにつかまらずに歩いていました。
-own	ja	ne	利用者さんが手すりにつかまらずに歩いていました。	
+own	ja	ne	利用者さんが手すりにつかまらずに歩いていました。	利用者さん=सेवाग्राही
 own	ja	vi	利用者さんが手すりにつかまらずに歩いていました。	利用者さん=người được chăm sóc
 whone	手すりにつかまらずに歩いてください。	手すりにつかまらずに歩いてください。
 whovi	手すりにつかまらずに歩いてください。	手すりにつかまらずに歩いてください。
@@ -4434,7 +4434,7 @@ own	ja	ne	転んだところは見ていません。
 own	ja	vi	転んだところは見ていません。	
 whone	利用者さんが転んだ瞬間は見ていません。	利用者さんが転んだ瞬間は見ていません。
 whovi	利用者さんが転んだ瞬間は見ていません。	利用者さんが転んだ瞬間は見ていません。
-own	ja	ne	利用者さんが転んだ瞬間は見ていません。	
+own	ja	ne	利用者さんが転んだ瞬間は見ていません。	利用者さん=सेवाग्राही
 own	ja	vi	利用者さんが転んだ瞬間は見ていません。	利用者さん=người được chăm sóc
 whone	転んだところを教えてください。	転んだところを教えてください。
 whovi	転んだところを教えてください。	転んだところを教えてください。
@@ -4678,7 +4678,7 @@ own	ja	ne	血圧の薬を飲んでいるので、グレープフルーツは食�
 own	ja	vi	血圧の薬を飲んでいるので、グレープフルーツは食べられません。	グレープフルーツ=bưởi chùm
 whone	利用者さんは血圧の薬を飲んでいるので、グレープフルーツは食べられません。	利用者さんは血圧の薬を飲んでいるので、グレープフルーツは食べられません。
 whovi	利用者さんは血圧の薬を飲んでいるので、グレープフルーツは食べられません。	利用者さんは血圧の薬を飲んでいるので、グレープフルーツは食べられません。
-own	ja	ne	利用者さんは血圧の薬を飲んでいるので、グレープフルーツは食べられません。	グレープフルーツ=ग्रेपफ्रुट
+own	ja	ne	利用者さんは血圧の薬を飲んでいるので、グレープフルーツは食べられません。	利用者さん=सेवाग्राही|グレープフルーツ=ग्रेपफ्रुट
 own	ja	vi	利用者さんは血圧の薬を飲んでいるので、グレープフルーツは食べられません。	利用者さん=người được chăm sóc|グレープフルーツ=bưởi chùm
 viin	the resident takes it	the resident takes it
 own	vi	ja	the resident takes it	
@@ -4690,7 +4690,7 @@ viin	staff themselves, tired	staff themselves, tired
 own	vi	ja	staff themselves, tired	
 whone	利用者さんがベッドから落ちて、頭を打ちました。	利用者さんがベッドから落ちて、頭を打ちました。
 whovi	利用者さんがベッドから落ちて、頭を打ちました。	利用者さんがベッドから落ちて、頭を打ちました。
-own	ja	ne	利用者さんがベッドから落ちて、頭を打ちました。	打ち=ठोक्कियो
+own	ja	ne	利用者さんがベッドから落ちて、頭を打ちました。	打ち=ठोक्कियो|利用者さん=सेवाग्राही
 own	ja	vi	利用者さんがベッドから落ちて、頭を打ちました。	打ち=bị va đập|頭を打ちました=bị đập đầu|利用者さん=người được chăm sóc
 viin	the resident fell	the resident fell
 own	vi	ja	the resident fell	
@@ -4758,7 +4758,7 @@ own	ja	ne	同じことを何度も聞いてきますが、怒らないでくだ�
 own	ja	vi	同じことを何度も聞いてきますが、怒らないでください。	聞いてきます=đi hỏi
 whone	利用者さんが同じことを何度も聞いてきますが、怒らないでください。	利用者さんが同じことを何度も聞いてきますが、怒らないでください。
 whovi	利用者さんが同じことを何度も聞いてきますが、怒らないでください。	利用者さんが同じことを何度も聞いてきますが、怒らないでください。
-own	ja	ne	利用者さんが同じことを何度も聞いてきますが、怒らないでください。	怒らないでください=नरिसाउनुहोस्
+own	ja	ne	利用者さんが同じことを何度も聞いてきますが、怒らないでください。	利用者さん=सेवाग्राही|怒らないでください=नरिसाउनुहोस्
 own	ja	vi	利用者さんが同じことを何度も聞いてきますが、怒らないでください。	聞いてきます=đi hỏi|利用者さん=người được chăm sóc
 whone	着替えは自分でできるので、見守ってください。	着替えは自分でできるので、見守ってください。
 whovi	着替えは自分でできるので、見守ってください。	利用者さんが着替えは自分でできるので、見守ってください。
@@ -4766,7 +4766,7 @@ own	ja	ne	着替えは自分でできるので、見守ってください。
 own	ja	vi	着替えは自分でできるので、見守ってください。	
 whone	利用者さんが着替えは自分でできるので、見守ってください。	利用者さんが着替えは自分でできるので、見守ってください。
 whovi	利用者さんが着替えは自分でできるので、見守ってください。	利用者さんが着替えは自分でできるので、見守ってください。
-own	ja	ne	利用者さんが着替えは自分でできるので、見守ってください。	
+own	ja	ne	利用者さんが着替えは自分でできるので、見守ってください。	利用者さん=सेवाग्राही
 own	ja	vi	利用者さんが着替えは自分でできるので、見守ってください。	利用者さん=người được chăm sóc
 whone	散歩の途中で疲れたら、車いすに乗せてください。	散歩の途中で疲れたら、車いすに乗せてください。
 whovi	散歩の途中で疲れたら、車いすに乗せてください。	利用者さんが散歩の途中で疲れたら、車いすに乗せてください。
@@ -4774,7 +4774,7 @@ own	ja	ne	散歩の途中で疲れたら、車いすに乗せてください。
 own	ja	vi	散歩の途中で疲れたら、車いすに乗せてください。	
 whone	利用者さんが散歩の途中で疲れたら、車いすに乗せてください。	利用者さんが散歩の途中で疲れたら、車いすに乗せてください。
 whovi	利用者さんが散歩の途中で疲れたら、車いすに乗せてください。	利用者さんが散歩の途中で疲れたら、車いすに乗せてください。
-own	ja	ne	利用者さんが散歩の途中で疲れたら、車いすに乗せてください。	
+own	ja	ne	利用者さんが散歩の途中で疲れたら、車いすに乗せてください。	利用者さん=सेवाग्राही
 own	ja	vi	利用者さんが散歩の途中で疲れたら、車いすに乗せてください。	利用者さん=người được chăm sóc
 whone	夕食は半分食べました。	利用者さんが夕食は半分食べました。
 whovi	夕食は半分食べました。	利用者さんが夕食は半分食べました。
@@ -4782,7 +4782,7 @@ own	ja	ne	夕食は半分食べました。
 own	ja	vi	夕食は半分食べました。	
 whone	利用者さんが夕食は半分食べました。	利用者さんが夕食は半分食べました。
 whovi	利用者さんが夕食は半分食べました。	利用者さんが夕食は半分食べました。
-own	ja	ne	利用者さんが夕食は半分食べました。	
+own	ja	ne	利用者さんが夕食は半分食べました。	利用者さん=सेवाग्राही
 own	ja	vi	利用者さんが夕食は半分食べました。	利用者さん=người được chăm sóc
 whone	そこは自分で調節できるので便利です。	そこは自分で調節できるので便利です。
 whovi	そこは自分で調節できるので便利です。	そこは自分で調節できるので便利です。
@@ -4858,7 +4858,7 @@ own	ja	ne	今日はお風呂に入らず、体を拭くだけにしました。
 own	ja	vi	今日はお風呂に入らず、体を拭くだけにしました。	体を拭=lau người
 whone	利用者さんが今日はお風呂に入らず、体を拭くだけにしました。	利用者さんが今日はお風呂に入らず、体を拭くだけにしました。
 whovi	利用者さんが今日はお風呂に入らず、体を拭くだけにしました。	利用者さんが今日はお風呂に入らず、体を拭くだけにしました。
-own	ja	ne	利用者さんが今日はお風呂に入らず、体を拭くだけにしました。	
+own	ja	ne	利用者さんが今日はお風呂に入らず、体を拭くだけにしました。	利用者さん=सेवाग्राही
 own	ja	vi	利用者さんが今日はお風呂に入らず、体を拭くだけにしました。	体を拭=lau người|利用者さん=người được chăm sóc
 whone	お昼の体操には参加しませんでした。	お昼の体操には参加しませんでした。
 whovi	お昼の体操には参加しませんでした。	利用者さんがお昼の体操には参加しませんでした。
@@ -4866,7 +4866,7 @@ own	ja	ne	お昼の体操には参加しませんでした。	体操=व्य�
 own	ja	vi	お昼の体操には参加しませんでした。	
 whone	利用者さんがお昼の体操には参加しませんでした。	利用者さんがお昼の体操には参加しませんでした。
 whovi	利用者さんがお昼の体操には参加しませんでした。	利用者さんがお昼の体操には参加しませんでした。
-own	ja	ne	利用者さんがお昼の体操には参加しませんでした。	体操=व्यायाम
+own	ja	ne	利用者さんがお昼の体操には参加しませんでした。	利用者さん=सेवाग्राही|体操=व्यायाम
 own	ja	vi	利用者さんがお昼の体操には参加しませんでした。	利用者さん=người được chăm sóc
 whone	歯みがきのあと、うがいはできませんでした。	歯みがきのあと、うがいはできませんでした。
 whovi	歯みがきのあと、うがいはできませんでした。	歯みがきのあと、利用者さんがうがいはできませんでした。
@@ -4874,7 +4874,7 @@ own	ja	ne	歯みがきのあと、うがいはできませんでした。
 own	ja	vi	歯みがきのあと、うがいはできませんでした。	
 whone	歯みがきのあと、利用者さんがうがいはできませんでした。	歯みがきのあと、利用者さんがうがいはできませんでした。
 whovi	歯みがきのあと、利用者さんがうがいはできませんでした。	歯みがきのあと、利用者さんがうがいはできませんでした。
-own	ja	ne	歯みがきのあと、利用者さんがうがいはできませんでした。	
+own	ja	ne	歯みがきのあと、利用者さんがうがいはできませんでした。	利用者さん=सेवाग्राही
 own	ja	vi	歯みがきのあと、利用者さんがうがいはできませんでした。	利用者さん=người được chăm sóc
 whone	先生から、来週まで入浴は控えるように言われました。	先生から、来週まで入浴は控えるように言われました。
 whovi	先生から、来週まで入浴は控えるように言われました。	先生から、利用者さんが来週まで入浴は控えるように言われました。
@@ -4882,7 +4882,7 @@ own	ja	ne	先生から、来週まで入浴は控えるように言われまし�
 own	ja	vi	先生から、来週まで入浴は控えるように言われました。	先生=bác sĩ
 whone	先生から、利用者さんが来週まで入浴は控えるように言われました。	先生から、利用者さんが来週まで入浴は控えるように言われました。
 whovi	先生から、利用者さんが来週まで入浴は控えるように言われました。	先生から、利用者さんが来週まで入浴は控えるように言われました。
-own	ja	ne	先生から、利用者さんが来週まで入浴は控えるように言われました。	先生=डाक्टर
+own	ja	ne	先生から、利用者さんが来週まで入浴は控えるように言われました。	先生=डाक्टर|利用者さん=सेवाग्राही
 own	ja	vi	先生から、利用者さんが来週まで入浴は控えるように言われました。	先生=bác sĩ|利用者さん=người được chăm sóc
 whone	財布を盗まれたと言っていますが、引き出しの中にありました。	財布を盗まれたと言っていますが、引き出しの中にありました。
 whovi	財布を盗まれたと言っていますが、引き出しの中にありました。	利用者さんが財布を盗まれたと言っていますが、引き出しの中にありました。
@@ -4890,7 +4890,7 @@ own	ja	ne	財布を盗まれたと言っていますが、引き出しの中に�
 own	ja	vi	財布を盗まれたと言っていますが、引き出しの中にありました。	
 whone	利用者さんが財布を盗まれたと言っていますが、引き出しの中にありました。	利用者さんが財布を盗まれたと言っていますが、引き出しの中にありました。
 whovi	利用者さんが財布を盗まれたと言っていますが、引き出しの中にありました。	利用者さんが財布を盗まれたと言っていますが、引き出しの中にありました。
-own	ja	ne	利用者さんが財布を盗まれたと言っていますが、引き出しの中にありました。	財布=पर्स
+own	ja	ne	利用者さんが財布を盗まれたと言っていますが、引き出しの中にありました。	利用者さん=सेवाग्राही|財布=पर्स
 own	ja	vi	利用者さんが財布を盗まれたと言っていますが、引き出しの中にありました。	利用者さん=người được chăm sóc
 whone	私は体操には参加しませんでした。	私は体操には参加しませんでした。
 whovi	私は体操には参加しませんでした。	私は体操には参加しませんでした。
@@ -4956,7 +4956,7 @@ whone	お風呂で一人にしないでください。	お風呂で一人にし�
 whovi	お風呂で一人にしないでください。	お風呂で利用者さんを一人きりにしないでください。
 whone	一人にしないでください。	一人にしないでください。
 whovi	一人にしないでください。	一人にしないでください。
-viin	Ông bị ngã, gọi điều dưỡng ngay.	Ông bị ngã, hãy gọi điều dưỡng ngay.
+viin	Ông bị ngã, gọi điều dưỡng ngay.	Ông ấy bị ngã, hãy gọi điều dưỡng ngay.
 viin	Tôi thấy bà ngã, gọi điều dưỡng ngay.	Tôi thấy bà ngã, gọi điều dưỡng ngay.
 viin	Tôi đưa nhầm thuốc của người khác cho ông.	Tôi đưa nhầm thuốc của người khác cho ông ấy.
 viin	Em cho bà uống nhầm thuốc của ông rồi.	Em cho bà ấy uống nhầm thuốc của ông ấy rồi.
@@ -5426,10 +5426,10 @@ viin	Cho bà ăn từ từ kẻo sặc.	Hãy cho bà ăn từ từ để không 
 viin	Cho uống thuốc này được không?	Cho người bệnh uống thuốc này được không?
 nereq	अर्को बिरामीको औषधि दिएछु।	अर्को बिरामीको औषधि गल्तीले खुवाएछु।
 viin	Đừng cho uống nhanh kẻo ông bị sặc.	Đừng cho uống nhanh để ông không bị sặc.
-viin	Khóa xe lăn lại kẻo trượt.	Khóa xe lăn lại để không bị trượt.
+viin	Khóa xe lăn lại kẻo trượt.	Hãy khóa xe lăn lại để không bị trượt.
 viin	Cẩn thận kẻo trượt.	Cẩn thận kẻo trượt.
-viin	Đỡ bà kẻo ngã.	Đỡ bà kẻo ngã.
-viin	Bà ăn từ từ kẻo sặc.	Bà ăn từ từ để không bị sặc.
+viin	Đỡ bà kẻo ngã.	Hãy đỡ bà để không bị ngã.
+viin	Bà ăn từ từ kẻo sặc.	Bà hãy ăn từ từ để không bị sặc.
 phrne	呼んでも意識がありません。	利用者さんは意識を失っていて、名前を呼ばれても反応をしません。
 phrne	何度呼んでも意識が戻りません。	利用者さんは、まだ意識が戻っていなくて、名前を呼ばれても反応をしません。
 phrne	揺すっても意識がありません。	利用者さんは意識を失っていて、体を揺すられても反応をしません。
@@ -6079,14 +6079,14 @@ whovi	起き上がろうとしたら、声をかけてください。	利用者�
 whone	管を抜こうとしたら、知らせてください。	利用者さんが管を抜こうとしたら、知らせてください。
 whone	帰ろうとしたら雨が降ってきました。	帰ろうとしたら雨が降ってきました。
 whovi	一人で立とうとしたら、止めてください。	利用者さんが一人で立とうとしたら、制止してください。
-viin	Đừng đứng dậy, té bây giờ.	Đừng đứng dậy, kẻo ngã.
-viin	Bà đi chậm thôi, bà ngã bây giờ.	Bà đi chậm thôi, kẻo bà ngã.
-viin	Uống từ từ thôi, sặc bây giờ đó.	Uống từ từ thôi, để không bị sặc.
+viin	Đừng đứng dậy, té bây giờ.	Đừng đứng dậy để không bị ngã.
+viin	Bà đi chậm thôi, bà ngã bây giờ.	Bà hãy đi chậm thôi để bà không bị ngã.
+viin	Uống từ từ thôi, sặc bây giờ đó.	Hãy uống từ từ thôi để không bị sặc.
 viin	Cẩn thận, ngã bây giờ.	Cẩn thận kẻo ngã.
 viin	Coi chừng té bây giờ bà.	Cẩn thận kẻo ngã.
 viin	Té bây giờ!	Sẽ ngã đấy!
 viin	Bà ngã bây giờ!	Bà sẽ ngã đấy!
-viin	Đừng chạy nữa, té giờ.	Đừng chạy nữa, kẻo ngã.
+viin	Đừng chạy nữa, té giờ.	Đừng chạy nữa để không bị ngã.
 viin	Không uống là bị sốt bây giờ.	Không uống là bị sốt đấy.
 viin	Bà có đau bây giờ không?	Bây giờ bà có đau không?
 viin	Bà té bao giờ?	Bà ngã bao giờ?
@@ -6336,7 +6336,7 @@ viin	Con ơi, con bám vào tay bà nhé.	Con ơi, con hãy bám vào tay bà nh
 viin	Bà ơi, bà bám vào tay con nhé.	Bà ơi, bà hãy bám vào tay tôi nhé.
 viin	Anh em ơi, em đi lấy nước nhé.	Anh em ơi, tôi sẽ đi lấy nước nhé.
 viin	Bà con ơi, con đi lấy nước nhé.	Bà con ơi, tôi sẽ đi lấy nước nhé.
-viin	Yamada xăng ơi, con đo huyết áp cho bà nhé.	Yamada xăng ơi, con sẽ đo huyết áp cho bà nhé.
+viin	Yamada xăng ơi, con đo huyết áp cho bà nhé.	Yamada san ơi, con sẽ đo huyết áp cho bà nhé.
 viin	Em ơi, con đi học nhé.	Em ơi, con đi học nhé.
 viin	Em ơi, em ăn xong thì dọn bàn nhé.	Em ơi, em ăn xong thì dọn bàn nhé.
 viin	Em ơi, em ăn rồi nhé.	Em ơi, em ăn rồi nhé.
@@ -6551,7 +6551,7 @@ own	ja	vi	膝の上に置いてください。
 own	ja	ne	車から降ろしてください。	降ろし=ओराल्नु
 own	ja	ne	ベッドから降ろしてください。	降ろし=ओराल्नु
 own	ja	ne	車椅子から降ろしてください。	降ろし=ओराल्नु
-own	ja	ne	利用者さんをベッドから降ろしてください。	降ろし=ओराल्नु
+own	ja	ne	利用者さんをベッドから降ろしてください。	降ろし=ओराल्नु|利用者さん=सेवाग्राही
 own	ja	ne	車から降ろしました。	降ろし=ओरालेँ
 own	ja	ne	荷物を車から降ろしてください。	降ろし=ओराल्नु
 own	ja	ne	バスから降ろしますね。	降ろし=ओराल्नु
@@ -6770,7 +6770,7 @@ own	vi	ja	Chị ơi, ông cứ đòi về nhà.	Chị ơi=すみません|ông=�
 own	vi	ja	Anh ơi, ông gọi anh đó.	Anh ơi=すみません|ông=おじいさん
 own	vi	ja	Chị ơi, ông tự rút ống ra rồi.	Chị ơi=すみません|ông=おじいさん|ống=チューブ
 own	vi	ja	Chị ơi, ông ấy ngã rồi.	Chị ơi=すみません|ông ấy=おじいさん
-own	vi	ja	Chị ơi, cụ bị sặc rồi.	Chị ơi=すみません|cụ=利用者さん
+own	vi	ja	Chị ơi, cụ bị sặc rồi.	Chị ơi=すみません|bị sặc=むせる|cụ=利用者さん
 own	vi	ja	Chị ơi, ông vừa mới đi ngoài.	Chị ơi=すみません|đi ngoài=便が出る|ông=おじいさん
 own	vi	ja	Chị ơi, bà tiểu ra giường rồi.	Chị ơi=すみません|tiểu ra giường=ベッドでおしっこをする|bà=おばあさん
 own	vi	ja	Chị ơi, bà không cho em đo huyết áp.	Chị ơi=すみません|không cho em đo huyết áp=血圧を測らせてくれません|bà=おばあさん
@@ -8034,7 +8034,7 @@ nenum	चश्मा नलगाउनुहोस्, आँखा पोल�
 nereq	चश्मा नलगाउनुहोस्, आँखा पोल्छ।	चश्मा नलगाउनुहोस्, आँखा पोल्छ।
 nenum	कतिवटा रोटी दिने?	कतिवटा रोटी दिने?
 nereq	कतिवटा रोटी दिने?	कतिवटा रोटी दिने?
-own	ja	ne	血糖が70を切ったら利用者さんに砂糖水を飲ませてください。	砂糖水=चिनी पानी
+own	ja	ne	血糖が70を切ったら利用者さんに砂糖水を飲ませてください。	砂糖水=चिनी पानी|利用者さん=सेवाग्राही
 viin	Giảm oxy xuống một lít, bà thở khó hơn.	Giảm oxy xuống còn một lít, bà thở khó hơn.
 own	vi	ja	Giảm oxy xuống còn một lít, bà thở khó hơn.	oxy=酸素
 viin	Giảm oxy xuống một lít nhé.	Giảm oxy xuống còn một lít nhé.
@@ -8183,13 +8183,13 @@ whovi	血糖値が高ければ4単位、低ければ打たなくていいです�
 own	ja	vi	血糖値が高ければ4単位、低ければ注射しなくていいです。	単位=đơn vị
 whovi	血糖値が100未満なら注射しないで、100以上なら4単位打ってください。	血糖値が100未満なら注射しないで、100以上なら4単位注射してください。
 whone	血糖値が70を切ったらインスリンは打たないで、砂糖水を飲ませてください。	血糖値が70を切ったらインスリンは打たないで、利用者さんに砂糖水を飲ませてください。
-own	ja	ne	血糖値が70を切ったらインスリンは打たないで、利用者さんに砂糖水を飲ませてください。	打たないで=सुई नलगाईकन|砂糖水=चिनी पानी
+own	ja	ne	血糖値が70を切ったらインスリンは打たないで、利用者さんに砂糖水を飲ませてください。	打たないで=सुई नलगाईकन|砂糖水=चिनी पानी|利用者さん=सेवाग्राही
 whone	血圧が100を下回ったら、血圧の薬は飲ませないで看護師に知らせてください。	血圧が100を下回ったら、血圧の薬は飲ませないで看護師に知らせてください。
 own	ja	ne	血圧が100を下回ったら、血圧の薬は飲ませないで看護師に知らせてください。	
 whone	脈が50以下なら、心臓の薬は止めておいてください。	脈が50以下なら、心臓の薬は止めておいてください。
 own	ja	ne	脈が50以下なら、心臓の薬は止めておいてください。	
 whone	38度5分以上のときだけ、解熱剤を飲ませてください。	38度5分以上のときだけ、利用者さんに解熱剤を飲ませてください。
-own	ja	ne	38度5分以上のときだけ、利用者さんに解熱剤を飲ませてください。	
+own	ja	ne	38度5分以上のときだけ、利用者さんに解熱剤を飲ませてください。	利用者さん=सेवाग्राही
 whone	200を超えたら6単位、それ以下なら4単位です。	200を超えたら6単位、それ以下なら4単位です。
 own	ja	ne	200を超えたら6単位、それ以下なら4単位です。	単位=युनिट
 whone	血糖値が高ければ4単位、低ければ打たなくていいです。	血糖値が高ければ4単位、低ければ注射しなくていいです。
@@ -8219,7 +8219,7 @@ own	ja	ne	朝のインスリンは何単位ですか？	単位=युनिट
 whovi	朝のインスリンは何単位ですか？	朝のインスリンの量は何単位ですか？
 own	ja	vi	朝のインスリンの量は何単位ですか？	単位=đơn vị|インスリン=insulin
 whone	4日も便が出ていません。	利用者さんは4日間も便が出ていません。
-own	ja	ne	利用者さんは4日間も便が出ていません。	便=दिसा
+own	ja	ne	利用者さんは4日間も便が出ていません。	便=दिसा|利用者さん=सेवाग्राही
 whone	3日おしっこが出ていなかったら、すぐ先生に知らせてください。	3日間おしっこが出ていなかったら、すぐ先生に知らせてください。
 own	ja	ne	3日間おしっこが出ていなかったら、すぐ先生に知らせてください。	先生=डाक्टर
 whone	今日は食べていないので、インスリンは打たなくていいです。	今日は食べていないので、インスリンは注射する必要はありません。
@@ -8292,7 +8292,7 @@ whone	この薬は1回何錠飲みますか？	この薬は1回何錠飲みま�
 own	ja	ne	この薬は1回何錠飲みますか？	何錠=कति गोली
 whone	目薬は何滴ですか？	目薬は何滴ですか？
 whone	粉薬は何包飲ませましたか？	粉薬は何包利用者さんに飲ませましたか？
-own	ja	ne	粉薬は何包利用者さんに飲ませましたか？	
+own	ja	ne	粉薬は何包利用者さんに飲ませましたか？	利用者さん=सेवाग्राही
 whone	点滴は1時間に何ミリですか？	点滴は1時間に何mlですか？
 own	ja	ne	点滴は1時間に何mlですか？	点滴=सलाइन
 whone	何錠飲ませればいいですか？	何錠飲ませればいいですか？
@@ -8486,7 +8486,7 @@ own	ja	ne	8月3日便が届きませんでした。
 whone	3日は便が出ませんでした。	3日は便が出ませんでした。
 own	ja	ne	3日は便が出ませんでした。	便=दिसा
 whone	15日便が出ていません。	利用者さんは15日便が出ていません。
-own	ja	ne	利用者さんは15日便が出ていません。	
+own	ja	ne	利用者さんは15日便が出ていません。	利用者さん=सेवाग्राही
 whone	この布は60ミリの幅です。	この布は60ミリの幅です。
 own	ja	ne	この布は60ミリの幅です。	
 whovi	インスリンの単位を間違えないでください。	インスリンの単位を間違えないでください。
@@ -8812,7 +8812,7 @@ whone	インスリンが8単位に増えました。	インスリンが増えて
 own	ja	ne	インスリンが増えて8単位になりました。	単位=युनिट
 whone	明日から2錠に増えます。	明日から増えて2錠になります。
 whone	利用者さんが30人に増えました。	利用者さんが30人に増えました。
-own	ja	ne	利用者さんが30人に増えました。	
+own	ja	ne	利用者さんが30人に増えました。	利用者さん=सेवाग्राही
 own	ne	ja	डाक्टर साहेब, हजुरआमाको ज्वरो घटेको छैन।	डाक्टर साहेब=先生|ज्वरो=熱
 own	ne	ja	डाक्टर साहेबले औषधि फेर्नुभयो।	डाक्टर साहेब=先生
 own	ne	ja	नमस्ते डाक्टर साहेब।	डाक्टर साहेब=先生
@@ -8823,7 +8823,7 @@ own	ja	ne	AEDの電源は切らないでください。	切らないで=बन�
 whone	あごを上げて、気道を確保してください。	あごを上げて、気道を確保してください。
 own	ja	ne	あごを上げて、気道を確保してください。	あご=चिउँडो
 whone	お餅がのどに詰まりました。	利用者さんののどにお餅が詰まりました。
-own	ja	ne	利用者さんののどにお餅が詰まりました。	お餅=मोची
+own	ja	ne	利用者さんののどにお餅が詰まりました。	お餅=मोची|利用者さん=सेवाग्राही
 whone	けいれんは何分続きましたか。	けいれんは何分続きましたか。
 own	ja	ne	けいれんは何分続きましたか。	何分=कति मिनेट|けいれん=काँप्ने दौरा
 whone	すぐ戻るので、そばにいてください。	すぐ戻るので、そばにいてください。
@@ -9099,7 +9099,7 @@ own	vi	ja	Bà bị ngừng tim, hãy mang máy AED lại đây!	bị ngừng tim
 viin	Bà nôn rồi, cho bà nằm nghiêng.	Bà nôn rồi, hãy cho bà nằm nghiêng sang một bên.
 viin	Bà thở thoi thóp.	Bà thở thoi thóp.
 own	vi	ja	Bà thở thoi thóp.	thở thoi thóp=かすかに息をしている
-viin	Bà tím tái hết rồi.	Mặt và môi bà tím tái.
+viin	Bà tím tái hết rồi.	Mặt và môi bà đã chuyển sang màu tím.
 own	vi	ja	Mặt và môi bà tím tái.	môi bà tím tái=唇が紫色
 viin	Bà tụt huyết áp, cho bà nằm xuống.	Bà tụt huyết áp, hãy cho bà nằm xuống.
 own	vi	ja	Bà tụt huyết áp, hãy cho bà nằm xuống.	tụt huyết áp=血圧が下がる|cho bà nằm xuống=寝かせてあげて
@@ -9325,7 +9325,7 @@ viin	Bà ngất nửa tiếng rồi.	Đã 30 phút kể từ khi bà ngất.
 viin	Bà ngất được năm phút rồi.	Đã 5 phút kể từ khi bà ngất.
 viin	Bà ngừng thở ba phút rồi.	Đã ba phút kể từ khi bà ngừng thở.
 own	vi	ja	Đã ba phút kể từ khi bà ngừng thở.	ngừng thở=呼吸が止まった
-viin	Co giật được ba phút rồi, gọi cấp cứu đi!	Đã ba phút kể từ khi bắt đầu co giật. hãy gọi cấp cứu đi!
+viin	Co giật được ba phút rồi, gọi cấp cứu đi!	Đã ba phút kể từ khi bắt đầu co giật. Hãy gọi cấp cứu đi!
 own	vi	ja	Đã ba phút kể từ khi co giật, hãy gọi cấp cứu đi!	co giật=けいれん
 own	ne	ja	उहाँ सुत्नुभएको दुई घण्टा भयो।	
 own	ne	ja	औषधि खाएपछि एक घण्टा भयो।	
@@ -9374,7 +9374,7 @@ viin	Bà hôn mê rồi.	Bà hôn mê rồi.
 own	vi	ja	Bà hôn mê rồi.	hôn mê=昏睡状態
 viin	Bà khó thở được bao lâu rồi ạ?	Đã bao lâu kể từ khi bà bắt đầu khó thở?
 viin	Bà khó thở được mười phút rồi.	Đã mười phút kể từ khi bà bắt đầu khó thở.
-viin	Bà khó thở được nửa tiếng rồi, gọi bác sĩ giúp em.	Đã 30 phút kể từ khi bà bắt đầu khó thở. hãy gọi bác sĩ.
+viin	Bà khó thở được nửa tiếng rồi, gọi bác sĩ giúp em.	Đã 30 phút kể từ khi bà bắt đầu khó thở. Hãy gọi bác sĩ giúp em.
 viin	Bà không ngủ được hai tiếng rồi.	Bà chưa ngủ suốt hai giờ đồng hồ rồi.
 viin	Bà không uống nước tám tiếng rồi.	Bà chưa uống nước suốt tám giờ đồng hồ rồi.
 viin	Bà không đi tiểu sáu tiếng rồi.	Bà chưa đi tiểu suốt sáu giờ đồng hồ rồi.
@@ -9385,7 +9385,7 @@ viin	Bà ngã được năm phút rồi mà chưa đứng dậy được.	Đã 5
 own	vi	ja	Đã 5 phút kể từ khi bà ngã. bà vẫn chưa đứng dậy được.	đứng dậy được=立てる
 viin	Bà ngất mấy phút rồi?	Đã mấy phút kể từ khi bà ngất?
 viin	Bà ngất một tiếng rưỡi rồi.	Đã một tiếng rưỡi kể từ khi bà ngất.
-viin	Bà ngất xỉu được ba phút rồi, mau gọi bác sĩ!	Đã ba phút kể từ khi bà ngất xỉu. mau gọi bác sĩ!
+viin	Bà ngất xỉu được ba phút rồi, mau gọi bác sĩ!	Đã ba phút kể từ khi bà ngất xỉu. Hãy mau gọi bác sĩ!
 viin	Bà ngất được năm phút rồi mà vẫn chưa tỉnh.	Đã 5 phút kể từ khi bà ngất. bà vẫn chưa tỉnh.
 viin	Bà ngừng thở bao lâu rồi?	Đã bao lâu kể từ khi bà ngừng thở?
 own	vi	ja	Đã bao lâu kể từ khi bà ngừng thở?	ngừng thở=呼吸が止まった
@@ -9399,7 +9399,7 @@ viin	Bà nằm một tư thế hai tiếng rồi, trở mình cho bà đi.	Bà n
 own	vi	ja	Bà nằm nguyên một tư thế hai tiếng đồng hồ rồi, hãy trở mình cho bà đi.	trở mình=寝返り
 viin	Bà sốt hai tiếng rồi, giờ hết sốt rồi.	Bà đã sốt suốt hai giờ đồng hồ, giờ hết sốt rồi.
 own	vi	ja	Đã hai giờ đồng hồ kể từ khi bà bắt đầu sốt, giờ hết sốt rồi.	hết sốt=熱が下がる
-viin	Bà sốt mấy tiếng rồi?	Đã mấy giờ đồng hồ kể từ khi bà bắt đầu sốt?
+viin	Bà sốt mấy tiếng rồi?	Đã bao nhiêu giờ đồng hồ kể từ khi bà bị sốt?
 viin	Bà sốt được hai tiếng rồi.	Đã hai giờ đồng hồ kể từ khi bà bắt đầu sốt.
 viin	Bà uống thuốc hạ sốt hai tiếng rồi mà vẫn sốt.	Bà uống thuốc hạ sốt cách đây hai tiếng mà vẫn sốt.
 own	vi	ja	Bà uống thuốc hạ sốt cách đây hai tiếng mà vẫn sốt.	thuốc hạ sốt=解熱剤
@@ -9653,9 +9653,9 @@ viin	Bà sắp rớt xuống giường.	Bà sắp rơi khỏi giường.
 viin	Tay bà bị kẹt vào bánh xe.	Tay của bà bị kẹt vào bánh xe.
 viin	Chân ông bị kẹt dưới xe lăn.	Chân của ông bị kẹt dưới xe lăn.
 viin	Đỡ bà ngồi lên xe lăn.	Hãy đỡ bà ngồi lên xe lăn.
-own	vi	ja	Hãy đỡ bà ngồi lên xe lăn.	đỡ bà ngồi lên xe lăn=車椅子に座らせてあげる
+own	vi	ja	Hãy đỡ bà ngồi lên xe lăn.	đỡ bà ngồi lên xe lăn=車椅子に座るのを手伝う
 viin	Đỡ ông ngồi xuống ghế.	Hãy đỡ ông ngồi xuống ghế.
-own	vi	ja	Hãy đỡ ông ngồi xuống ghế.	đỡ ông ngồi xuống ghế=椅子に座らせてあげる
+own	vi	ja	Hãy đỡ ông ngồi xuống ghế.	đỡ ông ngồi xuống ghế=椅子に座るのを手伝う
 viin	Hạ đầu giường xuống.	Hạ đầu giường xuống.
 own	vi	ja	Hạ đầu giường xuống.	đầu giường=ベッドの頭側
 viin	Nâng đầu giường lên ba mươi độ.	Nâng đầu giường lên 30 độ.
@@ -9772,7 +9772,7 @@ own	vi	ja	Bà khá hơn hôm qua.	khá hơn=良くなった
 viin	Đỡ bà nằm xuống.	Hãy đỡ bà nằm xuống.
 own	vi	ja	Hãy đỡ bà nằm xuống.	đỡ bà nằm xuống=寝かせてあげて
 viin	Đỡ bà ngồi xuống ghế.	Hãy đỡ bà ngồi xuống ghế.
-own	vi	ja	Hãy đỡ bà ngồi xuống ghế.	đỡ bà ngồi xuống ghế=椅子に座らせてあげる
+own	vi	ja	Hãy đỡ bà ngồi xuống ghế.	đỡ bà ngồi xuống ghế=椅子に座るのを手伝う
 viin	Dìu bà ra phòng ăn.	Hãy dìu bà ra phòng ăn.
 viin	Chân bà bị kẹt dưới xe lăn.	Chân của bà bị kẹt dưới xe lăn.
 own	ne	ja	ओछ्यानबाट खस्न लाग्नुभयो।	खस्न=落ちる
@@ -10026,3 +10026,404 @@ whone	夕食後の薬は飲まれず、床に落ちていました。	夕食後�
 whone	瞳孔が散大しています。	利用者さんの瞳孔が散大しています。
 whone	母の瞳孔が開いています。	母の瞳孔が開いています。
 whone	急に瞳孔が開いています。	利用者さんの瞳孔が急に開いています。
+whone	痰が切れませんでした。	痰を出しにくかったです。
+whovi	痰が切れませんでした。	痰を出しにくかったです。
+whone	痰が切れないで困っています。	痰が切れないで困っています。
+whovi	痰が切れないで困っています。	痰が切れないで困っています。
+whone	祖父のことです。危篤です。	祖父のことです。危篤です。
+whovi	祖父のことです。危篤です。	祖父のことです。危篤です。
+whone	祖父が入院しました。一命を取り留めました。	祖父が入院しました。一命を取り留めました。
+whovi	祖父が入院しました。一命を取り留めました。	祖父が入院しました。一命を取り留めました。
+phrne	佐藤さんの夜勤を代わってください。	佐藤さんの代わりに夜勤をしてください。
+phrvi	佐藤さんの夜勤を代わってください。	佐藤さんの代わりに夜勤をしてください。
+phrne	私の夜勤を代わってください。	私の代わりに夜勤をしてください。
+phrvi	私の夜勤を代わってください。	私の代わりに夜勤をしてください。
+phrne	ドアが閉まろうとしたら、知らせてください。	ドアが閉まろうとしたら、知らせてください。
+phrvi	ドアが閉まろうとしたら、知らせてください。	ドアが閉まろうとしたら、知らせてください。
+phrne	1日半泣きでした。	1日半泣きでした。
+phrvi	1日半泣きでした。	1日半泣きでした。
+phrne	ありがとう痛みが取れました。	ありがとう痛みが取れました。
+phrvi	ありがとう痛みが取れました。	ありがとう痛みが取れました。
+phrne	背中がそう痒くないです。	背中がそう痒くないです。
+phrvi	背中がそう痒くないです。	背中がそう痒くないです。
+viin	Bà Yamada tỉnh rồi.	Bà Yamada tỉnh rồi.
+own	vi	ja	Bà Yamada tỉnh rồi.	tỉnh=目が覚める
+viin	Yamada san tỉnh rồi.	Yamada san tỉnh rồi.
+own	vi	ja	Yamada san tỉnh rồi.	tỉnh=目が覚める
+viin	Yamada xăng tỉnh rồi.	Yamada san tỉnh rồi.
+viin	yamada xăng tỉnh rồi	Yamada san tỉnh rồi
+own	vi	ja	Yamada san tỉnh rồi	tỉnh=目が覚める
+viin	Bà yamada tỉnh rồi	Bà Yamada tỉnh rồi
+own	vi	ja	Bà Yamada tỉnh rồi	tỉnh=目が覚める
+viin	Ông Watanabe ngất năm phút rồi.	Đã 5 phút kể từ khi ông Watanabe ngất.
+viin	Bà Yamada bị co giật ba phút rồi.	Đã ba phút kể từ khi bà Yamada bắt đầu co giật.
+own	vi	ja	Đã ba phút kể từ khi bà Yamada bắt đầu co giật.	co giật=けいれん
+viin	Bà Kato sốt hai tiếng rồi.	Đã hai giờ đồng hồ kể từ khi bà Kato bắt đầu sốt.
+viin	Bà Sato hôn mê hai ngày rồi.	Đã hai ngày kể từ khi bà Sato hôn mê.
+own	vi	ja	Đã hai ngày kể từ khi bà Sato hôn mê.	hôn mê=昏睡状態
+viin	Tim bà Yamada không đập nữa.	Tim bà Yamada ngừng đập rồi.
+own	vi	ja	Tim bà Yamada ngừng đập rồi.	Tim=心臓
+viin	Tim ông Kato ngừng đập rồi.	Tim ông Kato ngừng đập rồi.
+own	vi	ja	Tim ông Kato ngừng đập rồi.	Tim=心臓
+viin	Bà Yamada rớt xuống giường lúc ba giờ sáng.	Bà Yamada rơi khỏi giường lúc 3 giờ sáng.
+viin	Ông Kobayashi lăn xuống giường rồi.	Ông Kobayashi lăn khỏi giường rồi.
+viin	Bà Yamada nuốt mất răng giả rồi.	Bà Yamada nuốt mất răng giả rồi.
+own	vi	ja	Bà Yamada nuốt mất răng giả rồi.	nuốt=飲み込む
+viin	Bà Yamada nuốt phải hàm giả rồi, gọi bác sĩ ngay!	Bà Yamada nuốt phải hàm giả rồi. Hãy gọi bác sĩ ngay!
+own	vi	ja	Bà Yamada nuốt phải hàm giả rồi. Hãy gọi bác sĩ ngay!	nuốt=飲み込む
+viin	Bà Yamada bị nghẹn, vỗ lưng cho bà Yamada đi!	Bà Yamada bị nghẹn, hãy vỗ lưng cho bà đi!
+own	vi	ja	Bà Yamada bị nghẹn, hãy vỗ lưng cho bà đi!	vỗ lưng=背中をたたく
+viin	Bà Yamada ngất rồi, gọi cấp cứu!	Bà Yamada ngất rồi. Hãy gọi cấp cứu!
+viin	Ông Watanabe không thở, gọi cấp cứu!	Ông Watanabe không thở, hãy gọi cấp cứu!
+viin	Em ơi, bà Yamada ngất rồi, gọi cấp cứu!	Em ơi, bà Yamada ngất rồi. Hãy gọi cấp cứu!
+own	vi	ja	Em ơi, bà Yamada ngất rồi. Hãy gọi cấp cứu!	Em ơi=ねえ
+viin	Bà Kato khó thở, gọi y tá!	Bà Kato khó thở, hãy gọi y tá!
+viin	Khi ông Kato ngã, gọi bác sĩ.	Khi ông Kato ngã, hãy gọi bác sĩ.
+viin	Hãy đỡ ông Watanabe ngồi lên xe lăn.	Hãy đỡ ông Watanabe ngồi lên xe lăn.
+own	vi	ja	Hãy đỡ ông Watanabe ngồi lên xe lăn.	đỡ ông ngồi lên xe lăn=車椅子に座るのを手伝う
+viin	Đỡ bà Yamada ngồi lên ghế giúp em.	Hãy đỡ bà Yamada ngồi lên ghế.
+own	vi	ja	Hãy đỡ bà Yamada ngồi lên ghế.	đỡ bà ngồi lên ghế=椅子に座るのを手伝う
+viin	Đỡ ông Kato ngồi lên ghế bô giúp em.	Hãy đỡ ông Kato ngồi lên ghế bô.
+own	vi	ja	Hãy đỡ ông Kato ngồi lên ghế bô.	đỡ ông ngồi lên ghế bô=ポータブルトイレに座るのを手伝う|ghế bô=ポータブルトイレ
+viin	Tay chân bà Yamada tím tái hết rồi.	Tay chân bà Yamada đã chuyển sang màu tím.
+viin	Người bà Yamada tím tái hết rồi.	Toàn thân bà Yamada đã chuyển sang màu tím.
+viin	Bà Yamada tím tái rồi, không thở!	Mặt và môi bà Yamada đã chuyển sang màu tím, không thở!
+viin	Môi ông Kato có tím tái không?	Môi ông Kato có chuyển sang màu tím không?
+viin	Bà Yamada hết tím tái rồi.	Mặt và môi bà Yamada không còn tím nữa.
+viin	Môi bà Yamada không tím tái.	Môi bà Yamada không chuyển sang màu tím.
+viin	Môi bà Yamada bớt tím rồi.	Môi bà Yamada bớt tím rồi.
+own	vi	ja	Môi bà Yamada bớt tím rồi.	bớt tím=紫色が薄くなる
+viin	Gọi mãi mà bà Yamada không mở mắt.	Bà Yamada không mở mắt khi được gọi tên.
+viin	Gọi ông Kato mãi không tỉnh.	Gọi tên mãi mà ông Kato không tỉnh.
+own	vi	ja	Gọi tên mãi mà ông Kato không tỉnh.	tỉnh=目が覚める
+viin	Gọi mãi bà Yamada không trả lời, không thở!	Bà Yamada không trả lời khi được gọi tên, không thở!
+viin	Bà Yamada sốt mấy tiếng rồi?	Đã bao nhiêu giờ đồng hồ kể từ khi bà Yamada bị sốt?
+viin	Ông Kato ngã mấy tiếng rồi?	Đã mấy giờ đồng hồ kể từ khi ông Kato ngã?
+viin	Yamada xăng ơi, uống thuốc nhé.	Yamada san ơi, uống thuốc nhé.
+viin	Có gì thì bà Yamada gọi con nhé.	Bà Yamada ơi, có gì thì hãy gọi tôi nhé.
+viin	Đau thì ông Kato bấm chuông nhé.	Ông Kato ơi, đau thì bấm chuông nhé.
+own	vi	ja	Ông Kato ơi, đau thì bấm chuông nhé.	chuông=ナースコール
+viin	Cần gì bà Yamada cứ gọi em nhé.	Bà Yamada ơi, cần gì thì hãy gọi tôi nhé.
+viin	Mời bà Yamada vào ạ.	Bà Yamada ơi, mời bà vào ạ.
+viin	Mời ông Kato lên xe.	Ông Kato hãy lên xe.
+viin	Gọi bác sĩ giúp em Yamada san.	Yamada san ơi, hãy gọi bác sĩ.
+viin	Đưa takahashi xăng vào phòng ăn giúp em với.	Hãy đưa Takahashi san vào phòng ăn.
+viin	Tối qua yamada xăng không ngủ được.	Tối hôm qua Yamada san không ngủ được.
+viin	Anh Kato tỉnh rồi.	Anh Kato tỉnh rồi.
+own	vi	ja	Anh Kato tỉnh rồi.	tỉnh=目が覚める
+viin	Bà Yamada đau ngực ba mươi phút rồi, gọi cấp cứu ngay!	Đã 30 phút kể từ khi bà Yamada bắt đầu đau ngực. Hãy gọi cấp cứu ngay!
+viin	Bà Yamada tỉnh hẳn rồi.	Bà Yamada tỉnh hẳn rồi.
+own	vi	ja	Bà Yamada tỉnh hẳn rồi.	tỉnh hẳn=すっかり目が覚める
+viin	Bà Sato qua khỏi rồi.	Bà Sato qua khỏi rồi.
+own	vi	ja	Bà Sato qua khỏi rồi.	qua khỏi=持ち直した
+viin	Nắm chặt tay lại nhé bà Yamada.	Bà Yamada ơi, nắm chặt tay lại nhé.
+own	vi	ja	Bà Yamada ơi, nắm chặt tay lại nhé.	nắm chặt tay lại=こぶしを握る
+viin	Ông Watanabe trở nặng rồi.	Ông Watanabe trở nặng rồi.
+own	vi	ja	Ông Watanabe trở nặng rồi.	trở nặng=容体が悪くなる
+viin	Bà Yamada không thở.	Bà Yamada không thở.
+own	vi	ja	Bà Yamada không thở.	
+viin	Bà Yamada còn mạch nhưng không thở.	Bà Yamada còn mạch nhưng không thở.
+own	vi	ja	Bà Yamada còn mạch nhưng không thở.	mạch=脈
+viin	Bà Yamada bị ngừng tim rồi, ép tim đi!	Bà Yamada bị ngừng tim rồi, hãy ép tim đi!
+own	vi	ja	Bà Yamada bị ngừng tim rồi, hãy ép tim đi!	ép tim=心臓マッサージ|bị ngừng tim=心停止
+viin	Yamada san ơi, có đau không?	Yamada san ơi, có đau không?
+own	vi	ja	Yamada san ơi, có đau không?	
+viin	Có đau không, Yamada san?	Có đau không, Yamada san?
+own	vi	ja	Có đau không, Yamada san?	
+viin	Bà Yamada ơi, bà há miệng ra ạ.	Bà Yamada ơi, bà hãy há miệng ra ạ.
+own	vi	ja	Bà Yamada ơi, bà hãy há miệng ra ạ.	há miệng ra=口を開ける
+viin	Cô Yoshida ngất rồi.	Cô Yoshida ngất rồi.
+own	vi	ja	Cô Yoshida ngất rồi.	
+viin	Chú Kobayashi trở nặng rồi.	Chú Kobayashi trở nặng rồi.
+own	vi	ja	Chú Kobayashi trở nặng rồi.	trở nặng=容体が悪くなる
+viin	Cụ Yamada tắt thở rồi.	Cụ Yamada tắt thở rồi.
+own	vi	ja	Cụ Yamada tắt thở rồi.	tắt thở=息が止まる
+viin	Bệnh nhân Sato hôn mê rồi.	Bệnh nhân Sato hôn mê rồi.
+own	vi	ja	Bệnh nhân Sato hôn mê rồi.	hôn mê=昏睡状態
+viin	Bà Yamada ăn xong hai tiếng rồi.	Bà Yamada ăn xong hai tiếng rồi.
+own	vi	ja	Bà Yamada ăn xong hai tiếng rồi.	
+viin	Bà Yamada chưa uống thuốc hai tiếng rồi.	Bà Yamada chưa uống thuốc hai tiếng rồi.
+own	vi	ja	Bà Yamada chưa uống thuốc hai tiếng rồi.	
+viin	Bà Yamada uống thuốc hai tiếng rồi mà chưa đỡ.	Bà Yamada uống thuốc cách đây hai tiếng mà chưa đỡ.
+own	vi	ja	Bà Yamada uống thuốc cách đây hai tiếng mà chưa đỡ.	
+viin	Bà Yamada vẫn còn tỉnh.	Bà Yamada vẫn còn tỉnh.
+own	vi	ja	Bà Yamada vẫn còn tỉnh.	vẫn còn tỉnh=意識がある
+viin	Ông Kato lừ đừ quá.	Ông Kato lừ đừ quá.
+own	vi	ja	Ông Kato lừ đừ quá.	lừ đừ=ぐったりしている
+viin	Bà Yamada đờ đẫn cả người.	Bà Yamada đờ đẫn cả người.
+own	vi	ja	Bà Yamada đờ đẫn cả người.	đờ đẫn=ぼんやりしている
+viin	Ông Watanabe không qua khỏi.	Ông Watanabe không qua khỏi.
+own	vi	ja	Ông Watanabe không qua khỏi.	không qua khỏi=助からなかった
+viin	Bà Yamada co giật, gọi cấp cứu đi!	Bà Yamada co giật, hãy gọi cấp cứu đi!
+own	vi	ja	Bà Yamada co giật, hãy gọi cấp cứu đi!	co giật=けいれん
+viin	Hết xăng rồi.	Hết xăng rồi.
+own	vi	ja	Hết xăng rồi.	
+viin	Xe honda hết xăng rồi.	Xe honda hết xăng rồi.
+own	vi	ja	Xe honda hết xăng rồi.	
+viin	Đổ xăng rồi hãy đi.	Đổ xăng rồi hãy đi.
+own	vi	ja	Đổ xăng rồi hãy đi.	
+viin	Cho bà insulin chưa?	Cho bà insulin chưa?
+own	vi	ja	Cho bà insulin chưa?	
+viin	Ông bà Yamada đến rồi.	Ông bà Yamada đến rồi.
+own	vi	ja	Ông bà Yamada đến rồi.	
+viin	Bà ơi bà Yamada đâu rồi?	Bà ơi bà Yamada đâu rồi?
+own	vi	ja	Bà ơi bà Yamada đâu rồi?	
+viin	Em học tiếng Anh ở Tokyo.	Em học tiếng Anh ở Tokyo.
+own	vi	ja	Em học tiếng Anh ở Tokyo.	
+viin	Khi bà Yamada gọi thì anh Kato chạy đến.	Khi bà Yamada gọi thì anh Kato chạy đến.
+own	vi	ja	Khi bà Yamada gọi thì anh Kato chạy đến.	
+viin	Người Anh Quốc đó là bác sĩ.	Người Anh Quốc đó là bác sĩ.
+own	vi	ja	Người Anh Quốc đó là bác sĩ.	
+viin	Bà Yamada là mẹ của anh Kato.	Bà Yamada là mẹ của anh Kato.
+own	vi	ja	Bà Yamada là mẹ của anh Kato.	
+viin	Con gái bà Yamada đến thăm.	Con gái bà Yamada đến thăm.
+own	vi	ja	Con gái bà Yamada đến thăm.	
+viin	Tôi là Yamada.	Tôi là Yamada.
+own	vi	ja	Tôi là Yamada.	
+viin	Em tên là Kato.	Em tên là Kato.
+own	vi	ja	Em tên là Kato.	
+viin	Phòng của bà Yamada ở tầng hai.	Phòng của bà Yamada ở tầng hai.
+own	vi	ja	Phòng của bà Yamada ở tầng hai.	
+viin	Bà Yamada thích uống trà.	Bà Yamada thích uống trà.
+own	vi	ja	Bà Yamada thích uống trà.	
+viin	Hôm nay ông Kato vui.	Hôm nay ông Kato vui.
+own	vi	ja	Hôm nay ông Kato vui.	
+viin	Bà Yamada đi dạo rồi.	Bà Yamada đi dạo rồi.
+own	vi	ja	Bà Yamada đi dạo rồi.	
+viin	Hôm qua bà Yamada ngất, gọi cấp cứu.	Hôm qua bà Yamada ngất, gọi cấp cứu.
+own	vi	ja	Hôm qua bà Yamada ngất, gọi cấp cứu.	
+viin	Bà Yamada mặc áo tím.	Bà Yamada mặc áo tím.
+own	vi	ja	Bà Yamada mặc áo tím.	
+viin	Bà Yamada cười rồi.	Bà Yamada cười rồi.
+own	vi	ja	Bà Yamada cười rồi.	
+viin	Bà bị sặc rồi.	Bà bị sặc rồi.
+own	vi	ja	Bà bị sặc rồi.	bị sặc=むせる|Bà=おばあさん
+viin	Bà sặc rồi!	Bà sặc rồi!
+own	vi	ja	Bà sặc rồi!	sặc=むせる
+viin	Bà Yamada có bị sặc không?	Bà Yamada có bị sặc không?
+own	vi	ja	Bà Yamada có bị sặc không?	bị sặc=むせる
+viin	Bà uống nước hay sặc.	Bà hay bị sặc khi uống nước.
+own	vi	ja	Bà hay bị sặc khi uống nước.	bị sặc=むせる
+viin	Ông Kato ăn cháo hay bị sặc.	Ông Kato hay bị sặc khi ăn cháo.
+own	vi	ja	Ông Kato hay bị sặc khi ăn cháo.	bị sặc=むせる
+viin	Coi chừng sặc đấy.	Cẩn thận kẻo sặc đấy.
+own	vi	ja	Cẩn thận kẻo sặc đấy.	sặc=むせる
+viin	Bà lại sặc nữa rồi.	Bà lại sặc nữa rồi.
+own	vi	ja	Bà lại sặc nữa rồi.	sặc=むせる|Bà=おばあさん
+viin	Uống từ từ kẻo sặc nhé.	Hãy uống từ từ để không bị sặc nhé.
+own	vi	ja	Hãy uống từ từ để không bị sặc nhé.	bị sặc=むせる
+viin	Đi chậm thôi, kẻo ngã đấy.	Hãy đi chậm thôi để không bị ngã.
+viin	Nằm yên kẻo đau.	Hãy nằm yên để không bị đau.
+own	vi	ja	Hãy nằm yên để không bị đau.	nằm yên=じっとしている
+viin	Bà Yamada ơi, đi từ từ kẻo ngã nhé.	Bà Yamada ơi, hãy đi từ từ để không bị ngã nhé.
+viin	Đừng chạy kẻo ngã nhé.	Đừng chạy để không bị ngã nhé.
+viin	Bà uống thuốc đi kẻo quên.	Bà hãy uống thuốc đi để không quên.
+viin	Ông Kato ngồi dậy từ từ kẻo choáng.	Ông Kato hãy ngồi dậy từ từ để không bị choáng.
+own	vi	ja	Ông Kato hãy ngồi dậy từ từ để không bị choáng.	ngồi dậy=起き上がる
+viin	Đừng để bà nằm một mình kẻo bà ngã.	Đừng để bà nằm một mình để bà không bị ngã.
+viin	Không được đứng dậy kẻo ngã.	Không được đứng dậy để không bị ngã.
+viin	Trở mình cho bà hai tiếng một lần kẻo loét.	Hãy trở mình cho bà cứ hai tiếng một lần để không bị loét.
+own	vi	ja	Hãy trở mình cho bà cứ hai tiếng một lần để không bị loét.	loét=床ずれ|trở mình=寝返り
+viin	Kiểm tra lại tên kẻo nhầm thuốc.	Hãy kiểm tra lại tên để không bị nhầm thuốc.
+viin	Uống từ từ không là sặc đấy.	Hãy uống từ từ để không bị sặc.
+own	vi	ja	Hãy uống từ từ để không bị sặc.	bị sặc=むせる
+viin	Đứng dậy từ từ, nếu không thì chóng mặt đấy.	Hãy đứng dậy từ từ để không bị chóng mặt.
+viin	Đừng đứng dậy một mình, ngã đấy!	Đừng đứng dậy một mình để không bị ngã!
+viin	Bà đừng chạy, ngã đấy!	Bà đừng chạy để không bị ngã!
+viin	Đừng sờ vào ấm nước, bỏng đấy!	Đừng sờ vào ấm nước để không bị bỏng!
+viin	Mặc áo vào không thì cảm lạnh.	Hãy mặc áo vào để không bị cảm lạnh.
+viin	Em đi trước kẻo trễ.	Em đi trước để không trễ.
+viin	Con ăn từ từ kẻo sặc nhé.	Con hãy ăn từ từ để không bị sặc nhé.
+own	vi	ja	Con hãy ăn từ từ để không bị sặc nhé.	bị sặc=むせる
+viin	Bà ăn đi kẻo nguội.	Bà hãy ăn đi kẻo nguội.
+own	vi	ja	Bà hãy ăn đi kẻo nguội.	nguội=冷める
+viin	Nâng thành giường lên kẻo ông Kato ngã xuống đất.	Hãy nâng thành giường lên để ông Kato không bị ngã xuống đất.
+viin	Bà mặc áo nhanh lên.	Bà hãy mặc áo nhanh lên.
+viin	Đi nhanh lên.	Hãy đi nhanh lên.
+own	vi	ja	Hãy đi nhanh lên.	đi nhanh lên=急いで行く
+viin	Bà ngã rồi, đi nhanh lên!	Bà ngã rồi, hãy đi nhanh lên!
+own	vi	ja	Bà ngã rồi, hãy đi nhanh lên!	đi nhanh lên=急いで行く
+viin	Đi nhanh lên kẻo muộn.	Hãy đi nhanh lên để không muộn.
+own	vi	ja	Hãy đi nhanh lên để không muộn.	đi nhanh lên=急いで行く
+viin	Đừng cho bà ăn nhanh.	Đừng cho bà ăn quá nhanh.
+viin	Ông Kato đừng với tay, ngã đấy.	Ông Kato đừng vươn tay ra để không bị ngã.
+viin	Đừng với tay lấy cốc nước kẻo ngã.	Đừng vươn tay ra lấy cốc nước để không bị ngã.
+viin	Có gì, gọi bác sĩ.	Nếu có chuyện gì, hãy gọi bác sĩ.
+viin	Cần gì, gọi y tá nhé.	Nếu cần gì, hãy gọi y tá nhé.
+viin	Bà Yamada nuốt phải pin, gọi bác sĩ ngay.	Bà Yamada nuốt phải pin, hãy gọi bác sĩ ngay.
+viin	Bà Yamada co cứng cả người, gọi bác sĩ!	Bà Yamada co cứng cả người, hãy gọi bác sĩ!
+viin	Bà Sato ngừng thở rồi, gọi cấp cứu và mang AED lại đây!	Bà Sato ngừng thở rồi. Hãy gọi cấp cứu và mang AED lại đây!
+own	vi	ja	Bà Sato ngừng thở rồi. Hãy gọi cấp cứu và mang AED lại đây!	ngừng thở=呼吸が止まった
+viin	Gọi bà Yamada mãi mà bà không tỉnh.	Gọi tên mãi mà bà Yamada không tỉnh.
+own	vi	ja	Gọi tên mãi mà bà Yamada không tỉnh.	tỉnh=目が覚める
+viin	Gọi 119.	Hãy gọi 119.
+viin	Mau gọi bác sĩ!	Hãy mau gọi bác sĩ!
+viin	Người ông ấy sặc mùi rượu.	Người ông ấy sặc mùi rượu.
+viin	Bà mặc áo sặc sỡ.	Bà mặc áo sặc sỡ.
+viin	Cẩn thận kẻo ngã.	Cẩn thận kẻo ngã.
+viin	Cẩn thận không ngã.	Cẩn thận không ngã.
+viin	Nằm yên, không đau đâu.	Nằm yên, không đau đâu.
+own	vi	ja	Nằm yên, không đau đâu.	Nằm yên=じっとしている
+viin	Bà uống thuốc rồi, không đau nữa đâu.	Bà uống thuốc rồi, không đau nữa đâu.
+viin	Bà đi nhanh lên xe.	Bà đi nhanh lên xe.
+viin	Đi nhanh lên tầng hai.	Đi nhanh lên tầng hai.
+viin	Bà không thích đồ ăn nhanh.	Bà không thích đồ ăn nhanh.
+viin	Hôm qua bà ngất, gọi cấp cứu ngay.	Hôm qua bà ngất, gọi cấp cứu ngay.
+viin	Hôm qua ông Kato ngã, gọi cấp cứu ngay là đỡ.	Hôm qua ông Kato ngã, gọi cấp cứu ngay là đỡ.
+own	vi	ja	Hôm qua ông Kato ngã, gọi cấp cứu ngay là đỡ.	đỡ=楽になる
+viin	Tôi đã gọi bác sĩ khi ông Kato ngã.	Tôi đã gọi bác sĩ khi ông Kato ngã.
+viin	Khóa cửa lại kẻo bà ra ngoài.	Hãy khóa cửa lại để bà không ra ngoài.
+viin	Để thuốc xa tầm tay kẻo bà uống nhầm.	Hãy để thuốc xa tầm tay để bà không uống nhầm.
+own	vi	ja	Hãy để thuốc xa tầm tay để bà không uống nhầm.	xa tầm tay=手の届かないところ
+viin	Để thuốc xa tầm tay trẻ em.	Hãy để thuốc xa tầm tay trẻ em.
+own	vi	ja	Để thuốc xa tầm tay trẻ em.	xa tầm tay=手の届かないところ
+viin	Thuốc này để ngoài tầm với của bà Yamada nhé.	Thuốc này để ngoài tầm với của bà Yamada nhé.
+own	vi	ja	Thuốc này để ngoài tầm với của bà Yamada nhé.	ngoài tầm với=手の届かないところ
+viin	Để chuông gọi trong tầm tay bà.	Để chuông gọi trong tầm tay bà.
+own	vi	ja	Để chuông gọi trong tầm tay bà.	chuông gọi=ナースコール
+viin	Bà bị hăm rồi.	Bà bị hăm rồi.
+own	vi	ja	Bà bị hăm rồi.	bị hăm=おむつかぶれ
+viin	Thay tã cho bà kẻo hăm.	Hãy thay tã cho bà để không bị hăm.
+own	vi	ja	Hãy thay tã cho bà để không bị hăm.	bị hăm=おむつかぶれ
+viin	Đừng để cốc ở mép bàn kẻo rơi.	Đừng đặt cốc ở mép bàn để không rơi.
+viin	Bà ngậm miệng lại kẻo nước chảy ra.	Bà hãy ngậm miệng lại để nước không chảy ra.
+own	vi	ja	Bà hãy ngậm miệng lại để nước không chảy ra.	ngậm miệng lại=口を閉じる
+viin	Đóng cổng lại kẻo ông Kato đi lạc.	Hãy đóng cổng lại để ông Kato không đi lạc.
+viin	Giữ tay bà kẻo bà rút kim.	Hãy giữ tay bà để bà không rút kim.
+viin	Nó cứ hăm dọa mãi.	Nó cứ hăm dọa mãi.
+own	vi	ja	Mặt và môi bà Yamada đã chuyển sang màu tím, không thở!	môi=唇
+own	vi	ja	Môi ông Kato có chuyển sang màu tím không?	Môi=唇
+own	vi	ja	Mặt và môi bà Yamada không còn tím nữa.	môi=唇
+own	vi	ja	Môi bà Yamada không chuyển sang màu tím.	Môi=唇
+own	vi	ja	Hãy để thuốc xa tầm tay trẻ em.	xa tầm tay=手の届かないところ
+viin	Bà không thở gọi cấp cứu	Bà không thở. Hãy gọi cấp cứu
+viin	Bà yamada không thở gọi cấp cứu	Bà Yamada không thở. Hãy gọi cấp cứu
+viin	Bà ngất rồi gọi bác sĩ đi	Bà ngất rồi. Hãy gọi bác sĩ đi
+viin	Bà ngất mau gọi bác sĩ	Bà ngất. Hãy mau gọi bác sĩ
+viin	Bà co giật gọi cấp cứu đi	Bà co giật. Hãy gọi cấp cứu đi
+own	vi	ja	Bà co giật. Hãy gọi cấp cứu đi	co giật=けいれん
+viin	Bà ngã rồi gọi bác sĩ giúp em	Bà ngã rồi. Hãy gọi bác sĩ giúp em
+viin	Bà không thở được gọi cấp cứu ngay	Bà không thở được. Hãy gọi cấp cứu ngay
+viin	Bà không thở chị gọi cấp cứu đi	Bà không thở. Hãy gọi cấp cứu đi
+viin	Bà ngất năm phút rồi gọi cấp cứu	Đã 5 phút kể từ khi bà ngất. Hãy gọi cấp cứu
+viin	Nếu bà không thở gọi cấp cứu	Nếu bà không thở, hãy gọi cấp cứu
+viin	Khi bà đau gọi y tá nhé	Khi bà đau, hãy gọi y tá nhé
+viin	Ông hóc gọi một một chín	Ông ấy hóc. Hãy gọi 119
+own	vi	ja	Ông ấy hóc. Hãy gọi 119	hóc=のどに詰まる
+viin	Bà bất tỉnh gọi cấp cứu rồi ép tim đi	Bà bất tỉnh. Hãy gọi cấp cứu rồi ép tim đi
+own	vi	ja	Bà bất tỉnh. Hãy gọi cấp cứu rồi ép tim đi	ép tim=心臓マッサージ
+viin	Bà hóc rồi gọi điều dưỡng nhanh lên	Bà hóc rồi. Hãy gọi điều dưỡng nhanh lên
+own	vi	ja	Bà hóc rồi. Hãy gọi điều dưỡng nhanh lên	hóc=のどに詰まる
+viin	Đi nhanh lên, bà ngã rồi!	Hãy đi nhanh lên! Bà ngã rồi!
+own	vi	ja	Hãy đi nhanh lên! Bà ngã rồi!	đi nhanh lên=急いで行く
+viin	Đưa bà vào nhà kẻo lạnh.	Hãy đưa bà vào nhà để không bị lạnh.
+viin	Để dao và kéo xa tầm tay của bà.	Hãy để dao và kéo xa tầm tay của bà.
+own	vi	ja	Hãy để dao và kéo xa tầm tay của bà.	kéo=はさみ|xa tầm tay=手の届かないところ
+viin	Chị Mai đẩy xe lăn từ từ kẻo bà ngã.	Chị Mai hãy đẩy xe lăn từ từ để bà ấy không bị ngã.
+own	vi	ja	Chị Mai hãy đẩy xe lăn từ từ để bà ấy không bị ngã.	Chị Mai=マイさん
+viin	Cất kéo đi kẻo bà lấy.	Hãy cất kéo đi để bà không lấy.
+own	vi	ja	Hãy cất kéo đi để bà không lấy.	kéo=はさみ
+viin	Đếm lại số kéo nhé.	Đếm lại số kéo nhé.
+own	vi	ja	Đếm lại số kéo nhé.	kéo=はさみ
+viin	Bà leo lên ghế kìa!	Bà đang leo lên ghế kìa!
+viin	Bà cầm kéo kìa!	Bà đang cầm kéo kìa!
+own	vi	ja	Bà đang cầm kéo kìa!	kéo=はさみ
+viin	Cất dao với kéo vào tủ.	Hãy cất dao và kéo vào tủ.
+own	vi	ja	Hãy cất dao và kéo vào tủ.	kéo=はさみ
+viin	Bà không thở tôi gọi cấp cứu	Bà không thở tôi gọi cấp cứu
+own	vi	ja	Bà không thở tôi gọi cấp cứu	
+viin	Hôm qua bà ngất gọi cấp cứu	Hôm qua bà ngất gọi cấp cứu
+own	vi	ja	Hôm qua bà ngất gọi cấp cứu	
+viin	Bà đau quá bà gọi y tá	Bà đau quá bà gọi y tá
+own	vi	ja	Bà đau quá bà gọi y tá	
+viin	Khi bà gọi y tá	Khi bà gọi y tá
+own	vi	ja	Khi bà gọi y tá	
+viin	Bà ngất mà không gọi cấp cứu	Bà ngất mà không gọi cấp cứu
+own	vi	ja	Bà ngất mà không gọi cấp cứu	
+viin	Bà ngã không gọi được y tá	Bà ngã không gọi được y tá
+own	vi	ja	Bà ngã không gọi được y tá	
+viin	Bà khó thở muốn gọi bác sĩ	Bà khó thở muốn gọi bác sĩ
+own	vi	ja	Bà khó thở muốn gọi bác sĩ	
+viin	Hôm nay bà đi nhanh lên hẳn.	Hôm nay bà đi nhanh lên hẳn.
+own	vi	ja	Hôm nay bà đi nhanh lên hẳn.	
+viin	Em cầm kéo tay bà lên.	Em cầm kéo tay bà lên.
+own	vi	ja	Em cầm kéo tay bà lên.	
+viin	Bà đứng dậy được rồi kìa!	Bà đứng dậy được rồi kìa!
+own	vi	ja	Bà đứng dậy được rồi kìa!	đứng dậy được=立てる
+viin	Cất đồ vào tủ rồi.	Cất đồ vào tủ rồi.
+own	vi	ja	Cất đồ vào tủ rồi.	
+viin	Bài toán này hóc búa quá.	Bài toán này hóc búa quá.
+own	vi	ja	Bài toán này hóc búa quá.	
+viin	Cắt nhỏ ra không là bà hóc đấy.	Hãy cắt nhỏ ra để bà không bị hóc.
+own	vi	ja	Hãy cắt nhỏ ra để bà không bị hóc.	bị hóc=のどに詰まった
+viin	Trông bà không là bà ngã đấy.	Hãy trông bà để bà không bị ngã.
+viin	Khóa bánh xe lại không là bà trượt đấy.	Hãy khóa bánh xe lại để bà không bị trượt.
+viin	Bà hóc rồi!	Bà hóc rồi!
+own	vi	ja	Bà hóc rồi!	hóc=のどに詰まる
+viin	Canh nóng, bỏng đấy.	Canh nóng, bỏng đấy.
+own	vi	ja	Canh nóng, bỏng đấy.	Canh=スープ
+viin	Trông ông xanh lắm, ngã đấy.	Trông ông xanh lắm, ngã đấy.
+own	vi	ja	Trông ông xanh lắm, ngã đấy.	
+viin	Bà ăn được không là do bà.	Bà ăn được không là do bà.
+own	vi	ja	Bà ăn được không là do bà.	
+viin	Để dao xa tầm tay của bà chưa?	Để dao xa tầm tay của bà chưa?
+own	vi	ja	Để dao xa tầm tay của bà chưa?	xa tầm tay=手の届かないところ
+viin	Để dao xa tầm tay của bà rồi.	Để dao xa tầm tay của bà rồi.
+own	vi	ja	Để dao xa tầm tay của bà rồi.	xa tầm tay=手の届かないところ
+viin	Bà không thở đừng gọi cấp cứu	Bà không thở đừng gọi cấp cứu
+own	vi	ja	Bà không thở đừng gọi cấp cứu	
+viin	Bà ngất gọi bác sĩ rồi nhưng chưa đến	Bà ngất gọi bác sĩ rồi nhưng chưa đến
+own	vi	ja	Bà ngất gọi bác sĩ rồi nhưng chưa đến	
+whone	瞳孔が散大しています。	利用者さんの瞳孔が散大しています。
+whone	母の瞳孔が開いています。	母の瞳孔が開いています。
+whone	急に瞳孔が開いています。	利用者さんの瞳孔が急に開いています。
+whone	父が倒れました。瞳孔が開いています。	父が倒れました。瞳孔が開いています。
+whone	瞳孔が散大しています。	利用者さんの瞳孔が散大しています。
+whone	母の瞳孔が開いています。	母の瞳孔が開いています。
+whone	急に瞳孔が開いています。	利用者さんの瞳孔が急に開いています。
+phrne	犬がさわろうとしたら、教えてください。	犬がさわろうとしたら、教えてください。
+phrvi	犬がさわろうとしたら、教えてください。	犬がさわろうとしたら、教えてください。
+whone	漂白剤を飲んでしまいました。	利用者さんが漂白剤を飲んでしまいました。
+whovi	漂白剤を飲んでしまいました。	利用者さんが漂白剤を飲んでしまいました。
+whone	ボタン電池を飲み込みました。	利用者さんがボタン電池を飲み込みました。
+whovi	ボタン電池を飲み込みました。	利用者さんがボタン電池を飲み込みました。
+whone	ティッシュを食べてしまったようです。	利用者さんがティッシュを食べてしまったようです。
+whovi	ティッシュを食べてしまったようです。	利用者さんがティッシュを食べてしまったようです。
+whone	間違えて洗剤を飲んでしまって、苦しそうです。	利用者さんは間違えて洗剤を飲んでしまって、苦しそうです。
+whovi	間違えて洗剤を飲んでしまって、苦しそうです。	利用者さんは間違えて洗剤を飲んでしまって、苦しそうです。
+whone	おむつを口に入れています。	利用者さんがおむつを口に入れています。
+whovi	おむつを口に入れています。	利用者さんがおむつを口に入れています。
+whone	たばこを食べてしまいました。	利用者さんがたばこを食べてしまいました。
+whovi	たばこを食べてしまいました。	利用者さんがたばこを食べてしまいました。
+whone	私が洗剤を飲んでしまいました。	私が洗剤を飲んでしまいました。
+whovi	私が洗剤を飲んでしまいました。	私が洗剤を飲んでしまいました。
+whone	子どもがボタン電池を飲み込みました。	子どもがボタン電池を飲み込みました。
+whovi	子どもがボタン電池を飲み込みました。	子どもがボタン電池を飲み込みました。
+whone	誰が漂白剤を飲みましたか？	誰が漂白剤を飲みましたか？
+whovi	誰が漂白剤を飲みましたか？	誰が漂白剤を飲みましたか？
+whone	洗剤を飲んでしまいましたか？	洗剤を飲んでしまいましたか？
+whovi	洗剤を飲んでしまいましたか？	洗剤を飲んでしまいましたか？
+whone	漂白剤を飲まないでください。	漂白剤を飲まないでください。
+whovi	漂白剤を飲まないでください。	漂白剤を飲まないでください。
+whone	洗剤を飲んでいません。	洗剤を飲んでいません。
+whovi	洗剤を飲んでいません。	洗剤を飲んでいません。
+whone	お茶を飲んでしまいました。	お茶を飲んでしまいました。
+whovi	お茶を飲んでしまいました。	お茶を飲んでしまいました。
+whone	洗剤を飲んでしまったら、すぐ知らせてください。	洗剤を飲んでしまったら、すぐ知らせてください。
+whovi	洗剤を飲んでしまったら、すぐ知らせてください。	洗剤を飲んでしまったら、すぐ知らせてください。
+whone	母のことです。洗剤を飲んでしまいました。	母のことです。洗剤を飲んでしまいました。
+whovi	母のことです。洗剤を飲んでしまいました。	母のことです。洗剤を飲んでしまいました。
+whone	入れ歯を口に入れました。	入れ歯を口に入れました。
+whovi	入れ歯を口に入れました。	入れ歯を口に入れました。
+whone	弟が昨日、間違えて洗剤を飲んでしまいました。	弟が昨日、間違えて洗剤を飲んでしまいました。
+whovi	弟が昨日、間違えて洗剤を飲んでしまいました。	弟が昨日、間違えて洗剤を飲んでしまいました。
+whone	洗剤を飲んでしまいました、孫が。	洗剤を飲んでしまいました、孫が。
+whovi	洗剤を飲んでしまいました、孫が。	洗剤を飲んでしまいました、孫が。
+whone	今夜が峠だそうです。	今夜が命に関わる一番危ない時だそうです。
+whovi	今夜が峠だそうです。	今夜が命に関わる一番危ない時だそうです。
+whone	先生から、今夜が峠だと言われました。	先生から、今夜が命に関わる一番危ない時だと言われました。
+whovi	先生から、今夜が峠だと言われました。	先生から、今夜が命に関わる一番危ない時だと言われました。
+whone	仕事は今日が峠です。	仕事は今日が峠です。
+whovi	仕事は今日が峠です。	仕事は今日が峠です。
+whone	暑さは今週が峠です。	暑さは今週が峠です。
+whovi	暑さは今週が峠です。	暑さは今週が峠です。

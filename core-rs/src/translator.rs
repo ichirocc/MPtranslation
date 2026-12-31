@@ -24,9 +24,9 @@ const HARD_PROMPT_LIMIT: usize = 1280;
 const MAX_GEN: usize = 512;
 const MAX_HISTORY: usize = 3;
 /// Examples given after the conversation: at most this many, at least this similar
-/// (Dice on character bigrams): the Android app's setting (ja -> ne chrF++ up on all
-/// three of its test sets, 2026-11-28).
-const MAX_EXAMPLES: usize = 3;
+/// (Dice on character bigrams): the Android app's setting. One, not three: of 55 invented
+/// sentences 9 changed, none for the worse in meaning, 14 % less time (2026-12-31).
+const MAX_EXAMPLES: usize = 1;
 const MIN_EXAMPLE_SIMILARITY: f64 = 0.3;
 /// Tokens per pass when a history is computed ahead of time (`warm`): about
 /// as fast per token as one long pass; a pass given up halfway (warming

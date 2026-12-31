@@ -25,7 +25,7 @@ pub fn restore(t: &str) -> String {
 }
 
 /// A letter as the Java sees one, a `char` at a time: half of a character outside the BMP is none.
-fn letter(c: char) -> bool {
+pub(super) fn letter(c: char) -> bool {
     (c as u32) < 0x1_0000 && c.is_alphabetic()
 }
 

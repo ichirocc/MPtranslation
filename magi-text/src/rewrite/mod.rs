@@ -29,6 +29,7 @@ pub mod subject;
 pub mod surnames;
 pub mod tables;
 mod verb_hint;
+mod vi_names;
 mod vi_numbers;
 mod vi_requests;
 mod vi_told;
@@ -189,8 +190,10 @@ pub fn ne_input(ne: &str) -> String {
 /// weekdays, numbers, times. The text as given when nothing changes.
 pub fn vi_input(vi: &str) -> String {
     let nfc = j::nfc(vi);
-    let t = vi_numbers::spelled_out(&vi_told::numbers(&capitals::restore(&nfc)));
-    let t = vi_numbers::normalize(&vi_requests(&vi_words(&t)));
+    let t = vi_names::read(&capitals::restore(&nfc), |t| {
+        let t = vi_numbers::spelled_out(&vi_told::numbers(t));
+        vi_numbers::normalize(&vi_requests(&vi_words(&t)))
+    });
     if t == nfc {
         vi.to_string()
     } else {
