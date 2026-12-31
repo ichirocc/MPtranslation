@@ -189,10 +189,11 @@ fn signs_of(engine: &OcrEngine, picture: &Picture) -> Result<Option<(Seen, usize
     let readings = table.cells.iter().map(read).collect::<Result<Vec<_>>>()?;
     let agreed = agreed(&readings);
     let mut page = Page::default();
-    for (c, (text, doubt)) in table
-        .cells
-        .iter()
-        .zip(signs::settle(&table.cells, &readings))
+    for (c, (text, doubt)) in
+        table
+            .cells
+            .iter()
+            .zip(signs::settle(&table.cells, &table.groups(), &readings))
     {
         page.add_cell(text, doubt, c);
     }

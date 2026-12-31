@@ -198,6 +198,57 @@ impl Table {
         (Gray { w, h, px }, (from, from + parts[1].w as f32))
     }
 
+    /// Which cells show the same print: for each cell the number of its group.
+    pub fn groups(&self) -> Vec<usize> {
+        let mut means: Vec<(Vec<f32>, f32)> = Vec::new();
+        let print: Vec<Vec<f32>> = self.cells.iter().map(|c| self.shape(c)).collect();
+        let mut own = vec![0; print.len()];
+        // the second time every group is known from the start
+        for _ in 0..2 {
+            for (p, own) in print.iter().zip(&mut own) {
+                let best = means.iter().map(|(m, _)| alike(p, m)).enumerate();
+                let best = best.max_by(|a, b| a.1.total_cmp(&b.1));
+                match best.filter(|b| b.1 >= SAME) {
+                    Some((i, _)) => {
+                        let (m, n) = &mut means[i];
+                        for (m, p) in m.iter_mut().zip(p) {
+                            *m += (p - *m) / (*n + 1.0);
+                        }
+                        *n += 1.0;
+                        *own = i;
+                    }
+                    None => {
+                        *own = means.len();
+                        means.push((p.clone(), 1.0));
+                    }
+                }
+            }
+        }
+        own
+    }
+
+    /// The print of a cell on a field of FIELD, a letter LETTER high, its middle in the middle.
+    fn shape(&self, c: &Cell) -> Vec<f32> {
+        let sign = self.bare.cut(&c.place, 1).resized(LETTER / self.letter);
+        let (w, h) = FIELD;
+        let mut out = vec![0f32; w * h];
+        let (dx, dy) = (
+            w as i32 / 2 - sign.w as i32 / 2,
+            h as i32 / 2 - sign.h as i32 / 2,
+        );
+        for y in 0..sign.h as i32 {
+            for x in 0..sign.w as i32 {
+                let (a, b) = (x + dx, y + dy);
+                if (0..w as i32).contains(&a) && (0..h as i32).contains(&b) {
+                    let p = sign.px[y as usize * sign.w + x as usize];
+                    out[b as usize * w + a as usize] =
+                        255.0 - if p > 210 { 255.0 } else { p as f32 };
+                }
+            }
+        }
+        out
+    }
+
     /// The first reading left most of the signs out (one takes two letters or a kanji).
     pub fn unread<'a>(&self, words: impl Iterator<Item = &'a Boxed>) -> bool {
         let p = &self.place;
@@ -222,6 +273,42 @@ impl Table {
         }
         out
     }
+}
+
+/// The field two prints are compared on, and how high a letter is there.
+const FIELD: (usize, usize) = (56, 32);
+const LETTER: f32 = 20.0;
+/// Two prints this alike are one sign. Tried on 16 made-up tables of 18 signs (12 to 24 dots, plain and as a
+/// blurred photo): at 0.94 only Aア and Aナ at 12 blurred dots fell together, at 0.9 seven of the eight photos had such pairs.
+const SAME: f32 = 0.95;
+
+/// How alike two prints are (their correlation), at the best of the places one dot apart.
+fn alike(a: &[f32], b: &[f32]) -> f32 {
+    let (w, h) = FIELD;
+    let mut best = 0f32;
+    for dy in 0..3 {
+        for dx in 0..3 {
+            let (mut n, mut sa, mut sb, mut aa, mut bb, mut ab) =
+                (0f32, 0f32, 0f32, 0f32, 0f32, 0f32);
+            for y in 1..h - 1 {
+                let ra = &a[y * w + 1..(y + 1) * w - 1];
+                let at = (y + dy - 1) * w + dx;
+                for (p, q) in ra.iter().zip(&b[at..at + w - 2]) {
+                    n += 1.0;
+                    sa += p;
+                    sb += q;
+                    aa += p * p;
+                    bb += q * q;
+                    ab += p * q;
+                }
+            }
+            let v = (n * aa - sa * sa) * (n * bb - sb * sb);
+            if v > 0.0 {
+                best = best.max((n * ab - sa * sb) / v.sqrt());
+            }
+        }
+    }
+    best
 }
 
 // ---------------- which sign it is ----------------
@@ -307,7 +394,13 @@ fn can_be(t: &str, right: &str) -> bool {
 /// The signs of the cells from their readings (one for each of `WAYS` that was tried), each
 /// with the mark for the user, if it needs one. A table uses few signs, each many times: a
 /// reading that is none of them but looks like exactly one is that one, and stays marked.
-pub fn settle(cells: &[Cell], readings: &[Vec<String>]) -> Vec<(String, Option<String>)> {
+/// `groups` (`Table::groups`): cells of one print are one sign, so a cell not read for certain is
+/// what most of its group was read as.
+pub fn settle(
+    cells: &[Cell],
+    groups: &[usize],
+    readings: &[Vec<String>],
+) -> Vec<(String, Option<String>)> {
     let first: Vec<(String, usize)> = readings
         .iter()
         .map(|r| {
@@ -346,8 +439,39 @@ pub fn settle(cells: &[Cell], readings: &[Vec<String>]) -> Vec<(String, Option<S
         .filter(|(t, n)| **n >= 3 && !odd(t))
         .map(|(t, _)| *t)
         .collect();
-    let one = |((c, (t, n)), all): ((&Cell, &(String, usize)), &Vec<String>)| {
+    // what most cells of a group were read as, twice each, and if nearly all were
+    type Votes<'a> = (usize, Vec<(&'a str, usize)>);
+    let mut votes: std::collections::BTreeMap<usize, Votes> = Default::default();
+    for ((c, g), (t, n)) in cells.iter().zip(groups).zip(&first) {
+        if !body(c) {
+            continue;
+        }
+        let (all, own) = votes.entry(*g).or_default();
+        *all += 1;
+        if *n > 1 {
+            match own.iter_mut().find(|o| o.0 == t) {
+                Some(o) => o.1 += 1,
+                None => own.push((t, 1)),
+            }
+        }
+    }
+    let most = |g: &usize| {
+        let (all, own) = votes.get(g)?;
+        let (t, n) = own.iter().max_by_key(|o| o.1)?;
+        (*all >= 4 && 10 * n >= 6 * all && known.contains(t)).then_some((*t, 10 * n >= 8 * all))
+    };
+    let one = |i: usize| {
+        let (c, g, (t, n), all) = (&cells[i], &groups[i], &first[i], &readings[i]);
         let mark = |t: &str| Some(t.to_string()).filter(|t| !t.is_empty());
+        // another sign of this table read twice stands: two signs can be blurred into one print
+        if let Some((sign, sure)) = most(g).filter(|_| body(c)) {
+            let other = sign != t && !t.is_empty();
+            if !(other && *n > 1 && known.contains(&t.as_str())) {
+                let doubt = (other && !sure).then(|| format!("{sign}か{t}"));
+                return (sign.to_string(), doubt);
+            }
+            return (t.clone(), Some(format!("{t}か{sign}")));
+        }
         if !body(c) {
             return (t.clone(), if *n > 1 { None } else { mark(t) });
         }
@@ -379,7 +503,7 @@ pub fn settle(cells: &[Cell], readings: &[Vec<String>]) -> Vec<(String, Option<S
             },
         }
     };
-    let mut out: Vec<_> = cells.iter().zip(&first).zip(readings).map(one).collect();
+    let mut out: Vec<_> = (0..cells.len()).map(one).collect();
     days(cells, &mut out);
     out
 }
@@ -578,7 +702,9 @@ mod tests {
                 readings.push(own.into_iter().map(String::from).collect());
             }
         }
-        let all = settle(&cells, &readings);
+        // without groups: every cell is alone
+        let alone: Vec<usize> = (0..cells.len()).collect();
+        let all = settle(&cells, &alone, &readings);
         all.chunks(8).map(<[_]>::to_vec).collect()
     }
 
@@ -619,6 +745,36 @@ mod tests {
     }
 
     #[test]
+    fn a_cell_is_what_its_like_were_read_as() {
+        let cells: Vec<Cell> = (0..11)
+            .map(|c| Cell {
+                at: (1, c),
+                place: Boxed {
+                    text: String::new(),
+                    x: 0.0,
+                    y: 0.0,
+                    w: 1.0,
+                    h: 1.0,
+                },
+            })
+            .collect();
+        let read = |own: [&str; 11]| {
+            let twice = |t: &str| match t.split_once(' ') {
+                Some((a, b)) => vec![a.to_string(), b.to_string()],
+                None => vec![t.to_string(), t.to_string()],
+            };
+            let groups = [0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2];
+            settle(&cells, &groups, &own.map(twice))
+        };
+        let all = read([
+            "山田", "夜", "夜", "夜", "夜", "夜", "校 液", "遅", "遅", "遅", "夜",
+        ]);
+        assert_eq!(all[6], ("夜".into(), None));
+        // read twice as another sign of the table: left, and marked
+        assert_eq!(all[10], ("夜".into(), Some("夜か遅".into())));
+    }
+
+    #[test]
     fn days_follow_each_other() {
         let all = read(&[
             (0, 3, &["8", "8"]),
@@ -653,6 +809,7 @@ mod tests {
         let t = find(&grid()).unwrap();
         assert_eq!(t.cells.len(), 96);
         assert_eq!(t.cells[13].at, (1, 1));
+        assert_eq!(t.groups(), [0; 96]);
         assert!((t.letter - 16.0).abs() < 2.0, "{}", t.letter);
         assert!(t.unread([].iter()));
         let read: Vec<Boxed> = t
