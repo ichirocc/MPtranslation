@@ -458,23 +458,50 @@ impl View {
         // the scroll bar takes some of the width
         let (w, _, k) = self.size();
         let places = self.places(w);
-        for (id, h) in &self.buttons {
-            let at = places.iter().find(|p| p.0 == *id);
-            unsafe {
-                if let Some((_, r, _)) = at {
-                    let px = |v: f32| (v * k).round() as i32;
-                    let (x, y) = (px(r.left), px(r.top));
-                    theme::put(*h, x, y, px(r.right) - x, px(r.bottom) - y);
+        // All of them move in one step, and nothing is drawn yet: moved and drawn one after
+        // the other they came behind the page under them.
+        unsafe {
+            let mut all = BeginDeferWindowPos(self.buttons.len() as i32).unwrap_or_default();
+            for (id, h) in &self.buttons {
+                let still = SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS | SWP_NOREDRAW;
+                let (at, how) = match places.iter().find(|p| p.0 == *id) {
+                    Some((_, r, _)) => {
+                        let px = |v: f32| (v * k).round() as i32;
+                        let (x, y) = (px(r.left), px(r.top));
+                        ([x, y, px(r.right) - x, px(r.bottom) - y], SWP_SHOWWINDOW)
+                    }
+                    None => ([0; 4], SWP_NOMOVE | SWP_NOSIZE | SWP_HIDEWINDOW),
+                };
+                let [x, y, w, high] = at;
+                match DeferWindowPos(all, *h, None, x, y, w, high, still | how) {
+                    Ok(next) => all = next,
+                    Err(_) => {
+                        // the whole step is lost then: one by one
+                        all = HDWP::default();
+                        break;
+                    }
                 }
-                let _ = ShowWindow(*h, if at.is_some() { SW_SHOW } else { SW_HIDE });
+            }
+            if all.is_invalid() || EndDeferWindowPos(all).is_err() {
+                for (id, h) in &self.buttons {
+                    let at = places.iter().find(|p| p.0 == *id);
+                    if let Some((_, r, _)) = at {
+                        let px = |v: f32| (v * k).round() as i32;
+                        let (x, y) = (px(r.left), px(r.top));
+                        theme::put(*h, x, y, px(r.right) - x, px(r.bottom) - y);
+                    }
+                    let _ = ShowWindow(*h, if at.is_some() { SW_SHOW } else { SW_HIDE });
+                }
             }
         }
         self.repaint();
     }
 
+    /// The page and all that stands on it, at the next turn.
     fn repaint(&self) {
         unsafe {
-            let _ = InvalidateRect(Some(self.hwnd), None, true);
+            let all = RDW_INVALIDATE | RDW_ALLCHILDREN;
+            let _ = RedrawWindow(Some(self.hwnd), None, None, all);
         }
     }
 
@@ -868,6 +895,14 @@ fn command(hwnd: HWND, id: i32) {
     }
 }
 
+/// What was moved is drawn now, the page and its buttons together. Not while the view is
+/// borrowed: they are drawn from it.
+fn draw_now(hwnd: HWND) {
+    unsafe {
+        let _ = RedrawWindow(Some(hwnd), None, None, RDW_UPDATENOW | RDW_ALLCHILDREN);
+    }
+}
+
 extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     let scroll = |to: &dyn Fn(f32, f32) -> f32| {
         with_view(|v| {
@@ -875,6 +910,7 @@ extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
             v.scroll = to(v.scroll, h);
             v.place();
         });
+        draw_now(hwnd);
     };
     match msg {
         WM_PAINT => {
@@ -914,6 +950,7 @@ extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
                     v.scroll += by;
                     v.place();
                 });
+                draw_now(hwnd);
             }
             LRESULT(0)
         }
