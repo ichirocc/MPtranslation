@@ -2247,6 +2247,88 @@ mod tests {
         }
     }
 
+    /// 九十錠 was once read as "9 to 10 tablets": every whole number stays itself.
+    #[test]
+    fn a_whole_number_in_kanji_is_one_number() {
+        let kanji = |n: usize| {
+            let one = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+            let of = |d: usize, unit: &str| match d {
+                0 => String::new(),
+                1 => unit.to_string(),
+                _ => format!("{}{unit}", one[d]),
+            };
+            format!(
+                "{}{}{}",
+                of(n / 100, "百"),
+                of(n / 10 % 10, "十"),
+                one[n % 10]
+            )
+        };
+        let units = "錠 分間 回 日間 人 時間 週間 単位 ミリグラム ミリリットル パーセント 度";
+        let mut wrong = Vec::new();
+        for n in 1..=999 {
+            for unit in units.split(' ') {
+                let said = format!("{}{unit}です。", kanji(n));
+                let ne = crate::prep::normalize(&said);
+                let vi = crate::prep::normalize(&crate::rewrite::ja_input_vi(&said));
+                for read in [ne, vi] {
+                    let digits = read.trim_end_matches("です。").trim_end_matches(unit);
+                    // a small number may stay in kanji
+                    if digits != n.to_string() && digits != kanji(n) {
+                        wrong.push(format!("{said} {read}"));
+                    }
+                }
+            }
+        }
+        assert!(
+            wrong.is_empty(),
+            "{} {:?}",
+            wrong.len(),
+            &wrong[..wrong.len().min(40)]
+        );
+    }
+
+    /// hai mươi lăm viên is 25, however the sentence is cut
+    #[test]
+    fn a_whole_number_in_vietnamese_is_one_number() {
+        let one = "không một hai ba bốn năm sáu bảy tám chín";
+        let one: Vec<&str> = one.split(' ').collect();
+        let below_100 = |n: usize| match (n / 10, n % 10) {
+            (0, d) => one[d].to_string(),
+            (1, 0) => "mười".into(),
+            (1, 5) => "mười lăm".into(),
+            (1, d) => format!("mười {}", one[d]),
+            (t, 0) => format!("{} mươi", one[t]),
+            (t, 1) => format!("{} mươi mốt", one[t]),
+            (t, 5) => format!("{} mươi lăm", one[t]),
+            (t, d) => format!("{} mươi {}", one[t], one[d]),
+        };
+        let words = |n: usize| match (n / 100, n % 100) {
+            (0, r) => below_100(r),
+            (h, 0) => format!("{} trăm", one[h]),
+            (h, r) if r < 10 => format!("{} trăm lẻ {}", one[h], one[r]),
+            (h, r) => format!("{} trăm {}", one[h], below_100(r)),
+        };
+        let mut wrong = Vec::new();
+        for n in 1..=999 {
+            for unit in ["viên", "phút", "đơn vị", "miligam", "ngày", "người"] {
+                let said = format!("Có {} {unit}.", words(n));
+                let read = super::vi_as_read(&said);
+                let digits: String = read.chars().filter(char::is_ascii_digit).collect();
+                let plain = read.contains(&format!(" {n} ")) && digits == n.to_string();
+                if !plain && read != said {
+                    wrong.push(format!("{said} {read}"));
+                }
+            }
+        }
+        assert!(
+            wrong.is_empty(),
+            "{} {:?}",
+            wrong.len(),
+            &wrong[..wrong.len().min(40)]
+        );
+    }
+
     #[test]
     fn a_name_of_the_table_is_given_with_its_reading() {
         let names = [("光".to_string(), "ひかる".to_string())];
