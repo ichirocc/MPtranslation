@@ -120,7 +120,7 @@ impl Default for Rules {
             ne_numbers: true,
             fixed_terms: true,
             hint_words: true,
-            hint_skip: false,
+            hint_skip: true,
             names: true,
             subject: true,
             calls: true,
@@ -1152,6 +1152,28 @@ impl Translator {
                 }
             }
         }
+        // Japanese <-> Vietnamese has no other check: a unit that changed, or a ban or a "not yet"
+        // that was lost (crate::check::safety, as the Android app), is drawn once more and taken
+        // only when it is right; else the reader is told (`unsafe_kind`).
+        let wrong = |out: &str| match (src_code, dst_code) {
+            ("ja", "vi") | ("vi", "ja") => {
+                crate::check::safety::wrong(src_code == "ja", &said, out)
+            }
+            _ => None,
+        };
+        if best.usable() && best.ended && wrong(&best.out).is_some() && valid() {
+            let langs = (src_code, dst_code, dst);
+            let again = self.write_alone(&text, langs, &terms, Some((0.4, 1)), valid);
+            let again = again.unwrap_or_default();
+            let whole = retry::sentences(&again, dst_code == "ja").len()
+                >= retry::sentences(&best.out, dst_code == "ja").len();
+            let lost =
+                src_code == "ja" && crate::check::safety::number_lost(&text, &again).is_some();
+            if !again.is_empty() && whole && !lost && wrong(&again).is_none() {
+                best.out = again;
+                best.label = "safety".to_string();
+            }
+        }
         if (src_code, dst_code) == ("ja", "ne") {
             // ५० लाख for 50万: the zeros as said (crate::check::zeros)
             if let Some(out) = crate::check::zeros::repair(&text, &best.out, false) {
@@ -1199,6 +1221,9 @@ impl Translator {
         res.steps = format!("{}{}", if copied { "copied>" } else { "" }, best.label);
         if best.score > 0 {
             res.issues = best.issues.clone();
+        }
+        if let Some(kind) = wrong(&best.out).map(|w| unsafe_kind(&w)) {
+            res.issues = kind.to_string();
         }
         if best.out.is_empty() {
             res.err = TransErr::Empty;
@@ -1279,7 +1304,9 @@ impl Translator {
         // Fixed expressions and everyday words the model does not know (crate::rewrite::hints)
         use crate::rewrite::hints;
         let mut t = terms;
-        if self.rules.hint_skip {
+        // Not into Vietnamese: without its hint the public model turned とろみをつける (to thicken)
+        // into "pha loãng" (to thin).
+        if self.rules.hint_skip && dst != "vi" {
             t = hints::skip(src, dst, text, t);
         }
         if self.rules.fixed_terms {
@@ -1953,6 +1980,14 @@ fn closed(mut ja: String) -> String {
     ja
 }
 
+/// What `crate::check::safety::wrong` found, by the name the screen knows.
+fn unsafe_kind(wrong: &str) -> &'static str {
+    match wrong {
+        "not" => "NEGATION_LOST",
+        _ => "NUMBER_LOST",
+    }
+}
+
 /// Whether candidate `a` is better than `b` (the Android app's JaNeTranslator.better
 /// for PLaMo, whose candidates have no model score): one with a translation wins over
 /// one without; then no hard issue over some, a less severe set, fewer issues; a tie
@@ -2093,6 +2128,18 @@ mod tests {
             target: "x".into(),
         };
         assert_eq!(hints("光さんが来ました。", vec![other]), ["光さん x"]);
+    }
+
+    #[test]
+    fn a_lost_not_of_vietnamese_is_told() {
+        use super::unsafe_kind;
+        use crate::check::safety::wrong;
+        let kind = |ja, text, out| wrong(ja, text, out).map(|w| unsafe_kind(&w));
+        let ban = "一人で立たせないでください。";
+        assert_eq!(kind(true, ban, "Hãy để cụ tự đứng."), Some("NEGATION_LOST"));
+        assert_eq!(kind(true, ban, "Đừng để cụ tự đứng."), None);
+        let dose = kind(true, "5mg飲みます。", "Uống 5 g.");
+        assert_eq!(dose, Some("NUMBER_LOST"));
     }
 
     #[test]
