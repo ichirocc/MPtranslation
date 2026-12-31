@@ -1,4 +1,4 @@
-# Written by tools/android/DumpRules.java from MagiTranslator 66b5240a; do not edit by hand.
+# Written by tools/android/DumpRules.java from MagiTranslator 6af004e2; do not edit by hand.
 # language	pattern	replacement
 ja	(我慢|がまん|辛抱)(?:しないで|せずに)[、,]?(すぐに?|早めに|遠慮なく)?(?:言って|いって|教えて|おしえて|伝えて)(?=(?:ください|下さい|ね|[。！!]|$))	$1しないで$2知らせて
 ja	((?:トイレ|お手洗い|おしっこ|お小水)[はを]?(?:我慢|がまん))(?:しないで|せずに)(?=(?:すぐ)?(?:声を(?:かけ|掛け)|呼んで|よんで|ナースコール))	$1しないで、
