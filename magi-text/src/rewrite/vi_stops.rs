@@ -28,6 +28,11 @@ const SIDED: &str = "ngực tay chân mắt tai bên vai hông mông đùi sư�
 const HEARD: &str = "hiểu rõ nghe thấy";
 const MEAL: &str = "trước sau giữa mỗi từng các";
 const MEDICINE: &str = "hạ giảm kháng an nhỏ bổ xịt huyết tiểu";
+const READ: &str = "mạch spo2 oxy huyết nhịp đường nhiệt thân cân";
+const WHOSE: &str = "của áp huyết tim thở độ nhiệt nặng ấy này kia nội ngoại";
+const BED: &str = "phòng giường";
+const WHEN: &str = "hôm sáng trưa chiều tối đêm bây lúc";
+const HOW_IT_IS: &str = "cao thấp tốt ổn tăng giảm tụt bình yếu nhanh chậm hơi rồi vẫn xuống lên đo đều đẹp kém được có không chưa đã đang";
 
 fn is(set: &str, w: &str) -> bool {
     set.split(' ').any(|x| x == w)
@@ -83,7 +88,7 @@ fn may_end(w: &[&str], i: usize, last: usize) -> bool {
     if left < 2 || right < 2 || is(GOES_ON_AFTER, before) || is(GOES_ON_WITH, next) {
         return false;
     }
-    if goes_on(w, i, last) {
+    if goes_on(w, i, last) || per_week(w, i, last) || value_to_come(w, i, last) {
         return false;
     }
     // tiêm hai mươi | lăm đơn vị insulin: 25 units came out as "the 20th injection"
@@ -125,6 +130,10 @@ fn may_end(w: &[&str], i: usize, last: usize) -> bool {
     if is(DATE, first) && (is(NUMBER, before) || before.starts_with(char::is_numeric)) {
         return false;
     }
+    // phòng 2 | hôm nay có khách: the room alone is no sentence; phòng 3 | bác Lan bị ngã is
+    if is(BED, w[last]) && left <= 3 && is_number(before) && !is(PERSON, next) {
+        return false;
+    }
     // gọi cấp cứu rồi ép tim: call, then press
     if before == "rồi" && w[(last + 2).min(i)..i].contains(&"gọi") {
         return false;
@@ -156,6 +165,61 @@ fn told_to(w: &[&str], i: usize) -> bool {
         && (next == "hãy" || is(DO, next) && is(REQUEST_ENDS, w[w.len() - 1]))
 }
 
+/// một tuần đi | bệnh viện 3 lần: three times a week, cut behind đi it came out as "a week in
+/// hospital".
+fn per_week(w: &[&str], i: usize, last: usize) -> bool {
+    let k = if is(PERSON, w[last]) { last + 1 } else { last };
+    let at = |k: usize| w.get(k).copied().unwrap_or("#");
+    if !matches!(at(k), "một" | "1")
+        || !matches!(at(k + 1), "ngày" | "tuần" | "tháng" | "năm")
+        || matches!(
+            at(k + 2),
+            "nay" | "qua" | "trước" | "sau" | "nữa" | "rồi" | "này" | "tới" | "đầu"
+        )
+    {
+        return false;
+    }
+    (i..w.len().saturating_sub(1).min(last + 12)).any(|j| {
+        w[j + 1] == "lần"
+            && (is(NUMBER, w[j]) || w[j] == "mấy" || w[j].starts_with(char::is_numeric))
+    })
+}
+
+/// huyết áp của bác | hôm nay trăm hai, đường huyết | bác Hà 180: the reading's number is still to come.
+fn value_to_come(w: &[&str], i: usize, last: usize) -> bool {
+    let at = |k: usize| w.get(k).copied().unwrap_or("#");
+    if !is(READ, w[last]) {
+        return false;
+    }
+    let mut k = last + 1;
+    while k < w.len()
+        && (is(WHOSE, w[k])
+            || is(PERSON, w[k])
+            || is(PERSON, w[k - 1]) && ![HOW_IT_IS, WHEN, BED].iter().any(|s| is(s, w[k])))
+    {
+        k += 1;
+    }
+    if k - last > 6 {
+        return false;
+    }
+    if is(BED, at(k)) {
+        k += if at(k + 1) == "số" { 3 } else { 2 };
+        // giường mười lăm | một trăm tám
+        while is(IN_NUMBER, at(k)) && at(k) != "trăm" {
+            k += 1;
+        }
+    } else if is(WHEN, at(k)) {
+        k += 2;
+    }
+    if at(k) == "là" {
+        k += 1;
+    }
+    i <= k && is_number(at(k)) && at(k + 1) != "người"
+}
+
+fn is_number(x: &str) -> bool {
+    is(NUMBER, x) || x.starts_with(char::is_numeric)
+}
 /// The two words around the gap belong together.
 fn goes_on(w: &[&str], i: usize, last: usize) -> bool {
     let at = |k: usize| w.get(k).copied().unwrap_or("#");

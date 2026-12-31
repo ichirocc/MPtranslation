@@ -106,6 +106,7 @@ pub fn run(kind: &str, a: &[&str]) -> Option<String> {
         "spell" => ne_spelling(f(0)?),
         "punct" => ne_punctuation(f(0)?),
         "nenum" => ne_numbers(f(0)?),
+        "nesaid" => ne_said_numbers(f(0)?),
         "nereq" => ne_input(f(0)?),
         "viin" => vi_input(f(0)?),
         "viam" => vi_amounts(f(0)?),

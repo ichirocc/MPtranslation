@@ -761,7 +761,12 @@ impl<'a> Run<'a> {
             if a == "ngày" && !month {
                 return None; // ngày ba lần: three times a day
             }
-            let t = format!("ngày {d}");
+            // ngày mùng 3
+            let t = if a != "ngày" && b == "ngày" {
+                d.to_string()
+            } else {
+                format!("ngày {d}")
+            };
             if month {
                 if let Some((m, next)) = self.small(e + 1, 12) {
                     if !is("AMOUNT", self.at(next)) {

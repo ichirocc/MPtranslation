@@ -16,6 +16,7 @@ struct Tables {
     sets: HashMap<&'static str, HashSet<&'static str>>,
     oxygen_given: Regex,
     degrees: Regex,
+    tenth: Regex,
 }
 
 const SETS: &[&str] = &[
@@ -44,6 +45,11 @@ const SETS: &[&str] = &[
     "SAID",
     "TO_WHOM",
     "NEXT",
+    "TAKEN_AT_BED",
+    "VESSEL",
+    "NO_ROOM",
+    "AGO",
+    "NOT_THE_ROOM",
     "DOWN",
     "FEEL",
     "NOT_BODY",
@@ -65,6 +71,16 @@ const SETS: &[&str] = &[
     "SMALL",
     "SPOONS",
     "NOT_KILO",
+    "READ_OUT",
+    "COURSE",
+    "PUPIL",
+    "TO_WEIGHT",
+    "CHANGED",
+    "LOTUS",
+    "YEN_TO",
+    "AFTER_PART",
+    "ALONE",
+    "SAID_AFTER",
 ];
 
 static T: LazyLock<Tables> = LazyLock::new(|| Tables {
@@ -79,6 +95,7 @@ static T: LazyLock<Tables> = LazyLock::new(|| Tables {
         .collect(),
     oxygen_given: tables::pattern("ViAmounts.OXYGEN_GIVEN"),
     degrees: j::full("3[5-9][.,][0-9]|4[0-2][.,][0-9]"),
+    tenth: j::full("[0-9]{1,2}[.,][0-9]"),
 });
 
 fn is(set: &str, w: &str) -> bool {
@@ -202,6 +219,16 @@ struct Told {
     weight: Option<usize>,
 }
 
+impl Told {
+    fn any(&self) -> bool {
+        self.pressure
+            .or(self.fever)
+            .or(self.reading)
+            .or(self.weight)
+            .is_some()
+    }
+}
+
 struct Run<'a> {
     s: &'a str,
     /// where a word begins and ends
@@ -214,6 +241,8 @@ struct Run<'a> {
     done: usize,
     /// something was to be written twice: the text stays
     twice: bool,
+    /// the last reading was announced by oxygen
+    air: bool,
 }
 
 impl<'a> Run<'a> {
@@ -253,6 +282,7 @@ impl<'a> Run<'a> {
             out: String::new(),
             done: 0,
             twice: false,
+            air: false,
         }
     }
 
@@ -372,6 +402,14 @@ impl<'a> Run<'a> {
     fn result(mut self) -> Option<String> {
         let mut told = Told::default();
         // the last pressure, or huyết áp: sáng 120/70 chiều 130/80
+        // đường huyết một trăm hai mươi man: a measured value, not 1,200,000 yen
+        let yens = self.tok.iter().any(|t| matches!(t.as_str(), "man" | "sen"))
+            && !self.tok.iter().any(|t| {
+                matches!(
+                    t.as_str(),
+                    "huyết" | "mạch" | "sốt" | "nhiệt" | "oxy" | "spo2" | "cân" | "nặng" | "đo"
+                )
+            });
         let (mut last, mut k) = (0, 0);
         while k < self.tok.len() && !self.twice {
             if k > 0
@@ -413,6 +451,20 @@ impl<'a> Run<'a> {
                 k = self.put_to(k, k + 1, &name(a));
                 continue;
             }
+            let money = if yens { self.yen(k) } else { 0 };
+            if money > 0 {
+                k = money;
+                continue;
+            }
+            let to = match a {
+                "năm" => self.year(k),
+                "phòng" | "giường" => self.room(k, told.any()),
+                _ => 0,
+            };
+            if to > 0 {
+                k = to;
+                continue;
+            }
             let oxygen = matches!(a, "oxy" | "oxi" | "ôxy");
             if oxygen && is("GIVEN", self.before(k)) {
                 told.reading = None;
@@ -430,6 +482,7 @@ impl<'a> Run<'a> {
                     reading: Some(k),
                     ..Told::default()
                 };
+                self.air = oxygen || a == "spo2";
                 k += if matches!(a, "nhịp" | "đường") {
                     2
                 } else {
@@ -447,11 +500,21 @@ impl<'a> Run<'a> {
             }
             let near = |from: Option<usize>, most: usize| from.filter(|f| k - f <= most);
             let mut e = 0;
-            if let Some(named) = told.pressure.filter(|_| k.saturating_sub(last) <= 9) {
-                e = self.pressure(k, named);
-                if e > 0 {
-                    last = e;
+            if let Some(named) = told.pressure {
+                if k.saturating_sub(last) <= 9 {
+                    e = self.pressure(k, named);
                 }
+            } else {
+                e = self.alone(k);
+                if e > 0 {
+                    told = Told {
+                        pressure: Some(k),
+                        ..Told::default()
+                    };
+                }
+            }
+            if e > 0 {
+                last = e;
             }
             if let Some(named) = near(told.fever, 7).filter(|_| e == 0) {
                 e = self.fever(k, named);
@@ -469,6 +532,209 @@ impl<'a> Run<'a> {
             k = if e > k { e } else { k + 1 };
         }
         (!self.twice).then(|| self.out + &self.s[self.done..])
+    }
+
+    /// Mười tám man, một man hai sen, bốn man tám: 180000, 12000 and 48000 yen, as those who work in
+    /// Japan say it (万, 千); read as 1万ドン, 3時半 (ba man rưỡi), 5銭.
+    fn yen(&mut self, k: usize) -> usize {
+        let Some(n) = self.amount_of_yen(k) else {
+            return 0;
+        };
+        let high = (!self.at(n.end).is_empty())
+            .then(|| {
+                let from = if is("YEN_TO", self.at(n.end)) {
+                    n.end + 1
+                } else {
+                    n.end
+                };
+                self.amount_of_yen(from)
+            })
+            .flatten()
+            .filter(|h| {
+                h.value > n.value
+                    && h.value <= 2.0 * n.value
+                    && matches!(self.at(h.end), "man" | "sen")
+            });
+        let low = high.is_some().then_some(n.value);
+        let x = high.unwrap_or(n);
+        let mut e = x.end + 1;
+        let man = self.at(x.end) == "man";
+        if x.value <= 0.0 || !man && !(self.at(x.end) == "sen" && !is("LOTUS", self.at(e))) {
+            return 0;
+        }
+        let unit = if man { 10_000 } else { 1000 };
+        let round = |v: f64| (v * unit as f64).round() as i64;
+        let mut much = round(x.value);
+        if is("HALF", self.at(e)) {
+            much += unit / 2;
+            e += 1;
+        } else if let Some(y) = self.next(e) {
+            let one = y.within(1, 9);
+            let mut y = Some(y);
+            // một man hai sen (năm trăm)
+            if let Some(n) = y.take_if(|y| man && one && self.at(y.end) == "sen") {
+                much += n.whole() * 1000;
+                e = n.end + 1;
+                y = self.next(e);
+            }
+            if let Some(y) = y {
+                let after = self.at(y.end);
+                if y.within(100, unit - 1) && y.whole() % 100 == 0 {
+                    much += y.whole();
+                    e = y.end;
+                } else if one && e == x.end + 1 && (after.is_empty() || is("AFTER_PART", after)) {
+                    much += y.whole() * unit / 10;
+                    e = y.end;
+                }
+            }
+        }
+        if self.at(e) == "yên" {
+            e += 1;
+        }
+        let low = low.map_or(String::new(), |v| format!("{} đến ", round(v)));
+        self.put_to(k, e, &format!("{low}{much} yên"))
+    }
+
+    /// The whole number that follows at word k.
+    fn next(&self, k: usize) -> Option<Num> {
+        (!self.at(k).is_empty())
+            .then(|| self.whole(k, false))
+            .flatten()
+    }
+
+    fn amount_of_yen(&self, k: usize) -> Option<Num> {
+        let a = self.word(k);
+        let figures = |c: char| c.is_ascii_digit() || matches!(c, '.' | ',');
+        if (2..6).contains(&a.chars().count()) && figure(a) && a.chars().all(figures) {
+            let mut n = Num::new(0, k + 1);
+            n.value = a.replace(',', ".").parse().ok()?;
+            return Some(n);
+        }
+        self.whole(k, false)
+    }
+
+    /// The number of a room or a bed in figures, of a bed with số. Before a reading a comma; between two
+    /// numbers là, and whose reading it is with của: Mạch bác giường 3 82 -> Mạch của bác giường số 3 là 82.
+    fn room(&mut self, k: usize, announced: bool) -> usize {
+        let no = self.at(k + 1) == "số";
+        let q = if no { k + 2 } else { k + 1 };
+        let (before, up) = (self.before(k), self.before_last(k));
+        // có năm phòng hai giường
+        if self.at(q).is_empty()
+            || is("NO_ROOM", before)
+            || number(before) && !is("ROOM", up) && up != "tầng"
+        {
+            return 0;
+        }
+        let figure = self.at(q).starts_with(|c: char| c.is_ascii_digit());
+        let bed = if no || self.tok[k] != "giường" {
+            ""
+        } else {
+            "số "
+        };
+        let n = self.whole(q, true).filter(|n| !n.loose);
+        if let Some(n) = n.as_ref().filter(|n| self.taken(n.end)) {
+            return self.put_to(q, n.end, &format!("{bed}{},", n.text));
+        }
+        let mut said = String::new();
+        let mut e = q;
+        while is_digit(self.at(e)) {
+            said.push_str(&digit_of(self.at(e)).to_string());
+            e += 1;
+        }
+        // phòng một không ba sốt
+        if (2..5).contains(&(e - q)) && self.taken(e) {
+            return self.put_to(q, e, &format!("{bed}{said},"));
+        }
+        // oxy bác giường ba chín lăm: bed 3, 95; came out as 395
+        let of = e - q;
+        let both =
+            announced && (3..6).contains(&of) && !said.starts_with('0') && !number(self.at(e));
+        let is_it = self.at(e) == "là";
+        let split = if !both {
+            None
+        } else if of == 3 && (is_it || said[1..].starts_with('0')) {
+            // mạch bác phòng hai không ba (là tám hai)
+            Some((said.as_str(), e))
+        } else {
+            let (room, told) = said.split_at(of - 2);
+            let far = told.parse::<i64>().is_ok_and(|v| v >= 40);
+            (!is_it && far).then_some((room, e - 2))
+        };
+        let both = split.is_some();
+        let n = match split {
+            Some((room, end)) => room.parse().ok().map(|v| Num::new(v, end)),
+            None => n,
+        };
+        let tens = self.tok[q] == "mười" || self.at(q + 1) == "mươi";
+        // not cách giường một mét hai
+        let Some(n) = n.filter(|n| {
+            let one = figure || both || n.end == q + 1 && n.within(1, 10);
+            let one = one || tens && !n.odd && n.value < 100.0;
+            one && n.value >= 1.0 && self.unit(n.end).is_none()
+        }) else {
+            return 0;
+        };
+        let (x, y) = (self.at(n.end), self.at(n.end + 1));
+        let told = (announced && number(x))
+            .then(|| self.value(n.end, true))
+            .flatten();
+        let next = told.is_some_and(|v| {
+            v.value >= 30.0 && (!is("COUNTED", self.at(v.end)) || self.beats(v.end))
+        }) || announced
+            && matches!(
+                x.as_bytes(),
+                [b'3'..=b'9', b'0'..=b'9', b'.' | b',', b'0'..=b'9']
+                    | [
+                        b'3'..=b'9',
+                        b'0'..=b'9',
+                        b'.' | b',',
+                        b'0'..=b'9',
+                        b'0'..=b'9'
+                    ]
+            );
+        if next || announced && x == "là" && number(y) {
+            let p = if is("PERSON", before) {
+                k - 1
+            } else if is("PERSON", up) && !is("NO_BE", before) {
+                k - 2
+            } else {
+                0
+            };
+            if p > 0 && !matches!(self.before(p), "" | "của") && self.free(p) {
+                let who = format!("của {}", &self.s[self.at[p].0..self.at[k - 1].1]);
+                self.put(p, k, &who);
+            }
+            let is_it = if next { " là" } else { "" };
+            return self.put_to(q, n.end, &format!("{bed}{}{is_it}", n.text));
+        }
+        let two = n.within(1, 2) && is("PERSON", x);
+        let day = x == "hôm" && is("AGO", y);
+        let again = (matches!(x, "giường" | "tầng") || x == "lúc" && !n.within(1, 1)) && number(y);
+        let other = number(x)
+            || two
+            || is("POINT", x)
+            || is("HALF", x)
+            || is("NOT_THE_ROOM", x) && !day && !again
+            || self.at(q) == "năm" && is("AGO", x)
+            || self.at(q) == "ba" && matches!(x, "mẹ" | "má");
+        // Mạch bác phòng 203 là 82: came out as là 203
+        if figure && (other || bed.is_empty()) {
+            return n.end;
+        }
+        if other {
+            return 0;
+        }
+        self.put_to(q, n.end, &format!("{bed}{}", n.text))
+    }
+
+    /// A reading begins at word k.
+    fn taken(&self, k: usize) -> bool {
+        let a = self.at(k);
+        let b = format!("{a} {}", self.at(k + 1));
+        ["NEXT", "TAKEN_AT_BED"]
+            .iter()
+            .any(|s| is(s, a) || is(s, &b))
     }
 
     /// oxy chín tám -> SpO2 98; not of oxygen that is given: thở oxy hai lít.
@@ -814,6 +1080,103 @@ impl<'a> Run<'a> {
                 && (named || m != "năm" || !is("YEARS", after))
     }
 
+    /// Where the last words before word k begin, the nearest first, with no mark between: word q-1 is one.
+    fn back(&self, k: usize, most: usize) -> impl Iterator<Item = usize> + '_ {
+        (0..most)
+            .map_while(move |i| k.checked_sub(i))
+            .take_while(|&q| !self.before(q).is_empty())
+    }
+
+    /// The last two figures of a year: không ba 3, một chín 19, bốn tám 48.
+    fn of_year(&self, k: usize) -> Option<Num> {
+        let (a, b) = (self.at(k), self.at(k + 1));
+        if a.is_empty() {
+            None
+        } else if figure(a) {
+            (a.len() == 2 && figures(a, 2)).then(|| a.parse().ok().map(|v| Num::new(v, k + 1)))?
+        } else if a == "không" || is("ODD", a) {
+            (is_digit(b) && !self.tens_after(k + 2)).then(|| Num::new(digit_of(b), k + 2))
+        } else {
+            self.tens(k, true)
+        }
+    }
+
+    /// sinh năm, sinh ngày hai tháng ba năm; not sinh viên năm, học sinh năm.
+    fn born(&self, k: usize) -> bool {
+        self.back(k, 9)
+            .find(|&q| self.before(q) == "sinh")
+            .is_some_and(|q| !is("COURSE", self.word(q)) && !is("PUPIL", self.before_last(q)))
+    }
+
+    /// sinh năm bốn tám 1948, năm một chín bốn năm 1945, năm hai không hai lăm 2025: in words they came out as
+    /// "born on the 8th of September", 1999, 2001. bác năm nay 82 tuổi: "52", with được in front of the number
+    /// it is read. Not sinh con năm hai mươi tuổi, nor a telephone number.
+    fn year(&mut self, k: usize) -> usize {
+        let (a, b) = (self.at(k + 1), self.at(k + 2));
+        let (c, d) = (self.before(k), self.before_last(k));
+        let month = d == "tháng" || d == "mười" && self.third_before(k) == "tháng";
+        if a.is_empty() || number(c) && !month {
+            return 0;
+        }
+        if a == "nay" {
+            let n = (c == "bác" && d.is_empty() && !b.is_empty())
+                .then(|| self.value(k + 2, true))
+                .flatten();
+            if n.is_some_and(|n| self.at(n.end) == "tuổi") {
+                return self.put_to(k + 1, k + 2, "nay được");
+            }
+            return 0;
+        }
+        let read_out = is("READ_OUT", c)
+            || c == "nhà" && d == "số"
+            || c == "là" && self.back(k, 9).any(|q| is("READ_OUT", self.before(q)));
+        let century = match (a, b) {
+            ("một", "chín") if !read_out => 1900,
+            ("hai", "không") if !read_out => 2000,
+            _ => 0,
+        };
+        let known = (century > 0)
+            .then(|| self.of_year(k + 3))
+            .flatten()
+            .map(|n| (century + n.whole(), n.end));
+        let birth = || {
+            let n = self.born(k).then(|| self.of_year(k + 1)).flatten()?;
+            let old = n.value >= 20.0;
+            (old || a.starts_with('0') || a == "không" || is("ODD", a))
+                .then(|| (if old { 1900 } else { 2000 } + n.whole(), n.end))
+        };
+        let full = || {
+            let n = self.whole(k + 1, true)?;
+            (n.odd && n.within(1900, 2099)).then(|| (n.whole(), n.end))
+        };
+        let Some((year, e)) = known.or_else(birth).or_else(full) else {
+            return 0;
+        };
+        let next = self.at(e);
+        if number(next) || next == "tuổi" || is("COUNTED", next) {
+            return 0;
+        }
+        self.put_to(k + 1, e, &year.to_string())
+    }
+
+    /// từ bảy tư ký xuống sáu bảy ký: 67 kg, not 6-7; a puppy từ hai ba ký lên bốn năm ký.
+    fn is_from_to(&self, k: usize, e: usize) -> bool {
+        let before = self.before(k);
+        if digit_of(&self.tok[k]) < 3 {
+            return false;
+        }
+        if before == "từ" {
+            return is("CHANGED", self.at(e));
+        }
+        k > 0
+            && is("TO_WEIGHT", before)
+            && self
+                .back(k - 1, 8)
+                .find(|&q| self.before(q) == "từ")
+                .and_then(|q| self.value(q, true))
+                .is_some_and(|n| n.value >= 30.0)
+    }
+
     /// bác bảy tám ký, còn năm sáu ký: what a grown person weighs, as after nặng.
     fn grown(&self, k: usize) -> bool {
         let before = self.before(k);
@@ -821,9 +1184,9 @@ impl<'a> Run<'a> {
     }
 
     /// hai tám đơn vị is 28 units, hai sáu ngày 26 days: `vi_numbers` made "hai 8 đơn vị" of it and the model
-    /// "8 units, twice". With năm (25 written with the word for five) only of a dose. hai hai đơn vị (2, said
-    /// twice?), một tám miligam (1.8?), bác hai | sáu ngày and lần hai | bốn giờ stay, and what is no digit at
-    /// all: mỗi năm | một lần (a year), ba | tám giờ về (father), chín (done, ripe).
+    /// "8 units, twice". With năm (25 written with the word for five) only of a dose. hai hai đơn vị is 22 (was
+    /// "2 units, twice"); hai hai viên (2, said twice?), bác hai | sáu ngày and lần hai | bốn giờ stay, and what is
+    /// no digit at all: mỗi năm | một lần (a year), ba | tám giờ về (father), chín (done, ripe).
     fn pair(&mut self, k: usize) -> usize {
         let (a, b) = (self.tok[k].as_str(), self.at(k + 1));
         let (c, next) = (self.before(k), self.at(k + 2));
@@ -841,8 +1204,9 @@ impl<'a> Run<'a> {
             return self.put_to(k, k + 2, &n.to_string());
         }
         let kilo = unit.is_some_and(|u| u.0 == "kg");
+        let measured = dose(unit) || unit.is_some_and(|u| is("MEASURED", u.0));
         if unit.is_none() && !is("COUNTED", next) && next != "bước"
-            || a == b
+            || a == b && (!measured || a == "một")
             || b == "năm" && !dose(unit)
             || is("PERSON", c) && !dose(unit) && !(kilo && self.grown(k))
             || is("NTH", c)
@@ -852,7 +1216,6 @@ impl<'a> Run<'a> {
         {
             return 0;
         }
-        let measured = dose(unit) || unit.is_some_and(|u| is("MEASURED", u.0));
         let e = unit.map_or(k + 2, |u| u.1);
         let after = self.at(e);
         // hai sáu giọt | một phút
@@ -927,6 +1290,12 @@ impl<'a> Run<'a> {
         }
         // nặng bảy tám ký: 78 of a person, 7-8 of a parcel. Of bốn năm the model said 4
         let next_digit = first(a) && first(b) && digit_of(b) == digit_of(a) + 1;
+        if let Some((_, e)) = self.unit(k + 2).filter(|u| next_digit && u.0 == "kg") {
+            if self.is_from_to(k, e) {
+                let n = 10 * digit_of(a) + digit_of(b);
+                return self.put_to(k, e, &format!("{n} kg"));
+            }
+        }
         if next_digit
             && (if weight {
                 digit_of(a) > 2
@@ -944,8 +1313,10 @@ impl<'a> Run<'a> {
                 return self.put_to(k, e, &format!("{said} kg"));
             }
         }
-        // mạch bảy tám lần một phút: 78
-        if !(reading && self.beats(k + 2)) {
+        // mạch bảy tám lần một phút: 78; oxy dưới tám chín phần trăm: 89%
+        let percent = || self.unit(k + 2).is_some_and(|u| u.0 == "%");
+        let full = self.air && next_digit && digit_of(a) > 5 && percent();
+        if !(reading && (full || self.beats(k + 2))) {
             let e = self.range(k, weight);
             if e > 0 {
                 return e;
@@ -995,7 +1366,7 @@ impl<'a> Run<'a> {
             }
             return self.put_to(k, e, &text);
         }
-        if n.loose && n.value >= 1000.0 && is("MONEY", self.at(n.end)) {
+        if n.loose && is("MONEY", self.at(n.end)) {
             return self.put_to(k, n.end, &n.text);
         }
         let kilo = weight && unit.is_some_and(|u| u.0 == "kg");
@@ -1133,7 +1504,9 @@ impl<'a> Run<'a> {
     /// Pulse, oxygen, blood sugar: the number n at word k as a reading.
     fn measured(&mut self, k: usize, n: &Num, unit: Option<(&str, usize)>) -> Option<usize> {
         let (next, beats) = (self.at(n.end), self.beats(n.end));
-        let (counted, old) = (is("COUNTED", next), next == "tuổi");
+        // hôm qua mạch 82 hôm nay mạch 96
+        let today = next == "hôm" && is("AGO", self.at(n.end + 1));
+        let (counted, old) = (is("COUNTED", next) && !today, next == "tuổi");
         let pulse = self.pulse(k);
         if n.odd && !pulse && n.within(40, 600) && (beats || !counted && !old) && !is("YEARS", next)
         {
@@ -1148,6 +1521,7 @@ impl<'a> Run<'a> {
             && self.of_person(k)
             && unit.is_none_or(|u| u.0 == "%")
             && !old
+            && self.at(n.end) != "giây"
             && (beats || !counted))
             .then(|| self.tell(k, n.end, &n.text))
     }
@@ -1185,6 +1559,7 @@ impl<'a> Run<'a> {
     fn of_person(&self, k: usize) -> bool {
         let before = self.before(k);
         matches!(before, "spo2" | "oxy")
+            || before == "mạch" && !is("VESSEL", self.before_last(k))
             || is("PERSON", before)
             || self.named_before(k)
             || is("PERSON", self.before_last(k))
@@ -1263,10 +1638,71 @@ impl<'a> Run<'a> {
         // one twenty, one three five
         if a == "một" && first(self.at(k + 1)) && self.at(k + 2) != "trăm" {
             if let Some(r) = self.tens(k + 1, true) {
-                return Some(Num::new(100 + r.whole(), r.end));
+                return Some(Num::new(100 + r.whole(), r.end).odd());
             }
         }
-        self.whole(k, true)
+        let part = |value: f64, end: usize| Num {
+            value,
+            text: String::new(),
+            ..Num::new(0, end)
+        };
+        if j::is_match(&T.tenth, a) {
+            return Some(part(a.replace(',', ".").parse().expect("a tenth"), k + 1));
+        }
+        let n = self.whole(k, true)?;
+        if n.loose || !n.within(4, 26) {
+            return Some(n);
+        }
+        // mười ba rưỡi trên tám rưỡi, mười hai phẩy năm trên tám: 135/85, 125/80
+        let (next, tenth) = (self.at(n.end), self.at(n.end + 1));
+        if is("HALF", next) {
+            return Some(part(n.value + 0.5, n.end + 1));
+        }
+        if is("POINT", next)
+            && is_digit(tenth)
+            && !is_digit(self.at(n.end + 2))
+            && !self.tens_after(n.end + 2)
+        {
+            let tenths = digit_of(tenth) as f64 / 10.0;
+            return Some(part(n.value + tenths, n.end + 2));
+        }
+        Some(n)
+    }
+
+    /// Mười hai trên tám ạ, Đo được mười bốn trên chín: a blood pressure when nothing else is said but whose
+    /// and when; read as 8分の12. Not of xẹt, a date.
+    fn alone(&mut self, k: usize) -> usize {
+        let mut q = k;
+        while !self.before(q).is_empty() {
+            if !is("ALONE", self.before(q)) {
+                return 0;
+            }
+            q -= 1;
+        }
+        let Some(high) = self.mm_hg(k) else {
+            return 0;
+        };
+        if self.at(high.end) != "trên" || self.at(high.end + 1).is_empty() {
+            return 0;
+        }
+        let Some(low) = self.mm_hg(high.end + 1) else {
+            return 0;
+        };
+        let next = self.at(low.end);
+        if !next.is_empty() && !is("SAID_AFTER", next) && !self.taken(low.end) {
+            return 0;
+        }
+        let (h, l) = (high.value, low.value);
+        let (h, l) = if high.within(8, 26) && low.within(4, 16) && h - l >= 3.0 {
+            ((h * 10.0).round(), (l * 10.0).round())
+        } else if high.within(80, 260) && low.within(40, 140) && h - l >= 20.0 {
+            (h, l)
+        } else {
+            return 0;
+        };
+        let begin = if self.capital(k) { "H" } else { "h" };
+        let text = format!("{begin}uyết áp {}/{} mmHg", h as i64, l as i64);
+        self.put_to(k, low.end, &text)
     }
 
     /// một trăm ba mươi tám lăm is 130/85 and một trăm hai chín tám 120/98: the last digit of the upper number
@@ -1291,12 +1727,33 @@ impl<'a> Run<'a> {
         (last && l >= 40 && h - l >= 15).then(|| (Num::new(h, e - 1), Num::new(l, e + 1)))
     }
 
+    /// huyết áp của bác một trăm sáu, trên hơn một trăm bảy: 160, 170 (came out as 106, 100).
+    fn upper(&mut self, k: usize, n: &Num) -> usize {
+        let next = self.at(n.end);
+        let other = self.unit(n.end).is_some_and(|u| u.0 != "mm");
+        if !n.odd
+            || number(self.before(k))
+            || self.before(k) == "phần"
+            || !n.within(70, 260)
+            || is("COUNTED", next)
+            || next == "tuổi"
+            || other
+        {
+            return 0;
+        }
+        self.put_to(k, n.end, &n.text)
+    }
+
     /// một trăm ba mươi trên tám mươi, một trăm ba mươi tám mươi, mười hai trên tám -> 130/80, 130/80, 120/80.
     fn pressure(&mut self, k: usize, named: usize) -> usize {
         let Some(high) = self.mm_hg(k) else {
             return 0;
         };
         let mut e = high.end;
+        // Huyết áp ổn, cho một trăm tám mươi phần trăm: 180%, was 180/100
+        if (self.at(e), self.at(e + 1)) == ("phần", "trăm") {
+            return 0;
+        }
         let over = is("OVER", self.at(e));
         let slash = e < self.tok.len() && j::trim(&self.s[self.at[e - 1].1..self.at[e].0]) == "/";
         // trên một trăm bốn mươi dưới chín mươi: the upper and the lower one, unless it is a limit (... thì báo)
@@ -1310,15 +1767,19 @@ impl<'a> Run<'a> {
         let shared = (!over && !both)
             .then(|| self.last_of_high(k, &high, low.as_ref()))
             .flatten();
-        let Some((high, low)) = shared.or_else(|| Some((high, low?))) else {
-            return 0;
+        let (high, low) = match (shared, low) {
+            (Some(two), _) => two,
+            (None, Some(low)) => (high, low),
+            (None, None) if over => return 0,
+            (None, None) => return self.upper(k, &high),
         };
-        let (mut h, mut l, end) = (high.whole(), low.whole(), low.end);
-        if (7..=26).contains(&h) && (4..=16).contains(&l) {
-            (h, l) = (h * 10, l * 10);
-        } else if h >= 70 && (4..=12).contains(&l) {
-            l *= 10;
+        let (mut h, mut l, end) = (high.value, low.value, low.end);
+        if high.within(7, 26) && low.within(4, 16) {
+            (h, l) = ((h * 10.0).round(), (l * 10.0).round());
+        } else if h >= 70.0 && low.within(4, 12) {
+            l = (l * 10.0).round();
         }
+        let (h, l) = (h as i64, l as i64);
         let next = self.at(end);
         if !(60..=260).contains(&h)
             || !(30..=160).contains(&l)

@@ -1613,6 +1613,14 @@ nenum	तातो पानी वा पेय पदार्थले छा
 nenum	तानाका जी अहिले नुहाउँदै हुनुहुन्छ, १० मिनेट जति पर्खनुहुन्छ होला?	तानाका जी अहिले नुहाउँदै हुनुहुन्छ, 10 मिनेट जति पर्खनुहुन्छ होला?
 nenum	तानाका जीले मुख्य खाना (भात) ८० प्रतिशत र तरकारी ७० प्रतिशत खानुभयो।	तानाका जीले मुख्य खाना (भात) 80 प्रतिशत र तरकारी 70 प्रतिशत खानुभयो।
 nenum	दुई सय छ जना	206 जना
+nenum	तीन सय छ एमएल	306 एमएल
+nenum	छ सय छ युनिट	606 युनिट
+nenum	सुगर 120 मान छ, औषधि दिनुहोस्।	सुगर 120 मान छ, औषधि दिनुहोस्।
+nenum	रक्तचाप एक सय बीस मान छ, औषधि खुवाउनु भयो?	रक्तचाप 120 मान छ, औषधि खुवाउनु भयो?
+nenum	सुगर किन 120 मान छ?	सुगर किन 120 मान छ?
+nenum	युरिक एसिड 8 मान छ	युरिक एसिड 8 मान छ
+nenum	सुगर जाँच गर्ने मेसिन तीन मान पर्छ	सुगर जाँच गर्ने मेसिन 30000 येन पर्छ
+nenum	परीक्षणको लागि दुई मान लाग्यो	परीक्षणको लागि 20000 येन लाग्यो
 nenum	दुई सय।	200।
 nenum	पचहत्तर मिनेट	75 मिनेट
 nenum	पन्ध्र चोटि	15 पटक
@@ -4300,7 +4308,7 @@ phrvi	十分間に合います。	余裕で間に合います。
 phrne	もう十分です。	もう十分です。
 phrvi	もう十分です。	もう十分です。
 phrne	二十分ずつ歩きます。	二十分ずつ歩きます。
-phrvi	二十分ずつ歩きます。	二十分ずつ歩きます。
+phrvi	二十分ずつ歩きます。	20分ずつ歩きます。
 phrne	部屋からトイレが近いので便利です。	部屋からトイレが近いので便利です。
 phrvi	部屋からトイレが近いので便利です。	部屋からトイレが近いので便利です。
 phrne	痰を吐き出してください。	痰を吐き出してください。
@@ -4475,7 +4483,7 @@ whovi	とろみをつけてください。	とろみをつけてください。
 own	ja	ne	とろみをつけてください。	
 own	ja	vi	とろみをつけてください。	とろみをつけ=pha chất làm đặc
 whone	食後三十分は、体を起こしておいてください。	食後三十分は、体を起こしておいてください。
-whovi	食後三十分は、体を起こしておいてください。	食後三十分は、体を起こしておいてください。
+whovi	食後三十分は、体を起こしておいてください。	食後30分は、体を起こしておいてください。
 own	ja	ne	食後三十分は、体を起こしておいてください。	
 own	ja	vi	食後三十分は、体を起こしておいてください。	体を起こして=giữ tư thế ngồi thẳng
 whone	体を起こしてください。	体を起こしてください。
@@ -4966,7 +4974,7 @@ phrvi	まだ十分間にあいます。	まだ余裕で間にあいます。
 phrne	まだ十分間にあいます。	まだ余裕で間にあいます。
 phrvi	まだ十分間に合います。	まだ余裕で間に合います。
 phrne	まだ十分間に合います。	まだ余裕で間に合います。
-phrvi	二十分間に合わせて作ります。	二十分間に合わせて作ります。
+phrvi	二十分間に合わせて作ります。	20分間に合わせて作ります。
 nereq	औषधि दिन बाँकी छ।	औषधि अझै खुवाएको छैन।
 nereq	बेलुकाको औषधि खान बाँकी छ।	बेलुकाको औषधि अझै खानुभएको छैन।
 nereq	इन्सुलिन १० युनिट दिनुपर्नेमा २० युनिट दिएँ।	इन्सुलिन १० युनिट दिनुपर्ने थियो, तर २० युनिट दिएँ।
@@ -5621,7 +5629,7 @@ phrvi	1、2個で止めます。	1〜2個で止めます。
 phrne	サチュレーション、九十二まで下がりました。	酸素飽和度、九十二まで下がりました。
 phrvi	サチュレーション、九十二まで下がりました。	酸素飽和度、九十二まで下がりました。
 phrne	血圧、上が九十切ってます。	上の血圧が九十を下回ってます。
-phrvi	血圧、上が九十切ってます。	上の血圧が九十を下回ってます。
+phrvi	血圧、上が九十切ってます。	上の血圧が90を下回ってます。
 phrne	朝の薬、二錠ずつ飲んでもらってます。	朝の薬、1回二錠飲んでもらってます。
 phrvi	朝の薬、二錠ずつ飲んでもらってます。	朝の薬、1回二錠飲んでもらってます。
 phrne	痛み止めは1錠ずつ減らしていきます。	痛み止めは1錠ずつ減らしていきます。
@@ -7420,7 +7428,7 @@ nenum	सुगर सत्तरीभन्दा कम भए चिनी�
 nereq	सुगर 70भन्दा कम भए चिनीपानी दिनुहोस्।	सुगर 70भन्दा कम भए चिनीपानी दिनुहोस्।
 nenum	सुगर सत्तरीभन्दा कम भए चिनी हालेको पानी दिनुहोस्।	सुगर 70भन्दा कम भए चिनी हालेको पानी दिनुहोस्।
 nereq	सुगर 70भन्दा कम भए चिनी हालेको पानी दिनुहोस्।	सुगर 70भन्दा कम भए चिनी हालेको पानी दिनुहोस्।
-nenum	बिहान इन्सुलिन छ युनिट दिएँ।	बिहान इन्सुलिन छ युनिट दिएँ।
+nenum	बिहान इन्सुलिन छ युनिट दिएँ।	बिहान इन्सुलिन 6 युनिट दिएँ।
 nereq	बिहान इन्सुलिन छ युनिट दिएँ।	बिहान इन्सुलिन 6 युनिट दिएँ।
 nenum	हिजो चार युनिट लगाउनुभयो।	हिजो चार युनिट लगाउनुभयो।
 nereq	हिजो चार युनिट लगाउनुभयो।	हिजो चार युनिट लगाउनुभयो।
@@ -7930,7 +7938,7 @@ nenum	अक्सिजन ९५ भन्दा माथि भए एक �
 nereq	अक्सिजन 95 भन्दा माथि भए एक लिटर, 90 भन्दा तल भए तीन लिटर गर्नुहोस्।	अक्सिजनको मात्रा 95 भन्दा माथि भएमा एक लिटर, 90 भन्दा तल भए तीन लिटर गर्नुहोस्।
 nenum	अक्सिजन ९५ भन्दा माथि भए घटाउनुहोस्, ९० भन्दा तल भए बढाउनुहोस्।	अक्सिजन 95 भन्दा माथि भए घटाउनुहोस्, 90 भन्दा तल भए बढाउनुहोस्।
 nereq	अक्सिजन 95 भन्दा माथि भए घटाउनुहोस्, 90 भन्दा तल भए बढाउनुहोस्।	अक्सिजनको मात्रा 95 भन्दा माथि भएमा घटाउनुहोस्, 90 भन्दा तल भए बढाउनुहोस्।
-nenum	सुगर २०० भन्दा माथि भए छ युनिट, २०० भन्दा तल भए चार युनिट लगाउनुहोस्।	सुगर 200 भन्दा माथि भए छ युनिट, 200 भन्दा तल भए चार युनिट लगाउनुहोस्।
+nenum	सुगर २०० भन्दा माथि भए छ युनिट, २०० भन्दा तल भए चार युनिट लगाउनुहोस्।	सुगर 200 भन्दा माथि भए 6 युनिट, 200 भन्दा तल भए चार युनिट लगाउनुहोस्।
 nereq	सुगर 200 भन्दा माथि भए छ युनिट, 200 भन्दा तल भए चार युनिट लगाउनुहोस्।	सुगर 200 भन्दा माथि भए 6 युनिट, 200 भन्दा तल भए चार युनिट लगाउनुहोस्।
 nenum	सुगर १५० देखि २०० सम्म भए दुई युनिट, २०० देखि २५० सम्म भए चार युनिट दिनुहोस्।	सुगर 150 देखि 200 सम्म भए दुई युनिट, 200 देखि 250 सम्म भए चार युनिट दिनुहोस्।
 nereq	सुगर 150 देखि 200 सम्म भए दुई युनिट, 200 देखि 250 सम्म भए चार युनिट दिनुहोस्।	सुगर 150 देखि 200 सम्म भए दुई युनिट, 200 देखि 250 सम्म भए चार युनिट दिनुहोस्।
@@ -7940,11 +7948,11 @@ nenum	प्रेसर १४० भन्दा माथि भए एक �
 nereq	प्रेसर 140 भन्दा माथि भए एक गोली दिनुहोस्, 140 भन्दा तल भए नदिनुहोस्।	प्रेसर 140 भन्दा माथि भए एक गोली दिनुहोस्, 140 भन्दा तल भए नदिनुहोस्।
 nenum	ज्वरो ३८ भन्दा माथि भए एक चक्की खुवाउनुहोस्, ३९ भन्दा माथि भए डाक्टरलाई बोलाउनुहोस्।	ज्वरो 38 भन्दा माथि भए एक चक्की खुवाउनुहोस्, 39 भन्दा माथि भए डाक्टरलाई बोलाउनुहोस्।
 nereq	ज्वरो 38 भन्दा माथि भए एक चक्की खुवाउनुहोस्, 39 भन्दा माथि भए डाक्टरलाई बोलाउनुहोस्।	ज्वरो 38 भन्दा माथि भए एक चक्की खुवाउनुहोस्, 39 भन्दा माथि भए डाक्टरलाई बोलाउनुहोस्।
-nenum	बिहान आठ युनिट, दिउँसो छ युनिट, बेलुका दस युनिट लगाउनुहोस्।	बिहान आठ युनिट, दिउँसो छ युनिट, बेलुका दस युनिट लगाउनुहोस्।
+nenum	बिहान आठ युनिट, दिउँसो छ युनिट, बेलुका दस युनिट लगाउनुहोस्।	बिहान आठ युनिट, दिउँसो 6 युनिट, बेलुका दस युनिट लगाउनुहोस्।
 nereq	बिहान आठ युनिट, दिउँसो छ युनिट, बेलुका दस युनिट लगाउनुहोस्।	बिहान आठ युनिट, दिउँसो 6 युनिट, बेलुका दस युनिट लगाउनुहोस्।
-nenum	सुगर २५० भन्दा माथि भए छ युनिट लगाएर नर्सलाई खबर गर्नुहोस्।	सुगर 250 भन्दा माथि भए छ युनिट लगाएर नर्सलाई खबर गर्नुहोस्।
+nenum	सुगर २५० भन्दा माथि भए छ युनिट लगाएर नर्सलाई खबर गर्नुहोस्।	सुगर 250 भन्दा माथि भए 6 युनिट लगाएर नर्सलाई खबर गर्नुहोस्।
 nereq	सुगर 250 भन्दा माथि भए छ युनिट लगाएर नर्सलाई खबर गर्नुहोस्।	सुगर 250 भन्दा माथि भए 6 युनिट लगाएर नर्सलाई खबर गर्नुहोस्।
-nenum	२०० भन्दा माथि भए छ युनिट, त्योभन्दा तल भए चार युनिट।	200 भन्दा माथि भए छ युनिट, त्योभन्दा तल भए चार युनिट।
+nenum	२०० भन्दा माथि भए छ युनिट, त्योभन्दा तल भए चार युनिट।	200 भन्दा माथि भए 6 युनिट, त्योभन्दा तल भए चार युनिट।
 nereq	200 भन्दा माथि भए छ युनिट, त्योभन्दा तल भए चार युनिट।	200 भन्दा माथि भए 6 युनिट, त्योभन्दा तल भए चार युनिट।
 nenum	प्रेसर १०० भन्दा कम भए प्रेसरको औषधि नदिनुहोस्, नर्सलाई भन्नुहोस्।	प्रेसर 100 भन्दा कम भए प्रेसरको औषधि नदिनुहोस्, नर्सलाई भन्नुहोस्।
 nereq	प्रेसर 100 भन्दा कम भए प्रेसरको औषधि नदिनुहोस्, नर्सलाई भन्नुहोस्।	प्रेसर 100 भन्दा कम भए प्रेसरको औषधि नदिनुहोस्, नर्सलाई भन्नुहोस्।
@@ -7962,13 +7970,13 @@ nenum	सुगर २०० भन्दा माथि भए इन्सु
 nereq	सुगर 200 भन्दा माथि भए इन्सुलिन लगाउनुहोस्, नत्र नलगाउनुहोस्।	सुगर 200 भन्दा माथि भए इन्सुलिन लगाउनुहोस्, नत्र नलगाउनुहोस्।
 nenum	इन्सुलिन नलगाउनुहोस्, सुगर कम छ।	इन्सुलिन नलगाउनुहोस्, सुगर कम छ।
 nereq	इन्सुलिन नलगाउनुहोस्, सुगर कम छ।	इन्सुलिन नलगाउनुहोस्, सुगर कम छ।
-nenum	बिहानको इन्सुलिन छ युनिट लगाएर मात्र खाना दिनुहोस्।	बिहानको इन्सुलिन छ युनिट लगाएर मात्र खाना दिनुहोस्।
+nenum	बिहानको इन्सुलिन छ युनिट लगाएर मात्र खाना दिनुहोस्।	बिहानको इन्सुलिन 6 युनिट लगाएर मात्र खाना दिनुहोस्।
 nereq	बिहानको इन्सुलिन छ युनिट लगाएर मात्र खाना दिनुहोस्।	बिहानको इन्सुलिन 6 युनिट लगाएपछि मात्र खाना दिनुहोस्।
 nenum	दुखेको बेला मात्र दिनुहोस्, नत्र नदिनुहोस्।	दुखेको बेला मात्र दिनुहोस्, नत्र नदिनुहोस्।
 nereq	दुखेको बेला मात्र दिनुहोस्, नत्र नदिनुहोस्।	दुखेको बेला मात्र दिनुहोस्, नत्र नदिनुहोस्।
 nenum	मलद्वारमा मलम लगाउनुहोस्।	मलद्वारमा मलम लगाउनुहोस्।
 nereq	मलद्वारमा मलम लगाउनुहोस्।	मलद्वारमा मलम लगाउनुहोस्।
-nenum	बिहानको इन्सुलिन छ युनिट लगाएपछि मात्र खाना दिनुहोस्।	बिहानको इन्सुलिन छ युनिट लगाएपछि मात्र खाना दिनुहोस्।
+nenum	बिहानको इन्सुलिन छ युनिट लगाएपछि मात्र खाना दिनुहोस्।	बिहानको इन्सुलिन 6 युनिट लगाएपछि मात्र खाना दिनुहोस्।
 nereq	बिहानको इन्सुलिन छ युनिट लगाएपछि मात्र खाना दिनुहोस्।	बिहानको इन्सुलिन 6 युनिट लगाएपछि मात्र खाना दिनुहोस्।
 nenum	इन्सुलिन लगाएर मात्र खाना दिनुहोस्।	इन्सुलिन लगाएर मात्र खाना दिनुहोस्।
 nereq	इन्सुलिन लगाएर मात्र खाना दिनुहोस्।	इन्सुलिन लगाएर मात्र खाना दिनुहोस्।
@@ -9538,7 +9546,7 @@ viin	Mất hai tiếng mới đến bệnh viện.	Mất hai tiếng mới đế
 own	vi	ja	Mất hai tiếng mới đến bệnh viện.	
 viin	Mỗi ca tám tiếng.	Mỗi ca tám tiếng.
 own	vi	ja	Mỗi ca tám tiếng.	
-viin	Nhịn ăn tám tiếng trước khi xét nghiệm.	Nhịn ăn tám tiếng trước khi xét nghiệm.
+viin	Nhịn ăn tám tiếng trước khi xét nghiệm.	絶食 tám tiếng trước khi xét nghiệm.
 own	vi	ja	Nhịn ăn tám tiếng trước khi xét nghiệm.	
 viin	Sau hai tiếng bà vẫn còn sốt.	Sau hai tiếng bà vẫn còn sốt.
 own	vi	ja	Sau hai tiếng bà vẫn còn sốt.	
@@ -9678,7 +9686,7 @@ whovi	ブレーキがかかっていません。	ブレーキがかかってい�
 own	ja	vi	ブレーキがかかっていません。	ブレーキがかかっていません=chưa khóa phanh
 whovi	車椅子のブレーキがかかっていないので、動いてしまいます。	車椅子のブレーキがかかっていないので、動いてしまいます。
 own	ja	vi	車椅子のブレーキがかかっていないので、動いてしまいます。	ブレーキがかかっていない=chưa khóa phanh
-whovi	ベッドの頭を三十度上げてください。	ベッドの頭側を三十度上げてください。
+whovi	ベッドの頭を三十度上げてください。	ベッドの頭側を30度上げてください。
 whone	ベッドの頭を三十度上げてください。	ベッドの頭側を三十度上げてください。
 own	ne	ja	उहाँलाई उठाएर बसाउनुहोस्।	उठाएर बसाउनुहोस्=体を起こして座らせてください
 own	ne	ja	उहाँ ओछ्यानको छेउमा हुनुहुन्छ, खस्न सक्नुहुन्छ।	ओछ्यानको छेउमा=ベッドの端に|खस्न=落ちる
@@ -10554,60 +10562,6 @@ whone	手すりにつかまってもらって清拭してください。	手す�
 whovi	手すりにつかまってもらって清拭してください。	手すりにつかまってもらって清拭してください。
 whone	利用者さんから目を離してください。	利用者さんから目を離してください。
 whovi	利用者さんから目を離してください。	利用者さんから目を離してください。
-norm	二点五ミリグラム飲ませてください。	2.5ミリグラム飲ませてください。
-whovi	二点五ミリグラム飲ませてください。	2.5ミリグラム利用者さんに飲ませてください。
-norm	2点5ミリグラムです。	2.5ミリグラムです。
-whovi	2点5ミリグラムです。	2.5ミリグラムです。
-norm	零点二五ミリグラムです。	0.25ミリグラムです。
-whovi	零点二五ミリグラムです。	0.25ミリグラムです。
-norm	ワーファリンは〇点五錠です。	ワーファリンは0.5錠です。
-whovi	ワーファリンは〇点五錠です。	ワーファリンは0.5錠です。
-norm	血糖値は五点六です。	血糖値は5.6です。
-whovi	血糖値は五点六です。	血糖値は5.6です。
-norm	三七度五分です。	37.5度です。
-whovi	三七度五分です。	37.5度です。
-norm	四五日前から便が出ていません。	4〜5日前から便が出ていません。
-whovi	四五日前から便が出ていません。	利用者さんは4〜5日前から便が出ていません。
-norm	二三百ミリリットル飲みました。	200〜300ミリリットル飲みました。
-whovi	二三百ミリリットル飲みました。	200〜300ミリリットル飲みました。
-norm	十五六分かかります。	15〜16分かかります。
-whovi	十五六分かかります。	15〜16分かかります。
-norm	二十、三十分待ってください。	20〜30分待ってください。
-whovi	二十、三十分待ってください。	20〜30分待ってください。
-norm	九、十日熱が続いています。	9〜10日熱が続いています。
-whovi	九、十日熱が続いています。	9〜10日熱が続いています。
-norm	尿は一リットル二百でした。	尿は1.2リットルでした。
-whovi	尿は一リットル二百でした。	尿は1.2リットルでした。
-norm	血圧は九十の六十です。	血圧は90/60です。
-whovi	血圧は九十の六十です。	血圧は90/60です。
-norm	血圧は百三十八十です。	血圧は130/80です。
-whovi	血圧は百三十八十です。	血圧は130/80です。
-norm	血圧は百五十でした。	血圧は百五十でした。
-whovi	血圧は百五十でした。	血圧は百五十でした。
-norm	血圧は上が百三十、下が八十です。	血圧は上が百三十、下が八十です。
-whovi	血圧は上が百三十、下が八十です。	血圧は上が130、下が80です。
-norm	血圧は昨日と今日で百五十と百四十でした。	血圧は昨日と今日で百五十と百四十でした。
-whovi	血圧は昨日と今日で百五十と百四十でした。	血圧は昨日と今日で百五十と百四十でした。
-norm	二・三錠です。	二・三錠です。
-whovi	二・三錠です。	二・三錠です。
-norm	1・2錠です。	1・2錠です。
-whovi	1・2錠です。	1・2錠です。
-norm	昭和四五年生まれです。	昭和45年生まれです。
-whovi	昭和四五年生まれです。	昭和四五年生まれです。
-norm	七八歳のおばあさんです。	78歳のおばあさんです。
-whovi	七八歳のおばあさんです。	七八歳のおばあさんです。
-norm	二三時に巡回します。	23時に巡回します。
-whovi	二三時に巡回します。	二三時に巡回します。
-norm	十二月十四五日です。	12月15日です。
-whovi	十二月十四五日です。	十二月十四五日です。
-norm	十時四五分です。	10時45分です。
-whovi	十時四五分です。	十時四五分です。
-norm	テストは三点五人でした。	テストは三点5人でした。
-whovi	テストは三点五人でした。	テストは三点五人でした。
-norm	一リットル二百円です。	一リットル200円です。
-whovi	一リットル二百円です。	一リットル二百円です。
-norm	要点三時間で話します。	要点3時間で話します。
-whovi	要点三時間で話します。	要点三時間で話します。
 viin	đường huyết đo được một phòng sau bữa ăn	đường huyết đo được một phòng sau bữa ăn
 viin	bà sốt hai xê xê báo y tá đi	bà sốt 2 cc báo y tá đi
 viin	cho bà uống ba muỗng thuốc hạ sốt nhé	hãy cho bà uống ba thìa thuốc hạ sốt nhé
@@ -11013,20 +10967,6 @@ viin	hôm nay bà tiểu được từ mười lăm tới hai mươi phần tră
 viin	bác sĩ dặn tiêm nửa người insulin trước bữa ăn	bác sĩ dặn tiêm nửa người insulin trước bữa ăn
 viin	tiêm insulin một phần hai xê xê cho bà	tiêm insulin 1/2 cc cho bà
 viin	huyết áp của ông là hai rưỡi thìa rồi	huyết áp của ông là hai rưỡi thìa rồi
-norm	九十錠もらいました。	九十錠もらいました。
-whovi	九十錠もらいました。	九十錠もらいました。
-norm	九十分かかります。	90分かかります。
-whovi	九十分かかります。	九十分かかります。
-norm	九十日間続きます。	90日間続きます。
-whovi	九十日間続きます。	九十日間続きます。
-norm	九十人います。	90人います。
-whovi	九十人います。	九十人います。
-norm	九十時間です。	90時間です。
-whovi	九十時間です。	九十時間です。
-norm	二十日間休みます。	20日間休みます。
-whovi	二十日間休みます。	二十日間休みます。
-norm	四十五分待ってください。	45分待ってください。
-whovi	四十五分待ってください。	四十五分待ってください。
 visaid	Huyết áp đo được chín mươi trên sáu mươi	Huyết áp đo được là 90/60 mmHg
 visaid	Huyết áp tám mươi trên năm mươi thì gọi bác sĩ	Nếu huyết áp là 80/50 mmHg thì gọi bác sĩ
 visaid	Huyết áp xuống tám mươi trên năm mươi thì gọi bác sĩ	Nếu huyết áp xuống 80/50 mmHg thì gọi bác sĩ
@@ -11208,7 +11148,7 @@ visaid	Có hai lăm người	Có 25 người
 visaid	Hẹn ngày hai lăm tháng này	Hẹn ngày 25 của tháng này
 visaid	Hai lăm tháng chạp	ngày 25 tháng chạp
 visaid	Sinh năm một chín ba lăm	Sinh năm 1935
-visaid	Sinh năm bốn lăm	Sinh năm bốn lăm
+visaid	Sinh năm bốn lăm	Sinh năm 1945
 visaid	Giảm từ năm mươi xuống hai lăm miligam	Sẽ giảm từ 50 xuống còn 25 mg
 visaid	Huyết áp 90/60	Huyết áp là 90/60 mmHg
 visaid	Huyết áp đo được 90/60	Huyết áp đo được là 90/60 mmHg
@@ -11353,7 +11293,7 @@ visaid	Đường huyết năm chấm sáu	Đường huyết là 5,6
 visaid	SpO2 chín lăm phần trăm	SpO2 là 95 phần trăm
 visaid	Oxy chín mươi lăm	SpO2 là 95
 visaid	Mạch bảy hai	Mạch là 72
-visaid	Mạch bảy mươi hai lần một phút	Mạch 72 lần một phút
+visaid	Mạch bảy mươi hai lần một phút	Mạch là 72 lần một phút
 visaid	Huyết áp dưới chín mươi trên sáu mươi	Huyết áp là dưới 90/60 mmHg
 visaid	Huyết áp thấp hơn chín mươi trên sáu mươi thì gọi bác sĩ	Nếu huyết áp là dưới 90/60 mmHg thì gọi bác sĩ
 visaid	Huyết áp của bác thấp hơn chín mươi trên sáu mươi	Huyết áp của bác là dưới 90/60 mmHg
@@ -11367,7 +11307,7 @@ visaid	Nhiệt độ ba sáu tám mạch bảy hai	Thân nhiệt 36,8 độ, m�
 visaid	Nhiệt độ ba tám rưỡi	Thân nhiệt 38,5 độ
 visaid	Nhiệt độ sáng nay ba sáu bảy	Thân nhiệt sáng nay 36,7 độ
 visaid	SpO2 chín mươi sáu	SpO2 là 96
-visaid	Oxy chín lăm mạch tám mươi	SpO2 là 95, mạch 80
+visaid	Oxy chín lăm mạch tám mươi	SpO2 là 95, mạch là 80
 visaid	Mạch nhanh một trăm mười	Mạch nhanh, 110
 visaid	Mạch nhanh quá một trăm hai mươi	Mạch nhanh quá, 120
 visaid	Mạch yếu năm mươi	Mạch yếu, 50
@@ -11592,7 +11532,7 @@ visaid	Ba mươi ba mươi lăm phút	30-35 phút
 visaid	Mười một mười hai giờ đêm	11-12 giờ đêm
 visaid	Bốn năm giờ sáng	4-5 giờ sáng
 visaid	Lúc ba bốn giờ chiều	Lúc 3-4 giờ chiều
-visaid	Một hai mươi trên tám mươi	Một 20 trên 80
+visaid	Một hai mươi trên tám mươi	Huyết áp 120/80 mmHg
 visaid	Hai ba lần một ngày	2-3 lần một ngày
 visaid	Tháng năm sáu này	Tháng 5 sáu này
 visaid	Năm hai nghìn không trăm hai mươi	Năm 2020
@@ -11618,7 +11558,7 @@ visaid	bác sốt ba chín độ hai em gọi bác sĩ nhé	bác sốt 39,2 đ�
 visaid	huyết áp một trăm bảy mươi trên chín mươi báo y tá đi	huyết áp là 170/90 mmHg. Hãy báo y tá đi
 visaid	uống một viên rưỡi nhé nghỉ một chút rồi ăn cơm	uống 1,5 viên thuốc nhé nghỉ một chút rồi ăn cơm
 visaid	bà sốt ba tám phẩy năm chị ơi gọi y tá đi	bà sốt 38,5 độ. Chị ơi hãy gọi y tá đi
-visaid	mạch một trăm hai mươi oxy chín mươi báo bác sĩ nhé	mạch 120 SpO2 là 90. Báo bác sĩ nhé
+visaid	mạch một trăm hai mươi oxy chín mươi báo bác sĩ nhé	mạch là 120, SpO2 là 90. Báo bác sĩ nhé
 visaid	ông uống hai trăm rưỡi mi li lít nước rồi bác ăn cơm chưa	ông uống 250 ml nước rồi. Bác ăn cơm chưa
 visaid	huyết áp cao quá một trăm tám mươi trên một trăm chị ơi gọi bác sĩ đi	huyết áp cao quá, 180/100 mmHg. Chị ơi hãy gọi bác sĩ đi
 visaid	đường huyết sáu phẩy tám bác ăn sáng chưa	đường huyết là 6,8 bác ăn sáng chưa
@@ -11689,8 +11629,8 @@ visaid	Truyền hai tám mi li lít một giờ	Truyền 28 ml một giờ
 visaid	Tiêm hai tám đơn vị insulin	Sẽ tiêm 28 đơn vị insulin
 visaid	Tiêm ba hai đơn vị insulin cho bà	Sẽ tiêm 32 đơn vị insulin cho bà
 visaid	Tiêm một tám đơn vị insulin	Sẽ tiêm 18 đơn vị insulin
-visaid	Tiêm hai hai đơn vị insulin	Sẽ tiêm hai 2 đơn vị insulin
-visaid	Uống hai hai miligam	Uống hai 2 mg
+visaid	Tiêm hai hai đơn vị insulin	Sẽ tiêm 22 đơn vị insulin
+visaid	Uống hai hai miligam	Uống 22 mg
 visaid	Bà tám hai tuổi	Bà 82 tuổi
 visaid	Ông bảy chín tuổi rồi	Ông 79 tuổi rồi
 visaid	Cụ chín ba tuổi	Cụ 93 tuổi
@@ -11787,8 +11727,8 @@ visaid	Uống một nghìn hai trăm năm mi li lít	Uống 1250 ml
 visaid	Nước tiểu một nghìn hai trăm ba mi li lít	Nước tiểu 1230 ml
 visaid	Hôm nay bác uống một ngàn hai trăm rưỡi	Hôm nay bác uống 1250
 visaid	Bác tám hai tuổi	Bác 82 tuổi
-visaid	Bác năm nay bảy sáu tuổi	Bác năm nay 76 tuổi
-visaid	Bác năm nay bảy tám tuổi	Bác năm nay bảy tám tuổi
+visaid	Bác năm nay bảy sáu tuổi	Bác năm nay được 76 tuổi
+visaid	Bác năm nay bảy tám tuổi	Bác năm nay được bảy tám tuổi
 visaid	Truyền năm trăm mi li lít một ngày	Truyền 500 ml một ngày
 visaid	Truyền năm trăm xê xê	Truyền 500 cc
 visaid	Bác nặng năm lăm ký	Bác nặng 55 kg
@@ -11875,7 +11815,7 @@ visaid	Hai một tháng tám	ngày 21 tháng 8
 visaid	Ngày hai hai bác về	Ngày 22 bác về
 visaid	Trong hai ba tháng tới	Trong 2-3 tháng tới
 visaid	Hai ba tháng mười một	ngày 23 tháng 11
-visaid	Tết ngày hai chín tháng giêng	Tết ngày 29 tháng giêng
+visaid	Tết ngày hai chín tháng giêng	Tết Nguyên đán ngày 29 tháng giêng
 visaid	Hẹn khám ngày hai sáu tháng 9	Hẹn khám ngày 26 tháng 9
 visaid	Bác uống ngày hai ba viên	Bác uống ngày hai ba viên
 visaid	Trong vòng ba bốn ngày	Trong vòng 3-4 ngày
@@ -11909,8 +11849,8 @@ viam	Truyền hai tám mi li lít một giờ	Truyền 28 ml một giờ
 viam	Tiêm hai tám đơn vị insulin	Tiêm 28 đơn vị insulin
 viam	Tiêm ba hai đơn vị insulin cho bà	Tiêm 32 đơn vị insulin cho bà
 viam	Tiêm một tám đơn vị insulin	Tiêm 18 đơn vị insulin
-viam	Tiêm hai hai đơn vị insulin	Tiêm hai hai đơn vị insulin
-viam	Uống hai hai miligam	Uống hai hai miligam
+viam	Tiêm hai hai đơn vị insulin	Tiêm 22 đơn vị insulin
+viam	Uống hai hai miligam	Uống 22 mg
 viam	Bà tám hai tuổi	Bà tám hai tuổi
 viam	Ông bảy chín tuổi rồi	Ông bảy chín tuổi rồi
 viam	Cụ chín ba tuổi	Cụ chín ba tuổi
@@ -11988,3 +11928,682 @@ viam	Mạch một hai mươi lần một phút	Mạch là 120 lần một phút
 viam	Đường huyết một tám mươi lăm	Đường huyết là 185
 viam	Đường huyết của bà một hai mươi	Đường huyết của bà là 120
 viam	Mạch một hai ba ngày nay	Mạch một hai ba ngày nay
+norm	二点五ミリグラム飲ませてください。	2.5ミリグラム飲ませてください。
+whovi	二点五ミリグラム飲ませてください。	2.5ミリグラム利用者さんに飲ませてください。
+norm	2点5ミリグラムです。	2.5ミリグラムです。
+whovi	2点5ミリグラムです。	2.5ミリグラムです。
+norm	零点二五ミリグラムです。	0.25ミリグラムです。
+whovi	零点二五ミリグラムです。	0.25ミリグラムです。
+norm	ワーファリンは〇点五錠です。	ワーファリンは0.5錠です。
+whovi	ワーファリンは〇点五錠です。	ワーファリンは0.5錠です。
+norm	血糖値は五点六です。	血糖値は5.6です。
+whovi	血糖値は五点六です。	血糖値は5.6です。
+norm	三七度五分です。	37.5度です。
+whovi	三七度五分です。	37.5度です。
+norm	四五日前から便が出ていません。	4〜5日前から便が出ていません。
+whovi	四五日前から便が出ていません。	利用者さんは4〜5日前から便が出ていません。
+norm	二三百ミリリットル飲みました。	200〜300ミリリットル飲みました。
+whovi	二三百ミリリットル飲みました。	200〜300ミリリットル飲みました。
+norm	十五六分かかります。	15〜16分かかります。
+whovi	十五六分かかります。	15〜16分かかります。
+norm	二十、三十分待ってください。	20〜30分待ってください。
+whovi	二十、三十分待ってください。	20〜30分待ってください。
+norm	九、十日熱が続いています。	9〜10日熱が続いています。
+whovi	九、十日熱が続いています。	9〜10日熱が続いています。
+norm	尿は一リットル二百でした。	尿は1.2リットルでした。
+whovi	尿は一リットル二百でした。	尿は1.2リットルでした。
+norm	血圧は九十の六十です。	血圧は90/60です。
+whovi	血圧は九十の六十です。	血圧は90/60です。
+norm	血圧は百三十八十です。	血圧は130/80です。
+whovi	血圧は百三十八十です。	血圧は130/80です。
+norm	血圧は百五十でした。	血圧は150でした。
+whovi	血圧は百五十でした。	血圧は150でした。
+norm	百五歳の方です。	105歳の方です。
+whovi	百五歳の方です。	105歳の方です。
+norm	千五十円かかります。	1050円かかります。
+whovi	千五十円かかります。	1050円かかります。
+norm	二百四号室です。	204号室です。
+whovi	二百四号室です。	204号室です。
+norm	二〇四号室です。	204号室です。
+whovi	二〇四号室です。	204号室です。
+norm	百十一グラム減りました。	111グラム減りました。
+whovi	百十一グラム減りました。	111グラム減りました。
+norm	血糖値は百八です。	血糖値は108です。
+whovi	血糖値は百八です。	血糖値は108です。
+norm	百十九番に電話してください。	119番に電話してください。
+whovi	百十九番に電話してください。	119番に電話してください。
+norm	十分間待ってください。	10分間待ってください。
+whovi	十分間待ってください。	10分間待ってください。
+norm	十分です。	十分です。
+whovi	十分です。	十分です。
+norm	数十人います。	数10人います。
+whovi	数十人います。	数十人います。
+norm	何百回も言いました。	何100回も言いました。
+whovi	何百回も言いました。	何百回も言いました。
+norm	百日咳です。	100日咳です。
+whovi	百日咳です。	百日咳です。
+norm	百人一首をします。	百人一首をします。
+whovi	百人一首をします。	百人一首をします。
+norm	十人十色です。	十人十色です。
+whovi	十人十色です。	十人十色です。
+norm	五十歩百歩です。	五十歩百歩です。
+whovi	五十歩百歩です。	五十歩百歩です。
+norm	百歩譲ってください。	百歩譲ってください。
+whovi	百歩譲ってください。	百歩譲ってください。
+norm	千枚漬けです。	1000枚漬けです。
+whovi	千枚漬けです。	千枚漬けです。
+norm	百歳体操をします。	100歳体操をします。
+whovi	百歳体操をします。	百歳体操をします。
+norm	カラオケは十八番です。	カラオケは十八番です。
+whovi	カラオケは十八番です。	カラオケは十八番です。
+norm	三十分の一です。	三十分の一です。
+whovi	三十分の一です。	三十分の一です。
+norm	一万二千円です。	12000円です。
+whovi	一万二千円です。	一万二千円です。
+norm	千歳空港です。	千歳空港です。
+whovi	千歳空港です。	千歳空港です。
+norm	一人で行きます。	1人で行きます。
+whovi	一人で行きます。	一人で行きます。
+norm	十時二十分です。	10時20分です。
+whovi	十時二十分です。	十時二十分です。
+norm	九十錠もらいました。	90錠もらいました。
+whovi	九十錠もらいました。	90錠もらいました。
+norm	九十分かかります。	90分かかります。
+whovi	九十分かかります。	90分かかります。
+norm	九十日間続きます。	90日間続きます。
+whovi	九十日間続きます。	90日間続きます。
+norm	九十人います。	90人います。
+whovi	九十人います。	90人います。
+norm	九十時間です。	90時間です。
+whovi	九十時間です。	90時間です。
+norm	二十日間休みます。	20日間休みます。
+whovi	二十日間休みます。	20日間休みます。
+norm	四十五分待ってください。	45分待ってください。
+whovi	四十五分待ってください。	45分待ってください。
+norm	血圧は上が百三十、下が八十です。	血圧は上が130、下が80です。
+whovi	血圧は上が百三十、下が八十です。	血圧は上が130、下が80です。
+norm	血圧は昨日と今日で百五十と百四十でした。	血圧は昨日と今日で百五十と百四十でした。
+whovi	血圧は昨日と今日で百五十と百四十でした。	血圧は昨日と今日で百五十と百四十でした。
+norm	二・三錠です。	二・三錠です。
+whovi	二・三錠です。	二・三錠です。
+norm	1・2錠です。	1・2錠です。
+whovi	1・2錠です。	1・2錠です。
+norm	昭和四五年生まれです。	昭和45年生まれです。
+whovi	昭和四五年生まれです。	昭和四五年生まれです。
+norm	七八歳のおばあさんです。	78歳のおばあさんです。
+whovi	七八歳のおばあさんです。	七八歳のおばあさんです。
+norm	二三時に巡回します。	23時に巡回します。
+whovi	二三時に巡回します。	二三時に巡回します。
+norm	十二月十四五日です。	12月15日です。
+whovi	十二月十四五日です。	十二月十四五日です。
+norm	十時四五分です。	10時45分です。
+whovi	十時四五分です。	十時四五分です。
+norm	テストは三点五人でした。	テストは三点5人でした。
+whovi	テストは三点五人でした。	テストは三点五人でした。
+norm	一リットル二百円です。	一リットル200円です。
+whovi	一リットル二百円です。	一リットル200円です。
+norm	要点三時間で話します。	要点3時間で話します。
+whovi	要点三時間で話します。	要点三時間で話します。
+visaid	Nhiệt độ bác bây giờ ba bảy độ	Thân nhiệt bác bây giờ 37 độ
+visaid	Mạch của bác sáng nay tám mươi hai	Mạch của bác sáng nay 82
+visaid	Thân nhiệt bà hôm nay ba tám độ rưỡi	Thân nhiệt bà hôm nay 38,5 độ
+visaid	Đường huyết bác giường 3 là 180	Đường huyết của bác giường số 3 là 180
+visaid	Huyết áp của bà chiều nay 130/80	Huyết áp của bà chiều nay là 130/80 mmHg
+visaid	Huyết áp của ông trưa nay 130/80	Huyết áp của ông trưa nay là 130/80 mmHg
+visaid	Má năm nay yếu lắm	Mẹ năm nay yếu lắm
+visaid	Oxy của bác lúc này chín hai	SpO2 của bác lúc này là 92
+visaid	Huyết áp bác tối nay trăm hai	Huyết áp bác tối nay 120
+visaid	Thân nhiệt của bà tối qua 38,5 độ	Thân nhiệt của bà tối hôm qua 38,5 độ
+visaid	Oxy bác Hà tối qua chín hai	SpO2 bác Hà tối hôm qua 92
+visaid	Huyết áp của bà lúc nãy trăm hai	Huyết áp của bà lúc nãy 120
+visaid	Nhịp thở bác hôm nay hai mươi	Nhịp thở bác hôm nay 20
+visaid	Nhịp tim bác hôm nay chín sáu	Nhịp tim bác hôm nay 96
+visaid	Huyết áp của bác tối qua 130	Huyết áp của bác tối hôm qua 130
+visaid	Huyết áp của cụ lúc này 130/80	Huyết áp của cụ lúc này là 130/80 mmHg
+visaid	Cân nặng của bác Lan tối nay năm hai ký	Cân nặng của bác Lan tối nay 52 kg
+visaid	Cân nặng của cụ hôm qua năm hai ký	Cân nặng của cụ hôm qua 52 kg
+visaid	Huyết áp của ông lúc này trăm hai	Huyết áp của ông lúc này 120
+visaid	Đường huyết của bác trưa nay trăm tám	Đường huyết của bác trưa nay là 180
+visaid	Huyết áp bác hôm nay 130/80	Huyết áp bác hôm nay 130/80 mmHg
+visaid	Oxy của ông chiều nay 92	SpO2 của ông chiều nay 92
+visaid	Cân nặng bác tối qua 52 kg	Cân nặng bác tối hôm qua 52 kg
+visaid	Huyết áp của ông hôm nay trăm hai	Huyết áp của ông hôm nay 120
+visaid	Sắp đến tết rồi	Sắp đến Tết Nguyên đán rồi
+visaid	Oxy của cụ lúc này 92	SpO2 của cụ lúc này 92
+visaid	Huyết áp của bác Lan chiều nay 130/80	Huyết áp của bác Lan chiều nay là 130/80 mmHg
+visaid	Nhịp tim bác Hà bây giờ chín sáu	Nhịp tim bác Hà bây giờ là 96
+visaid	Nếu mạch 82 thì gọi em	Nếu mạch là 82 thì gọi em
+visaid	Hôm qua mạch 58, hôm nay mạch 64	Hôm qua mạch là 58, hôm nay mạch là 64
+visaid	Huyết áp của ông sáng nay 130/80	Huyết áp của ông sáng nay là 130/80 mmHg
+visaid	Oxy bác lúc nãy chín hai	SpO2 bác lúc nãy là 92
+visaid	Oxy bác Hà trưa nay chín hai	SpO2 bác Hà trưa nay là 92
+visaid	Thân nhiệt bà hôm qua ba tám độ rưỡi	Thân nhiệt bà hôm qua 38,5 độ
+visaid	Huyết áp của bà tối nay 130/80	Huyết áp của bà tối nay là 130/80 mmHg
+visaid	Nhịp tim bác Hà chiều nay chín sáu	Nhịp tim bác Hà chiều nay là 96
+visaid	Huyết áp của bà sáng nay 130/80	Huyết áp của bà sáng nay là 130/80 mmHg
+visaid	Oxy của ông trưa nay 92	SpO2 của ông trưa nay 92
+visaid	Giường 3 bấm chuông	Giường số 3 bấm chuông
+visaid	Huyết áp của bác Lan trưa nay 130/80	Huyết áp của bác Lan trưa nay là 130/80 mmHg
+visaid	Nhiệt độ của bà sáng nay ba bảy độ	Thân nhiệt của bà sáng nay 37 độ
+visaid	Cân nặng của cụ tối qua 52 kg	Cân nặng của cụ tối hôm qua 52 kg
+visaid	Huyết áp bà bây giờ trăm hai	Huyết áp bà bây giờ 120
+visaid	Oxy của bà chiều nay chín hai	SpO2 của bà chiều nay là 92
+visaid	Huyết áp bác Hà trưa nay 130/80	Huyết áp bác Hà trưa nay là 130/80 mmHg
+visaid	Oxy bác tối nay chín hai	SpO2 bác tối nay là 92
+visaid	Nhiệt độ của cụ hôm nay ba bảy độ	Thân nhiệt của cụ hôm nay 37 độ
+visaid	Oxy của cụ chiều nay chín hai	SpO2 của cụ chiều nay là 92
+visaid	Bác sinh mổ năm 1970	Bác đã sinh mổ năm 1970
+visaid	Thay ga giường 7 giúp em	Hãy thay ga giường số 7
+visaid	Mạch bác Hà lúc này tám mươi hai	Mạch bác Hà lúc này 82
+visaid	Huyết áp bác lúc nãy trăm hai	Huyết áp bác lúc nãy 120
+visaid	Oxy bác Hà hôm qua chín hai	SpO2 bác Hà hôm qua 92
+visaid	Hôm qua mạch 120, hôm nay mạch 126	Hôm qua mạch là 120, hôm nay mạch là 126
+visaid	Mạch bà hôm nay tám mươi hai	Mạch bà hôm nay 82
+visaid	Thân nhiệt của ông trưa nay ba tám độ rưỡi	Thân nhiệt của ông trưa nay 38,5 độ
+visaid	Huyết áp bác tối qua một trăm ba mươi	Huyết áp bác tối hôm qua 130
+visaid	Oxy của bà lúc nãy chín hai	SpO2 của bà lúc nãy là 92
+visaid	Ba năm nay tám mươi tuổi	Bố năm nay 80 tuổi
+visaid	Huyết áp của ông chiều nay một trăm ba mươi	Huyết áp của ông chiều nay 130
+visaid	Oxy của cụ bây giờ chín hai	SpO2 của cụ bây giờ là 92
+visaid	Huyết áp của ông hôm nay một trăm ba mươi	Huyết áp của ông hôm nay 130
+visaid	Mạch của bà bây giờ tám mươi hai	Mạch của bà bây giờ 82
+visaid	Nhịp tim của ông hôm qua chín sáu	Nhịp tim của ông hôm qua 96
+visaid	Nhịp thở của bà lúc nãy hai mươi	Nhịp thở của bà lúc nãy 20
+visaid	Thay ga giường năm giúp em	Hãy thay ga giường số 5
+visaid	Oxy của bác chiều nay 92	SpO2 của bác chiều nay 92
+visaid	Cân nặng bác Hà sáng nay năm hai ký	Cân nặng bác Hà sáng nay 52 kg
+visaid	Huyết áp bác phòng 203 là 98/60 mmHg	Huyết áp của bác phòng 203 là 98/60 mmHg
+visaid	Nhiệt độ của cụ bây giờ ba bảy độ	Thân nhiệt của cụ bây giờ 37 độ
+visaid	SpO2 bác chiều nay chín lăm	SpO2 bác chiều nay là 95
+visaid	SpO2 của bà lúc nãy chín lăm	SpO2 của bà lúc nãy là 95
+visaid	Thân nhiệt của bác trưa nay ba tám độ rưỡi	Thân nhiệt của bác trưa nay 38,5 độ
+visaid	Nhiệt độ của ông sáng nay ba bảy độ	Thân nhiệt của ông sáng nay 37 độ
+visaid	Đường huyết của ông tối nay trăm tám	Đường huyết của ông tối nay là 180
+visaid	Thân nhiệt bác phòng 203 36,8 độ	Thân nhiệt của bác phòng 203 là 36,8 độ
+visaid	Mạch bác Hà tối qua 82	Mạch bác Hà tối hôm qua 82
+visaid	Bác ở giường 8 phòng 5	Bác ở giường số 8 phòng 5
+visaid	Đường huyết bác phòng 5 180	Đường huyết của bác phòng 5 là 180
+visaid	Đường huyết của bà tối qua trăm tám	Đường huyết của bà tối hôm qua 180
+visaid	Huyết áp của cụ tối qua trăm hai	Huyết áp của cụ tối hôm qua 120
+visaid	Oxy bác bây giờ 92	SpO2 bác bây giờ 92
+visaid	Nhiệt độ của ông sáng nay 37,2 độ	Thân nhiệt của ông sáng nay 37,2 độ
+visaid	Nhịp thở bà tối nay hai mươi	Nhịp thở bà tối nay 20
+visaid	Nhịp thở của bà bây giờ hai mươi	Nhịp thở của bà bây giờ 20
+visaid	Nhiệt độ của bác Lan bây giờ ba bảy độ	Thân nhiệt của bác Lan bây giờ 37 độ
+visaid	Bác ở giường 3 phòng 5	Bác ở giường số 3 phòng 5
+visaid	SpO2 của bà sáng nay chín lăm	SpO2 của bà sáng nay là 95
+visaid	Nhiệt độ của bác lúc nãy ba bảy độ	Thân nhiệt của bác lúc nãy 37 độ
+visaid	Bác phòng một oxy tám mươi chín phần trăm	Bác phòng 1, SpO2 là 89 phần trăm
+visaid	Huyết áp của ông lúc nãy trăm hai	Huyết áp của ông lúc nãy 120
+visaid	Nhịp thở bác trưa nay hai mươi	Nhịp thở bác trưa nay 20
+visaid	Mạch của ông lúc này tám mươi hai	Mạch của ông lúc này 82
+visaid	Mạch đập của bác giường 3 là 58	Mạch đập của bác giường số 3 là 58
+visaid	Nhiệt độ của bác Lan hôm qua 37,2 độ	Thân nhiệt của bác Lan hôm qua 37,2 độ
+visaid	Mạch của bác hôm qua tám mươi hai	Mạch của bác hôm qua 82
+visaid	Nhịp thở của bác tối qua 20	Nhịp thở của bác tối hôm qua 20
+visaid	Cân nặng bác hôm nay năm hai ký	Cân nặng bác hôm nay 52 kg
+visaid	Huyết áp của bác bây giờ 130/80	Huyết áp của bác bây giờ là 130/80 mmHg
+visaid	Phòng mười bấm chuông	Phòng 10 bấm chuông
+visaid	Huyết áp của cụ chiều nay trăm hai	Huyết áp của cụ chiều nay 120
+visaid	Nhịp tim bác giường 3 110	Nhịp tim của bác giường số 3 là 110
+visaid	Oxy của ông lúc nãy 92	SpO2 của ông lúc nãy 92
+visaid	Oxy bác tối qua chín hai	SpO2 bác tối hôm qua 92
+visaid	Thân nhiệt bác phòng 5 là 38,5 độ	Thân nhiệt của bác phòng 5 là 38,5 độ
+visaid	Bác đã sinh con lúc hai mươi tuổi	Bác đã sinh con lúc 20 tuổi
+visaid	Nhiệt độ của cụ tối qua 37,2 độ	Thân nhiệt của cụ tối hôm qua 37,2 độ
+visaid	Nhiệt độ của bác Lan chiều nay 37,2 độ	Thân nhiệt của bác Lan chiều nay 37,2 độ
+visaid	Giường 9 hết nước	Giường số 9 hết nước
+visaid	Nhiệt độ bà tối nay ba bảy độ	Thân nhiệt bà tối nay 37 độ
+visaid	Oxy của bác Lan lúc này chín hai	SpO2 của bác Lan lúc này là 92
+visaid	Nhịp thở của ông hôm nay hai mươi	Nhịp thở của ông hôm nay 20
+visaid	Oxy bác Hà chiều nay chín hai	SpO2 bác Hà chiều nay là 92
+visaid	Bác giường 3, SpO2 là 95	Bác giường số 3, SpO2 là 95
+visaid	SpO2 của ông tối qua chín lăm	SpO2 của ông tối hôm qua 95
+visaid	Huyết áp của ông bây giờ trăm hai	Huyết áp của ông bây giờ 120
+visaid	Đường huyết bà hôm nay trăm tám	Đường huyết bà hôm nay 180
+visaid	Huyết áp bác chiều nay 130/80	Huyết áp bác chiều nay là 130/80 mmHg
+visaid	Đường huyết của bác Lan tối nay trăm tám	Đường huyết của bác Lan tối nay là 180
+visaid	SpO2 bác Hà lúc này chín lăm	SpO2 bác Hà lúc này là 95
+visaid	Bác ở giường 4 phòng 5	Bác ở giường số 4 phòng 5
+visaid	Bác ở phòng ba	Bác ở phòng 3
+visaid	Huyết áp của ông hôm qua trăm hai	Huyết áp của ông hôm qua 120
+visaid	Huyết áp của ông sáng nay trăm hai	Huyết áp của ông sáng nay 120
+visaid	Bác ở giường 10 phòng 5	Bác ở giường số 10 phòng 5
+visaid	Cơm của phòng năm đâu	Cơm của phòng 5 đâu
+visaid	Nhiệt độ của cụ sáng nay 37,2 độ	Thân nhiệt của cụ sáng nay 37,2 độ
+visaid	Nhịp tim bác giường 3 là 110	Nhịp tim của bác giường số 3 là 110
+visaid	Oxy bác Hà hôm nay chín hai	SpO2 bác Hà hôm nay 92
+visaid	Thay ga giường bảy giúp em	Hãy thay ga giường số 7
+visaid	Giường số 2 hết nước	Giường số 2 hết nước
+visaid	Nhịp thở bác Hà sáng nay 20	Nhịp thở bác Hà sáng nay 20
+visaid	Nhịp thở là 18 lần một phút	Nhịp thở là 18 lần một phút
+visaid	Nhịp tim là 130	Nhịp tim là 130
+visaid	Huyết áp của bà bây giờ 130	Huyết áp của bà bây giờ 130
+visaid	Bác giường số 9 bị ngã	Bác giường số 9 bị ngã
+visaid	Đường huyết 65 thì báo bác sĩ	Đường huyết 65 thì báo bác sĩ
+visaid	Thân nhiệt của ông lúc này 38,5 độ	Thân nhiệt của ông lúc này 38,5 độ
+visaid	Nhịp tim bà hôm nay 96	Nhịp tim bà hôm nay 96
+visaid	Mở cửa sổ phòng số 4	Mở cửa sổ phòng số 4
+visaid	Mạch của bà trưa nay 82	Mạch của bà trưa nay 82
+visaid	Cân nặng của bác Lan hôm nay 52 kg	Cân nặng của bác Lan hôm nay 52 kg
+visaid	Nhịp thở bác Hà trưa nay 20	Nhịp thở bác Hà trưa nay 20
+visaid	Đường huyết của bà trưa nay 180	Đường huyết của bà trưa nay 180
+visaid	SpO2 bác trưa nay 95	SpO2 bác trưa nay 95
+visaid	SpO2 là 88 sau bữa ăn	SpO2 là 88 sau bữa ăn
+visaid	Nếu nhịp thở 28 thì gọi em	Nếu nhịp thở 28 thì gọi em
+visaid	Phòng 3 hôm nay có khách	Phòng 3 hôm nay có khách
+visaid	Mạch của bác Lan trưa nay 82	Mạch của bác Lan trưa nay 82
+visaid	Thân nhiệt của ông chiều nay 38,5 độ	Thân nhiệt của ông chiều nay 38,5 độ
+visaid	Bác giường số 8 chưa ăn	Bác giường số 8 chưa ăn
+visaid	SpO2 là 96 sau bữa ăn	SpO2 là 96 sau bữa ăn
+visaid	Bác phòng 203, SpO2 là 88	Bác phòng 203, SpO2 là 88
+visaid	Nhịp thở của cụ lúc này 20	Nhịp thở của cụ lúc này 20
+visaid	Đường huyết của cụ bây giờ 180	Đường huyết của cụ bây giờ 180
+visaid	Mỗi ngày bác ăn mấy bữa?	Mỗi ngày bác ăn mấy bữa?
+visaid	Cân nặng của bác phòng 5 là 52 kg	Cân nặng của bác phòng 5 là 52 kg
+visaid	Nhịp thở của cụ trưa nay 20	Nhịp thở của cụ trưa nay 20
+visaid	Phòng số 2 có người ngã	Phòng số 2 có người ngã
+visaid	Đường huyết là 65 sau bữa ăn	Đường huyết là 65 sau bữa ăn
+visaid	Nhịp thở 18	Nhịp thở 18
+visaid	SpO2 của bác lúc nãy 95	SpO2 của bác lúc nãy 95
+visaid	Đường huyết của bác Lan trưa nay 180	Đường huyết của bác Lan trưa nay 180
+visaid	Mạch bà chiều nay 82	Mạch bà chiều nay 82
+visaid	Thân nhiệt bác hôm qua 38,5 độ	Thân nhiệt bác hôm qua 38,5 độ
+visaid	SpO2 của bà chiều nay 95	SpO2 của bà chiều nay 95
+visaid	SpO2 của bà hôm qua 95	SpO2 của bà hôm qua 95
+visaid	Giường hai tầng	Giường hai tầng
+visaid	Cơm của phòng số 6 đâu	Cơm của phòng số 6 đâu
+visaid	Thân nhiệt bác Hà lúc nãy 38,5 độ	Thân nhiệt bác Hà lúc nãy 38,5 độ
+nesaid	सैँतीस दशमलव पाँचभन्दा माथि भए भन्नुहोस्	37.5 डिग्रीभन्दा माथि भए भन्नुहोस्
+nesaid	ज्वरो सैँतीस दशमलव आठबाट बढ्यो	ज्वरो 37.8 डिग्रीबाट बढ्यो
+nesaid	ज्वरो अठतीस दशमलव दुईमा पुग्यो	ज्वरो 38.2 डिग्रीमा पुग्यो
+nesaid	तापक्रम छत्तीस दशमलव सातसम्म झर्यो	तापक्रम 36.7 डिग्रीसम्म झर्यो
+nesaid	सैँतीस दशमलव पाँच डिग्रीभन्दा माथि	37.5 डिग्रीभन्दा माथि
+nesaid	सैँतीस दशमलव 5भन्दा माथि	37.5 डिग्रीभन्दा माथि
+nesaid	37 दशमलव 5भन्दा माथि	37.5 डिग्रीभन्दा माथि
+nesaid	सैँतीस दशमलव शून्य छ	37.0 डिग्री छ
+nesaid	अठतीस दशमलव शून्यभन्दा माथि	38.0 डिग्रीभन्दा माथि
+nesaid	शून्य दशमलव पाँच मिलिग्राम दिनुहोस्	0.5 मिलिग्राम दिनुहोस्
+nesaid	शून्य दशमलव दुई पाँच मिलिग्राम	0.25 मिलिग्राम
+nesaid	एक दशमलव दुई पाँच मिलिग्राम	1.25 मिलिग्राम
+nesaid	दुई दशमलव पाँच लिटर	2.5 लिटर
+nesaid	तौल पचास दशमलव दुईको थियो	तौल 50.2को थियो
+nesaid	सैँतीस पोइन्ट पाँचभन्दा माथि	37.5 डिग्रीभन्दा माथि
+nesaid	सैंतीस दशमलव पाँचको ज्वरो	37.5 डिग्रीको ज्वरो
+nesaid	छत्तीस दशमलव पच्चीसभन्दा कम	36.25भन्दा कम
+nesaid	प्रेसर डेढ सय बाइ एक सय दुई छ	प्रेसर 150/102 छ
+nesaid	प्रेसर डेढ सय बाइ नब्बे	प्रेसर 150/90
+nesaid	रक्तचाप सवा सय बाइ अस्सी छ	रक्तचाप 125/80 छ
+nesaid	प्रेसर पौने दुई सय बाइ सय छ	प्रेसर 175/100 छ
+nesaid	प्रेसर पौने दुई सय बाइ एक सय छ	प्रेसर 175/100 छ
+nesaid	प्रेसर डेढ सय छ	प्रेसर 150 छ
+nesaid	प्रेसर डेढ सय नब्बे छ	प्रेसर 150/90 छ
+nesaid	प्रेसर सवा सय छ	प्रेसर 125 छ
+nesaid	डेढ सय जना आए	150 जना आए
+nesaid	एक हजार डेढ सय रुपैयाँ	1150 रुपैयाँ
+nesaid	दुई हजार अढाइ सय येन	2250 येन
+nesaid	एक हजार सवा सय	1125
+nesaid	दुई हजार सवा तीन सय	2325
+nesaid	तीन हजार पौने पाँच सय	3475
+nesaid	एक लाख डेढ हजार	101500
+nesaid	एक हजार दुईसय	1200
+nesaid	एक हजार डेढ किलो	एक हजार 1.5 किलो
+nesaid	दुई हजार साढे तीन	2000 साढे तीन
+nesaid	दुई सय डेढ सय	200 150
+nesaid	छ किलोमिटर हिँड्नुभयो	6 किलोमिटर हिँड्नुभयो
+nesaid	घाउ छ सेन्टिमिटर छ	घाउ 6 सेन्टिमिटर छ
+nesaid	छ मिलिमिटरको ट्युब	6 मिलिमिटरको ट्युब
+nesaid	छ तलामा जानुहोस्	6 तलामा जानुहोस्
+nesaid	भेट्ने ठाउँ छ तलामा छ	भेट्ने ठाउँ 6 तलामा छ
+nesaid	नुन छ ग्राम मात्र	नुन 6 ग्राम मात्र
+nesaid	छ एमएल दिनुहोस्	6 एमएल दिनुहोस्
+nesaid	छ युनिट इन्सुलिन	6 युनिट इन्सुलिन
+nesaid	छ चक्की खानुभयो	छ चक्की खानुभयो
+nesaid	छ दिनमा तीन पटक	छ दिनमा तीन पटक
+nesaid	औषधि छ दिनमा तीन पटक खानुहोस्	औषधि छ दिनमा तीन पटक खानुहोस्
+nesaid	छ बजे आउनुहोस्	छ बजे आउनुहोस्
+nesaid	छ जना छन्	छ जना छन्
+nesaid	दुखाइ छ	दुखाइ छ
+nesaid	सुगर दुई सय छ	सुगर 200 छ
+nesaid	सुगर दुई सय छ ग्राम	सुगर 206 ग्राम
+nesaid	ज्वरो छ डिग्री	ज्वरो छ डिग्री
+nesaid	ज्वरो छ, डिग्री नाप्नुहोस्	ज्वरो छ, डिग्री नाप्नुहोस्
+nesaid	अक्सिजन छ लिटर दिनुहोस्	अक्सिजन 6 लिटर दिनुहोस्
+nesaid	सुगर एक सय छ	सुगर 100 छ
+nesaid	पाँच किलोमिटर	पाँच किलोमिटर
+nesaid	सैँतीस भन्दा माथि	37 भन्दा माथि
+nesaid	पच्चीसभन्दा माथि	25भन्दा माथि
+nesaid	साढे सैँतीसभन्दा माथि	37.5 डिग्रीभन्दा माथि
+nesaid	एक सय पाँचभन्दा माथि	105भन्दा माथि
+nesaid	दश दशमलव पाँचले	10.5ले
+visaid	Em muốn xin nghỉ bù.	Em muốn xin 代休.
+visaid	Mai em nghỉ bù.	Ngày mai em 代休.
+visaid	Mùa hè có thưởng không?	Mùa hè có tiền thưởng không?
+visaid	Năm nay được thưởng bao nhiêu?	Năm nay được tiền thưởng bao nhiêu?
+visaid	Bao giờ có thưởng?	Bao giờ có tiền thưởng?
+visaid	Bác được thưởng một chuyến du lịch.	Bác được thưởng một chuyến du lịch.
+visaid	Em thích thưởng thức trà.	Em thích thưởng thức trà.
+visaid	Lương thực lĩnh được bao nhiêu?	手取り được bao nhiêu?
+visaid	Lương thực lĩnh tháng này là mười bảy vạn yên.	手取り tháng này là 17 vạn yên.
+visaid	Trong kho còn lương thực không?	Trong kho còn lương thực không?
+visaid	Nghỉ trưa mấy tiếng?	Nghỉ trưa bao nhiêu tiếng?
+visaid	Dạo này em căng thẳng lắm.	Dạo này em bị stress lắm.
+visaid	Tiền ga mùa đông cao lắm.	ガス代 mùa đông cao lắm.
+visaid	Em chưa đóng tiền ga.	Em chưa đóng ガス代.
+visaid	Rác cháy được đổ thứ mấy?	Rác cháy được đổ vào thứ mấy?
+visaid	Bác tắm thứ mấy?	Bác tắm vào thứ mấy?
+visaid	Em được nghỉ thứ mấy?	Em được nghỉ vào thứ mấy?
+visaid	Đây là lần thứ mấy?	Đây là lần thứ mấy?
+visaid	Hôm nay là thứ mấy?	Hôm nay là thứ mấy?
+visaid	Hàng xóm kêu ồn.	Hàng xóm bảo là ồn quá.
+visaid	Bác phòng bên kêu ồn quá.	Bác phòng bên bảo là ồn quá.
+visaid	Siêu thị gần đây ở đâu?	Siêu thị quanh đây ở đâu?
+visaid	Bệnh viện gần đây ở đâu?	Bệnh viện quanh đây ở đâu?
+visaid	Nhà thuốc gần đây mấy giờ mở cửa?	Nhà thuốc ở gần đây mấy giờ mở cửa?
+visaid	Gần đây bác ăn ít.	Gần đây bác ăn ít.
+visaid	Bác bị tiểu gắt từ hôm qua.	Bác bị tiểu buốt từ hôm qua.
+visaid	Em muốn thi bằng kaigo fukushishi.	Em muốn thi bằng 介護福祉士.
+visaid	Trước em là du học sinh.	Trước đây em là du học sinh.
+visaid	Trước em ở Osaka.	Trước đây em ở Osaka.
+visaid	Trước em có hai người.	Trước em có hai người.
+visaid	Trước bác có làm ruộng không?	Trước đây bác có làm ruộng không?
+visaid	Trước khi ăn bác uống thuốc.	Trước khi ăn bác uống thuốc.
+visaid	Em muốn bảo lãnh vợ sang.	Em muốn gọi vợ sang Nhật.
+visaid	Em bảo lãnh vợ sang Nhật được không?	Em gọi vợ sang Nhật được không?
+visaid	Vợ em sắp sinh.	Vợ em sắp đẻ.
+visaid	Chị Lan sắp sinh con.	Chị Lan sắp đẻ.
+visaid	Bác sắp sinh nhật tám mươi tuổi.	Bác sắp sinh nhật 80 tuổi.
+visaid	Con gái bác sắp sinh con trai.	Con gái bác sắp sinh con trai.
+visaid	Trợ cấp nuôi con là bao nhiêu?	Trợ cấp trẻ em là bao nhiêu?
+visaid	Bạn con bị ốm.	Bạn của con bị ốm.
+visaid	Bạn anh làm ở đâu?	Bạn của anh làm ở đâu?
+visaid	Bạn có mệt không?	Bạn có mệt không?
+visaid	Phòng em bị dột.	Phòng của em bị dột.
+visaid	Phòng em bé ở đâu?	Phòng em bé ở đâu?
+visaid	Xe em để ở ngoài.	Xe của em để ở ngoài.
+visaid	Ba em đang nằm viện.	Bố em đang nằm viện.
+visaid	Ba em ở Nghệ An.	Bố em ở Nghệ An.
+visaid	Ba em gọi điện.	Bố em gọi điện.
+visaid	Ba em năm nay sáu mươi tuổi.	Bố em năm nay 60 tuổi.
+visaid	Ba em đang chờ ở ngoài.	Ba em đang chờ ở ngoài.
+visaid	Ba em ở phòng hai.	Ba em ở phòng 2.
+visaid	Hôm nay có zangyo không?	Hôm nay có 残業 không?
+visaid	Tiền yachin tháng này chưa đóng.	Tiền 家賃 tháng này chưa đóng.
+visaid	Em có visa tokutei ginou.	Em có visa 特定技能.
+visaid	Tháng này kyuryou bao nhiêu?	Tháng này 給料 bao nhiêu?
+nereq	निवृत्तिभरणको पैसा तिर्नुपर्छ?	पेन्सनको पैसा तिर्नुपर्छ?
+nereq	परीक्षणकाल कति महिनाको हो?	試用期間 कति महिनाको हो?
+nereq	म अहिले परीक्षणकालमा छु।	म अहिले 試用期間 मा छु।
+nereq	पालो बुझाउने समय कति बजे हो?	申し送りの समय कति बजे हो?
+nereq	मेरा दुई जना आश्रित छन्।	मेरा दुई जना 扶養家族 छन्।
+nereq	आश्रितको फारम भर्नुहोस्।	扶養家族 को फारम भर्नुहोस्।
+nereq	म विशेष सीपको भिसामा छु।	म 特定技能 को भिसामा छु।
+nereq	तलबी बिदा कति दिन बाँकी छ?	有給 कति दिन बाँकी छ?
+nereq	आज बिरामी बिदा लिन्छु।	आज 病欠 लिन्छु।
+nereq	ठेगाना दर्ता गर्नुहोस्।	ठेगानाको दर्ता गर्नुहोस्।
+nereq	काममा मलाई हेप्छन्।	काममा मलाई सताउँछन्।
+nereq	दसैंमा घर जान्छु।	ダサイン祭 मा घर जान्छु।
+nereq	दशैँको बिदा कहिले हो?	ダサイン祭 को बिदा कहिले हो?
+nereq	महिनावारीले पेट दुख्यो।	生理 ले पेट दुख्यो।
+nereq	आज महिनावारी भयो।	आज 生理 भयो।
+nereq	कम्मरको पेटी लगाउनुहोस्।	腰ベルト लगाउनुहोस्।
+nereq	दलाललाई पैसा तिरेँ।	ブローカー लाई पैसा तिरेँ।
+nereq	दलालमार्फत आएँ।	ブローカー मार्फत आएँ।
+nereq	म प्राविधिक प्रशिक्षार्थी हुँ।	म 技能実習生 हुँ।
+nereq	बल्ने फोहोर कुन बार फाल्ने?	बल्ने फोहोर 何曜日 फाल्ने?
+nereq	तपाईंको बिदा कुन बार हो?	तपाईंको बिदा 何曜日 हो?
+nereq	आज कुन फोहोर फाल्ने दिन हो?	आज कुन फोहोर फाल्ने?
+nereq	परिचयपत्र घरमा छुट्यो।	परिचयपत्र घरमा बिर्सेर आएँ।
+nereq	मोबाइल घरमा छुट्यो।	मोबाइल घरमा बिर्सेर आएँ।
+nereq	बस छुट्यो।	बस छुट्यो।
+nereq	मलाई फोहोर छुट्याउन आउँदैन।	मलाई फोहोर छुट्याउने तरिका थाहा छैन।
+nereq	मलाई गाडी चलाउन आउँदैन।	मलाई गाडी चलाउने तरिका थाहा छैन।
+nereq	मलाई पकाउन आउँछ।	मलाई पकाउने तरिका थाहा छ।
+nereq	ऊ मलाई भेट्न आउँदैन।	ऊ मलाई भेट्न आउँदैन।
+nereq	श्रीमती सुत्केरी हुने बेला भयो।	श्रीमती बच्चा जन्माउने बेला भयो।
+nereq	उहाँ अर्को महिना सुत्केरी हुनुहुन्छ।	उहाँ अर्को महिना बच्चा जन्माउनुहुन्छ।
+nereq	दिदी हिजो सुत्केरी हुनुभयो।	दिदी हिजो बच्चा जन्माउनुभयो।
+nereq	सुत्केरी महिलालाई तातो खाना दिनुहोस्।	सुत्केरी महिलालाई तातो खाना दिनुहोस्।
+nereq	यहाँको ज्याला कति हो?	यहाँको पारिश्रमिक कति हो?
+nereq	RNA आश्रित RNA पोलिमरेज।	RNA आश्रित RNA पोलिमरेज।
+nereq	तिहारमा घर जान्छु।	ティハール祭 मा घर जान्छु।
+nereq	मेरा तीन जना आश्रित परिवार छन्।	मेरा तीन जना 扶養家族 परिवार छन्।
+nesaid	मेरो तलब अठार मान हो।	मेरो तलब 180000 येन हो।
+nesaid	महिनामा चार पाँच मान बचत हुन्छ।	महिनामा 40000 देखि 50000 येन बचत हुन्छ।
+nesaid	महिनामा बीस पच्चीस मान कमाउँछु।	महिनामा 200000 देखि 250000 येन कमाउँछु।
+nesaid	महिनामा २०-२५ मान कमाउँछु।	महिनामा 200000 देखि 250000 येन कमाउँछु।
+nesaid	महिनामा बीस देखि पच्चीस मान कमाउँछु।	महिनामा 200000 देखि 250000 येन कमाउँछु।
+nesaid	साढे पाँच मान भाडा तिर्छु।	55000 येन भाडा तिर्छु।
+nesaid	डेढ मान लाग्छ।	15000 येन लाग्छ।
+nesaid	अढाई मान लाग्छ।	25000 येन लाग्छ।
+nesaid	तीन मान पाँच हजार तिरेँ।	35000 येन तिरेँ।
+nesaid	तीन मान पाँच सेन तिरेँ।	35000 येन तिरेँ।
+nesaid	एक सय बीस मान चाहिन्छ।	1200000 येन चाहिन्छ।
+nesaid	पाँच मानभन्दा बढी लाग्छ।	50000 येनभन्दा बढी लाग्छ।
+nesaid	पाँच मान येनको टिकट किनेँ।	50000 येनको टिकट किनेँ।
+nesaid	साढे बाह्र मान तिरेँ।	125000 येन तिरेँ।
+nesaid	पाँच सेन दिनुहोस्।	5000 येन दिनुहोस्।
+nesaid	एक जनाले पाँच मान तिर्नुपर्छ।	एक जनाले 50000 येन तिर्नुपर्छ।
+nesaid	कोठा दुई पाँच मान हो।	कोठा दुई 50000 येन हो।
+nesaid	उहाँको मान राख्नुपर्छ।	उहाँको मान राख्नुपर्छ।
+nesaid	सुगरको मान १२० छ।	सुगरको मान 120 छ।
+nesaid	एक मान बहादुर नामको मान्छे आयो।	एक मान बहादुर नामको मान्छे आयो।
+nesaid	हातमा अठार मान आउँछ।	हातमा 180000 येन आउँछ।
+nesaid	दुई जना मान्छे आए।	दुई जना मान्छे आए।
+nesaid	पाँच मानिस छन्।	पाँच मानिस छन्।
+nesaid	२ मान ५ हजार तिरेँ।	25000 येन तिरेँ।
+visaid	Lương em mười tám man.	Lương em 180000 yên.
+visaid	Một tháng em kiếm hai mươi man.	Một tháng em kiếm 200000 yên.
+visaid	Em gửi về nhà mười man.	Em gửi cho gia đình 100000 yên.
+visaid	Tiền nhà năm man một tháng.	Tiền nhà 50000 yên một tháng.
+visaid	Cho em vay một man.	Cho em vay 10000 yên.
+visaid	Tiền thưởng được mấy man?	Tiền thưởng được mấy vạn yên?
+visaid	Ba man rưỡi.	35000 yên.
+visaid	Em mất hai mươi lăm man để sang đây.	Em mất 250000 yên để sang đây.
+visaid	Cái này năm sen.	Cái này 5000 yên.
+visaid	Một man hai sen.	12000 yên.
+visaid	Một man hai nghìn.	12000 yên.
+visaid	Tháng này được mười lăm mười sáu man.	Tháng này được 150000 đến 160000 yên.
+visaid	Khoảng năm sáu man.	Khoảng 50000 đến 60000 yên.
+visaid	Lương mười tám man yên một tháng.	Lương 180000 yên một tháng.
+visaid	Bà thích hoa sen.	Bà thích hoa sen.
+visaid	Em thích sáu bông sen hồng.	Em thích sáu bông sen hồng.
+visaid	Tiền điện hết một man hai trăm.	Tiền điện hết 10200 yên.
+visaid	Lương em 18 man 5 sen.	Lương em 185000 yên.
+visaid	Lương em 18 man rưỡi.	Lương em 185000 yên.
+visaid	Tiền nhà là bốn man tám.	Tiền nhà là 48000 yên.
+visaid	Lương em 18,5 man.	Lương em 185000 yên.
+visaid	Lương em khoảng 18 đến 20 man.	Lương em khoảng 180000 đến 200000 yên.
+visaid	Gửi mười man một tháng.	Gửi 100000 yên một tháng.
+visaid	Bốn man tám một tháng.	48000 yên một tháng.
+visaid	Em gửi hai man năm nay.	Em gửi 20000 yên năm nay.
+visaid	Một trăm man.	1000000 yên.
+visaid	Hai lăm man.	250000 yên.
+visaid	Có mấy sen?	Có mấy nghìn yên?
+visaid	Cho em vay vài man.	Cho em vay vài vạn yên.
+visaid	Hai man rưỡi yên ạ.	25000 yên ạ.
+visaid	Một man hai nghìn năm trăm.	12500 yên.
+visaid	Hai sen rưỡi.	2500 yên.
+visaid	Mỗi người ba sen năm trăm.	Mỗi người 3500 yên.
+nesaid	साढे सत्र मान पाउँछु।	175000 येन पाउँछु।
+nesaid	पौने दुई मान लाग्यो।	17500 येन लाग्यो।
+visaid	Một man hai sen năm trăm.	12500 yên.
+visaid	Mỗi người ba sen năm.	Mỗi người 3500 yên.
+visaid	Áo này ba sen rưỡi yên.	Áo này 3500 yên.
+visaid	Ga tàu Man Seki ở đâu?	Ga tàu Man Seki ở đâu?
+visaid	Bác ăn hai sen kẹo.	Bác ăn 2000 yên kẹo.
+visaid	Oxy bác giường ba chín lăm.	Oxy của bác giường số 3 là 95.
+visaid	Mạch bác giường ba tám hai.	Mạch của bác giường số 3 là 82.
+visaid	Mạch bác giường ba chín lăm	Mạch của bác giường số 3 là 95
+visaid	Oxy bác giường hai chín bảy	Oxy của bác giường số 2 là 97
+visaid	Oxy giường ba chín lăm	Oxy giường số 3 là 95
+visaid	SpO2 bác phòng hai chín sáu	SpO2 của bác phòng 2 là 96
+visaid	Mạch bác phòng một không ba tám hai	Mạch của bác phòng 103 là 82
+visaid	Mạch bác phòng một không ba là tám hai	Mạch của bác phòng 103 là 82
+visaid	Mạch bác phòng ba năm hai là tám hai	Mạch của bác phòng 352 là 82
+visaid	Oxy bác giường năm là chín lăm	Oxy của bác giường số 5 là 95
+visaid	Mạch bác giường ba một trăm mười	Mạch của bác giường số 3 là 110
+visaid	Oxy bác giường mười hai chín lăm	Oxy của bác giường số 12 là 95
+visaid	Oxy bác giường mười hai là chín lăm	Oxy của bác giường số 12 là 95
+visaid	Bác giường mười hai sốt	Bác giường số 12, sốt
+visaid	Bác giường hai mươi lăm ăn rồi	Bác giường số 25 đã ăn rồi
+visaid	Thay ga giường hai mươi mốt	Thay ga giường số 21
+visaid	Phòng mười hai người	Phòng 12 người
+visaid	Phòng mười hai gọi chuông	Phòng 12 gọi chuông
+visaid	Mua giường mười hai triệu	Mua giường mười hai triệu
+visaid	Có giường mười hai cái	Có giường 12 cái
+visaid	Huyết áp bác giường ba một trăm hai trên tám mươi	Huyết áp của bác giường số 3 là 120/80 mmHg
+visaid	Mạch bác giường ba tám hai lần một phút	Mạch của bác giường số 3 là 82 lần một phút
+visaid	Nhịp thở bác giường ba hai mươi	Nhịp thở bác giường ba 20
+visaid	Mạch bác phòng ba nhanh quá	Mạch bác phòng 3 nhanh quá
+visaid	Đường huyết bác giường mười lăm một trăm tám	Đường huyết của bác giường số 15 là 180
+viam	Mạch phòng hai không ba	Mạch phòng 203
+visaid	Mạch bác phòng hai không ba là tám hai	Mạch của bác phòng 203 là 82
+visaid	Mạch bác phòng 203 82	Mạch của bác phòng 203 là 82
+visaid	Đường huyết bác giường hai mươi hai một trăm tám	Đường huyết của bác giường số 22 là 180
+visaid	Đường huyết bác giường mười lăm cao	Đường huyết. Bác giường số 15 cao
+visaid	Mạch bác giường ba tám hai lần phút	Mạch của bác giường số 3 là 82 lần phút
+visaid	Mười hai trên tám.	Huyết áp 120/80 mmHg.
+visaid	Dạ mười hai trên tám ạ.	Dạ huyết áp 120/80 mmHg ạ.
+visaid	Đo được mười bốn trên chín.	Đo được huyết áp 140/90 mmHg.
+visaid	Một trăm hai mươi trên tám mươi.	Huyết áp 120/80 mmHg.
+visaid	Mười ba trên tám rưỡi.	Huyết áp 130/85 mmHg.
+visaid	mười ba rưỡi trên tám rưỡi	huyết áp 135/85 mmHg
+visaid	Bác mười sáu trên chín.	Bác huyết áp 160/90 mmHg.
+visaid	Sáng nay mười hai trên bảy.	Sáng nay huyết áp 120/70 mmHg.
+visaid	Chiều mười ba trên chín.	Chiều huyết áp 130/90 mmHg.
+visaid	Vẫn mười hai trên tám.	Vẫn huyết áp 120/80 mmHg.
+visaid	Mười hai trên tám, mạch bảy hai.	Huyết áp 120/80 mmHg, mạch là 72.
+visaid	Chín trên sáu thôi.	Huyết áp 90/60 mmHg thôi.
+visaid	Mười tám trên mười một.	Huyết áp 180/110 mmHg.
+visaid	120 trên 80	huyết áp 120/80 mmHg
+visaid	12 trên 8.	huyết áp 120/80 mmHg.
+visaid	Bảy trên mười.	Bảy trên mười.
+visaid	Tám trên mười điểm.	Tám trên mười điểm.
+visaid	Mười hai trên tám người.	12 trên tám người.
+visaid	Phòng mười hai trên tầng tám.	Phòng 12 trên tầng tám.
+visaid	Ba trên bốn.	Ba trên bốn.
+visaid	Huyết áp mười ba phẩy năm trên tám phẩy năm.	Huyết áp là 135/85 mmHg.
+visaid	Huyết áp mười ba rưỡi trên tám rưỡi.	Huyết áp là 135/85 mmHg.
+visaid	Huyết áp 13,5 trên 8,5.	Huyết áp là 135/85 mmHg.
+visaid	Huyết áp bác ổn, cho một trăm tám mươi phần trăm.	Huyết áp bác ổn, cho 180 phần trăm.
+visaid	Huyết áp một trăm tám mươi phần một trăm.	Huyết áp là 180/100 mmHg.
+visaid	Uống hai hai miligam.	Uống 22 mg.
+visaid	Tiêm hai hai đơn vị insulin.	Sẽ tiêm 22 đơn vị insulin.
+visaid	Tiêm ba ba đơn vị	Sẽ tiêm 33 đơn vị
+visaid	Uống hai hai viên.	Uống hai hai viên.
+visaid	Bác nặng sáu sáu ký.	Bác nặng 66 kg.
+visaid	Nhiệt độ phòng hai hai độ.	Nhiệt độ phòng 22 độ.
+visaid	Truyền ba ba mi li lít.	Truyền 33 ml.
+visaid	Uống một một miligam.	Uống một 1 mg.
+visaid	Cho ba ba miligam.	Cho ba 3 mg.
+visaid	Nằm viện hai hai ngày rồi.	Nằm viện hai hai ngày rồi.
+visaid	Con trai bác bốn bốn tuổi.	Con trai bác 44 tuổi.
+visaid	Em có phải trả tiền không?	Em có cần phải trả tiền không?
+visaid	Em có phải là người mới không?	Em có phải là người mới không?
+visaid	Em có phải học sinh không?	Em có phải học sinh không?
+visaid	Có phải uống thuốc rồi không?	Có phải uống thuốc rồi không?
+visaid	Bác có phải đi tiểu đêm không?	Bác có phải đi tiểu đêm không?
+visaid	Con có phải nhịn ăn không?	Con có cần phải 絶食 không?
+visaid	Hôm nay không phải tắm.	Hôm nay không cần tắm.
+visaid	Không phải thay tã mà thay băng.	Không phải thay tã mà thay băng.
+visaid	Phải nhịn ăn uống từ nửa đêm.	Phải 絶飲食 từ nửa đêm.
+visaid	Em hay nhịn ăn sáng.	Em hay nhịn ăn sáng.
+visaid	Em không phải làm đêm nay.	Em không phải làm ca đêm nay.
+visaid	Bác giường ba ăn rồi chứ?	Bác giường số 3 ăn rồi chứ?
+visaid	Kết quả xét nghiệm máu của bác mai có.	Ngày mai sẽ có kết quả xét nghiệm máu của bác.
+visaid	Quần áo mai mới khô.	Ngày mai quần áo sẽ khô.
+visaid	Thuốc mai mới có.	Thuốc ngày mai sẽ có.
+visaid	Công ty mai trả lương.	Công ty ngày mai trả lương.
+visaid	Bệnh viện bạch mai ở Hà Nội.	Bệnh viện bạch mai ở Hà Nội.
+visaid	Y tá mai thay băng.	Y tá ngày mai thay băng.
+visaid	Y tá mai thay băng rồi.	Y tá Mai thay băng rồi.
+visaid	Ca mai ai làm?	Ca ngày mai ai làm?
+visaid	Ca sáng mai ai làm?	Ca sáng mai ai làm?
+visaid	Ai đã ăn hết phô mai thế?	Ai đã ăn hết phô mai thế?
+visaid	Chị mai đến rồi.	Chị Mai đến rồi.
+visaid	Em mai về nước rồi.	Em ngày mai về nước rồi.
+visaid	Trời hôm nay nắng, mai mưa.	Trời hôm nay nắng, ngày mai mưa.
+visaid	Phòng ba mai sửa.	Phòng 3 ngày mai sửa.
+visaid	Người của nghiệp đoàn mai đến.	Người của 組合 ngày mai đến.
+nereq	महिनावारी दुई महिनादेखि भएको छैन।	दुई महिनादेखि 生理 भएको छैन।
+nereq	महिनावारी भएको छैन।	生理 भएको छैन।
+nesaid	सुगर 120 मान देखियो।	सुगर 120 मान देखियो।
+nereq	सुगर 120 मान देखियो।	सुगर 120 मान देखियो।
+nesaid	रक्तचाप एक सय बीस मान छ।	रक्तचाप 120 मान छ।
+nereq	रक्तचाप एक सय बीस मान छ।	रक्तचाप एक सय बीस मान छ।
+nesaid	अक्सिजन पन्चानब्बे मान आयो।	अक्सिजन 95 मान आयो।
+nereq	अक्सिजन पन्चानब्बे मान आयो।	अक्सिजन पन्चानब्बे मान आयो।
+nesaid	हिमोग्लोबिन नौ मान मात्र छ।	हिमोग्लोबिन नौ मान मात्र छ।
+nereq	हिमोग्लोबिन नौ मान मात्र छ।	हिमोग्लोबिन नौ मान मात्र छ।
+nesaid	प्रेसर 140 मान पुग्यो।	प्रेसर 140 मान पुग्यो।
+nereq	प्रेसर 140 मान पुग्यो।	प्रेसर 140 मान पुग्यो।
+nesaid	सुगरको मान 120 छ।	सुगरको मान 120 छ।
+nereq	सुगरको मान 120 छ।	सुगरको मान 120 छ।
+nesaid	उहाँलाई दुई मान दिनुहोस्।	उहाँलाई 20000 येन दिनुहोस्।
+nereq	उहाँलाई दुई मान दिनुहोस्।	उहाँलाई दुई मान दिनुहोस्।
+nesaid	महिनावारी तलब कति हो?	महिनावारी तलब कति हो?
+nereq	महिनावारी तलब कति हो?	मासिक तलब कति हो?
+nesaid	महिनावारी शुल्क तिर्नुभयो?	महिनावारी शुल्क तिर्नुभयो?
+nereq	महिनावारी शुल्क तिर्नुभयो?	मासिक शुल्क तिर्नुभयो?
+nesaid	महिनावारी बैठक भोलि छ।	महिनावारी बैठक भोलि छ।
+nereq	महिनावारी बैठक भोलि छ।	मासिक बैठक भोलि छ।
+nesaid	महिनावारी रिपोर्ट लेख्नुहोस्।	महिनावारी रिपोर्ट लेख्नुहोस्।
+nereq	महिनावारी रिपोर्ट लेख्नुहोस्।	मासिक रिपोर्ट लेख्नुहोस्।
+nesaid	ज्वरो छ डिग्री कति छ हेर्नुहोस्।	ज्वरो छ डिग्री कति छ हेर्नुहोस्।
+nereq	ज्वरो छ डिग्री कति छ हेर्नुहोस्।	ज्वरो छ डिग्री कति छ हेर्नुहोस्।
+nesaid	ज्वरो सैँतीस दशमलव पाँचभन्दा माथि छ।	ज्वरो 37.5 डिग्रीभन्दा माथि छ।
+nesaid	ज्वरो अठतीस दशमलव शून्य छ।	ज्वरो 38.0 डिग्री छ।
+nesaid	नयाँ औषधिको परीक्षण अवधि तीन महिना हो।	नयाँ औषधिको परीक्षण अवधि तीन महिना हो।
+nereq	नयाँ औषधिको परीक्षण अवधि तीन महिना हो।	नयाँ औषधिको परीक्षण अवधि तीन महिना हो।
+nesaid	महिनावारी भएको छैन।	महिनावारी भएको छैन।
+nereq	महिनावारी भएको छैन।	生理 भएको छैन।
+nesaid	उहाँ महिनावारी तीन हप्तादेखि रोकिएको छैन।	उहाँ महिनावारी तीन हप्तादेखि रोकिएको छैन।
+nereq	उहाँ महिनावारी तीन हप्तादेखि रोकिएको छैन।	उहाँ 生理 तीन हप्तादेखि रोकिएको छैन।
+visaid	Bác sĩ đến chưa?	Bác sĩ đã đến chưa?
+visaid	Bác sĩ khám chưa?	Bác sĩ đã khám chưa?
+visaid	Bác sĩ gọi chưa?	Bác sĩ đã gọi chưa?
+visaid	Bác sĩ về chưa?	Bác sĩ đã về chưa?
+visaid	Bác sĩ nói gì chưa?	Bác sĩ đã nói gì chưa?
+visaid	Bác sĩ cho thuốc chưa?	Bác sĩ đã cho thuốc chưa?
+visaid	Bác sĩ khám cho bà chưa?	Bác sĩ đã khám cho bà chưa?
+visaid	Bác sĩ ký giấy chưa?	Bác sĩ đã ký giấy chưa?
+visaid	Bác sĩ Tanaka đến chưa?	Bác sĩ Tanaka đã đến chưa?
+visaid	Chị ơi, bác sĩ đến chưa?	Chị ơi, bác sĩ đã đến chưa?
+visaid	Bác sĩ có nói gì chưa?	Bác sĩ đã nói gì chưa?
+visaid	Bác sĩ đã đến chưa?	Bác sĩ đã đến chưa?
+visaid	Bác sĩ trả lời chưa?	Bác sĩ đã trả lời chưa?
+visaid	Bác sĩ khám xong chưa?	Bác sĩ đã khám xong chưa?
+visaid	Bác sĩ đo huyết áp cho bác chưa?	Bác sĩ đã đo huyết áp cho bác chưa?
+visaid	Bác sĩ đi chưa ạ?	Bác sĩ đã đi chưa ạ?
+visaid	Y tá đến chưa?	Y tá đã đến chưa?
+visaid	Y tá tiêm chưa?	Y tá đã tiêm chưa?
+visaid	Bác sỹ khám chưa ạ?	Bác sỹ đã khám chưa ạ?
+visaid	Hôm nay bác sĩ khám chưa?	Hôm nay bác sĩ khám chưa?
+visaid	Bác sĩ sắp đến chưa?	Bác sĩ sắp đến chưa?
+visaid	Bác sĩ cho bác ăn chưa?	Bác sĩ đã cho bác ăn chưa?
+visaid	Điều dưỡng thay băng chưa?	Điều dưỡng đã thay băng chưa?
+visaid	Bác ăn cơm chưa?	Bác đã ăn cơm chưa?
+visaid	Em gái đến chưa?	Em gái đã đến chưa?
+visaid	Em gái bác đến chưa?	Em gái bác đã đến chưa?
+visaid	Ông bà ăn cơm chưa?	Ông bà đã ăn cơm chưa?
+visaid	Bà ngoại ngủ chưa ạ?	Bà ngoại đã ngủ chưa ạ?
+visaid	Bạn cùng phòng về chưa?	Bạn cùng phòng đã về chưa?
+visaid	Cô giáo về chưa?	Cô giáo đã về chưa?
+visaid	Anh trai gọi điện chưa?	Anh trai đã gọi điện chưa?
+visaid	Chị gái bác về chưa?	Chị gái bác đã về chưa?
+visaid	Em bé ngủ chưa?	Em bé đã ngủ chưa?
+visaid	Bạn gái đến chưa?	Bạn gái đã đến chưa?
+visaid	Ông nội uống thuốc chưa?	Ông nội đã uống thuốc chưa?
+visaid	Bà xã đến chưa?	Bà xã đã đến chưa?
+visaid	Ông chủ về chưa?	Ông chủ đã về chưa?
+visaid	Cụ bà tắm chưa?	Cụ bà đã tắm chưa?
+visaid	Bác gái đi tắm chưa?	Bác gái đã đi tắm chưa?
+visaid	Em trai bác biết chưa?	Em trai bác biết chưa?
+visaid	Chú ý nghe chưa?	Chú ý nghe chưa?
+visaid	Em Mai ăn chưa?	Em Mai ăn chưa?
+visaid	Bác Sato ăn chưa?	Bác Sato đã ăn chưa?
+visaid	Anh chị ăn chưa?	Anh chị đã ăn chưa?
+visaid	Con trai bác đến chưa?	Con trai bác đến chưa?
+visaid	Các bác ăn chưa?	Các bác đã ăn chưa?
+visaid	Cô đơn chưa?	Cô đơn chưa?
