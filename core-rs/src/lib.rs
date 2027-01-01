@@ -8,8 +8,8 @@
 
 // the text rules live in MagiTranslator magi-text, shared with the phone app
 pub use magi_text::{
-    alternatives, check, glossary, neg_request, phrases, post, prep, replace, retry, rewrite,
-    script, text_util, word_table,
+    alternatives, check, glossary, neg_request, photo, phrases, post, prep, replace, retry,
+    rewrite, script, text_util, word_table,
 };
 pub mod asr;
 pub mod bench;
@@ -18,9 +18,13 @@ pub mod cut_denial;
 pub mod denoise;
 pub mod drafts;
 pub mod fbank;
+pub mod hum;
 pub mod kaldi;
 pub mod latin_case;
 mod list_items;
+// a line of the phrase book said with a name: the phone app's own file, private in its crate
+#[path = "../../magi-text/src/plamo/named.rs"]
+mod named;
 pub mod nepali;
 pub mod nn;
 pub mod plamo;

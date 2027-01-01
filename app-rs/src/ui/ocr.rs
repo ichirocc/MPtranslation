@@ -96,7 +96,9 @@ fn upright(engine: &OcrEngine, bytes: &[u8], fine: Option<&Reader>) -> Result<Se
     let i = paste::best_direction(&texts);
     crate::settings::log(&format!("picture read, turned {} degrees", i * 90));
     let (read, picture) = reads.swap_remove(i);
-    let (page, picture) = page(engine, read, picture, fine)?;
+    let (mut page, picture) = page(engine, read, picture, fine)?;
+    let marked = crate::maybe::mark(&mut page);
+    crate::settings::log(&format!("sentences near the phrase book: {marked}"));
     // what was read had no boxes: the user sees them
     let picture = match bare.is_some() && i == 0 && page.tilt == 0.0 && same(&picture) {
         true => shown,

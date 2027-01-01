@@ -32,6 +32,7 @@ pub mod surnames;
 pub mod tables;
 mod verb_hint;
 mod vi_amounts;
+mod vi_ends;
 mod vi_names;
 mod vi_numbers;
 mod vi_requests;
@@ -219,6 +220,11 @@ pub fn ne_input(ne: &str) -> String {
 /// first, because none is put back into a text that has the point of a decimal in it.
 pub fn vi_said(vi: &str) -> String {
     vi_input(&vi_amounts(&vi_stops::restore(vi)))
+}
+
+/// JaViTranslator.read for vi -> ja: `vi_said`, and for speech the capital letter and the mark at its end.
+pub fn vi_read(vi: &str) -> String {
+    vi_ends::mark(vi, &vi_said(vi))
 }
 
 /// ViNormalizer.normalize: Vietnamese for vi -> ja. Misread words, requests with hãy,

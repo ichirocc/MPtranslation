@@ -14,6 +14,7 @@ struct Table {
     decimal_value: Regex,
     point_only: Regex,
     fever: Regex,
+    fever_short: Regex,
     fever_whole: Regex,
     half: Regex,
     pair_bare: Regex,
@@ -36,6 +37,7 @@ static T: LazyLock<Table> = LazyLock::new(|| {
         decimal_value: of("DECIMAL_VALUE"),
         point_only: of("POINT_ONLY"),
         fever: of("FEVER"),
+        fever_short: of("FEVER_SHORT"),
         fever_whole: of("FEVER_WHOLE"),
         half: of("HALF"),
         pair_bare: of("PAIR_BARE"),
@@ -64,6 +66,16 @@ pub fn to_digits(text: &str) -> String {
         };
         format!("{}.{tenths}度", each(j::group(c, 1)))
     });
+    let mut t = t;
+    for _ in 0..4 {
+        if !j::is_match(&T.fever_short, &t) {
+            break;
+        }
+        t = j::replace_all_with(&T.fever_short, &t, |c| {
+            let (degrees, tenths) = (each(j::group(c, 2)), each(j::group(c, 3)));
+            format!("{}3{degrees}.{tenths}度", j::group(c, 1))
+        });
+    }
     let t = j::replace_all_with(&T.fever_whole, &t, |c| {
         format!("{}度", each(j::group(c, 1)))
     });

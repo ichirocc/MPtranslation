@@ -21,16 +21,25 @@ table! {
     VI_ASKS_SPOKEN "SafetyCheck.VI_ASKS_SPOKEN"
     VI_ONLY "SafetyCheck.VI_ONLY"
     VI_FORGOT "SafetyCheck.VI_FORGOT"
+    OTHER_SCRIPT "SafetyCheck.OTHER_SCRIPT"
     DIGITS "SourceNumbers.DIGITS"
     ONE_BY_ONE "SourceNumbers.ONE_BY_ONE"
     GROUPED "SourceNumbers.GROUPED"
     EACH_TIME "SourceNumbers.EACH_TIME"
 }
 
+/// Letters of a third script that the source does not have: never shown, another engine translates.
+pub fn other_script(text: &str, out: &str) -> bool {
+    j::is_match(&OTHER_SCRIPT, out) && !j::is_match(&OTHER_SCRIPT, text)
+}
+
 /// The number whose unit changed, "not" when a ban or a "not yet" was lost.
 pub fn wrong(from_ja: bool, text: &str, out: &str) -> Option<String> {
     if j::blank(out) {
         return None;
+    }
+    if other_script(text, out) {
+        return Some("script".to_string());
     }
     if let Some(unit) = super::units::wrong(text, out) {
         return Some(unit);
@@ -146,6 +155,15 @@ mod tests {
         let source = "うがい薬は飲み込まないで、吐き出してください。";
         let out = "Hãy nhổ nước súc miệng ra thay vì nuốt vào.";
         assert_eq!(wrong(true, source, out), None);
+    }
+
+    #[test]
+    fn a_third_script() {
+        let script = Some("script".to_string());
+        assert_eq!(wrong(false, "Mở cửa ra", "\u{5dc}\u{5d4}"), script);
+        assert_eq!(wrong(true, "手を出して。", "Đưa ра tay."), script);
+        assert_eq!(wrong(false, "Đau α", "αが痛い、OK。"), None);
+        assert_eq!(wrong(true, "パクさんは박です。", "Anh Park là 박."), None);
     }
 
     #[test]

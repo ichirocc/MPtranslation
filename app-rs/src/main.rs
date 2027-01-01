@@ -11,6 +11,7 @@ mod gpu_probe;
 mod logfile;
 mod logic;
 mod lookalike;
+mod maybe;
 mod models;
 mod negation;
 mod net;

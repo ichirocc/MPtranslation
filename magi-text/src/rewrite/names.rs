@@ -86,9 +86,11 @@ impl Names {
             };
             let key = format!("{prefix}{}", kana.replace('ー', ""));
             let vietnamese = key.starts_with("vi");
-            let had = n.own.entry(key).or_insert_with(|| first.to_string());
-            if vietnamese && had != first {
-                had.clear(); // フオン is Hương or Phương
+            if c.get(3) != Some(&"heard") {
+                let had = n.own.entry(key).or_insert_with(|| first.to_string());
+                if vietnamese && had != first {
+                    had.clear(); // フオン is Hương or Phương
+                }
             }
             if kind == "vi-family" {
                 continue;

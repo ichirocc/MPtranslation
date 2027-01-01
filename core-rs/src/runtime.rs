@@ -1544,7 +1544,10 @@ impl Runtime {
             res.text = whole;
             res.refined = false;
         }
-        let text = res.text.clone();
+        let mut text = res.text.clone();
+        if task.src == "ja" && crate::hum::only(&text) {
+            text.clear();
+        }
         if text.is_empty() || !self.listen_gen_valid(task.gen) || task.hist_gen != self.hist_gen() {
             self.notify_partial(task.id, "", &task.src, 1, 0.0);
             self.update_status();

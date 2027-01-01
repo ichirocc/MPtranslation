@@ -268,6 +268,11 @@ pub fn second(text: &str, chars: &str, reads: &str, offered: &str) -> Option<Str
     )))
 }
 
+/// PhotoPhrases.find: the text of the photo, the Japanese of the phrase books by line.
+pub fn phrases(text: &str, books: &str) -> String {
+    write_candidates(&super::phrases::find(text, books.split('\n')))
+}
+
 /// `cells`: the table as `cells` writes it, "-" none.
 pub fn shapes(text: &str, offered: &str, cells: &str) -> Option<String> {
     let row = |r: &str| r.split(FIELD).map(str::to_string).collect();

@@ -13,6 +13,7 @@ static NAMED: LazyLock<Regex> = LazyLock::new(|| tables::pattern("ViNames.NAMED"
 static BEFORE_CALL: LazyLock<Regex> = LazyLock::new(|| tables::pattern("ViNames.BEFORE_CALL"));
 static OTHER_CALL: LazyLock<Regex> = LazyLock::new(|| tables::pattern("ViNames.OTHER_CALL"));
 static HELP_ME: LazyLock<Regex> = LazyLock::new(|| tables::pattern("ViNames.HELP_ME"));
+static ASKS_ANOTHER: LazyLock<Regex> = LazyLock::new(|| tables::pattern("ViNames.ASKS_ANOTHER"));
 static ASKED_IF: LazyLock<Regex> = LazyLock::new(|| tables::pattern("ViNames.ASKED_IF"));
 static INVITED: LazyLock<Regex> = LazyLock::new(|| tables::pattern("ViNames.INVITED"));
 
@@ -210,7 +211,7 @@ pub fn unnamed(t: &str) -> Option<Unnamed> {
         text: String::with_capacity(t.len()),
         names: Vec::new(),
         ends: HashSet::new(),
-        unclear: false,
+        unclear: j::is_match(&ASKS_ANOTHER, t),
         called: false,
         more: bare(stand_in),
         others,

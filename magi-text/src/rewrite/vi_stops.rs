@@ -31,6 +31,18 @@ const MEDICINE: &str = "hạ giảm kháng an nhỏ bổ xịt huyết tiểu";
 const READ: &str = "mạch spo2 oxy huyết nhịp đường nhiệt thân cân";
 const WHOSE: &str = "của áp huyết tim thở độ nhiệt nặng ấy này kia nội ngoại";
 const BED: &str = "phòng giường";
+const OF_SHIFT: &str = "ai mấy khi bao có thiếu đến đã";
+const SPEAKER: &str = "em cháu con tôi mình";
+const SAID_ALL: &str = "quá rồi lắm xong";
+const MY_TURN: &str = "làm lo dọn rửa lau";
+const OF_TIME: &str = "ngày hôm tiếng giờ buổi bữa tuần tháng";
+const WAY: &str = "ra vào lên xuống";
+const HOLD: &str = "vịn bám nắm cầm tựa giữ";
+const FEELS: &str = "nóng lạnh rét mệt run khát đói ướt bẩn lệch đau";
+const WENT_WRONG: &str = "lệch ướt bẩn rơi tuột nguội đổ tràn";
+const TO_DO: &str = "bỏ đắp lấy mở bật tắt thay chỉnh kéo cởi mặc lau dọn";
+const BODY: &str = "chân tay lưng đầu bụng vai cổ người";
+const NOT_TOLD: &str = "bỏ_ăn bỏ_bữa bỏ_cơm bỏ_uống bỏ_thuốc bỏ_đi bỏ_về bỏ_ngủ bỏ_làm bỏ_cuộc bỏ_dở lấy_tay lấy_cớ bật_khóc tắt_thở kéo_dài kéo_đến kéo_theo mặc_kệ";
 const WHEN: &str = "hôm sáng trưa chiều tối đêm bây lúc";
 const HOW_IT_IS: &str = "cao thấp tốt ổn tăng giảm tụt bình yếu nhanh chậm hơi rồi vẫn xuống lên đo đều đẹp kém được có không chưa đã đang";
 
@@ -65,7 +77,9 @@ pub fn restore(t: &str) -> String {
             LINE
         };
         if may_end(&w, i, last)
-            && (weight(&w, i, last) >= line || told && weight(&w, i + 1, last) >= line)
+            && (to_do(&w, i, last)
+                || weight(&w, i, last) >= line
+                || told && weight(&w, i + 1, last) >= line)
         {
             out.push_str(if is(ASKED, w[i - 1]) { "? " } else { ". " });
             out.push_str(&capital(said[i]));
@@ -80,6 +94,20 @@ pub fn restore(t: &str) -> String {
     } else {
         out
     }
+}
+
+/// bà lạnh | đắp thêm chăn, bác nằm lệch rồi | chỉnh lại: how he is, then what to do
+fn to_do(w: &[&str], i: usize, last: usize) -> bool {
+    // bà mệt bỏ ăn, bác đau kéo dài: what he does and how it goes on, no request
+    let next = w.get(i + 1).copied().unwrap_or("");
+    let bad = matches!(w[last], "bác" | "ông" | "bà" | "cụ")
+        && (i - last == 2 && is(FEELS, w[i - 1])
+            || i - last == 3 && is(FEELS, w[last + 1]) && is(BODY, w[i - 1]))
+        && !is(NOT_TOLD, &format!("{}_{next}", w[i]));
+    is(TO_DO, w[i])
+        && (bad
+            || i - last >= 3 && w[i - 1] == "rồi" && is(WENT_WRONG, w[i - 2])
+            || i - last >= 2 && w[i - 1] == "lệch" && w[i] == "chỉnh")
 }
 
 fn may_end(w: &[&str], i: usize, last: usize) -> bool {
@@ -231,6 +259,68 @@ fn goes_on(w: &[&str], i: usize, last: usize) -> bool {
         return true;
     }
     if told_to(w, i - 1) {
+        return true;
+    }
+    // ca sáng ai làm, ca của em mấy giờ bắt đầu, ca nào em cũng làm được: the shift that is asked about is no sentence
+    if w[last] == "ca"
+        && i - last <= 7
+        && !is(SAID_ALL, a)
+        && (is(OF_SHIFT, x) || a == "nào" && (y == "cũng" || at(i + 2) == "cũng"))
+    {
+        return true;
+    }
+    // anh tuấn xin lỗi em rồi, ông kato cảm ơn em nhiều, bà suzuki xin em một cốc nước; tôi xin lỗi chị ấy rồi; đi một mình được không ạ
+    let thanks = matches!(x, "cảm" | "cám") && y == "ơn" || x == "xin" && y == "lỗi";
+    if i - last <= 3
+        && (x == "xin" && is(SPEAKER, y)
+            || thanks
+                && (is(SPEAKER, at(i + 2)) || w[w.len() - 1] == "chưa" && is(PERSON, at(i + 2))))
+    {
+        return true;
+    }
+    // chị ơi để đó | em làm: leave it to me; con trai | bác nhờ em: your son
+    if b == "để"
+        && matches!(a, "đó" | "đấy" | "đây")
+        && (is(SPEAKER, x) || is(PERSON, x))
+        && is(MY_TURN, y)
+        || b == "con" && matches!(a, "trai" | "gái" | "dâu" | "rể") && is(PERSON, x)
+    {
+        return true;
+    }
+    if a == "lỗi" && is(PERSON, x) && y == "ấy" || a == "được" && x == "không" && is(POLITE, y)
+    {
+        return true;
+    }
+    // chưa đi | đại tiện; dùng khung tập đi | hãy quan sát: the walker
+    if a == "đi"
+        && (x == "đại" && y == "tiện" || b == "tập" && i - last >= 3 && w[i - 3] == "khung")
+    {
+        return true;
+    }
+    // ba ngày rồi | bác chưa đi ngoài: it became "after three days"
+    let not_yet = |k: usize| matches!(at(k), "chưa" | "không");
+    if a == "rồi"
+        && is(PERSON, x)
+        && (3..=4).contains(&(i - last))
+        && is(OF_TIME, b)
+        && (number(w[i - 3]) || matches!(w[i - 3], "mấy" | "vài"))
+        && (not_yet(i + 1) || not_yet(i + 2))
+    {
+        return true;
+    }
+    // bác nhổ | ra đi ạ, đeo tạp dề | vào đi em; vịn thanh này | đứng lên nào
+    if is(WAY, x)
+        && y == "đi"
+        && !is(SAID_ALL, a)
+        && (i + 2 == w.len() || i + 3 == w.len() && (is(POLITE, w[i + 2]) || is(PERSON, w[i + 2])))
+    {
+        return true;
+    }
+    if x == "đứng"
+        && matches!(y, "lên" | "dậy")
+        && (is(HOLD, w[last]) || is(HOLD, at(last + 1)))
+        && !is(SAID_ALL, a)
+    {
         return true;
     }
     // bà ngã rồi, đi nhanh lên; chào bà, hôm nay bà khỏe không

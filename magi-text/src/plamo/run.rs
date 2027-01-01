@@ -1,4 +1,5 @@
 //! One sentence through the rules and the model.
+use super::named;
 use super::prompt::{build, clean, prefix, Turn};
 use super::*;
 use crate::check::jregex as j;
@@ -292,7 +293,7 @@ impl<H: Host> Run<'_, H> {
         // 大丈夫です after 袋は要りますか is "no, thank you": not the phrase book's ठिक छ
         let plain = q.as_ref().is_none_or(|q| prep::clarify(q, &norm) == norm);
         let hit = plain.then(|| self.books.phrases.lookup_ja_ne(&norm));
-        if let Some(hit) = hit.flatten() {
+        if let Some(hit) = hit.flatten().or_else(|| self.named(&norm)) {
             let out = post::finish_ne(&hit, &norm);
             if !out.is_empty() {
                 let r = self.phrase(&norm, &out);
@@ -424,6 +425,18 @@ impl<H: Host> Run<'_, H> {
     /// A question of the other speaker: a short answer to it is read against it.
     fn asked_ja(&mut self, ja: &str) {
         self.s.question = prep::is_question_ja(ja).then(|| ja.to_string());
+    }
+
+    /// A line of the phrase book said with somebody's name.
+    fn named(&self, norm: &str) -> Option<String> {
+        if !named::may(norm) {
+            return None;
+        }
+        let names = words::with_user_names(norm, &self.s.set.user_names, Vec::new());
+        let names = names.into_iter().map(|(t, _)| t).collect();
+        let names = rewrite::names::add("ja", "ne", norm, surnames::add(norm, names));
+        let look = |t: &str| self.books.phrases.lookup_ja_ne(t);
+        named::ne(norm, look, &names, &self.terms(norm))
     }
 
     /// The hints a sentence is translated with.

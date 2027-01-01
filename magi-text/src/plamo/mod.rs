@@ -16,6 +16,7 @@ use std::sync::Arc;
 
 pub mod asked;
 mod lines;
+mod named;
 pub mod prompt;
 mod run;
 pub mod vi;

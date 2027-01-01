@@ -139,7 +139,7 @@ nereq	मलाई दिसा लागेको छैन।	मलाई द
 own	ne	ja	मलाई दिसा लागेको छैन।	दिसा=便
 nereq	हिजोदेखि दिसा लागेको छ।	हिजोदेखि दिसा लागेको छ।
 own	ne	ja	हिजोदेखि दिसा लागेको छ।	दिसा लागेको=下痢をする
-viin	Tôi buồn đi cầu.	Tôi buồn đi cầu.
+viin	Tôi buồn đi cầu.	Tôi có 便意.
 own	vi	ja	Tôi buồn đi cầu.	buồn đi cầu=便がしたい
 nereq	मेरो टाउको बेस्सरी दुखेको छ।	मेरो टाउको बेस्सरी दुखेको छ।
 own	ne	ja	मेरो टाउको बेस्सरी दुखेको छ।	बेस्सरी=ひどく
@@ -147,7 +147,7 @@ nereq	उहाँ बोलाउँदा बोल्नुहुन्न।
 own	ne	ja	उहाँ बोलाउँदा बोल्नुहुन्न।	बोलाउँदा बोल्नुहुन्न=呼びかけても返事がない
 nereq	मलाई जाडो लागिरहेको छ।	मलाई जाडो लागिरहेको छ।
 own	ne	ja	मलाई जाडो लागिरहेको छ।	जाडो लागिरहेको छ=寒い
-viin	Tôi buồn đi ngoài.	Tôi buồn đi ngoài.
+viin	Tôi buồn đi ngoài.	Tôi có 便意.
 own	vi	ja	Tôi buồn đi ngoài.	buồn đi ngoài=便がしたい
 viin	Tôi buồn quá.	Tôi buồn quá.
 own	vi	ja	Tôi buồn quá.	
@@ -1797,7 +1797,7 @@ viin	Cho tôi gọi món	Tôi gọi món được không ạ?
 viin	Cho tôi gọi thêm suất nữa	Tôi gọi thêm suất nữa được không ạ?
 viin	Cháu lại đây với bà nào.	Cháu hãy đến đây với bà.
 viin	Chị chỉ em cách làm với.	Hãy chỉ cho tôi cách làm.
-viin	Chị thay giúp em ga giường nhé.	Chị hãy thay ga giường nhé.
+viin	Chị thay giúp em ga giường nhé.	Chị hãy thay ga trải giường nhé.
 viin	Chị ơi cho em nghỉ ngày mai được không ạ?	Chị ơi ngày mai tôi nghỉ được không ạ?
 viin	Chờ nửa tiếng nhé.	Chờ 30 phút nhé.
 viin	Con gái mua giùm tôi rồi.	Con gái mua giúp tôi rồi.
@@ -3163,7 +3163,7 @@ viin	Em chưa tắt ga.	Em chưa tắt bếp ga.
 hint	vi	ja	Em chưa tắt ga.	
 viin	Anh tắt ga điều hòa chưa?	Anh đã tắt ga điều hòa chưa?
 hint	vi	ja	Anh tắt ga điều hòa chưa?	
-viin	Em mở ga giường ra.	Em mở ga giường ra.
+viin	Em mở ga giường ra.	Em mở ga trải giường ra.
 hint	vi	ja	Em mở ga giường ra.	
 viin	Đừng mở ga.	Đừng mở bếp ga.
 hint	vi	ja	Đừng mở ga.	
@@ -3171,7 +3171,7 @@ viin	Có mùi ga.	Có mùi ga.
 hint	vi	ja	Có mùi ga.	mùi ga=ガスのにおい
 viin	Có mùi gà.	Có mùi gà.
 hint	vi	ja	Có mùi gà.	
-viin	Mùi ga giường khó chịu.	Mùi ga giường khó chịu.
+viin	Mùi ga giường khó chịu.	Mùi ga trải giường khó chịu.
 hint	vi	ja	Mùi ga giường khó chịu.	
 viin	Năm thứ ba em ở Nhật.	Đây là năm thứ ba em ở Nhật.
 hint	vi	ja	Năm thứ ba em ở Nhật.	
@@ -4273,10 +4273,10 @@ own	vi	ja	Cho bà uống nước có pha chất làm đặc nhé.	chất làm đ
 nereq	बिहानको औषधि अझै दिएको छैन।	बिहानको औषधि अझै खुवाएको छैन।
 nereq	डाक्टरले औषधि अझै दिएको छैन।	डाक्टरले औषधि अझै दिएको छैन।
 nereq	औषधि दिएको छैन।	औषधि दिएको छैन।
-viin	Tôi chưa cho bà uống thuốc buổi sáng.	Tôi vẫn chưa cho bà uống thuốc buổi sáng.
+viin	Tôi chưa cho bà uống thuốc buổi sáng.	Tôi vẫn chưa cho bà uống 朝の薬.
 viin	Chưa cho ông uống thuốc.	Vẫn chưa cho ông uống thuốc.
 viin	Tôi vẫn chưa cho bà ăn.	Tôi vẫn chưa cho bà ăn.
-viin	Bác sĩ chưa cho bà về.	Bác sĩ chưa cho bà về.
+viin	Bác sĩ chưa cho bà về.	Bác sĩ chưa cho phép bà về nhà.
 own	ja	ne	異物が気管に入った可能性があります。	気管に入った可能性=श्वासनलीमा पसेको हुन सक्छ
 own	ja	ne	吐いたものが気管に入った可能性があります。	吐いたもの=बान्ता|気管に入った可能性=श्वासनलीमा पसेको हुन सक्छ
 own	ja	ne	お風呂に入った可能性があります。	
@@ -4710,7 +4710,7 @@ nereq	मलाई दिसा लागेको छैन।	मलाई द
 own	ne	ja	मलाई दिसा लागेको छैन।	दिसा=便
 nereq	हिजोदेखि दिसा लागेको छ।	हिजोदेखि दिसा लागेको छ।
 own	ne	ja	हिजोदेखि दिसा लागेको छ।	दिसा लागेको=下痢をする
-viin	Tôi buồn đi cầu.	Tôi buồn đi cầu.
+viin	Tôi buồn đi cầu.	Tôi có 便意.
 own	vi	ja	Tôi buồn đi cầu.	buồn đi cầu=便がしたい
 whone	急に冷や汗をかいて、呼んでもぼんやりしています。	急に冷や汗をかいて、呼んでも反応がはっきりしません。
 whovi	急に冷や汗をかいて、呼んでもぼんやりしています。	急に冷や汗をかいて、呼んでもぼんやりしています。
@@ -5044,7 +5044,7 @@ nereq	एउटा औषधि दिनुपर्छ।	एउटा औष�
 nereq	औषधि दुईवटा दिएँ।	औषधि दुईवटा दिएँ।
 nereq	खाना खानुपर्नेमा सुत्नुभयो।	खाना खानुपर्नेमा सुत्नुभयो।
 viin	Đáng lẽ cho 5 ml mà tôi cho 10 ml.	Phải cho 5 ml nhưng tôi đã cho 10 ml.
-viin	Đáng lẽ cho thuốc sáng mà tôi cho nhầm thuốc tối.	Phải cho thuốc buổi sáng nhưng tôi đã cho nhầm thuốc buổi tối.
+viin	Đáng lẽ cho thuốc sáng mà tôi cho nhầm thuốc tối.	Phải cho 朝の薬 nhưng tôi đã cho nhầm 夜の薬.
 viin	Lẽ ra phải tiêm 10 đơn vị nhưng tôi lại tiêm 20 đơn vị.	Phải tiêm 10 đơn vị nhưng tôi đã tiêm 20 đơn vị.
 viin	Bà uống thuốc sáng nay chưa?	Bà đã uống thuốc sáng nay chưa?
 viin	Đáng lẽ không cho uống mà tôi cho uống.	Đáng lẽ không cho uống mà tôi cho uống.
@@ -5957,7 +5957,7 @@ viin	Có người đi cùng mới được ra ngoài không?	Có người đi c�
 viin	Hai tiếng sau mới được ăn.	Phải đợi hai giờ đồng hồ mới được ăn.
 viin	Bà mới được thay băng.	Bà mới được thay băng.
 viin	Đừng uống thuốc khi chưa ăn.	Đừng uống thuốc khi chưa ăn cơm.
-viin	Bà nghiêng người qua bên này nhé.	Bà xoay người sang bên này nhé.
+viin	Bà nghiêng người qua bên này nhé.	Bà hãy xoay người sang bên này nhé.
 viin	Cái bàn bị nghiêng về phía này.	Cái bàn bị nghiêng về phía này.
 viin	Bà nghỉ ở đây luôn nhé.	Bà nghỉ ngơi ở đây nhé.
 viin	Gia đình chưa đến thì đừng cho bà về.	Đừng cho bà về nhà trước khi gia đình đến.
@@ -6097,7 +6097,7 @@ viin	Bà ngã bây giờ!	Bà sẽ ngã đấy!
 viin	Đừng chạy nữa, té giờ.	Đừng chạy nữa để không bị ngã.
 viin	Không uống là bị sốt bây giờ.	Không uống là bị sốt đấy.
 viin	Bà có đau bây giờ không?	Bây giờ bà có đau không?
-viin	Bà té bao giờ?	Bà ngã bao giờ?
+viin	Bà té bao giờ?	Bà đã ngã khi nào?
 viin	Bây giờ bà bị sốt.	Bây giờ bà bị sốt.
 viin	Bà uống thuốc bây giờ nhé.	Bà uống thuốc bây giờ nhé.
 viin	Trễ giờ rồi.	Trễ giờ rồi.
@@ -6701,7 +6701,7 @@ viin	Em ơi, chị đi trước nhé.	Em ơi, tôi sẽ đi trước nhé.
 viin	Em ơi, chị về đây.	Em ơi, tôi về đây.
 viin	Em ơi, để chị làm cho.	Em ơi, tôi sẽ làm cho.
 viin	Em ơi, để chị đưa bà đi vệ sinh.	Em ơi, tôi sẽ đưa bà đi vệ sinh.
-viin	Em ơi, để đó chị làm.	Em ơi, để đó tôi làm.
+viin	Em ơi, để đó chị làm.	Em ơi, cứ để việc đó cho tôi.
 viin	Em ơi, đợi chị một chút.	Em ơi, đợi tôi một chút.
 viin	Em ơi, chờ chị với.	Em ơi, hãy chờ tôi.
 viin	Em ơi, đưa chị cái kéo.	Em ơi, đưa tôi cái kéo.
@@ -6734,7 +6734,7 @@ viin	Em ơi, sáng mai chị đưa bà đi khám nhé.	Em ơi, sáng mai tôi s�
 viin	Lan ơi, chị đi lấy thuốc nhé.	Lan ơi, tôi sẽ đi lấy thuốc nhé.
 viin	Lan ơi, để chị làm cho.	Lan ơi, tôi sẽ làm cho.
 viin	Lan ơi, chờ chị một chút.	Lan ơi, chờ tôi một chút.
-viin	Chị ơi, chị giúp em thay ga giường nhé.	Chị ơi, chị hãy giúp em thay ga giường nhé.
+viin	Chị ơi, chị giúp em thay ga giường nhé.	Chị ơi, chị hãy giúp em thay ga trải giường nhé.
 viin	Chị phụ em đẩy xe lăn lên xe nhé.	Chị hãy giúp em đẩy xe lăn lên xe nhé.
 viin	Chị ơi, chị ra xem ông giúp em với.	Chị ơi, chị hãy đến xem ông thế nào nhé.
 viin	Chị ơi, chị trông bà giúp em, em đi gọi bác sĩ.	Chị ơi, chị hãy trông bà giúp em nhé. Tôi sẽ đi gọi bác sĩ.
@@ -6755,7 +6755,7 @@ viin	Em nhớ lấy nước tiểu của ông nhé.	Em đừng quên lấy nư�
 viin	Em nhớ đến sớm nhé.	Em đừng quên đến sớm nhé.
 viin	Để con đẩy xe cho ông.	Em sẽ đẩy xe lăn cho ông.
 viin	Chị ơi, chị đo huyết áp, em ghi lại nhé.	Chị ơi, chị hãy đo huyết áp nhé. Tôi sẽ ghi lại.
-viin	Chị ơi, chị lau người cho bà, em thay ga giường nhé.	Chị ơi, chị hãy lau người cho bà nhé. Tôi sẽ thay ga giường.
+viin	Chị ơi, chị lau người cho bà, em thay ga giường nhé.	Chị ơi, chị hãy lau người cho bà nhé. Tôi sẽ thay ga trải giường.
 viin	Chị ơi, chị cho ông ăn, em chuẩn bị thuốc.	Chị ơi, chị hãy cho ông ăn nhé. Tôi sẽ chuẩn bị thuốc.
 viin	Chị ơi, chị nâng bên trái, em nâng bên phải nhé.	Chị ơi, chị hãy nâng bên trái nhé. Tôi sẽ nâng bên phải.
 viin	Anh ơi, anh bế phần trên, em bế phần dưới.	Anh ơi, anh hãy bế phần trên nhé. Tôi sẽ bế phần dưới.
@@ -8364,7 +8364,7 @@ own	vi	ja	Mấy ngày thì thay miếng dán một lần vậy?	miếng dán=貼
 viin	Mấy tiếng tiêm một lần ạ?	Mấy tiếng thì tiêm một lần vậy?
 own	ne	ja	कति चक्की खुवाउने?	खुवाउने=飲ませる
 own	ne	ja	कति ट्याब्लेट खुवाउनुपर्छ?	खुवाउनुपर्छ=飲ませる
-viin	Bao nhiêu giờ thì nhỏ mắt một lần?	Mấy tiếng thì nhỏ mắt một lần vậy?
+viin	Bao nhiêu giờ thì nhỏ mắt một lần?	Mấy tiếng thì nhỏ thuốc mắt một lần vậy?
 whovi	今日は食べていないので、インスリンは打つ必要はありません。	今日は食べていないので、インスリンは打つ必要はありません。
 own	ja	vi	今日は食べていないので、インスリンは打つ必要はありません。	打つ=tiêm|インスリン=insulin
 whovi	今日は食べていないので、インスリンの注射は要りません。	今日は食べていないので、インスリンの注射は要りません。
@@ -8670,11 +8670,11 @@ nereq	दिनमा तीन पटक खाना खाएपछि एक
 nenum	दिनमा दुईपटक खाना खाएपछि आँखाको औषधि हाल्नुहोस्।	दिनमा दुईपटक खाना खाएपछि आँखाको औषधि हाल्नुहोस्।
 nereq	दिनमा दुईपटक खाना खाएपछि आँखाको औषधि हाल्नुहोस्।	दिनमा दुईपटक, खाना खाएपछि आँखाको औषधि हाल्नुहोस्।
 nenum	देब्रे खुट्टा दुखेको छ।	देब्रे खुट्टा दुखेको छ।
-nereq	देब्रे खुट्टा दुखेको छ।	देब्रे खुट्टा दुखेको छ।
+nereq	देब्रे खुट्टा दुखेको छ।	बायाँ खुट्टा दुखेको छ।
 nenum	देब्रे हात उठ्दैन, बोली पनि लरबराएको छ।	देब्रे हात उठ्दैन, बोली पनि लरबराएको छ।
-nereq	देब्रे हात उठ्दैन, बोली पनि लरबराएको छ।	देब्रे हात उठ्दैन, बोली पनि लरबराएको छ।
+nereq	देब्रे हात उठ्दैन, बोली पनि लरबराएको छ।	बायाँ हात उठ्दैन, बोली पनि लरबराएको छ।
 nenum	देब्रे हात उठ्दैन।	देब्रे हात उठ्दैन।
-nereq	देब्रे हात उठ्दैन।	देब्रे हात उठ्दैन।
+nereq	देब्रे हात उठ्दैन।	बायाँ हात उठ्दैन।
 nenum	दौरा पर्यो, दुई मिनेट भयो।	दौरा पर्यो, दुई मिनेट भयो।
 nereq	दौरा पर्यो, दुई मिनेट भयो।	दौरा परेको दुई मिनेट भइसक्यो।
 nenum	नाडी एकदमै कमजोर छ।	नाडी एकदमै कमजोर छ।
@@ -9532,7 +9532,7 @@ viin	Cách đây hai tiếng bà còn khỏe.	Cách đây hai tiếng bà còn k
 own	vi	ja	Cách đây hai tiếng bà còn khỏe.	
 viin	Cứ hai tiếng trở mình cho bà một lần.	Cứ 2 tiếng trở mình cho bà một lần.
 own	vi	ja	Cứ 2 tiếng trở mình cho bà một lần.	trở mình=寝返り
-viin	Em vào phòng, trở mình cho bà.	Em vào phòng, trở mình cho bà.
+viin	Em vào phòng, trở mình cho bà.	Em vào phòng, làm 体位変換 cho bà.
 own	vi	ja	Em vào phòng, trở mình cho bà.	trở mình=寝返り
 viin	Hai lần uống phải cách nhau sáu tiếng.	Hai lần uống phải cách nhau sáu tiếng.
 own	vi	ja	Hai lần uống phải cách nhau sáu tiếng.	
@@ -9648,14 +9648,14 @@ viin	Bà vừa đứng dậy thì chóng mặt.	Khi bà vừa đứng dậy, bà
 viin	Bà vừa đứng dậy là choáng.	Khi bà vừa đứng dậy, bà bị choáng.
 viin	Truyền vào là bà nổi mẩn đỏ.	Vừa truyền dịch vào là bà nổi mẩn đỏ.
 own	vi	ja	Vừa truyền dịch vào là bà nổi mẩn đỏ.	nổi mẩn đỏ=赤い発疹が出る|truyền dịch=点滴
-viin	Vừa truyền xong thì bà khó thở.	Vừa truyền dịch xong thì bà khó thở.
+viin	Vừa truyền xong thì bà khó thở.	Vừa 点滴 xong thì bà khó thở.
 own	vi	ja	Vừa truyền dịch xong thì bà khó thở.	truyền dịch=点滴
 viin	Chưa khóa phanh xe lăn, coi chừng!	Phanh xe lăn vẫn chưa được khóa, coi chừng!
 own	vi	ja	Phanh xe lăn vẫn chưa được khóa, coi chừng!	Phanh xe lăn=車椅子のブレーキ
 viin	Chưa khóa phanh, cẩn thận.	Phanh xe vẫn chưa được khóa, cẩn thận.
 own	vi	ja	Phanh xe vẫn chưa được khóa, cẩn thận.	Phanh xe=ブレーキ
-viin	Khóa bánh xe lại trước khi đỡ bà.	Hãy khóa bánh xe lại trước khi đỡ bà.
-viin	Khóa phanh xe lăn lại.	Hãy khóa phanh xe lăn lại.
+viin	Khóa bánh xe lại trước khi đỡ bà.	Hãy khóa phanh xe lăn trước khi đỡ bà.
+viin	Khóa phanh xe lăn lại.	Hãy khóa phanh xe lăn.
 own	vi	ja	Hãy khóa phanh xe lăn lại.	khóa phanh=ブレーキをかける
 viin	Bà sắp rớt xuống giường.	Bà sắp rơi khỏi giường.
 viin	Tay bà bị kẹt vào bánh xe.	Tay của bà bị kẹt vào bánh xe.
@@ -9801,9 +9801,9 @@ viin	Bà sốt hai ngày rồi, giờ vẫn sốt.	Bà sốt hai ngày rồi, gi
 own	vi	ja	Bà sốt hai ngày rồi, giờ vẫn sốt.	
 viin	Bà vừa ngồi dậy thì ngã.	Bà vừa ngồi dậy thì ngã.
 own	vi	ja	Bà vừa ngồi dậy thì ngã.	ngồi dậy=起き上がる
-viin	Đừng khóa bánh xe.	Đừng khóa bánh xe.
+viin	Đừng khóa bánh xe.	Đừng khóa phanh xe lăn.
 own	vi	ja	Đừng khóa bánh xe.	
-viin	Khóa bánh xe lại rồi.	Khóa bánh xe lại rồi.
+viin	Khóa bánh xe lại rồi.	Khóa phanh xe lăn rồi.
 own	vi	ja	Khóa bánh xe lại rồi.	
 viin	Em khóa phanh rồi.	Em đã khóa phanh rồi.
 own	vi	ja	Em đã khóa phanh rồi.	khóa phanh=ブレーキをかける
@@ -10365,7 +10365,7 @@ own	vi	ja	Bài toán này hóc búa quá.
 viin	Cắt nhỏ ra không là bà hóc đấy.	Hãy cắt nhỏ ra để bà không bị hóc.
 own	vi	ja	Hãy cắt nhỏ ra để bà không bị hóc.	bị hóc=のどに詰まった
 viin	Trông bà không là bà ngã đấy.	Hãy trông bà để bà không bị ngã.
-viin	Khóa bánh xe lại không là bà trượt đấy.	Hãy khóa bánh xe lại để bà không bị trượt.
+viin	Khóa bánh xe lại không là bà trượt đấy.	Hãy khóa phanh xe lăn để bà không bị trượt.
 viin	Bà hóc rồi!	Bà hóc rồi!
 own	vi	ja	Bà hóc rồi!	hóc=のどに詰まる
 viin	Canh nóng, bỏng đấy.	Canh nóng, bỏng đấy.
@@ -11446,15 +11446,15 @@ visaid	Cần hai ba người đỡ bác	Cần 2-3 người đỡ bác
 visaid	Cần bốn năm người đỡ bác	Cần 4-5 người đỡ bác
 visaid	Cần sáu bảy người đỡ bác	Cần 6-7 người đỡ bác
 visaid	Cần tám chín người đỡ bác	Cần 8-9 người đỡ bác
-visaid	Một hai ngày rồi bác chưa đi cầu	1-2 ngày rồi. Bác chưa đi cầu
-visaid	Hai ba ngày rồi bác chưa đi cầu	2-3 ngày rồi. Bác chưa đi cầu
-visaid	Ba bốn ngày rồi bác chưa đi cầu	3-4 ngày rồi. Bác chưa đi cầu
-visaid	Bốn năm ngày rồi bác chưa đi cầu	4-5 ngày rồi. Bác chưa đi cầu
-visaid	Năm sáu ngày rồi bác chưa đi cầu	5-6 ngày rồi. Bác chưa đi cầu
-visaid	Sáu bảy ngày rồi bác chưa đi cầu	6-7 ngày rồi. Bác chưa đi cầu
-visaid	Bảy tám ngày rồi bác chưa đi cầu	7-8 ngày rồi. Bác chưa đi cầu
-visaid	Tám chín ngày rồi bác chưa đi cầu	8-9 ngày rồi. Bác chưa đi cầu
-visaid	Chín mười ngày rồi bác chưa đi cầu	9-10 ngày rồi. Bác chưa đi cầu
+visaid	Một hai ngày rồi bác chưa đi cầu	1-2 ngày rồi bác chưa đi cầu
+visaid	Hai ba ngày rồi bác chưa đi cầu	2-3 ngày rồi bác chưa đi cầu
+visaid	Ba bốn ngày rồi bác chưa đi cầu	3-4 ngày rồi bác chưa đi cầu
+visaid	Bốn năm ngày rồi bác chưa đi cầu	4-5 ngày rồi bác chưa đi cầu
+visaid	Năm sáu ngày rồi bác chưa đi cầu	5-6 ngày rồi bác chưa đi cầu
+visaid	Sáu bảy ngày rồi bác chưa đi cầu	6-7 ngày rồi bác chưa đi cầu
+visaid	Bảy tám ngày rồi bác chưa đi cầu	7-8 ngày rồi bác chưa đi cầu
+visaid	Tám chín ngày rồi bác chưa đi cầu	8-9 ngày rồi bác chưa đi cầu
+visaid	Chín mười ngày rồi bác chưa đi cầu	9-10 ngày rồi bác chưa đi cầu
 visaid	Bác ăn được hai ba muỗng cháo	Bác ăn được 2-3 thìa cháo
 visaid	Bác ăn được bốn năm muỗng cháo	Bác ăn được 4-5 thìa cháo
 visaid	Bác ăn được sáu bảy muỗng cháo	Bác ăn được 6-7 thìa cháo
@@ -11590,10 +11590,10 @@ visaid	Mạch của bác bảy tám lần một phút	Mạch của bác là 78 l
 visaid	Mạch bác sáu bảy lần một phút	Mạch của bác là 67 lần một phút
 visaid	Nhịp tim tám chín lần một phút	Nhịp tim là 89 lần một phút
 visaid	Đo mạch bốn năm lần một ngày	Đo mạch 4-5 lần một ngày
-visaid	Bác nào chưa ăn sáng thì ăn cháo nhé	Bác nào chưa ăn sáng thì ăn cháo nhé
+visaid	Bác nào chưa ăn sáng thì ăn cháo nhé	Bác nào vẫn chưa ăn sáng thì ăn cháo nhé
 visaid	Bác nào sốt thì báo em	Bác nào sốt thì báo em
 visaid	Bác nào sốt trên ba mươi tám độ thì đo lại	Bác nào sốt trên 38 độ thì đo lại
-visaid	Bác nào chưa uống thuốc	Bác nào chưa uống thuốc
+visaid	Bác nào chưa uống thuốc	Bác nào vẫn chưa uống thuốc?
 visaid	Sốt trên ba mươi tám độ thì báo em	Sốt trên 38 độ thì báo em
 visaid	Sốt trên ba mươi tám độ thì báo cho em	Sốt trên 38 độ thì báo cho em
 visaid	Mạch trên một trăm hai mươi thì gọi em ngay	Mạch trên 120 thì gọi em ngay
@@ -12239,7 +12239,7 @@ visaid	Oxy bác tối nay chín hai	SpO2 bác tối nay là 92
 visaid	Nhiệt độ của cụ hôm nay ba bảy độ	Thân nhiệt của cụ hôm nay 37 độ
 visaid	Oxy của cụ chiều nay chín hai	SpO2 của cụ chiều nay là 92
 visaid	Bác sinh mổ năm 1970	Bác đã sinh mổ năm 1970
-visaid	Thay ga giường 7 giúp em	Hãy thay ga giường số 7
+visaid	Thay ga giường 7 giúp em	Hãy thay ga trải giường số 7
 visaid	Mạch bác Hà lúc này tám mươi hai	Mạch bác Hà lúc này 82
 visaid	Huyết áp bác lúc nãy trăm hai	Huyết áp bác lúc nãy 120
 visaid	Oxy bác Hà hôm qua chín hai	SpO2 bác Hà hôm qua 92
@@ -12255,7 +12255,7 @@ visaid	Huyết áp của ông hôm nay một trăm ba mươi	Huyết áp của �
 visaid	Mạch của bà bây giờ tám mươi hai	Mạch của bà bây giờ 82
 visaid	Nhịp tim của ông hôm qua chín sáu	Nhịp tim của ông hôm qua 96
 visaid	Nhịp thở của bà lúc nãy hai mươi	Nhịp thở của bà lúc nãy 20
-visaid	Thay ga giường năm giúp em	Hãy thay ga giường số 5
+visaid	Thay ga giường năm giúp em	Hãy thay ga trải giường số 5
 visaid	Oxy của bác chiều nay 92	SpO2 của bác chiều nay 92
 visaid	Cân nặng bác Hà sáng nay năm hai ký	Cân nặng bác Hà sáng nay 52 kg
 visaid	Huyết áp bác phòng 203 là 98/60 mmHg	Huyết áp của bác phòng 203 là 98/60 mmHg
@@ -12319,7 +12319,7 @@ visaid	Cơm của phòng năm đâu	Cơm của phòng 5 đâu
 visaid	Nhiệt độ của cụ sáng nay 37,2 độ	Thân nhiệt của cụ sáng nay 37,2 độ
 visaid	Nhịp tim bác giường 3 là 110	Nhịp tim của bác giường số 3 là 110
 visaid	Oxy bác Hà hôm nay chín hai	SpO2 bác Hà hôm nay 92
-visaid	Thay ga giường bảy giúp em	Hãy thay ga giường số 7
+visaid	Thay ga giường bảy giúp em	Hãy thay ga trải giường số 7
 visaid	Giường số 2 hết nước	Giường số 2 hết nước
 visaid	Nhịp thở bác Hà sáng nay 20	Nhịp thở bác Hà sáng nay 20
 visaid	Nhịp thở là 18 lần một phút	Nhịp thở là 18 lần một phút
@@ -12426,7 +12426,7 @@ visaid	Em muốn xin nghỉ bù.	Em muốn xin 代休.
 visaid	Mai em nghỉ bù.	Ngày mai em 代休.
 visaid	Mùa hè có thưởng không?	Mùa hè có tiền thưởng không?
 visaid	Năm nay được thưởng bao nhiêu?	Năm nay được tiền thưởng bao nhiêu?
-visaid	Bao giờ có thưởng?	Bao giờ có tiền thưởng?
+visaid	Bao giờ có thưởng?	Khi nào có tiền thưởng?
 visaid	Bác được thưởng một chuyến du lịch.	Bác được thưởng một chuyến du lịch.
 visaid	Em thích thưởng thức trà.	Em thích thưởng thức trà.
 visaid	Lương thực lĩnh được bao nhiêu?	手取り được bao nhiêu?
@@ -12593,7 +12593,7 @@ visaid	Oxy bác giường mười hai chín lăm	Oxy của bác giường số 1
 visaid	Oxy bác giường mười hai là chín lăm	Oxy của bác giường số 12 là 95
 visaid	Bác giường mười hai sốt	Bác giường số 12, sốt
 visaid	Bác giường hai mươi lăm ăn rồi	Bác giường số 25 đã ăn rồi
-visaid	Thay ga giường hai mươi mốt	Thay ga giường số 21
+visaid	Thay ga giường hai mươi mốt	Thay ga trải giường số 21
 visaid	Phòng mười hai người	Phòng 12 người
 visaid	Phòng mười hai gọi chuông	Phòng 12 gọi chuông
 visaid	Mua giường mười hai triệu	Mua giường mười hai triệu
@@ -12727,7 +12727,7 @@ visaid	Y tá tiêm chưa?	Y tá đã tiêm chưa?
 visaid	Bác sỹ khám chưa ạ?	Bác sỹ đã khám chưa ạ?
 visaid	Hôm nay bác sĩ khám chưa?	Hôm nay bác sĩ khám chưa?
 visaid	Bác sĩ sắp đến chưa?	Bác sĩ sắp đến chưa?
-visaid	Bác sĩ cho bác ăn chưa?	Bác sĩ đã cho bác ăn chưa?
+visaid	Bác sĩ cho bác ăn chưa?	Bác sĩ đã cho phép bác ăn chưa?
 visaid	Điều dưỡng thay băng chưa?	Điều dưỡng đã thay băng chưa?
 visaid	Bác ăn cơm chưa?	Bác đã ăn cơm chưa?
 visaid	Em gái đến chưa?	Em gái đã đến chưa?
@@ -12823,3 +12823,2606 @@ whone	窓だけは、まだ閉めていないのですか？	窓だけは、ま�
 whovi	窓だけは、まだ閉めていないのですか？	窓だけは、まだ閉めていないのですか？
 whone	窓だけ、閉めていないのですか？	窓だけ、閉めていないのですか？
 whovi	窓だけ、閉めていないのですか？	窓だけは、閉めていないのですか？
+visaid	Ca sau ai làm?	次のシフト ai làm?
+visaid	Ca trước ai làm?	前のシフト ai làm?
+visaid	Ca này ai làm?	今のシフト ai làm?
+visaid	Ca sáng ai làm?	朝のシフト ai làm?
+visaid	Ca đêm nay ai làm?	Ca đêm nay ai làm?
+visaid	Ca chiều có mấy người?	Ca chiều có mấy người?
+visaid	Ca sáng có mấy người?	朝のシフト có mấy người?
+visaid	Ca sau có mấy người?	次のシフト có mấy người?
+visaid	Ca của em từ mấy giờ?	シフト của em từ mấy giờ?
+visaid	Ca của em mấy giờ bắt đầu?	シフト của em mấy giờ bắt đầu?
+visaid	Ca của chị Lan đến mấy giờ?	シフト của chị Lan mấy giờ kết thúc?
+visaid	Ca sau thiếu người.	次のシフト thiếu người.
+visaid	Ca này bận quá.	今のシフト bận quá.
+visaid	Ca trước có bàn giao gì không?	前のシフト có bàn giao gì không?
+visaid	Người ca sau đến chưa?	Người ca sau đến chưa?
+visaid	Em làm ca nào?	Em làm ca nào?
+visaid	Ca nào em cũng làm được.	シフト nào em cũng làm được.
+visaid	Tuần sau em làm ca gì?	Tuần sau em làm ca gì?
+visaid	Ca hôm nay xong rồi.	シフト hôm nay xong rồi.
+visaid	Một ca mấy tiếng?	Một シフト mấy tiếng?
+visaid	Để em xem.	Em sẽ xem thử.
+visaid	Để em xem lại.	Em sẽ xem lại.
+visaid	Để em xem vết thương.	Em sẽ xem vết thương.
+visaid	Để em xem tay bác.	Em sẽ xem tay bác.
+visaid	Để em xem lịch đã.	Em sẽ xem lịch.
+visaid	Để em xem có thuốc không.	Em sẽ xem có thuốc không.
+visaid	Để con xem cho.	Em sẽ xem cho.
+visaid	Để tôi xem lại.	Tôi sẽ xem lại.
+visaid	Để em coi thử.	Để em coi thử.
+visaid	Để em xem thử rồi báo chị.	Để em xem thử rồi báo chị.
+visaid	Để em xem huyết áp bác thế nào.	Để em xem huyết áp bác thế nào.
+visaid	Để em xem giúp bác.	Em sẽ xem cho bác.
+visaid	Em tưởng hôm nay nghỉ.	Em cứ tưởng hôm nay nghỉ.
+visaid	Em tưởng bác ngủ rồi.	Em cứ tưởng bác ngủ rồi.
+visaid	Tôi tưởng chị biết rồi.	Tôi cứ tưởng chị biết rồi.
+visaid	Em tưởng là chị làm rồi.	Em cứ tưởng là chị làm rồi.
+visaid	Em tưởng bác không ăn được cá.	Em cứ tưởng bác không ăn được cá.
+visaid	Em tưởng hôm nay chị trực.	Em cứ tưởng hôm nay chị trực.
+visaid	Em tưởng thuốc này uống sau ăn.	Em cứ tưởng thuốc này uống sau ăn.
+visaid	Cháu tưởng bà về rồi.	Cháu cứ tưởng bà đã về nhà rồi.
+visaid	Tưởng chị về rồi.	Tôi cứ tưởng là chị đã về nhà rồi.
+visaid	Bác tưởng em là con gái bác.	Bác tưởng em là con gái bác.
+visaid	Em tưởng mai mới họp.	Em cứ tưởng ngày mai mới họp.
+visaid	Em không tưởng tượng được.	Em không tưởng tượng được.
+visaid	Chị Lan nhờ em trực thay.	Chị Lan bảo tôi là hãy làm thay giúp.
+visaid	Trưởng phòng nhờ em báo lại.	課長 bảo tôi là hãy báo lại giúp.
+visaid	Con gái bác nhờ em mua.	Con gái bác bảo tôi là hãy đi mua giúp.
+visaid	Bác nhờ em mở cửa sổ.	Bác bảo tôi là hãy mở cửa sổ giúp.
+visaid	Bác Tanaka nhờ em gọi điện cho con.	Bác Tanaka bảo tôi là hãy gọi điện cho con giúp.
+visaid	Y tá nhờ em đo nhiệt độ.	Y tá bảo tôi là hãy đo nhiệt độ giúp.
+visaid	Anh Nam nhờ em đưa cái này cho chị.	Anh Nam bảo tôi là hãy đưa cái này cho chị giúp.
+visaid	Người nhà nhờ em gửi lời cảm ơn.	Gia đình bảo tôi là hãy gửi lời cảm ơn giúp.
+visaid	Bác nhờ em lấy hộ cái kính.	Bác bảo tôi là hãy mang cái kính đến cho bác.
+visaid	Em nhờ chị Lan làm giúp.	Chị Lan hãy làm.
+visaid	Em nhờ bác sĩ khám rồi.	Em nhờ bác sĩ khám rồi.
+visaid	Chị ấy nhờ em nói lại với chị.	Chị ấy bảo tôi là hãy truyền đạt lại điều này cho chị.
+visaid	Hôm nay đông quá.	Hôm nay đông người quá.
+visaid	Trên tàu đông quá.	Trên tàu đông người quá.
+visaid	Bệnh viện đông lắm.	Bệnh viện đông người lắm.
+visaid	Phòng chờ đông quá.	Phòng chờ đông người quá.
+visaid	Siêu thị đông lắm.	Siêu thị đông người lắm.
+visaid	Xe buýt đông quá, em không lên được.	Xe buýt đông người quá, em không lên được.
+visaid	Hôm nay nhà ăn đông thế.	Hôm nay nhà ăn đông người thế.
+visaid	Máu đông rồi.	Máu đông rồi.
+visaid	Mùa đông lạnh quá.	Mùa đông lạnh quá.
+visaid	Khách đông quá.	Khách đông quá.
+visaid	Bác được ăn cơm rồi.	Bác được phép ăn cơm rồi.
+visaid	Bác được tắm rồi.	Bác được tắm rồi.
+visaid	Bác được về nhà rồi.	Bác được phép về nhà rồi.
+visaid	Bác được xuất viện rồi.	Bác được phép xuất viện rồi.
+visaid	Bác được uống nước rồi.	Bác được phép uống nước rồi.
+visaid	Bác được ra ngoài rồi.	Bác được phép ra ngoài rồi.
+visaid	Bác được tháo băng rồi.	Bác được tháo băng rồi.
+visaid	Em được nghỉ rồi.	Em được nghỉ rồi.
+visaid	Bác sĩ nói bác được ăn rồi.	Bác sĩ nói bác được ăn rồi.
+visaid	Bác được đi lại rồi.	Bác được phép đi lại rồi.
+visaid	Bị bao lâu rồi?	Bị từ khi nào?
+visaid	Bác đau bao lâu rồi?	Bác đau từ khi nào?
+visaid	Đau bao lâu rồi?	Đau từ khi nào?
+visaid	Bác bị thế này bao lâu rồi?	Bác bị thế này từ khi nào?
+visaid	Bác đau lưng bao lâu rồi?	Bác đau lưng từ khi nào?
+visaid	Bị sưng bao lâu rồi?	Bị sưng từ khi nào?
+visaid	Bác mệt bao lâu rồi?	Bác mệt từ khi nào?
+visaid	Chân bác đau bao lâu rồi?	Chân bác đau từ khi nào?
+visaid	Bao giờ bác khám?	Khi nào bác khám?
+visaid	Bao giờ em được nghỉ?	Khi nào em được nghỉ?
+visaid	Bao giờ xong?	Khi nào xong?
+visaid	Bao giờ con bác đến?	Bao giờ con bác đến?
+visaid	Bao giờ có lương?	Khi nào có lương?
+visaid	Bao giờ bác sĩ đến?	Khi nào bác sĩ đến?
+visaid	Bao giờ bác về?	Khi nào bác về?
+visaid	Bác về từ bao giờ?	Bác đã về khi nào?
+visaid	Bác ngã từ bao giờ?	Bác đã ngã khi nào?
+visaid	Bao giờ cũng đau.	Bao giờ cũng đau.
+visaid	Em chưa bao giờ làm việc này.	Em chưa bao giờ làm việc này.
+visaid	Bao giờ xong thì gọi em nhé.	Khi nào xong thì gọi em nhé.
+visaid	Để ở đâu ạ?	Đặt ở đâu ạ?
+visaid	Em để ở đây nhé.	Em sẽ đặt ở đây nhé.
+visaid	Em không biết để thuốc ở đâu.	Em không biết phải để thuốc ở đâu.
+visaid	Để cái này ở đâu ạ?	Cái này để ở đâu ạ?
+visaid	Khăn bẩn để ở đâu?	Khăn bẩn để ở đâu?
+visaid	Để lên bàn nhé.	Đặt lên bàn nhé.
+visaid	Để vào tủ lạnh nhé.	Để vào tủ lạnh nhé.
+visaid	Thuốc để trong tủ.	Thuốc để trong tủ.
+visaid	Đừng để ở đây.	Đừng đặt ở đây.
+visaid	Em để chìa khóa trên bàn rồi.	Em để chìa khóa trên bàn rồi.
+visaid	Để đó cho em.	Để việc đó cho em.
+visaid	Để đó em làm.	Để việc đó cho em.
+visaid	Bác tắm một mình được không?	Bác có tự tắm được không?
+visaid	Bác xuống giường một mình được không?	Bác tự ra khỏi giường được không?
+visaid	Bác ở nhà một mình được không?	Bác ở nhà một mình có sao không?
+visaid	Bác đi vệ sinh một mình được không?	Bác có tự đi vệ sinh được không?
+visaid	Bác đi lại một mình được không?	Bác tự đi được không?
+visaid	Bác mặc áo một mình được không?	Bác có tự mặc áo được không?
+visaid	Em về một mình được không?	Em về một mình được không?
+visaid	Em làm một mình được không?	Em làm một mình được không?
+visaid	Để bác tự ăn.	Cứ để bác ấy tự ăn.
+visaid	Để bác tự làm.	Cứ để bác ấy tự làm.
+visaid	Để bác ngủ thêm.	Cứ để bác ấy ngủ thêm.
+visaid	Để bác ấy nghỉ.	Cứ để bác ấy nghỉ.
+visaid	Để bà tự mặc áo.	Để bà tự mặc áo.
+visaid	Để ông ngồi một lúc.	Cứ để ông ấy ngồi một lúc.
+nesaid	कसले खाएको छैन, मलाई भन्नुहोस्।	कसले खाएको छैन, मलाई भन्नुहोस्।
+nesaid	कसले औषधि खाएको छैन, मलाई भन्नुहोस्।	कसले औषधि खाएको छैन, मलाई भन्नुहोस्।
+nesaid	कसले नुहाएको छैन?	कसले नुहाएको छैन?
+nesaid	कसले खाना खाएको छैन?	कसले खाना खाएको छैन?
+nesaid	कोको आएका छैनन्?	कोको आएका छैनन्?
+nesaid	को आएको छैन?	को आएको छैन?
+nesaid	कसलाई औषधि दिएको छैन?	कसलाई औषधि दिएको छैन?
+nesaid	कसको प्रेसर नापेको छैन?	कसको प्रेसर नापेको छैन?
+nesaid	कसले सही गरेको छैन?	कसले सही गरेको छैन?
+nesaid	कसले मास्क लगाएको छैन?	कसले मास्क लगाएको छैन?
+nesaid	आज को आएको छैन, भन्नुहोस्।	आज को आएको छैन, भन्नुहोस्।
+nesaid	कसले हात धोएको छैन?	कसले हात धोएको छैन?
+nesaid	दुखे पनि खानुभयो।	दुखे पनि खानुभयो।
+nesaid	दुखे पनि हिँड्नुभयो।	दुखे पनि हिँड्नुभयो।
+nesaid	दुखे पनि भन्नुभएन।	दुखे पनि भन्नुभएन।
+nesaid	मन नलागे पनि खानुहोस्।	मन नलागे पनि खानुहोस्।
+nesaid	खान मन नलागे पनि अलिकति खानुहोस्।	खान मन नलागे पनि अलिकति खानुहोस्।
+nesaid	भोक नलागे पनि खानुहोस्।	भोक नलागे पनि खानुहोस्।
+nesaid	निद्रा नलागे पनि सुत्नुहोस्।	निद्रा नलागे पनि सुत्नुहोस्।
+nesaid	गाह्रो भए पनि प्रयास गर्नुहोस्।	गाह्रो भए पनि प्रयास गर्नुहोस्।
+nesaid	नदुखे पनि औषधि खानुहोस्।	नदुखे पनि औषधि खानुहोस्।
+nesaid	थाके पनि काम गर्नुपर्छ।	थाके पनि काम गर्नुपर्छ।
+nesaid	बिरामी भए पनि आउनुभयो।	बिरामी भए पनि आउनुभयो।
+nesaid	राति भए पनि बोलाउनुहोस्।	राति भए पनि बोलाउनुहोस्।
+nesaid	तपाईंको कुन हो?	तपाईंको कुन हो?
+nesaid	यीमध्ये तपाईंको कुन हो?	यीमध्ये तपाईंको कुन हो?
+nesaid	तपाईंको चश्मा कुन हो?	तपाईंको चश्मा कुन हो?
+nesaid	तपाईंको झोला कुन हो?	तपाईंको झोला कुन हो?
+nesaid	तपाईंको जुत्ता कुन हो?	तपाईंको जुत्ता कुन हो?
+nesaid	उहाँको कुन हो?	उहाँको कुन हो?
+nesaid	उहाँको लुगा कुन हो?	उहाँको लुगा कुन हो?
+nesaid	तपाईंको कोठा कुन हो?	तपाईंको कोठा कुन हो?
+nesaid	तपाईंको छाता कुन हो?	तपाईंको छाता कुन हो?
+nesaid	मेरो कुन हो?	मेरो कुन हो?
+nesaid	राति निद्रा लाग्यो?	राति निद्रा लाग्यो?
+nesaid	हिजो राति निद्रा लाग्यो?	हिजो राति निद्रा लाग्यो?
+nesaid	हिजो निद्रा लाग्यो?	हिजो निद्रा लाग्यो?
+nesaid	राति राम्रो निद्रा लाग्यो?	राति राम्रो निद्रा लाग्यो?
+nesaid	तपाईंलाई राति निद्रा लाग्यो?	तपाईंलाई राति निद्रा लाग्यो?
+nesaid	मलाई निद्रा लाग्यो।	मलाई निद्रा लाग्यो।
+nesaid	राति निद्रा लागेन।	राति निद्रा लागेन।
+nesaid	दिउँसो निद्रा लाग्यो?	दिउँसो निद्रा लाग्यो?
+nesaid	औषधि मात्र खानुभएको छैन।	औषधि मात्र खानुभएको छैन।
+nesaid	तनाकाजीले मात्र खानुभयो।	तनाकाजीले मात्र खानुभयो।
+nesaid	तनाकाजी मात्र जानुभएन।	तनाकाजी मात्र जानुभएन।
+nesaid	साकीजीले मात्र नुहाउनुभएको छैन।	साकीजीले मात्र नुहाउनुभएको छैन।
+nesaid	एउटा कोठा मात्र बाँकी छ।	एउटा कोठा मात्र बाँकी छ।
+nesaid	उहाँले मात्र थाहा पाउनुभएन।	उहाँले मात्र थाहा पाउनुभएन।
+nesaid	भात मात्र खानुभयो।	भात मात्र खानुभयो।
+nesaid	पानी मात्र पिउनुहुन्छ।	पानी मात्र पिउनुहुन्छ।
+visaid	Ca tối ai làm?	夜勤 ai làm?
+visaid	Ca sau mấy giờ bắt đầu?	次のシフト mấy giờ bắt đầu?
+visaid	Ca sáng thiếu một người.	朝のシフト thiếu một người.
+visaid	Ca trước bận lắm.	前のシフト bận lắm.
+visaid	Ca sau đến chưa?	次のシフト đã đến chưa?
+visaid	Ca này còn ai chưa ăn?	今のシフトの人で ai vẫn chưa ăn?
+visaid	Chị ơi, ca sau ai trực ạ?	Chị ơi, 次のシフト ai trực ạ?
+visaid	Ca của anh Nam mấy giờ kết thúc?	シフト của anh Nam mấy giờ kết thúc?
+visaid	Ca của em hôm nào?	シフト của em hôm nào?
+visaid	Ca sáng làm từ mấy giờ?	朝のシフト làm từ mấy giờ?
+visaid	Mỗi ca mấy tiếng?	Mỗi シフト mấy tiếng?
+visaid	Ca sau có những ai?	次のシフト có những ai?
+visaid	Ca trước quên khóa cửa.	前のシフト quên không khóa cửa.
+visaid	Ca của chị Hoa đến mấy giờ ạ?	シフト của chị Hoa mấy giờ kết thúc ạ?
+visaid	Ca hôm nay có mấy người?	シフト hôm nay có mấy người?
+visaid	Để em xem sổ.	Em sẽ xem sổ.
+visaid	Để em xem lịch của bác.	Em sẽ xem lịch của bác.
+visaid	Để tôi xem ai trực hôm nay.	Tôi sẽ xem ai trực hôm nay.
+visaid	Để em xem đã.	Em sẽ xem thử.
+visaid	Để em coi lại giấy tờ.	Em sẽ xem lại giấy tờ.
+visaid	Để cháu xem lưng bà.	Cháu sẽ xem lưng bà.
+visaid	Đợi em chút, để em xem.	Hãy đợi tôi chút. em sẽ xem thử.
+visaid	Để em xem nhiệt độ phòng.	Em sẽ xem nhiệt độ phòng.
+visaid	Để em xem trong tủ có tã không.	Em sẽ xem trong tủ có tã không.
+visaid	Để em xem chân bác.	Em sẽ xem chân bác.
+visaid	Em tưởng bác uống thuốc rồi.	Em cứ tưởng bác uống thuốc rồi.
+visaid	Em tưởng chị nghỉ hôm nay.	Em cứ tưởng chị nghỉ hôm nay.
+visaid	Tôi tưởng họp lúc 3 giờ.	Tôi cứ tưởng họp lúc 3 giờ.
+visaid	Em tưởng phòng này trống.	Em cứ tưởng phòng này trống.
+visaid	Cháu tưởng bà đang ngủ.	Cháu cứ tưởng bà đang ngủ.
+visaid	Em tưởng anh Nam làm rồi.	Em cứ tưởng anh Nam làm rồi.
+visaid	Tưởng hết giấy rồi.	Tôi cứ tưởng là hết giấy rồi.
+visaid	Em tưởng bà Sato về rồi.	Em cứ tưởng bà Sato đã về nhà rồi.
+visaid	Tôi tưởng hôm nay là thứ sáu.	Tôi cứ tưởng hôm nay là thứ Sáu.
+visaid	Em tưởng chị ấy là y tá.	Em cứ tưởng chị ấy là y tá.
+visaid	Chị Mai nhờ em lau bàn.	Chị Mai bảo tôi là hãy lau bàn giúp.
+visaid	Bà Sato nhờ em tìm kính.	Bà Sato bảo tôi là hãy tìm kính giúp.
+visaid	Anh Tuấn nhờ em mang giấy đến.	Anh Tuấn bảo tôi là hãy mang giấy đến giúp.
+visaid	Trưởng phòng nhờ em gọi anh.	課長 bảo tôi là hãy gọi anh đến.
+visaid	Bác sĩ nhờ em lấy nước tiểu của bác.	Bác sĩ bảo tôi là hãy lấy nước tiểu của bác giúp.
+visaid	Chị Lan nhờ em trông phòng 2.	Chị Lan bảo tôi là hãy trông phòng 2 giúp.
+visaid	Con dâu bác nhờ em thay quần áo cho bác.	Con dâu bác bảo tôi là hãy thay quần áo cho bác giúp.
+visaid	Hôm qua chị Hoa nhờ em gửi thư.	Hôm qua chị Hoa bảo tôi là hãy gửi thư giúp.
+visaid	Bác Suzuki nhờ em đọc báo.	Bác Suzuki bảo tôi là hãy đọc báo giúp.
+visaid	Y tá nhờ chị gọi bác sĩ.	Y tá nói là chị hãy gọi bác sĩ giúp.
+visaid	Chị Lan nhờ anh sửa cái giường.	Chị Lan nói là anh hãy sửa cái giường giúp.
+visaid	Người nhà nhờ em chụp ảnh bác.	Gia đình bảo tôi là hãy chụp ảnh của bác.
+visaid	Chị ấy nhờ em giữ con.	Chị ấy bảo tôi là hãy giữ con giúp.
+visaid	Gia đình bác nhờ em báo khi bác ăn ít.	Gia đình bác nhờ em báo khi bác ăn ít.
+visaid	Bác Tanaka nhờ chị đỡ dậy.	Bác Tanaka nói là chị hãy đỡ ngồi dậy giúp.
+visaid	Chị Hoa nhờ em dịch tờ giấy này.	Chị Hoa bảo tôi là hãy dịch tờ giấy này giúp.
+visaid	Sao hôm nay đông thế?	Sao hôm nay đông người thế?
+visaid	Chợ đông quá.	Chợ đông người quá.
+visaid	Phòng khám đông lắm, phải chờ lâu.	Phòng khám đông người lắm, phải chờ lâu.
+visaid	Cuối tuần đông lắm.	Cuối tuần đông người lắm.
+visaid	Đông quá, mình đi chỗ khác đi.	Đông người quá, chúng ta đi chỗ khác đi.
+visaid	Nhà ăn đông quá.	Nhà ăn đông người quá.
+visaid	Bác được uống nước rồi ạ.	Bác được phép uống nước rồi ạ.
+visaid	Bà được về nhà rồi đấy.	Bà được phép về nhà rồi đấy.
+visaid	Ông được ra ngoài rồi.	Ông được phép ra ngoài rồi.
+visaid	Bác được ngồi dậy rồi.	Bác được phép ngồi dậy rồi.
+visaid	Hôm nay bác được ăn cháo rồi.	Hôm nay bác được phép ăn cháo rồi.
+visaid	Bác được xuống giường rồi nhé.	Bác được phép xuống giường rồi nhé.
+visaid	Bà bị ngứa bao lâu rồi?	Bà bị ngứa từ khi nào?
+visaid	Bác ho bao lâu rồi ạ?	Bác ho từ khi nào ạ?
+visaid	Tay bác tê bao lâu rồi?	Tay bác tê từ khi nào?
+visaid	Bác mất ngủ bao lâu rồi?	Bác mất ngủ từ khi nào?
+visaid	Bị sốt bao lâu rồi?	Đã bao lâu kể từ khi bắt đầu sốt?
+visaid	Bác bị táo bón bao lâu rồi?	Bác bị táo bón từ khi nào?
+visaid	Bác chóng mặt bao lâu rồi?	Bác chóng mặt từ khi nào?
+visaid	Đầu bác đau bao lâu rồi?	Đầu bác đau từ khi nào?
+visaid	Bao giờ bà ngủ?	Khi nào bà ngủ?
+visaid	Bao giờ em được về?	Khi nào em được về?
+visaid	Bao giờ thì có kết quả?	Khi nào thì có kết quả?
+visaid	Bao giờ chị nghỉ?	Khi nào chị nghỉ?
+visaid	Bao giờ bác xuất viện?	Khi nào bác xuất viện?
+visaid	Bác dậy từ bao giờ?	Bác đã dậy khi nào?
+visaid	Bao giờ đến giờ ăn?	Khi nào đến giờ ăn?
+visaid	Bao giờ họp?	Khi nào họp?
+visaid	Để xe lăn ở đâu?	Đặt xe lăn ở đâu?
+visaid	Để rác ở đâu ạ?	Rác để ở đâu ạ?
+visaid	Em để tạm ở đây nhé.	Em sẽ đặt cái này tạm ở đây nhé.
+visaid	Không biết để giày ở đâu.	Không biết phải để giày ở đâu.
+visaid	Để cái ghế này ở đâu?	Đặt cái ghế này ở đâu?
+visaid	Để đây cho em.	Để việc này cho em.
+visaid	Để lên kệ nhé.	Đặt lên kệ nhé.
+visaid	Không được để ở đó.	Không được đặt ở đó.
+visaid	Để đấy cho tôi.	Để việc đó cho tôi.
+visaid	Em để cái này ở đâu ạ?	Cái này để ở đâu ạ?
+visaid	Để đồ này ở đâu?	Đồ này để ở đâu?
+visaid	Để quần áo sạch ở đâu ạ?	Đặt quần áo sạch ở đâu ạ?
+visaid	Bà gội đầu một mình được không?	Bà có tự gội đầu được không?
+visaid	Ông thay quần áo một mình được không?	Ông có tự thay quần áo được không?
+visaid	Bác ăn một mình được không?	Bác có tự ăn được không?
+visaid	Bác uống thuốc một mình được không ạ?	Bác có tự uống thuốc được không ạ?
+visaid	Bà đi một mình được không?	Bà tự đi được không?
+visaid	Bà ở nhà một mình được không?	Bà ở nhà một mình có sao không?
+visaid	Để ông tự đi.	Cứ để ông ấy tự đi bộ.
+visaid	Để bà ngủ thêm một chút.	Cứ để bà ấy ngủ thêm một chút.
+visaid	Để bác nghỉ một lúc.	Cứ để bác ấy nghỉ một lúc.
+visaid	Để bà nằm một lúc.	Cứ để bà ấy nằm một lúc.
+visaid	Để cụ tự uống.	Cứ để cụ ấy tự uống.
+visaid	Buổi họp đến mấy giờ ạ?	Buổi họp mấy giờ kết thúc ạ?
+visaid	Giờ thăm bệnh đến mấy giờ?	Giờ thăm bệnh mấy giờ kết thúc?
+visaid	Buổi lễ đến mấy giờ?	Buổi lễ mấy giờ kết thúc?
+nesaid	कसले पानी पिएको छैन?	कसले पानी पिएको छैन?
+nesaid	कसले ब्रेकफास्ट खाएको छैन?	कसले ब्रेकफास्ट खाएको छैन?
+nesaid	कसले कोठा सफा गरेको छैन?	कसले कोठा सफा गरेको छैन?
+nesaid	कसले हस्ताक्षर गरेको छैन, भन्नुहोस्।	कसले हस्ताक्षर गरेको छैन, भन्नुहोस्।
+nesaid	कसलाई खाना दिएको छैन?	कसलाई खाना दिएको छैन?
+nesaid	कसलाई फोन गरेको छैन?	कसलाई फोन गरेको छैन?
+nesaid	आज कसले औषधि खाएको छैन?	आज कसले औषधि खाएको छैन?
+nesaid	कसले अझै नुहाएको छैन, मलाई भन्नुहोस्।	कसले अझै नुहाएको छैन, मलाई भन्नुहोस्।
+nesaid	कसले दाँत माझेको छैन?	कसले दाँत माझेको छैन?
+nesaid	कसले कागज बुझाएको छैन?	कसले कागज बुझाएको छैन?
+nesaid	को को आएको छैन?	को को आएको छैन?
+nesaid	हिजो को आएको छैन?	हिजो को आएको छैन?
+nesaid	को आएको छैन, मलाई बताउनुहोस्।	को आएको छैन, मलाई बताउनुहोस्।
+nesaid	कसले ज्वरो नापेको छैन?	कसले ज्वरो नापेको छैन?
+nesaid	कसले औषधि खानुभएको छैन, लेख्नुहोस्।	कसले औषधि खानुभएको छैन, लेख्नुहोस्।
+nesaid	कसलाई अझै भनेको छैन?	कसलाई अझै भनेको छैन?
+nesaid	कसले लुगा फेरेको छैन?	कसले लुगा फेरेको छैन?
+nesaid	कसले काम सकेको छैन?	कसले काम सकेको छैन?
+nesaid	दुखे पनि उठ्नुभयो।	दुखे पनि उठ्नुभयो।
+nesaid	दुखे पनि सुत्नुभयो।	दुखे पनि सुत्नुभयो।
+nesaid	थाके पनि काम गर्नुभयो।	थाके पनि काम गर्नुभयो।
+nesaid	मन नलागे पनि अलिकति खानुहोस्।	मन नलागे पनि अलिकति खानुहोस्।
+nesaid	दुखे पनि भनेन।	दुखे पनि भनेन।
+nesaid	मन नलागे पनि खानुपर्छ।	मन नलागे पनि खानुपर्छ।
+nesaid	यसमध्ये तपाईंको कुन हो?	यसमध्ये तपाईंको कुन हो?
+nesaid	तपाईँको चश्मा कुन हो?	तपाईँको चश्मा कुन हो?
+nesaid	राईजीले मात्र आउनुभयो।	राईजीले मात्र आउनुभयो।
+nesaid	सातोजीले मात्र खानुभएन।	सातोजीले मात्र खानुभएन।
+nesaid	लानजीले मात्र काम गर्नुभयो।	लानजीले मात्र काम गर्नुभयो।
+nesaid	सही गर्न बाँकी छ।	सही गर्न बाँकी छ।
+nesaid	सही गर्न नबिर्सनुहोस्।	सही गर्न नबिर्सनुहोस्।
+nesaid	सही नगरेको कागज कहाँ छ?	सही नगरेको कागज कहाँ छ?
+visaid	Ca này còn nước không?	Ca này còn nước không?
+visaid	Ca sau là ca mổ.	Ca sau là ca mổ.
+visaid	Ca của con trai tôi thế nào?	Ca của con trai tôi thế nào?
+visaid	Bác Tanaka nhờ chị Lan mua thuốc.	Bác Tanaka nhờ chị Lan mua thuốc.
+visaid	Chị Lan nhờ em Hoa mua thuốc.	Chị Lan nhờ em Hoa mua thuốc.
+visaid	Chị Lan nhờ em nói với chị là mai chị ấy nghỉ.	Chị Lan nhờ em nói với chị là ngày mai chị ấy nghỉ.
+visaid	Chị Lan nhờ em làm gì?	Chị Lan nhờ em làm gì?
+visaid	Chị lan nhờ em lấy thuốc rồi.	Chị Lan bảo tôi là hãy lấy thuốc giúp.
+visaid	Lúc nãy chị Lan nhờ em đo huyết áp ạ.	Lúc nãy chị Lan bảo tôi là hãy đo huyết áp giúp ạ.
+visaid	Hôm nay chị Lan nhờ em trực thay.	Hôm nay chị Lan bảo tôi là hãy làm thay giúp.
+visaid	Tanaka san nhờ em mở cửa sổ.	Tanaka san bảo tôi là hãy mở cửa sổ giúp.
+visaid	Bác sĩ Tanaka nhờ anh gọi điện.	Bác sĩ Tanaka nói là anh hãy gọi điện giúp.
+visaid	bác yamada nhờ em gọi điện cho con.	bác Yamada bảo tôi là hãy gọi điện cho con giúp.
+visaid	Yamada xăng nhờ em mua báo.	Yamada san bảo tôi là hãy đi mua báo giúp.
+visaid	Để bác Tanaka ngủ thêm.	Cứ để bác Tanaka ngủ thêm.
+visaid	Bác Tanaka tắm một mình được không?	Bác Tanaka có tự tắm được không?
+visaid	Bác Tanaka được ăn cơm rồi.	Bác Tanaka được phép ăn cơm rồi.
+visaid	Bác Tanaka đau bao lâu rồi?	Bác Tanaka đau từ khi nào?
+visaid	Chị Lan có nhờ tôi sửa máy in.	Chị Lan bảo tôi là hãy sửa máy in giúp.
+visaid	Bài tập về nhà Toán dễ hơn tôi tưởng.	Bài tập về nhà Toán dễ hơn tôi tưởng.
+visaid	Tôi tưởng là bạn sẽ đổi ý.	Tôi cứ tưởng là bạn sẽ đổi ý.
+visaid	Bao giờ thì khỏi?	Khi nào thì khỏi?
+visaid	Cuối tuần đông lắm nên đi ngày thường thì hơn.	Cuối tuần đông người lắm nên đi ngày thường thì hơn.
+visaid	Bà Yamada nhờ em lấy chăn đi.	Bà Yamada nhờ em lấy chăn đi.
+visaid	Chị Lan muốn nhờ chị qua phòng 3.	Chị Lan nói là chị hãy qua phòng 3 giúp.
+nesaid	कसले पनि खाएको छैन।	कसले पनि खाएको छैन।
+nesaid	कसले के खाएको छैन?	कसले के खाएको छैन?
+nesaid	कसले औषधि खुवाएको छैन र किन?	कसले औषधि खुवाएको छैन र किन?
+nesaid	अझै को आएको छैन?	अझै को आएको छैन?
+nesaid	यमदाजीले मात्र खानुभयो।	यमदाजीले मात्र खानुभयो।
+nesaid	यहाँ सही गर्नुहोस्।	यहाँ सही गर्नुहोस्।
+nesaid	सही गरेको छैन।	सही गरेको छैन।
+nesaid	मन नलागे पनि गर्नुहोस्।	मन नलागे पनि गर्नुहोस्।
+visaid	Ca này nặng lắm.	Ca này nặng lắm.
+visaid	Cuộc họp đến mấy giờ?	Cuộc họp mấy giờ kết thúc?
+visaid	Em làm đến mấy giờ?	Em làm đến mấy giờ?
+visaid	Để em xem lại đã.	Em sẽ xem lại.
+visaid	Đợi chút, để tôi xem lại.	Đợi chút. tôi sẽ xem lại.
+visaid	Dễ hơn tôi tưởng.	Dễ hơn tôi tưởng.
+visaid	Em tưởng chị không biết à?	Em tưởng chị không biết à?
+visaid	Con gái bác nhờ em mua thuốc.	Con gái bác bảo tôi là hãy đi mua thuốc giúp.
+visaid	Chị ấy nhờ em trực thay.	Chị ấy bảo tôi là hãy làm thay giúp.
+visaid	Bà ấy nhờ em tìm kính hộ.	Bà ấy bảo tôi là hãy tìm kính giúp.
+visaid	Y tá nhờ em làm giúp việc này.	Y tá bảo tôi là hãy làm việc này giúp.
+visaid	Y tá nhờ em mua thuốc nhưng em quên mất.	Y tá bảo tôi là hãy đi mua thuốc giúp nhưng em quên mất.
+visaid	Y tá nhờ chị Lan mua thuốc.	Y tá nói là chị Lan hãy đi mua thuốc giúp.
+visaid	Y tá nhờ em làm gì?	Y tá nhờ em làm gì?
+visaid	Hôm nay bác được xuất viện rồi ạ.	Hôm nay bác được phép xuất viện rồi ạ.
+visaid	Bác ở đây bao lâu rồi?	Bác ở đây bao lâu rồi?
+visaid	Để khăn bẩn ở đâu?	Đặt khăn bẩn ở đâu?
+visaid	Để bác ngủ thêm nhé.	Để bác ngủ thêm nhé.
+visaid	Ca sớm ai làm?	早番 ai làm?
+visaid	Ca sớm ngày mai có mấy người?	早番 ngày mai có mấy người?
+visaid	Ca ngày có mấy người?	日勤 có mấy người?
+visaid	Ca ngày mai ai làm?	Ca ngày mai ai làm?
+visaid	Ca tối mệt lắm.	夜勤 mệt lắm.
+visaid	Ca tối nay có mấy người?	シフト tối nay có mấy người?
+visaid	Ca thứ hai có mấy người?	シフト thứ Hai có mấy người?
+visaid	Ca mổ sớm có mấy người?	Ca mổ sớm có mấy người?
+visaid	Em đặt tạm ở đây nhé.	Em sẽ đặt cái này tạm ở đây nhé.
+visaid	Em để tạm ở đây được không ạ?	Em để tạm cái này ở đây được không ạ?
+visaid	Chị để tạm ở đây nhé.	Chị để cái này tạm ở đây nhé.
+visaid	Cứ để đây cho em.	Để việc này cho em.
+visaid	Cứ để đó em làm cho.	Để việc đó cho em.
+visaid	Chị ơi, để đó em làm.	Chị ơi, cứ để việc đó cho em.
+visaid	Thôi, để đó cháu làm.	Thôi, để việc đó cho cháu.
+visaid	Cho bà uống thuốc sáng hai, trưa một, tối hai.	Hãy cho bà uống thuốc sáng hai viên, trưa một viên, tối hai viên.
+visaid	Thuốc tối hai viên.	夜の薬 hai viên.
+visaid	Để đây nhé.	Đặt ở đây nhé.
+visaid	Người nhà nhờ em gọi bác sĩ.	Gia đình bảo tôi là hãy gọi bác sĩ giúp.
+visaid	Người nhà bác Tanaka nhờ em mua tã.	Người nhà bác Tanaka bảo tôi là hãy đi mua tã giúp.
+visaid	Con gái bác Tanaka nhờ em mua tã.	Con gái bác Tanaka bảo tôi là hãy đi mua tã giúp.
+visaid	Chị Lan xin lỗi em.	Chị Lan nói xin lỗi em.
+visaid	Em xin lỗi chị Lan rồi.	Tôi đã xin lỗi chị Lan rồi.
+visaid	Em xin lỗi chị Lan.	Chị Lan ơi, tôi xin lỗi ạ.
+visaid	Chị xin lỗi em nhé.	Chị xin lỗi em nhé.
+visaid	Em bảo chị Lan rồi.	Tôi đã nói với chị Lan rồi.
+visaid	Em bảo chị Lan lấy thuốc.	Tôi đã bảo chị Lan lấy thuốc.
+visaid	Quản lý bảo em ở lại.	マネージャー bảo tôi là hãy ở lại.
+visaid	Quản lý không cho em nghỉ.	マネージャー không cho em nghỉ.
+visaid	Sếp cho em về trước.	Sếp đã cho tôi về sớm.
+visaid	Sếp cho em nghỉ thứ hai.	Sếp đã cho tôi nghỉ thứ Hai.
+visaid	Sếp cho em nghỉ nhé?	Sếp cho em nghỉ nhé?
+visaid	Chị Lan mượn em cái ô.	Chị Lan đã mượn cái ô từ tôi.
+visaid	Em cho chị Lan mượn tiền.	Chị Lan đã vay tiền từ tôi.
+visaid	Em cho chị mượn cái ô nhé.	Em cho chị mượn cái ô nhé.
+visaid	Chị Lan hỏi em mấy giờ họp.	Chị Lan đã hỏi tôi mấy giờ họp.
+visaid	Chị hỏi em mấy giờ họp à?	Chị hỏi em mấy giờ họp à?
+visaid	Chị Lan xin em số điện thoại.	Chị Lan đã hỏi tôi số điện thoại.
+visaid	Chị Hoa chúc em ngủ ngon.	Chị Hoa đã chúc tôi ngủ ngon.
+visaid	Bác sĩ cho bác về.	Bác sĩ đã cho phép bác về nhà.
+visaid	Bác sĩ chưa cho bác ăn.	Bác sĩ vẫn chưa cho phép bác ăn.
+visaid	Bác sĩ cho bác thuốc.	Bác sĩ cho bác thuốc.
+visaid	Con bác gửi quà cho bác.	Con bác đã gửi quà cho bác.
+visaid	Em chỉ chị Lan cách làm.	Tôi đã chỉ cho chị Lan cách làm.
+visaid	Chị chỉ em cách làm nhé.	Hãy chỉ cho tôi cách làm.
+visaid	Chị Lan trông con giúp em.	Chị Lan hãy trông con của tôi.
+visaid	Còn mỗi thuốc là chưa uống.	Chỉ có thuốc là chưa uống.
+visaid	Mỗi nước là bác không uống.	Chỉ có nước là bác không uống.
+visaid	Còn mỗi bác Sato chưa tắm.	Chỉ có bác Sato chưa tắm.
+visaid	Mỗi bác uống một viên.	Mỗi bác uống một viên.
+visaid	Mỗi bạn không được quá hai viên.	Mỗi bạn không được quá hai viên.
+visaid	Thuốc chiều uống chưa?	夕方の薬 uống chưa?
+visaid	Đừng quên thuốc tối nhé.	Đừng quên 夜の薬 nhé.
+visaid	Thuốc tối uống mấy viên?	Thuốc uống buổi tối uống mấy viên?
+visaid	Thuốc tối của bác Tanaka đâu?	夜の薬 của bác Tanaka ở đâu?
+visaid	Thuốc chiều nay chưa uống.	今日の夕方の薬 chưa uống.
+visaid	Bác uống thuốc tối qua rồi.	Bác uống 昨夜の薬 rồi.
+visaid	Thuốc buổi chiều uống lúc 14 giờ.	午後の薬 uống lúc 14 giờ.
+visaid	Còn mỗi thuốc tối là chưa uống.	Chỉ có 夜の薬 là chưa uống.
+visaid	Thuốc sáng hai viên, trưa một viên, tối hai viên.	Thuốc sáng hai viên, trưa một viên, tối hai viên.
+visaid	Thuốc sáng và tối khác nhau.	Thuốc buổi sáng và tối khác nhau.
+visaid	Liều thuốc tối đa là bao nhiêu?	Liều thuốc tối đa là bao nhiêu?
+visaid	Hiệu thuốc tối có mở không?	Hiệu thuốc tối có mở không?
+visaid	Bác hút thuốc buổi tối.	Bác hút thuốc buổi tối.
+visaid	Đừng quên thuốc trước khi ngủ nhé.	Đừng quên 寝る前の薬 nhé.
+visaid	Bác uống thuốc trước khi ngủ nhé.	Bác uống thuốc trước khi ngủ nhé.
+visaid	Thuốc trước bữa ăn uống mấy viên?	食前の薬 uống mấy viên?
+visaid	Em muốn đổi ca.	Em muốn đổi シフト.
+visaid	Chị đổi ca cho em nhé.	Chị hãy đổi シフト cho em nhé.
+visaid	Đổi ca sáng sang ca tối.	Đổi ca sáng sang ca tối.
+visaid	Bà Mori nhờ em lấy hộ điện thoại.	Bà Mori bảo tôi là hãy mang điện thoại đến cho bà.
+visaid	Bác Sato nhờ em lấy máu.	Bác Sato bảo tôi là hãy lấy máu giúp.
+visaid	Bà Mori nhờ em đỡ dậy.	Bà Mori bảo tôi là hãy đỡ ngồi dậy giúp.
+visaid	Ai quên khóa cửa vậy?	Ai đã quên không khóa cửa vậy?
+visaid	Đừng quên khóa cửa nhé.	Đừng quên khóa cửa nhé.
+visaid	Để bà tự đi.	Cứ để bà ấy tự đi bộ.
+visaid	Em không quên tắt đèn đâu.	Tôi không quên tắt đèn đâu.
+visaid	Em không quên khóa cửa phòng đâu.	Tôi không quên không khóa cửa phòng đâu.
+visaid	ca của em mấy giờ bắt đầu	シフト của em mấy giờ bắt đầu
+visaid	ca của anh nam mấy giờ kết thúc	シフト của anh Nam mấy giờ kết thúc
+visaid	ca nào em cũng làm được	シフト nào em cũng làm được
+visaid	ca sáng ai làm	朝のシフト ai làm
+visaid	ca của chị lan đến mấy giờ	シフト của chị Lan mấy giờ kết thúc
+visaid	ca này mệt quá ai đổi ca với em không	今のシフト mệt quá. Ai đổi シフト với em không
+visaid	bác đau bao lâu rồi	bác đau từ khi nào
+visaid	bác ngã từ bao giờ	bác đã ngã khi nào
+visaid	để cái này ở đâu ạ	cái này để ở đâu ạ
+visaid	để quần áo sạch ở đâu ạ	đặt quần áo sạch ở đâu ạ
+visaid	bác tắm một mình được không	bác có tự tắm được không
+visaid	bà ở nhà một mình được không ạ	bà ở nhà một mình có sao không ạ
+visaid	buổi họp đến mấy giờ ạ	buổi họp mấy giờ kết thúc ạ
+visaid	anh tuấn xin lỗi em rồi	anh Tuấn nói xin lỗi em rồi
+visaid	ông kato cảm ơn em nhiều	ông Kato nói cảm ơn em nhiều
+visaid	tôi xin lỗi chị ấy rồi	tôi đã xin lỗi chị ấy rồi
+visaid	bác ngã rồi xin lỗi bác	bác ngã rồi. Xin lỗi bác
+visaid	anh tuấn mượn em cái ô	anh Tuấn đã mượn cái ô từ tôi
+visaid	chị hoa vay em 5000 yên	chị Hoa đã vay 5000 yên từ tôi
+visaid	em cho anh tuấn vay tiền	anh Tuấn đã vay tiền từ tôi
+visaid	bà suzuki xin em một cốc nước	bà Suzuki đã xin tôi một cốc nước
+visaid	em xin phép chị hoa đổi ca	tôi đã xin chị Hoa cho đổi シフト
+visaid	em chỉ anh tuấn cách đo huyết áp	tôi đã chỉ cho anh Tuấn cách đo huyết áp
+visaid	anh tuấn chúc em mau khỏe	anh Tuấn đã chúc tôi mau khỏe
+visaid	con trai bác nhờ cháu nói lại với bác	con trai bác bảo tôi là hãy truyền đạt lại điều này cho bác
+visaid	chị ơi để đó em làm	chị ơi cứ để việc đó cho em
+visaid	dạ để đó em làm	dạ, để việc đó cho em
+visaid	thuốc tối của ông suzuki đâu ạ	夜の薬 của ông Suzuki ở đâu ạ
+visaid	Trở người cho bác hai tiếng một lần.	Làm 体位変換 cho bác cứ hai tiếng một lần.
+visaid	Kê gối dưới chân cho bà.	Đặt gối ở dưới 足 cho bà.
+visaid	Kê cao đầu giường lên.	Nâng cao đầu giường lên.
+visaid	Kéo khóa áo lên giúp ông.	Hãy kéo ファスナー áo lên giúp ông.
+visaid	Em khóa bánh xe rồi.	Em đã khóa phanh xe lăn rồi.
+visaid	Khóa phanh xe lăn lại đi.	Hãy khóa phanh xe lăn.
+visaid	Khóa phanh chưa?	Đã khóa phanh chưa?
+visaid	Gác chân lên đi bác.	Bác hãy gác chân lên.
+visaid	Truyền xong chưa?	点滴 xong chưa?
+visaid	Tháo răng giả ra ngâm nhé.	Tháo răng giả ra ngâm nước nhé.
+visaid	Ông trớ hết cơm ra rồi.	Ông nôn hết cơm ra rồi.
+visaid	Bà xì hơi suốt.	Bà おなら suốt.
+visaid	Bỉm đầy rồi.	Tã đầy rồi.
+visaid	Đưa vịt cho ông đi tiểu.	Đưa cho ông 尿器.
+visaid	Nhà em nuôi vịt.	Nhà em nuôi vịt.
+visaid	Bác són ra quần rồi.	Bác lỡ đi tiểu ra quần rồi.
+visaid	Bác chưa đi được, bụng hơi cứng.	Bác chưa đi ngoài được, bụng hơi cứng.
+visaid	Bác chưa đi được.	Bác chưa đi được.
+visaid	Thụt cho bác chưa?	浣腸 cho bác chưa?
+visaid	Bác ngứa lưng, gãi giúp với.	Bác ngứa lưng, 掻いて cho bác.
+visaid	Bác vã mồ hôi.	Bác ra rất nhiều mồ hôi.
+visaid	Bác vã mồ hôi lạnh.	Bác toát mồ hôi lạnh.
+visaid	Gọi mà bác không thưa.	Gọi tên mà bác không trả lời.
+visaid	Bác bước hụt.	Bác 足を踏み外しました.
+visaid	Bác ngậm cơm hoài không nuốt.	Bác ngậm cơm trong miệng mãi mà không nuốt.
+visaid	Pha đặc hơn một chút.	Hãy pha đặc hơn một chút.
+visaid	Bác chê cơm.	Bác không chịu ăn cơm.
+visaid	Bác chê cơm dở.	Bác chê cơm dở.
+visaid	Bác ăn được nửa bát.	Bác đã ăn nửa bát.
+visaid	Lau sàn chưa khô, coi chừng trơn.	Sàn nhà chưa khô, cẩn thận kẻo trượt.
+visaid	Cảm biến kêu hoài.	Cảm biến cứ kêu liên tục.
+visaid	Rơ lưỡi cho bác.	Vệ sinh lưỡi cho bác.
+visaid	Thay áo cho bác, mặc tay đau trước.	Thay áo cho bác, hãy mặc áo từ bên bị đau trước.
+visaid	Cởi tay lành trước.	Hãy cởi áo từ bên không bị đau trước.
+visaid	Vịn thanh này đứng lên nào.	Hãy bám vào thanh này rồi đứng dậy.
+visaid	Một hai ba, lên nào.	いち、に、さん, đứng lên nào.
+visaid	Bác xoay người lại giúp em.	Bác hãy đổi hướng người nhé.
+visaid	Bác nhắm mắt lại.	Bác hãy nhắm mắt lại.
+visaid	Bác hít vào thở ra.	Bác hãy hít vào, rồi thở ra.
+visaid	Bác nằm nghiêng sang trái.	Bác hãy nằm nghiêng sang trái.
+visaid	Bác đi nặng chưa?	Bác đã đi ngoài chưa?
+visaid	Bác ị mấy lần rồi?	Bác đi ngoài bao nhiêu lần rồi?
+visaid	Bác đi nhẹ ra tã.	Bác đi tiểu ra tã.
+visaid	Bác tè chưa?	Bác đã đi tiểu chưa?
+visaid	Bác muốn đi cầu.	Bác muốn 排便.
+visaid	Bác muốn đi cầu thang.	Bác muốn đi cầu thang.
+visaid	Bác bị lác đồng tiền.	Bác bị たむし.
+visaid	Bác bị nấm móng.	Bác bị 爪水虫.
+visaid	Lau khô chỗ kẽ tay.	Lau khô chỗ 指の間.
+visaid	Bác lúc nhớ lúc quên.	Bác có lúc nhớ, có lúc quên.
+visaid	Bác lẫn rồi, đừng cãi bác.	Bác bị 認知症 nên đừng cãi lại.
+visaid	Bác đuổi em ra ngoài.	Tôi bị bác ấy đuổi ra ngoài.
+visaid	Bác đánh em.	Tôi bị bác ấy đánh.
+visaid	Bác véo em.	Tôi bị bác ấy つねられました.
+visaid	Bác cào em.	Tôi bị bác ấy cào.
+visaid	Bác sờ ngực em.	Tôi bị bác ấy sờ ngực.
+visaid	Bác nhổ nước bọt vào em.	Tôi bị bác ấy nhổ nước bọt vào người.
+visaid	Bác bóp tay em.	Tôi bị bác ấy bóp chặt tay.
+visaid	Bác không cho em chạm vào người.	Bác không chịu để tôi chạm vào người.
+visaid	Bác nhầm em với con gái.	Tôi bị bác ấy nhầm với con gái.
+visaid	Bác quý em lắm.	Bác ấy quý tôi lắm.
+visaid	Bác cho em kẹo.	Bác ấy cho tôi kẹo.
+visaid	Cho em kẹo đi.	Hãy cho em kẹo đi.
+visaid	Bác quên tên em rồi.	Bác ấy quên tên tôi rồi.
+visaid	Bác nhớ con.	Bác thấy nhớ các con của mình.
+visaid	Bác buồn vì con không đến.	Bác ấy buồn vì các con không đến.
+visaid	Bác buồn vì phải ở viện.	Bác ấy buồn vì phải ở viện.
+visaid	Con bác bận không đến được.	Con của bác bận không đến được.
+visaid	Con bác sĩ Lan học lớp mấy?	Con của bác sĩ Lan học lớp mấy?
+visaid	Người nhà bác xin về sớm.	Người nhà bác xin 早退.
+visaid	Em xin về sớm.	Tôi về sớm được không ạ?
+visaid	Em xin về sớm hôm qua.	Em xin về sớm hôm qua.
+visaid	Bác có điện thoại.	Có điện thoại gọi cho bác.
+visaid	Bác được về nhà mấy hôm.	Bác được phép về nhà vài ngày.
+visaid	Bác mất hôm qua rồi.	Bác đã mất vào hôm qua.
+visaid	Kẹp nhiệt độ cho bác.	Đo nhiệt độ cho bác.
+visaid	Bác ăn qua ống.	Bác 経管栄養.
+visaid	Bơm sữa cho bác.	Cho bác 経管栄養.
+visaid	Bác giật ống ra.	Bác đã tự rút ống ra.
+visaid	Bác thắng cờ rồi.	Bác thắng 将棋 rồi.
+visaid	Em chơi cờ vua.	Em chơi cờ vua.
+visaid	Bác không nói.	Bác ấy không nói.
+visaid	Bác không đi được.	Bác không đi được.
+visaid	Gấp đồ.	Hãy gấp quần áo.
+visaid	Khóa cửa.	Hãy khóa cửa.
+visaid	Cho bác uống thuốc.	Hãy cho bác uống thuốc.
+visaid	Cho bác uống thuốc chưa?	Cho bác uống thuốc chưa?
+visaid	Cho bác ngồi dậy.	Hãy 起こして cho bác.
+visaid	Có ai chưa ăn cơm không?	Ai vẫn chưa ăn cơm?
+visaid	Tôi mắc tè quá.	Tôi muốn đi tiểu.
+visaid	Bác buồn đi ngoài không?	Bác có 便意 không?
+visaid	Con mắc ị quá.	Con có 便意.
+visaid	Bác mắc tiểu đường.	Bác mắc tiểu đường.
+visaid	Bác muốn tiểu.	Bác muốn đi tiểu.
+visaid	Ba ngày rồi bác chưa đi nhẹ.	Ba ngày rồi bác chưa tiểu.
+visaid	Bác đi tiêu mấy lần rồi?	Bác đi ngoài bao nhiêu lần rồi?
+visaid	Tôi nói mấy lần rồi.	Tôi nói mấy lần rồi.
+visaid	Đỡ lưng cho bác.	Hãy 支えて lưng cho bác.
+visaid	Bác gọi em.	Bác ấy gọi tên tôi.
+visaid	Lau nhà chưa khô, coi chừng té.	Sàn nhà chưa khô, cẩn thận kẻo trượt.
+visaid	Con bác Sơn năm nay học lớp mấy?	Con của bác Sơn năm nay học lớp mấy?
+visaid	bác có điện thoại	có điện thoại gọi cho bác.
+visaid	ba ngày rồi bác chưa đi ngoài	ba ngày rồi bác chưa đi ngoài
+visaid	bác nhổ ra đi ạ	bác hãy nhổ ra đi ạ
+visaid	đeo tạp dề vào đi em	em hãy đeo tạp dề vào
+visaid	vịn thanh này đứng lên nào	hãy bám vào thanh này rồi đứng dậy
+visaid	bà lạnh đắp thêm chăn	bà lạnh. Đắp thêm chăn
+visaid	bác nằm lệch rồi chỉnh lại	bác nằm lệch rồi. Hãy chỉnh lại tư thế
+visaid	nước nóng mở bên nào	nước nóng mở bên nào
+visaid	lau sàn chưa khô coi chừng trơn	sàn nhà chưa khô, cẩn thận kẻo trượt
+visaid	con chị lan năm nay học lớp mấy	con của chị Lan năm nay học lớp mấy
+visaid	bác gọi em	bác gọi em ạ?
+visaid	bà lạnh lùng với em lắm	bà ấy lạnh lùng với tôi lắm
+visaid	cửa mở rồi vào đi em	cửa mở rồi. Vào đi em
+visaid	Bác vịn vai em đứng lên nhé.	Bác hãy bám vào vai tôi rồi đứng dậy nhé.
+visaid	Bác nắm tay em đứng dậy nhé.	Bác hãy nắm tay tôi rồi đứng dậy nhé.
+visaid	Chị Lan có điện thoại.	Có điện thoại gọi cho chị Lan.
+visaid	Chị có điện thoại không?	Chị có điện thoại không?
+visaid	Bác buồn đi cầu mà không đi được.	Bác có 便意 mà không ra.
+visaid	mấy ngày rồi bác chưa tắm	mấy ngày nay bác chưa tắm
+visaid	Bà lạnh lùng với em lắm.	Bà ấy lạnh lùng với tôi lắm.
+visaid	Bác nhờ em chỉnh lại gối.	Bác bảo tôi là hãy chỉnh lại gối giúp.
+visaid	chị mai đi làm chưa	chị Mai đi làm chưa
+visaid	chị mai đi làm	chị ngày mai đi làm
+visaid	con cô mai học lớp mấy rồi	con của cô Mai học lớp mấy rồi
+visaid	bác lạnh chân lấy tất cho bác	bác bị lạnh chân. Hãy mang tất đến cho bác
+visaid	bác khát lấy nước cho bác	bác khát. Hãy mang nước đến cho bác
+visaid	bác nằm lệch chỉnh lại	bác nằm lệch. Hãy chỉnh lại tư thế
+visaid	gối lệch rồi chỉnh lại	gối lệch rồi. Chỉnh lại
+visaid	chăn rơi rồi đắp lại cho bác	chăn bị rơi xuống đất rồi. Đắp lại cho bác
+visaid	bác nóng tính lắm đừng cãi	bác nóng tính lắm. Đừng cãi lại
+visaid	bà mệt bỏ ăn	bà mệt bỏ ăn
+visaid	bác đau kéo dài mấy ngày nay	bác đau kéo dài mấy ngày nay
+visaid	bà đau lấy tay ôm bụng	bà đau lấy tay ôm bụng
+visaid	bác đau đầu lấy thuốc cho bác	bác đau đầu. Lấy thuốc cho bác
+nereq	कसले हात धोएन?	誰が हात नधोएको हो?
+nereq	कसले औषधि खाएन, मलाई भन्नुहोस्।	誰が औषधि नखाएको हो? मलाई भन्नुहोस्।
+nereq	कसलाई पानी दिनुभएन?	誰に पानी नदिएको हो?
+nereq	को आएन?	誰がまだ नआएको हो?
+nereq	आज को आएन?	誰が आज नआएको हो?
+nereq	को भोलि आउँदैन?	誰が भोलि नआउने हो?
+nereq	को हिँड्न सक्दैन?	誰が हिँड्न नसक्ने हो?
+nereq	को यहाँ छैन?	誰が यहाँ नभएको हो?
+nereq	आज को छैन?	誰が आज यहाँ नभएको हो?
+nereq	कसलाई थाहा छैन?	誰が थाहा नपाएको हो?
+nereq	कसको नाम छैन?	誰の नाम यहाँ छैन?
+nereq	कसलाई खाना चाहिँदैन?	誰に खाना नचाहिने हो?
+nereq	कसलाई पानी दिन मिल्दैन?	कसलाई पानी दिन हुँदैन?
+nereq	को मिटिङमा आएको छैन?	誰が मीटिङमा नआएको हो?
+nereq	को अझै फर्केको छैन?	誰がまだ नफर्केको हो?
+nereq	को घर गएको छैन?	誰がまだ घर नगएको हो?
+nereq	कसलाई ट्वाइलेट लगेको छैन?	誰を ट्वाइलेटमा नलगेको हो?
+nereq	कसलाई नुहाइदिएको छैन?	誰がまだ नुहाएको छैन?
+nereq	कसलाई औषधि खुवाएको छैन?	誰がまだ औषधि नखाएको हो?
+nereq	कसलाई उठाएको छैन?	誰を निद्राबाट नउठाएको हो?
+nereq	कसले साँचो फर्काएको छैन?	誰が चाबी नफर्काएको हो?
+nereq	कसले अनुमति लिएको छैन?	誰が 許可 नलिएको हो?
+nereq	कसलाई फोन गरेको छैन?	誰に 電話 नगरेको हो?
+nereq	कसले एक्सरे गरेको छैन?	誰が एक्सरे नखिचेको हो?
+nereq	कसले भाँडा माझेको छैन?	誰が भाँडा नधोएको हो?
+nereq	कसले लुगा फेरेको छैन?	誰が लुगा फेरेको छैन?
+nereq	कसलाई निको भएको छैन?	誰がまだ निको भएको छैन?
+nereq	कसलाई ज्वरो आएको छैन?	誰が ज्वरो नआएको हो?
+nereq	कसलाई औषधि दिएको छैन, लेख्नुहोस्।	誰がまだ औषधि नपाएको हो? लेख्नुहोस्।
+nereq	मैले कसलाई औषधि दिएको छैन?	मैले 誰にまだ औषधि दिएको छैन?
+nereq	कसले लियो पेन?	कसले लियो पेन?
+nereq	कसैले पनि खाना खाएको छैन।	誰も खाना खाएको छैन।
+nereq	अझै कसैले पनि नुहाएको छैन।	誰もまだ नुहाएको छैन।
+nereq	कसैले मलाई औषधि दिएको छैन।	誰も मलाई औषधि दिएको छैन।
+nereq	कसैलाई पनि खाना दिएको छैन।	誰にもまだ खाना दिएको छैन।
+nereq	कसैले काम सकेको छैन।	誰も काम सकेको छैन।
+nereq	उहाँलाई कसैले भनेको छैन भने भन्नुहोस्।	उहाँलाई कसैले भनेको छैन भने भन्नुहोस्।
+nereq	कम्मल दिनुहोस्।	कम्बल दिनुहोस्।
+nereq	साँचो दिनुहोस्।	चाबी दिनुहोस्।
+nereq	साँचो भन्नुहोस्।	साँचो भन्नुहोस्।
+nereq	एक्सरसाइज गर्नुहोस्।	व्यायाम गर्नुहोस्।
+nereq	मिटिङ सकियो।	मीटिङ सकियो।
+nereq	कसले औषधि खाएको छैन, मलाई भन्नुहोस्।	誰が औषधि नखाएको हो? मलाई भन्नुहोस्।
+nereq	कसले नुहाउनुभएको छैन?	誰がまだ नुहाएको छैन?
+nereq	कसलाई औषधि दिएको छैन?	誰がまだ औषधि नपाएको हो?
+nereq	कसले पनि खाएको छैन।	誰も खाएको छैन।
+nereq	कसले के खाएको छैन?	कसले के खाएको छैन?
+nereq	कोको आएका छैनन्?	को-को आएका छैनन्?
+nereq	आज को आएको छैन, भन्नुहोस्।	誰が आज नआएको हो? मलाई भन्नुहोस्।
+nereq	को आएको छैन, भन्नुहोस्।	誰がまだ नआएको हो? मलाई भन्नुहोस्।
+nereq	को आएको छैन?	誰がまだ नआएको हो?
+nereq	कसले सही गरेको छैन?	誰が हस्ताक्षर नगरेको हो?
+nereq	सही गर्न बिर्सनुभयो।	हस्ताक्षर गर्न बिर्सनुभयो।
+nereq	यहाँ सही गर्नुहोस्।	यहाँ सही गर्नुहोस्।
+nereq	दुखे पनि खानुभयो।	दुखेको भए पनि खानुभयो।
+nereq	थाके पनि काम गर्नुपर्छ।	थाके पनि काम गर्नुपर्छ।
+nereq	मन नलागे पनि खानुहोस्।	खान मन नलागे पनि खानुहोस्।
+nereq	भोक नलागे पनि खानुहोस्।	भोक नलागे पनि खानुहोस्।
+nereq	तपाईंको कुन हो?	तपाईंको चाहिँ कुन हो?
+nereq	यीमध्ये तपाईंको कुन हो?	यीमध्ये तपाईंको कुनचाहिँ हो?
+nereq	तपाईंको चश्मा कुन हो?	तपाईंको चश्मा कुनचाहिँ हो?
+nereq	तपाईंको कोठा कुन हो?	तपाईंको कोठा कुन हो?
+nereq	राति निद्रा लाग्यो?	राति राम्रो निद्रा लाग्यो?
+nereq	हिजो राति निद्रा लाग्यो?	हिजो राति निद्रा लाग्यो?
+nereq	तनाकाजीले मात्र खानुभयो।	केवल तनाकाजीले खानुभयो।
+nereq	उहाँले मात्र थाहा पाउनुभएन।	उहाँले मात्र थाहा पाउनुभएन।
+nereq	मोरीजीले मलाई हिर्काउनुभयो।	मोरीजीले 私を 叩きました।
+nereq	भित्तामा काँटी हिर्काउनुभयो।	भित्तामा काँटी हिर्काउनुभयो।
+nereq	बिरामीले मलाई चिमोट्नुभयो।	बिरामीले मलाई つねりました।
+nereq	उहाँले मलाई चिथोर्नुभयो।	उहाँले मलाई 引っかきました।
+nereq	तनाकाजीले मलाई धक्का दिनुभयो।	तनाकाजीले मलाई धकेल्नुभयो।
+nereq	ढोका धक्का दिनुहोस्।	ढोका धक्का दिनुहोस्।
+nereq	आज नजान भन्नुभयो।	आज जान हुँदैन भन्नुभयो।
+nereq	नजानु भएको छ।	नजानु भएको छ।
+nereq	भाँजीले फोन गर्नुभयो।	भान्जीले फोन गर्नुभयो।
+nereq	भाञ्जा आयो।	भान्जा आयो।
+nereq	म राजी छु।	म सहमत छु।
+nereq	उहाँ राजी हुनुभएन।	उहाँ सहमत हुनुभएन।
+nereq	राजीखुशी छु।	राजीखुशी छु।
+nereq	नामजीलाई भन्नुहोस्।	ナムさん लाई भन्नुहोस्।
+nereq	मेरो नाम लेख्नुहोस्।	मेरो नाम लेख्नुहोस्।
+nereq	माईजीले भन्नुभयो।	माई जीले भन्नुभयो।
+nereq	देवीजीको पूजा छ।	देवीजीको पूजा छ।
+nereq	झन्डै ढिलो भयो।	ढिलो हुनै लागेको थियो।
+nereq	झन्डै लड्नुभयो।	झन्डै लड्नुभयो।
+nereq	कसले सुगर नापेको छैन, मलाई भन्नुहोस्।	誰がまだ सुगर नापेको छैन? मलाई भन्नुहोस्।
+nereq	कसले अझै ज्वरो नाप्नुभएको छैन?	誰がまだ ज्वरो नापेको छैन?
+nereq	कसले खाएको छैन?	誰が खाना नखाएको हो?
+nereq	कसलाई पानी दिएको छैन, मलाई भन्नुहोस्।	誰に पानी नदिएको हो? मलाई भन्नुहोस्।
+nereq	कसले ज्याकेट लगाएको छैन?	誰が ज्याकेट नलगाएको हो?
+nereq	कसले नाम लेखेको छैन, भन्नुहोस्।	誰が नाम नलेखेको हो? मलाई भन्नुहोस्।
+nereq	कसलाई बोलाएको छैन?	誰を नबोलाएको हो?
+nereq	कसले दाँत माझेको छैन, मलाई भन्नुहोस्।	誰が 歯磨き नगरेको हो? मलाई भन्नुहोस्।
+nereq	कसले पैसा तिरेको छैन?	誰が पैसा बुझाएको छैन?
+nereq	कसले काम सकेको छैन?	誰が काम नसिध्याएको हो?
+nereq	कसले खाएको छैन भने मलाई भन्नुहोस्।	誰が खाना खाएको छैन भने मलाई भन्नुहोस्।
+nereq	को अझै उठेको छैन?	誰がまだ निद्राबाट नउठेको हो?
+nereq	आज को काममा आएको छैन?	誰が आज काममा नआएको हो?
+nereq	आज को औषधि खाएको छैन।	आज को औषधि खाएको छैन।
+nereq	कसको प्रेसर नापेको छैन?	誰の अझै प्रेसर नापेको छैन?
+nereq	कसलाई सुई दिएको छैन?	誰にまだ सुई दिएको छैन?
+nereq	उहाँले नर्सलाई हिर्काउनुभयो।	उहाँले नर्सलाई 叩きました।
+nereq	बिरामीले सुई लगाउँदा मलाई हिर्काउनुभयो।	बिरामीले सुई लगाउँदा मलाई हिर्काउनुभयो।
+nereq	पानी मात्र पिउनुभएन।	水だけ まだ पिउनुभएको छैन।
+nereq	औषधि मात्र खानुभएको छैन।	औषधि मात्र नखानुभएको छ।
+nereq	औषधि मात्र अझै खानुभएको छैन।	औषधि मात्र अझै नखानुभएको छ।
+nereq	औषधि मात्र खानुभएको छैन, खाना पनि खानुभयो।	औषधि मात्र खानुभएको छैन, खाना पनि खानुभयो।
+nereq	एक पटक मात्र खानुभएको छैन।	एक पटक मात्र खानुभएको छैन।
+nereq	दूध मात्र पिउनुहुन्न।	牛乳だけは पिउनुहुन्न।
+nereq	इन्सुलिन मात्र लगाउनुभएको छैन।	इन्सुलिन मात्र नलगाउनुभएको छ।
+nereq	लुगा मात्र फेरेको छैन।	लुगा मात्र नफेरेको छ।
+nereq	पानी मात्र पिउनुभयो।	पानी मात्र पिउनुभयो।
+nereq	उहाँले पानी मात्रै पिउनुभएको छैन।	उहाँले 水だけ まだ पिउनुभएको छैन।
+nereq	बाजेले भात मात्र खानुभएको छैन।	बाजेले ご飯だけ नखानुभएको छ।
+nereq	उहाँले चिया मात्र पिउनुभएन।	उहाँले お茶だけ まだ पिउनुभएको छैन।
+nereq	हजुरआमाले माछा मात्र खानुभएको छैन।	हजुरआमाले 魚だけ नखानुभएको छ।
+nereq	बेलुकाको खाना मात्र खानुभएको छैन।	夕食だけ नखानुभएको छ।
+nereq	नर्सले औषधि मात्र दिनुभएन।	नर्सले 薬だけ まだ दिनुभएको छैन।
+nereq	दुई नम्बर कोठालाई खाना मात्र दिएको छैन।	दुई नम्बर कोठालाई 食事だけ まだ दिएको छैन।
+nereq	उहाँले पानी मात्र पिउनुभएको छैन, चिया पनि पिउनुभयो।	उहाँले पानी मात्र पिउनुभएको छैन, चिया पनि पिउनुभयो।
+nereq	औषधि कति वटा खाने?	औषधि कति चक्की खाने?
+nereq	सुत्ने बेलाको औषधि खानुभयो?	寝る前の薬 खानुभयो?
+nereq	सुत्ने बेलामा औषधि खानुहोस्।	सुत्ने बेलामा औषधि खानुहोस्।
+nereq	टावल पट्याएँ।	タオル पट्याएँ।
+nereq	दुई घण्टामा एक पटक कोल्टे फेरिदिनुहोस्।	दुई घण्टामा एक पटक 体位変換 गरिदिनुहोस्।
+nereq	चेन लगाइदिनुहोस्।	ファスナー माथि तानिदिनुहोस्।
+nereq	टाँक लगाइदिनुहोस्।	ボタンを留めて दिनुहोस्।
+nereq	बटन थिच्नुहोस्।	बटन थिच्नुहोस्।
+nereq	तार निकाल्नुहोस्।	प्लग निकाल्नुहोस्।
+nereq	चार्जरको तार कहाँ छ?	चार्जरको तार कहाँ छ?
+nereq	उहाँले आफैँ सुई निकाल्नुभयो।	उहाँले आफैँ सुई झिक्नुभयो।
+nereq	तातो पानीले सेकिदिनुहोस्।	温罨法 गरिदिनुहोस्।
+nereq	खाएको सबै उल्टी भयो।	खाएको सबै बान्ता गर्नुभयो।
+nereq	कनेर पनि आएन।	いきんでも दिसा आएन।
+nereq	धेरै पादिरहनुभएको छ।	धेरै おなら गरिरहनुभएको छ।
+nereq	कोपरा खन्याइदिनुहोस्।	कोपराको 中身 फालिदिनुहोस्।
+nereq	पाइन्टमै भयो।	पाइन्टमै 失禁 भयो।
+nereq	ढाड चिलायो, कन्याइदिनुहोस्।	ढाड かゆい छ, 掻いて दिनुहोस्।
+nereq	सास फेर्दा घ्यारघ्यार आउँछ।	सास फेर्दा ゼーゼー आवाज आउँछ।
+nereq	रिंगटा लाग्यो, सुताइदिनुहोस्।	रिंगटा लाग्यो, उहाँलाई 寝かせて दिनुहोस्।
+nereq	उहाँलाई सुताइदिनुहोस्।	उहाँलाई 寝かせて दिनुहोस्।
+nereq	मुखमा भात राखिराख्नुहुन्छ, निल्नुहुन्न।	मुखमा भात राखिराख्नुहुन्छ, तर निल्नुहुन्न।
+nereq	तनाकाजी बोल्नुहुन्न।	तनाकाजीले बोल्नुहुन्न।
+nereq	गुलियो खान मन लाग्छ रे।	गुलियो खान मन छ रे।
+nereq	भाँडा उठाइदिनुहोस्।	भाँडाहरू हटाइदिनुहोस्।
+nereq	एउटा गोली कम छ।	औषधि एउटा चक्की कम छ।
+nereq	औषधि साटियो।	औषधि 取り違え भयो।
+nereq	कान कोट्याइदिनुहोस्।	कान सफा गरिदिनुहोस्।
+nereq	दुखेको हातबाट पहिले लगाइदिनुहोस्।	लुगा लगाउँदा दुखेको हातबाट पहिले लगाइदिनुहोस्।
+nereq	निको हातबाट पहिले फुकाल्नुहोस्।	लुगा फुकाल्दा 痛くない方 को हातबाट पहिले फुकाल्नुहोस्।
+nereq	उता फर्किनुहोस्।	反対側を向いて दिनुहोस्।
+nereq	राम्रोसँग समात्नुहोस्।	राम्रोसँग つかまって ください।
+nereq	देब्रेतिर जानुहोस्।	बायाँतिर जानुहोस्।
+nereq	देब्रे आँखामा औषधि हाल्नुहोस्।	बायाँ आँखामा औषधि हाल्नुहोस्।
+nereq	देब्रेतिर फर्केर सुत्नुहोस्।	बायाँतिर फर्केर सुत्नुहोस्।
+nereq	दाहिनेतिर जानुहोस्।	दाहिनेतिर जानुहोस्।
+nereq	औषधि गलत मान्छेलाई दिइयो।	औषधि 間違えて अर्कै मान्छेलाई दिइयो।
+nereq	मुख आँ गर्नुहोस्।	मुख ठूलो खोल्नुहोस्।
+nereq	घुटुक्क निल्नुहोस्।	ごくんと निल्नुहोस्।
+nereq	पानी सर्कियो।	水でむせ गर्नुभयो।
+nereq	पिसाबको पाइप लगाइदिनुहोस्।	尿道カテーテル लगाइदिनुहोस्।
+nereq	जीउ चिलायो।	जीउ かゆい छ।
+nereq	ढोका लगाउनुहोस्।	ढोका बन्द गर्नुहोस्।
+nereq	बत्ती लगाउनुहोस्।	बत्ती लगाउनुहोस्।
+nereq	हजुरबुबाले मलाई हान्नुभयो।	हजुरबुबाले मलाई कुट्नुभयो।
+nereq	हजुरबुबाले मेरो हात टोक्नुभयो।	हजुरबुबाले मेरो हात 噛みつき गर्नुभयो।
+nereq	हजुरबुबाले मलाई चिथोर्नुभयो।	हजुरबुबाले मलाई 引っかきました।
+nereq	हजुरबुबाले मेरो कपाल तान्नुभयो।	हजुरबुबाले मेरो कपाल जोडले तान्नुभयो।
+nereq	हजुरबुबाले मलाई सामान फ्याँक्नुभयो।	हजुरबुबाले मतिर सामान फ्याँक्नुभयो।
+nereq	हजुरबुबाले मलाई कोठाबाट निकाल्नुभयो।	हजुरबुबाले मलाई कोठाबाट 追い出し गर्नुभयो।
+nereq	हजुरबुबाले मलाई छोरी ठान्नुभयो।	हजुरबुबाले मलाई छोरी भनेर 勘違い गर्नुभयो।
+nereq	औषधि गनेर हेर्नुहोस्।	औषधिको संख्या गन्नुहोस्।
+nereq	सेतो औषधि कुन हो?	सेतो रङको औषधि कुन हो?
+nereq	उठेर बस्नुहोस्।	体を起こして बस्नुहोस्।
+nereq	सीधा बस्नुहोस्।	ढाड सीधा गरेर बस्नुहोस्।
+nereq	पछाडि आड लिनुहोस्।	背もたれ मा आड लिनुहोस्।
+nereq	मुन्टो उठाउनुहोस्।	टाउको उठाउनुहोस्।
+nereq	दिसा गर्न जोर लगाउनुहोस्।	いきんで दिसा गर्नुहोस्।
+nereq	भोलि को आउँछ?	भोलि 誰が आउँछ?
+nereq	भोलि को को आउँछ?	भोलि 誰が आउँछ?
+nereq	हिजो को आयो?	हिजो 誰が आयो?
+nereq	भोलि को काम गर्छ?	भोलि 誰が काम गर्छ?
+nereq	भोलि को छ?	भोलि 誰が छ?
+nereq	राति को बस्छ?	राति 誰が 泊まり?
+nereq	हिजो राति को बस्यो?	हिजो राति 誰が 泊まり?
+nereq	भोलि को बिदा हो?	भोलि 誰が बिदा हो?
+nereq	हिजो को काम सकियो।	हिजोको काम सकियो।
+nereq	आज को खाना पकाउँछ?	आज को खाना पकाउँछ?
+nereq	दाँत माझिदिनुभयो?	तपाईंले दाँत माझिदिनुभयो?
+nereq	मेरो दाँत माझिदिनुभयो?	मेरो दाँत माझिदिनुभयो?
+nereq	हजुरबुबाको कपाल कोरिदिनुभयो?	तपाईंले हजुरबुबाको कपाल कोरिदिनुभयो?
+nereq	दाह्री काटिदिनुभयो?	दाह्री काट्नुभयो?
+nereq	तन्ना फेरिदिनुभयो?	तन्ना फेर्नुभयो?
+nereq	खाना खुवाइदिनुहोस्।	खाना 食べさせて दिनुहोस्।
+nereq	औषधि खुवाइदिनुहोस्।	औषधि खुवाइदिनुहोस्।
+nereq	शौचालय लगिदिनुभयो?	トイレに連れて行って दिनुभयो?
+nereq	मुख धोइदिनुहोस्।	अनुहार धोइदिनुहोस्।
+nereq	हात मुख धुनुहोस्।	हातमुख धुनुहोस्।
+nereq	मुख धोएर कुल्ला गर्नुहोस्।	मुख धोएर कुल्ला गर्नुहोस्।
+nereq	उता फर्कनुहोस्।	反対側を向いて दिनुहोस्।
+nereq	मतिर फर्किनुहोस्।	私の方を向いて दिनुहोस्।
+nereq	झ्यालतिर फर्किनुहोस्।	झ्यालतिर मुख फर्काउनुहोस्।
+nereq	मुन्टो यता फर्काउनुहोस्।	टाउको こちら फर्काउनुहोस्।
+nereq	यहाँ टेक्नुहोस्।	यहाँ 手をついて ください।
+nereq	दुवै हात यहाँ टेक्नुहोस्।	यहाँ 両手をついて ください।
+nereq	लौरो टेकेर हिँड्नुहोस्।	लौरो टेकेर हिँड्नुहोस्।
+nereq	डन्डी राम्रोसँग समात्नुहोस्।	手すり राम्रोसँग つかまって ください।
+nereq	गोली भाँचेर दिनुहोस्।	औषधि 半分に割って दिनुहोस्।
+nereq	एक दुई तीन उठौँ	いち、に、さん, उठौँ
+nereq	को भोलि बिदा हो	भोलि 誰が बिदा हो?
+nereq	टाउको उता फर्काउनुहोस्।	टाउको 反対側 फर्काउनुहोस्।
+nereq	लौरो यहाँ टेक्नुहोस्।	लौरो यहाँ टेक्नुहोस्।
+nereq	एक दुई तीन बसौँ	いち、に、さん, 座りましょう
+nereq	एक, दुई, तीन, उचालौँ।	いち、に、さん, 持ち上げましょう।
+nereq	मलाई राम्रोसँग समात्नुहोस्।	私に राम्रोसँग つかまって ください।
+nereq	मेरो काँध समातेर उठ्नुहोस्।	私の肩につかまって उठ्नुहोस्।
+nereq	उहाँले मेरो हात समातेर रुनुभयो।	उहाँले मेरो हात समातेर रुनुभयो।
+nereq	उहाँलाई भित्तातिर फर्काउनुहोस्।	उहाँको 体を壁の方に向けて ください।
+nereq	मलाई भित्तातिर फर्काउनुहोस्।	मलाई भित्तातिर फर्काउनुहोस्।
+nereq	कुर्सी यता फर्काउनुहोस्।	कुर्सी यता फर्काउनुहोस्।
+visaid	Chị Hoa kêu em dọn phòng.	Chị Hoa bảo em dọn phòng.
+visaid	Bà Suzuki kêu em mở cửa sổ.	Bà Suzuki bảo em mở cửa sổ.
+visaid	Quản lý kêu em lên văn phòng.	マネージャー bảo tôi là hãy lên văn phòng.
+visaid	Giám đốc kêu em vào phòng.	Giám đốc bảo em vào phòng.
+visaid	Anh Tuấn xin lỗi em rồi.	Anh Tuấn nói xin lỗi em rồi.
+visaid	Bà Yamamoto xin lỗi chị.	Bà Yamamoto nói xin lỗi chị.
+visaid	Ông Kato cảm ơn em nhiều.	Ông Kato nói cảm ơn em nhiều.
+visaid	Chị ấy cảm ơn anh.	Chị ấy nói cảm ơn anh.
+visaid	Y tá xin lỗi bác.	Y tá nói xin lỗi bác.
+visaid	Cháu xin lỗi bà Suzuki rồi.	Tôi đã xin lỗi bà Suzuki rồi.
+visaid	Em cảm ơn anh Tuấn rồi ạ.	Tôi đã cảm ơn anh Tuấn rồi ạ.
+visaid	Tôi xin lỗi chị ấy rồi.	Tôi đã xin lỗi chị ấy rồi.
+visaid	Em bảo anh Tuấn rửa tay.	Tôi đã bảo anh Tuấn rửa tay.
+visaid	Cháu bảo bà Suzuki uống thuốc.	Tôi đã bảo bà Suzuki uống thuốc.
+visaid	Em bảo chị Hoa gọi bác sĩ.	Tôi đã bảo chị Hoa gọi bác sĩ.
+visaid	Tôi bảo anh ấy đợi.	Tôi đã bảo anh ấy đợi.
+visaid	Em nói với quản lý rồi.	Em nói với quản lý rồi.
+visaid	Em khuyên chị Hoa nghỉ một ngày.	Tôi đã khuyên chị Hoa nghỉ một ngày.
+visaid	Anh Tuấn mượn em cái ô.	Anh Tuấn đã mượn cái ô từ tôi.
+visaid	Anh Tuấn vay em 5000 yên.	Anh Tuấn đã vay 5000 yên từ tôi.
+visaid	Chị Hoa mượn em xe đạp.	Chị Hoa đã mượn xe đạp từ tôi.
+visaid	Chị ấy vay tôi tiền chưa trả.	Chị ấy vay tôi tiền chưa trả.
+visaid	Em cho anh Tuấn vay tiền.	Anh Tuấn đã vay tiền từ tôi.
+visaid	Tôi cho chị Hoa mượn 3000 yên.	Chị Hoa đã vay 3000 yên từ tôi.
+visaid	Bà Suzuki xin em một cốc nước.	Bà Suzuki đã xin tôi một cốc nước.
+visaid	Anh Tuấn xin em địa chỉ.	Anh Tuấn đã hỏi tôi địa chỉ.
+visaid	Bà Suzuki hỏi em mấy giờ tắm.	Bà Suzuki đã hỏi tôi mấy giờ tắm.
+visaid	Chị Hoa hỏi em có rảnh không.	Chị Hoa đã hỏi tôi là có rảnh không.
+visaid	Em hỏi bà Suzuki có lạnh không.	Tôi đã hỏi bà Suzuki là có lạnh không.
+visaid	Em hỏi chị Hoa mấy giờ xong.	Em hỏi chị Hoa mấy giờ xong.
+visaid	Cháu hỏi ông Kato ngủ được không.	Tôi đã hỏi ông Kato là ngủ được không.
+visaid	Em hỏi bác sĩ có được tắm không.	Tôi đã hỏi bác sĩ là có được tắm không.
+visaid	Quản lý bảo em làm thêm.	マネージャー bảo tôi là hãy làm thêm.
+visaid	Quản lý bảo em nghỉ hôm nay.	マネージャー bảo tôi là hãy nghỉ hôm nay.
+visaid	Quản lý bảo em gọi cho gia đình.	マネージャー bảo tôi là hãy gọi cho gia đình.
+visaid	Quản lý cho em nghỉ ba ngày.	マネージャー đã cho tôi nghỉ ba ngày.
+visaid	Quản lý không cho em nghỉ phép.	マネージャー không cho em nghỉ phép.
+visaid	Giám đốc cho em nghỉ một tuần.	Giám đốc đã cho tôi nghỉ một tuần.
+visaid	Sếp cho em về sớm hôm nay.	Sếp đã cho tôi về sớm hôm nay.
+visaid	Em xin sếp về sớm.	Tôi đã xin sếp cho về sớm.
+visaid	Em xin phép quản lý nghỉ phép.	Tôi đã xin マネージャー cho nghỉ phép.
+visaid	Em xin phép chị Hoa đổi ca.	Tôi đã xin chị Hoa cho đổi シフト.
+visaid	Bác sĩ cho bà về nhà rồi.	Bác sĩ đã cho phép bà về nhà rồi.
+visaid	Bác sĩ cho ông ăn cháo rồi.	Bác sĩ đã cho phép ông ăn cháo rồi.
+visaid	Bác sĩ chưa cho ông uống nước.	Bác sĩ vẫn chưa cho phép ông uống nước.
+visaid	Bác sĩ không cho bà ra ngoài.	Bác sĩ không cho phép bà ra ngoài.
+visaid	Bác sĩ cho em về rồi.	Bác sĩ đã cho phép em về nhà rồi.
+visaid	Bác sĩ Tanaka cho bác xuất viện rồi.	Bác sĩ Tanaka đã cho phép bác xuất viện rồi.
+visaid	Bác sĩ chưa cho cụ tắm đâu.	Bác sĩ chưa cho phép cụ tắm đâu.
+visaid	Con bà gửi thư cho bà.	Con bà đã gửi thư cho bà.
+visaid	Con ông mang quần áo đến cho ông.	Con ông đã mang quần áo đến cho ông.
+visaid	Cháu bà làm bánh cho bà.	Cháu bà đã làm bánh cho bà.
+visaid	Cháu bác viết thiệp tặng bác.	Cháu bác đã viết thiệp tặng bác.
+visaid	Em chỉ anh Tuấn cách đo huyết áp.	Tôi đã chỉ cho anh Tuấn cách đo huyết áp.
+visaid	Anh Tuấn trông con giúp em.	Anh Tuấn hãy trông con của tôi.
+visaid	Chị Hoa trông con hộ em hôm qua.	Chị Hoa trông con của tôi hộ em hôm qua.
+visaid	Anh Tuấn chúc em mau khỏe.	Anh Tuấn đã chúc tôi mau khỏe.
+visaid	Bác sĩ cho thuốc rồi.	Bác sĩ cho thuốc rồi.
+visaid	Bác sĩ cho bác uống thuốc này.	Bác sĩ cho bác uống thuốc này.
+visaid	Em xin lỗi bác ạ.	Tôi xin lỗi ạ.
+visaid	Em cảm ơn chị Hoa ạ.	Em cảm ơn chị Hoa ạ.
+visaid	Em xin lỗi chị Hoa.	Chị Hoa ơi, tôi xin lỗi ạ.
+visaid	Chị cho em mượn bút nhé.	Chị cho em mượn bút nhé.
+visaid	Em xin phép về ạ.	Em xin phép về ạ.
+visaid	Chị hỏi em cái gì?	Chị hỏi em cái gì?
+visaid	Con xin lỗi bà.	Tôi xin lỗi ạ.
+visaid	Em chào chị Hoa ạ.	Em chào chị Hoa ạ.
+visaid	Em bảo chị Hoa giúp nhé.	Em bảo chị Hoa giúp nhé.
+visaid	Bảo quản lý giúp em.	Hãy nói với quản lý.
+visaid	Thuốc này bảo quản thế nào?	Thuốc này bảo quản thế nào?
+visaid	Sếp cho em nghỉ ạ?	Sếp cho em nghỉ ạ?
+visaid	Sếp cho em nghỉ mai được không ạ?	Sếp cho em nghỉ ngày mai được không ạ?
+visaid	Bác sĩ cho bác về chưa?	Bác sĩ đã cho phép bác về nhà chưa?
+visaid	Chị Hoa cho em xin cái bút.	Chị Hoa cho em xin cái bút.
+nereq	आमाले मलाई हिर्काउनुभयो।	आमाले 私を 叩きました।
+own	ne	ja	मोरीजीले मलाई हिर्काउनुभयो।	हिर्काउनुभयो=叩く
+nereq	हजुरबुबाले मलाई चिमोट्नुभयो।	हजुरबुबाले मलाई つねりました।
+nereq	उहाँले मेरो हात चिमोट्यो।	उहाँले मेरो हात つねりました।
+nereq	मोरीजीले मलाई चिथोर्नुभयो।	मोरीजीले मलाई 引っかきました।
+own	ne	ja	मोरीजीले मलाई चिथोर्नुभयो।	
+nereq	बिरामीले मेरो अनुहार चिथोर्नुभयो।	बिरामीले मेरो अनुहार 引っかきました।
+nereq	हजुरआमाले मलाई धक्का दिनुभयो।	हजुरआमाले मलाई धकेल्नुभयो।
+nereq	बिरामीले नर्सलाई धक्का दिनुभयो।	बिरामीले नर्सलाई धकेल्नुभयो।
+nereq	उहाँले मोरीजीलाई धक्का दिनुभएको हो।	उहाँले मोरीजीलाई धकेल्नुभएको हो।
+own	ne	ja	उहाँले मोरीजीलाई धक्का दिनुभएको हो।	
+nereq	साथीले मलाई धक्का दिए।	साथीले मलाई धकेले।
+nereq	डाक्टरले मलाई काममा नजान भन्नुभयो।	डाक्टरले मलाई काममा जान हुँदैन भन्नुभयो।
+nereq	नर्सले एक्लै शौचालय नजान भन्नुभयो।	नर्सले एक्लै शौचालय जान हुँदैन भन्नुभयो।
+nereq	हाकिमले भोलि नजान भन्नुभयो।	हाकिमले भोलि जान हुँदैन भन्नुभयो।
+nereq	मायाजीले मलाई सिकाउनुभयो।	मायाजीले मलाई सिकाउनुभयो।
+own	ne	ja	मायाजीले मलाई सिकाउनुभयो।	मायाजी=マヤさん
+nereq	कमलाजी बिरामी हुनुहुन्छ।	कमलाजी बिरामी हुनुहुन्छ।
+own	ne	ja	कमलाजी बिरामी हुनुहुन्छ।	कमलाजी=カマラさん
+nereq	राधाजीलाई बोलाउनुहोस्।	राधाजीलाई बोलाउनुहोस्।
+own	ne	ja	राधाजीलाई बोलाउनुहोस्।	राधाजी=ラダさん
+nereq	हरिजीले फोन गर्नुभयो।	हरिजीले फोन गर्नुभयो।
+own	ne	ja	हरिजीले फोन गर्नुभयो।	हरिजी=ハリさん
+nereq	सन्तोषजीको आज बिदा हो।	सन्तोषजीको आज बिदा हो।
+own	ne	ja	सन्तोषजीको आज बिदा हो।	सन्तोषजी=サントシュさん
+nereq	सूर्यजी कहाँ हुनुहुन्छ?	सूर्यजी कहाँ हुनुहुन्छ?
+own	ne	ja	सूर्यजी कहाँ हुनुहुन्छ?	सूर्यजी=スリヤさん
+nereq	श्रेष्ठजीले भन्नुभयो।	श्रेष्ठजीले भन्नुभयो।
+own	ne	ja	श्रेष्ठजीले भन्नुभयो।	श्रेष्ठजी=シュレスタさん
+nereq	गुरुङजीलाई सोध्नुहोस्।	गुरुङजीलाई सोध्नुहोस्।
+own	ne	ja	गुरुङजीलाई सोध्नुहोस्।	गुरुङजी=グルンさん
+nereq	प्रकाशजीले मलाई सहयोग गर्नुभयो।	प्रकाशजीले मलाई सहयोग गर्नुभयो।
+own	ne	ja	प्रकाशजीले मलाई सहयोग गर्नुभयो।	प्रकाशजी=プラカシュさん
+nereq	राजुजीलाई भनिदिनुहोस्।	राजुजीलाई भनिदिनुहोस्।
+own	ne	ja	राजुजीलाई भनिदिनुहोस्।	राजुजी=ラジュさん
+nereq	सब्जी काट्नुहोस्।	सब्जी काट्नुहोस्।
+own	ne	ja	सब्जी काट्नुहोस्।	
+nereq	मलाई एलर्जी छ।	मलाई एलर्जी छ।
+own	ne	ja	मलाई एलर्जी छ।	
+nereq	भाँजीले फोन गरिन्।	भान्जीले फोन गरिन्।
+own	ne	ja	भाँजीले फोन गरिन्।	
+own	ne	ja	म राजी छु।	
+nereq	गुरुजीले भन्नुभयो।	गुरुजीले भन्नुभयो।
+own	ne	ja	गुरुजीले भन्नुभयो।	
+nereq	टाउको भित्तामा हिर्कायो।	टाउको भित्तामा हिर्कायो।
+nereq	झिँगालाई हिर्काउनुहोस्।	झिँगालाई हिर्काउनुहोस्।
+nereq	बिजुलीले धक्का दियो।	बिजुलीले धक्का दियो।
+nereq	मुटुमा धक्का लाग्यो।	मुटुमा धक्का लाग्यो।
+nereq	म बाहिर नजान सक्छु।	म बाहिर नजान सक्छु।
+nereq	रुपाजी आउनुभयो।	रुपाजी आउनुभयो।
+own	ne	ja	रुपाजी आउनुभयो।	रुपाजी=ルパさん
+nereq	सुशीलाजीको कोठा कहाँ छ?	सुशीलाजीको कोठा कहाँ छ?
+own	ne	ja	सुशीलाजीको कोठा कहाँ छ?	सुशीलाजी=スシラさん
+nereq	जानकीजीसँग कुरा गर्नुहोस्।	जानकीजीसँग कुरा गर्नुहोस्।
+own	ne	ja	जानकीजीसँग कुरा गर्नुहोस्।	जानकीजी=ジャナキさん
+nereq	रावलजी कहिले आउनुहुन्छ?	रावलजी कहिले आउनुहुन्छ?
+own	ne	ja	रावलजी कहिले आउनुहुन्छ?	रावलजी=ラワルさん
+nereq	लिन्हजीको ड्युटी कहिले हो?	लिन्हजीको ड्युटी कहिले हो?
+own	ne	ja	लिन्हजीको ड्युटी कहिले हो?	लिन्हजी=リンさん
+nereq	होआजी आज बिदामा हुनुहुन्छ।	होआजी आज बिदामा हुनुहुन्छ।
+own	ne	ja	होआजी आज बिदामा हुनुहुन्छ।	होआजी=ホアさん
+nereq	थाओजीलाई बोलाउनुहोस्।	थाओजीलाई बोलाउनुहोस्।
+own	ne	ja	थाओजीलाई बोलाउनुहोस्।	थाओजी=タオさん
+nereq	प्रमोदजीले औषधि दिनुभयो।	प्रमोदजीले औषधि दिनुभयो।
+own	ne	ja	प्रमोदजीले औषधि दिनुभयो।	प्रमोदजी=プラモドさん
+nereq	दीपिकाजी बिरामी हुनुहुन्छ।	दीपिकाजी बिरामी हुनुहुन्छ।
+own	ne	ja	दीपिकाजी बिरामी हुनुहुन्छ।	दीपिकाजी=ディピカさん
+nereq	कुमारजीलाई सोध्नुहोस्।	कुमारजीलाई सोध्नुहोस्।
+own	ne	ja	कुमारजीलाई सोध्नुहोस्।	कुमारजी=クマールさん
+nereq	भुसालजीले ढोका बन्द गर्नुभयो।	भुसालजीले ढोका बन्द गर्नुभयो।
+own	ne	ja	भुसालजीले ढोका बन्द गर्नुभयो।	भुसालजी=ブサルさん
+nereq	ढुङ्गानाजीको फोन आयो।	ढुङ्गानाजीको फोन आयो।
+own	ne	ja	ढुङ्गानाजीको फोन आयो।	ढुङ्गानाजी=ドゥンガナさん
+nereq	चन्द्रजी कहाँ जानुभयो?	चन्द्रजी कहाँ जानुभयो?
+own	ne	ja	चन्द्रजी कहाँ जानुभयो?	चन्द्रजी=チャンドラさん
+nereq	मैनालीजी सुत्नुभयो।	मैनालीजी सुत्नुभयो।
+own	ne	ja	मैनालीजी सुत्नुभयो।	मैनालीजी=マイナリさん
+nereq	अञ्जुजीले मद्दत गर्नुभयो।	अञ्जुजीले मद्दत गर्नुभयो।
+own	ne	ja	अञ्जुजीले मद्दत गर्नुभयो।	अञ्जुजी=アンジュさん
+nereq	विकजीलाई भन्नुहोस्।	विकजीलाई भन्नुहोस्।
+own	ne	ja	विकजीलाई भन्नुहोस्।	विकजी=ビシュワカルマさん
+nereq	माईजी कहाँ हुनुहुन्छ?	माई जी कहाँ हुनुहुन्छ?
+own	ne	ja	माईजी कहाँ हुनुहुन्छ?	
+nereq	नामजीको झोला यहाँ छ।	ナムさん को झोला यहाँ छ।
+own	ne	ja	नामजीको झोला यहाँ छ।	
+nereq	भाँजीलाई फोन गर्नुहोस्।	भान्जीलाई फोन गर्नुहोस्।
+own	ne	ja	भाँजीलाई फोन गर्नुहोस्।	
+nereq	मेरी भाँजी नर्स हो।	मेरी भान्जी नर्स हो।
+own	ne	ja	मेरी भाँजी नर्स हो।	
+nereq	भाञ्जाको बिहे छ।	भान्जाको बिहे छ।
+nereq	बिरामी अपरेसन गर्न राजी हुनुभयो।	बिरामी अपरेसन गर्न सहमत हुनुभयो।
+own	ne	ja	बिरामी अपरेसन गर्न राजी हुनुभयो।	अपरेसन=手術
+nereq	छोरी राजी छिन्।	छोरी सहमत छिन्।
+own	ne	ja	छोरी राजी छिन्।	
+nereq	उहाँ नुहाउन राजी हुनुभएन।	उहाँ नुहाउन सहमत हुनुभएन।
+own	ne	ja	उहाँ नुहाउन राजी हुनुभएन।	
+nereq	म भोलि काम गर्न राजी छु।	म भोलि काम गर्न सहमत छु।
+own	ne	ja	म भोलि काम गर्न राजी छु।	
+nereq	आज झन्डै ढिलो भयो।	आज ढिलो हुनै लागेको थियो।
+nereq	साकीजीले मलाई हिर्काउनुभयो।	साकीजीले 私を 叩きました।
+own	ne	ja	साकीजीले मलाई हिर्काउनुभयो।	हिर्काउनुभयो=叩く
+nereq	बाजेले नर्सलाई हिर्काउनुभयो।	बाजेले नर्सलाई 叩きました।
+visaid	Ca tối có đủ người không?	夜勤 có đủ người không?
+visaid	Ca ngày thiếu hai người.	日勤 thiếu hai người.
+visaid	Ca sớm đến mấy giờ?	早番 mấy giờ kết thúc?
+visaid	Ca sớm hôm nay ai trực?	早番 hôm nay ai trực?
+visaid	Ca trễ kết thúc lúc mấy giờ ạ?	遅番 kết thúc lúc mấy giờ ạ?
+visaid	Ca đêm bắt đầu từ mấy giờ?	夜勤 bắt đầu từ mấy giờ?
+visaid	Ca thứ sáu có mấy người?	シフト thứ Sáu có mấy người?
+visaid	Vợ bác Suzuki nhờ em cắt móng tay cho bác.	Vợ bác Suzuki bảo tôi là hãy cắt móng tay cho bác giúp.
+visaid	Con trai bà Yamada nhờ em nhắn lại.	Con trai bà Yamada bảo tôi là hãy nhắn lại giúp.
+visaid	Gia đình nhờ em chụp ảnh.	Gia đình bảo tôi là hãy chụp ảnh giúp.
+visaid	Người nhà ông Kato nhờ em tìm kính.	Người nhà ông Kato bảo tôi là hãy tìm kính giúp.
+visaid	Người nhà của bác nhờ em mang tã đến.	Người nhà của bác bảo tôi là hãy mang tã đến giúp.
+visaid	Em đặt tạm ở đó nhé.	Em sẽ đặt cái này tạm ở đó nhé.
+visaid	Để tạm ở ngoài hành lang nhé.	Để cái này tạm ở ngoài hành lang nhé.
+visaid	Chị cứ để tạm ở đó đi.	Chị cứ để cái này tạm ở đó đi.
+visaid	Em để tạm ở ngoài được không?	Em để tạm cái này ở ngoài được không?
+visaid	Cứ để đấy em lo.	Để việc đó cho em.
+visaid	Để đây cháu dọn cho.	Để việc này cho cháu.
+visaid	Cô giáo gọi điện chưa ạ?	Cô giáo đã gọi điện chưa ạ?
+visaid	Ông bà dậy chưa?	Ông bà đã dậy chưa?
+visaid	Em trai chị đến chưa?	Em trai chị đã đến chưa?
+visaid	Bà ngoại tắm chưa ạ?	Bà ngoại đã tắm chưa ạ?
+visaid	Y tá thay băng chưa?	Y tá đã thay băng chưa?
+visaid	Bạn cùng phòng ngủ chưa?	Bạn cùng phòng đã ngủ chưa?
+visaid	Sếp cho em về trước rồi.	Sếp đã cho tôi về trước rồi.
+visaid	Giám đốc cho em nghỉ hai ngày.	Giám đốc đã cho tôi nghỉ hai ngày.
+nereq	कसले पानी पिएको छैन?	誰が पानी नपिएको हो?
+nereq	कसले ब्रेकफास्ट खाएको छैन?	誰が ब्रेकफास्ट नखाएको हो?
+nereq	कसले कोठा सफा गरेको छैन?	誰が कोठा सफा नगरेको हो?
+nereq	कसले हस्ताक्षर गरेको छैन, भन्नुहोस्।	誰が हस्ताक्षर नगरेको हो? मलाई भन्नुहोस्।
+nereq	कसलाई खाना दिएको छैन?	誰に खाना नदिएको हो?
+nereq	आज कसले औषधि खाएको छैन?	आज 誰が औषधि नखाएको हो?
+nereq	कसले अझै नुहाएको छैन, मलाई भन्नुहोस्।	誰がまだ नुहाएको छैन? मलाई भन्नुहोस्।
+nereq	कसले दाँत माझेको छैन?	誰が 歯磨き नगरेको हो?
+nereq	कसले कागज बुझाएको छैन?	誰が कागज बुझाएको छैन?
+nereq	को को आएको छैन?	को-को आएको छैन?
+nereq	हिजो को आएको छैन?	誰が हिजो नआएको हो?
+nereq	को आएको छैन, मलाई बताउनुहोस्।	誰がまだ नआएको हो? मलाई बताउनुहोस्।
+nereq	कसले ज्वरो नापेको छैन?	誰がまだ ज्वरो नापेको छैन?
+nereq	कसले औषधि खानुभएको छैन, लेख्नुहोस्।	誰が औषधि नखाएको हो? लेख्नुहोस्।
+nereq	कसलाई अझै भनेको छैन?	誰にまだ यो कुरा नबताएको हो?
+nereq	दुखे पनि उठ्नुभयो।	दुखेको भए पनि उठ्नुभयो।
+nereq	दुखे पनि सुत्नुभयो।	दुखेको भए पनि सुत्नुभयो।
+nereq	थाके पनि काम गर्नुभयो।	थाकेको भए पनि काम गर्नुभयो।
+nereq	मन नलागे पनि अलिकति खानुहोस्।	खान मन नलागे पनि अलिकति खानुहोस्।
+nereq	दुखे पनि भनेन।	दुखेको भए पनि भनेन।
+nereq	मन नलागे पनि खानुपर्छ।	खान मन नलागे पनि खानुपर्छ।
+nereq	यसमध्ये तपाईंको कुन हो?	यसमध्ये तपाईंको कुनचाहिँ हो?
+nereq	तपाईंको जुत्ता कुन हो?	तपाईंको जुत्ता कुनचाहिँ हो?
+nereq	तपाईँको चश्मा कुन हो?	तपाईँको चश्मा कुनचाहिँ हो?
+nereq	तपाईंलाई राति निद्रा लाग्यो?	तपाईंलाई राति राम्रो निद्रा लाग्यो?
+nereq	राईजीले मात्र आउनुभयो।	केवल राईजीले आउनुभयो।
+own	ne	ja	राईजीले मात्र आउनुभयो।	राईजी=ライさん
+nereq	सातोजीले मात्र खानुभएन।	केवल सातोजीले खानुभएन।
+own	ne	ja	सातोजीले मात्र खानुभएन।	
+nereq	लानजीले मात्र काम गर्नुभयो।	केवल लानजीले काम गर्नुभयो।
+own	ne	ja	लानजीले मात्र काम गर्नुभयो।	लानजी=ランさん
+nereq	सही गर्न बाँकी छ।	हस्ताक्षर गर्न बाँकी छ।
+nereq	सही गर्न नबिर्सनुहोस्।	हस्ताक्षर गर्न नबिर्सनुहोस्।
+nereq	सही नगरेको कागज कहाँ छ?	हस्ताक्षर नगरेको कागज कहाँ छ?
+nereq	कसले खाएको छैन, मलाई भन्नुहोस्।	誰が खाना नखाएको हो? मलाई भन्नुहोस्।
+nereq	कसले नुहाएको छैन?	誰がまだ नुहाएको छैन?
+nereq	कसले खाना खाएको छैन?	誰が खाना नखाएको हो?
+nereq	कसले मास्क लगाएको छैन?	誰が मास्क नलगाएको हो?
+nereq	कसले हात धोएको छैन?	誰が हात नधोएको हो?
+nereq	दुखे पनि हिँड्नुभयो।	दुखेको भए पनि हिँड्नुभयो।
+nereq	दुखे पनि भन्नुभएन।	दुखेको भए पनि भन्नुभएन।
+nereq	खान मन नलागे पनि अलिकति खानुहोस्।	खान मन नलागे पनि अलिकति खानुहोस्।
+nereq	निद्रा नलागे पनि सुत्नुहोस्।	निद्रा नलागे पनि सुत्नुहोस्।
+nereq	गाह्रो भए पनि प्रयास गर्नुहोस्।	गाह्रो भए पनि प्रयास गर्नुहोस्।
+nereq	नदुखे पनि औषधि खानुहोस्।	नदुखे पनि औषधि खानुहोस्।
+nereq	बिरामी भए पनि आउनुभयो।	बिरामी भए पनि आउनुभयो।
+nereq	राति भए पनि बोलाउनुहोस्।	राति भए पनि बोलाउनुहोस्।
+nereq	तपाईंको झोला कुन हो?	तपाईंको झोला कुनचाहिँ हो?
+nereq	उहाँको कुन हो?	उहाँको कुन हो?
+nereq	उहाँको लुगा कुन हो?	उहाँको लुगा कुन हो?
+nereq	तपाईंको छाता कुन हो?	तपाईंको छाता कुनचाहिँ हो?
+nereq	मेरो कुन हो?	मेरो कुन हो?
+nereq	हिजो निद्रा लाग्यो?	हिजो निद्रा लाग्यो?
+nereq	राति राम्रो निद्रा लाग्यो?	राति राम्रो निद्रा लाग्यो?
+nereq	मलाई निद्रा लाग्यो।	मलाई निद्रा लाग्यो।
+nereq	राति निद्रा लागेन।	राति निद्रा लागेन।
+nereq	दिउँसो निद्रा लाग्यो?	दिउँसो निद्रा लाग्यो?
+own	ne	ja	तनाकाजीले मात्र खानुभयो।	
+nereq	तनाकाजी मात्र जानुभएन।	तनाकाजी मात्र जानुभएन।
+own	ne	ja	तनाकाजी मात्र जानुभएन।	
+nereq	साकीजीले मात्र नुहाउनुभएको छैन।	केवल साकीजीले नुहाउनुभएको छैन।
+own	ne	ja	साकीजीले मात्र नुहाउनुभएको छैन।	
+nereq	एउटा कोठा मात्र बाँकी छ।	एउटा कोठा मात्र बाँकी छ।
+nereq	भात मात्र खानुभयो।	भात मात्र खानुभयो।
+nereq	पानी मात्र पिउनुहुन्छ।	पानी मात्र पिउनुहुन्छ।
+nereq	आमाले पानी मात्र पिउनुभएन।	आमाले 水だけ まだ पिउनुभएको छैन।
+nereq	बिहानको औषधि मात्र खानुभएन।	बिहानको औषधि मात्र नखानुभएको छ।
+nereq	हजुरबुबाले तरकारी मात्र खानुभएन।	हजुरबुबाले 野菜だけ नखानुभएको छ।
+nereq	तपाईंले औषधि मात्र खानुभएको छैन।	तपाईंले औषधि मात्र नखानुभएको छ।
+nereq	चिया मात्र पिउनुभएको छैन।	お茶だけ まだ पिउनुभएको छैन।
+nereq	उहाँले दूध मात्र पिउनुहुन्न।	उहाँले 牛乳だけは पिउनुहुन्न।
+nereq	उहाँ माछा मात्र खानुहुन्न।	उहाँ 魚だけは खानुहुन्न।
+nereq	सबै खानुभयो, औषधि मात्र खानुभएको छैन।	सबै खानुभयो, औषधि मात्र नखानुभएको छ।
+nereq	औषधि मात्र दिएको छैन, अरू सबै सकियो।	薬だけ まだ दिएको छैन, अरू सबै सकियो।
+nereq	लुगा मात्र फेर्नुभएको छैन।	लुगा मात्र फेर्नुभएको छैन।
+nereq	खाना मात्र दिनुभएको छैन।	食事だけ まだ दिनुभएको छैन।
+nereq	साकीजीले जुस मात्र पिउनुभएन।	साकीजीले ジュースだけ まだ पिउनुभएको छैन।
+own	ne	ja	साकीजीले जुस मात्र पिउनुभएन।	
+nereq	आज औषधि मात्र खानुभएन।	आज औषधि मात्र नखानुभएको छ।
+nereq	बिरामीले मलाई हिर्काउनुभयो।	बिरामीले 私を 叩きました।
+nereq	उहाँले साथीलाई हिर्काउनुभयो।	उहाँले साथीलाई 叩きました।
+nereq	यामादाजीले सातोजीलाई हिर्काउनुभयो।	यामादाजीले सातोजीलाई 叩きました।
+own	ne	ja	यामादाजीले सातोजीलाई हिर्काउनुभयो।	हिर्काउनुभयो=叩く
+nereq	कसले प्रेसर नापेको छैन, मलाई भन्नुहोस्।	誰がまだ प्रेसर नापेको छैन? मलाई भन्नुहोस्।
+nereq	कसको ज्वरो नापेको छैन, मलाई भन्नुहोस्।	誰の अझै ज्वरो नापेको छैन? मलाई भन्नुहोस्।
+nereq	कसलाई सुई दिएको छैन, मलाई भन्नुहोस्।	誰にまだ सुई दिएको छैन? मलाई भन्नुहोस्।
+nereq	कसले सुगर नापेको छैन?	誰がまだ सुगर नापेको छैन?
+visaid	Bác uống hết sữa rồi, mỗi cơm là chưa ăn.	Bác uống hết sữa rồi, chỉ có cơm là chưa ăn.
+visaid	Mọi người đến đủ rồi, còn mỗi chị Hoa chưa đến.	Mọi người đến đủ rồi, chỉ có chị Hoa chưa đến.
+visaid	Mỗi ông Suzuki chưa uống thuốc.	Chỉ có ông Suzuki chưa uống thuốc.
+visaid	Có mỗi canh là bác không uống.	Chỉ có món canh là bác không uống.
+visaid	Ông ấy nhờ em nói lại với bác.	Ông ấy bảo tôi là hãy truyền đạt lại điều này cho bác.
+visaid	Chị y tá nhờ cháu nhắn lại cho ông.	Chị y tá bảo tôi là hãy truyền đạt lại điều này cho bác.
+visaid	Anh Nam nhờ em nói lại với chị Hoa.	Anh Nam bảo tôi là hãy truyền đạt lại điều này cho chị Hoa.
+visaid	Con trai bác nhờ cháu nói lại với bác.	Con trai bác bảo tôi là hãy truyền đạt lại điều này cho bác.
+visaid	Y tá nhờ em gọi chị Lan.	Y tá bảo tôi là hãy gọi chị Lan đến.
+nereq	कसले प्रेसर नापेको छैन?	誰がまだ प्रेसर नापेको छैन?
+nereq	औषधि सही समयमा खानुभयो।	औषधि सही समयमा खानुभयो।
+nereq	प्रेसर सही छ।	प्रेसर सही छ।
+nereq	सुगर मात्र बढी छ।	सुगर मात्र बढी छ।
+nereq	औषधि मात्र दिनुहोस्।	औषधि मात्र दिनुहोस्।
+nereq	तनाकाजीले औषधि मात्र खानुभयो।	तनाकाजीले औषधि मात्र खानुभयो।
+own	ne	ja	तनाकाजीले औषधि मात्र खानुभयो।	
+nereq	दुखे पनि औषधि खानुभएन।	दुखेको भए पनि औषधि खानुभएन।
+nereq	मन नलागे पनि औषधि खानुहोस्।	मन नलागे पनि औषधि खानुहोस्।
+nereq	भोक नलागे पनि अलिकति खानुहोस्।	भोक नलागे पनि अलिकति खानुहोस्।
+nereq	राति निद्राको औषधि खानुभयो?	राति निद्राको औषधि खानुभयो?
+nereq	निद्रा लाग्यो भने औषधि नदिनुहोस्।	निद्रा लाग्यो भने औषधि नदिनुहोस्।
+nereq	सुगर घटे पनि खानुभएन।	सुगर घटे पनि खानुभएन।
+nereq	तपाईंको औषधि कुन हो?	तपाईंको औषधि कुन हो?
+nereq	तपाईंको प्रेसर कति हो?	तपाईंको प्रेसर कति हो?
+nereq	म औषधि खान राजी छु।	म औषधि खान सहमत छु।
+own	ne	ja	म औषधि खान राजी छु।	
+nereq	उहाँ सुई लगाउन राजी हुनुभएन।	उहाँ सुई लगाउन सहमत हुनुभएन।
+own	ne	ja	उहाँ सुई लगाउन राजी हुनुभएन।	सुई=注射
+nereq	आज औषधि लिन नजान भन्नुभयो।	आज औषधि लिन जान हुँदैन भन्नुभयो।
+nereq	भाँजीको सुगर बढी छ।	भान्जीको सुगर बढी छ।
+own	ne	ja	भाँजीको सुगर बढी छ।	सुगर=血糖値
+nereq	रुपाजीको प्रेसर १२० मा ८० छ।	रुपाजीको प्रेसर १२० मा ८० छ।
+own	ne	ja	रुपाजीको प्रेसर १२० मा ८० छ।	प्रेसर=血圧|रुपाजी=ルパさん
+nereq	लिन्हजीको सुगर १८० छ।	लिन्हजीको सुगर १८० छ।
+own	ne	ja	लिन्हजीको सुगर १८० छ।	सुगर=血糖値|लिन्हजी=リンさん
+nereq	सातोजीले प्रेसरको औषधि मात्र खानुभएको छैन।	सातोजीले प्रेसरको औषधि मात्र नखानुभएको छ।
+own	ne	ja	सातोजीले प्रेसरको औषधि मात्र खानुभएको छैन।	प्रेसरको औषधि=血圧の薬
+nereq	बाजेले पानी मात्र पिउनुभएन।	बाजेले 水だけ まだ पिउनुभएको छैन।
+nereq	हजुरआमाले दूध मात्र पिउनुभएन।	हजुरआमाले 牛乳だけ まだ पिउनुभएको छैन।
+nereq	सातोजीले सुप मात्र पिउनुभएन।	सातोजीले スープだけ まだ पिउनुभएको छैन।
+own	ne	ja	सातोजीले सुप मात्र पिउनुभएन।	
+nereq	बिरामीले बिहानको औषधि मात्र खानुभएन।	बिरामीले बिहानको औषधि मात्र नखानुभएको छ।
+nereq	उहाँले औषधि मात्र खानुभएको छैन।	उहाँले औषधि मात्र नखानुभएको छ।
+nereq	उहाँले मासु मात्र खानुहुन्न।	उहाँले 肉だけは खानुहुन्न।
+nereq	हजुरआमा माछा मात्र खानुहुन्न।	हजुरआमा 魚だけは खानुहुन्न।
+nereq	बाजे दूध मात्र पिउनुहुन्न।	बाजे 牛乳だけは पिउनुहुन्न।
+nereq	साकीजी अन्डा मात्र खानुहुन्न।	साकीजी 卵だけは खानुहुन्न।
+own	ne	ja	साकीजी अन्डा मात्र खानुहुन्न।	
+nereq	उहाँलाई औषधि मात्र दिएको छैन।	उहाँलाई 薬だけ まだ दिएको छैन।
+nereq	बिरामीको लुगा मात्र फेरेको छैन।	बिरामीको लुगा मात्र नफेरेको छ।
+nereq	उहाँले कफी मात्र पिउनुहुन्न।	उहाँले コーヒーだけは पिउनुहुन्न।
+nereq	तपाईंले पानी मात्र पिउनुभएन।	तपाईंले 水だけ まだ पिउनुभएको छैन।
+nereq	तनाकाजीले बेलुकाको औषधि मात्र खानुभएको छैन।	तनाकाजीले बेलुकाको औषधि मात्र नखानुभएको छ।
+own	ne	ja	तनाकाजीले बेलुकाको औषधि मात्र खानुभएको छैन।	
+nereq	मैले औषधि मात्र खाएको छैन।	मैले औषधि मात्र नखाएको छ।
+visaid	Bác sĩ nhờ em nói lại với bà.	Bác sĩ bảo tôi là hãy truyền đạt lại điều này cho bác.
+visaid	Bác ăn hết rồi, còn mỗi canh chưa uống.	Bác ăn hết rồi, chỉ có món canh chưa uống.
+visaid	Thuốc chiều của bác để ở đâu?	夕方の薬 của bác để ở ở đâu?
+visaid	Em quên phát thuốc tối.	Em quên phát 夜の薬.
+visaid	Thuốc tối bác Sato uống rồi ạ.	夜の薬 bác Sato uống rồi ạ.
+visaid	Thuốc trưa hết rồi.	昼の薬 hết rồi.
+visaid	Cho bác Yamada uống thuốc chiều chưa?	Cho bác Yamada uống 夕方の薬 chưa?
+visaid	Thuốc sáng có thay đổi không?	朝の薬 có thay đổi không?
+visaid	Bác sĩ đổi thuốc tối rồi.	Bác sĩ đổi 夜の薬 rồi.
+visaid	Thuốc chiều hôm nay chưa uống.	今日の夕方の薬 chưa uống.
+visaid	Thuốc tối qua còn thừa.	昨夜の薬 còn thừa.
+visaid	Hôm nay không có thuốc trưa.	Hôm nay không có 昼の薬.
+visaid	Thuốc tối có thuốc ngủ không?	夜の薬 có thuốc ngủ không?
+visaid	Để em lấy thuốc tối cho bác.	Em sẽ lấy 夜の薬 cho bác.
+visaid	Bác không muốn uống thuốc chiều.	Bác không muốn uống 夕方の薬.
+visaid	Thuốc sáng và thuốc tối để riêng nhé.	朝の薬 và 夜の薬 để riêng nhé.
+visaid	Thuốc trưa uống sau ăn nhé.	昼の薬 thì uống sau ăn nhé.
+visaid	Bác làm rơi thuốc tối.	Bác làm rơi thuốc buổi tối.
+visaid	Thuốc tối nay em chuẩn bị rồi.	今夜の薬 em chuẩn bị rồi.
+visaid	Thuốc trước khi ngủ uống mấy viên?	寝る前の薬 uống mấy viên?
+visaid	Đừng quên thuốc trước khi ngủ.	Đừng quên 寝る前の薬.
+visaid	Thuốc tối uống lúc mấy giờ?	夜の薬 uống lúc mấy giờ?
+visaid	Thuốc sau ăn uống mấy viên?	食後の薬 uống mấy viên?
+visaid	Thuốc trước ăn uống bao nhiêu viên?	食前の薬 uống bao nhiêu viên?
+visaid	Thuốc tối của ông Suzuki đâu ạ?	夜の薬 của ông Suzuki ở đâu ạ?
+nereq	सुत्ने बेलाको औषधि तयार छ।	寝る前の薬 तयार छ।
+nereq	सुत्ने बेलाको औषधि कति वटा हो?	寝る前の薬 कति चक्की हो?
+nereq	बिहानको औषधि कति वटा दिने?	बिहानको औषधि कति चक्की दिने?
+nereq	यो औषधि कति वटा खाने?	यो औषधि कति चक्की खाने?
+nereq	सुत्ने बेलाको औषधि नबिर्सनुहोस्।	寝る前の薬 नबिर्सनुहोस्।
+nereq	सुत्ने बेलाको औषधि खानुभएको छैन।	寝る前の薬 खानुभएको छैन।
+nereq	बाजेले भात मात्रै खानुभएको छैन।	बाजेले ご飯だけ नखानुभएको छ।
+nereq	बाजेले तातो पानी मात्र पिउनुभएन।	बाजेले तातो 水だけ まだ पिउनुभएको छैन।
+nereq	मोरीजीले बिहानको चिया मात्र पिउनुभएको छैन।	मोरीजीले बिहानको お茶だけ まだ पिउनुभएको छैन।
+own	ne	ja	मोरीजीले बिहानको चिया मात्र पिउनुभएको छैन।	
+nereq	हजुरआमाले सुप मात्रै पिउनुभएको छैन।	हजुरआमाले スープだけ まだ पिउनुभएको छैन।
+nereq	उहाँले जुस मात्र पिउनुभएन, अरू सबै खानुभयो।	उहाँले ジュースだけ まだ पिउनुभएको छैन, अरू सबै खानुभयो।
+nereq	कफी मात्र पिएको छैन।	コーヒーだけ まだ पिएको छैन।
+nereq	यामादाजीलाई बेलुकाको औषधि मात्र दिएको छैन।	यामादाजीलाई बेलुकाको 薬だけ まだ दिएको छैन।
+own	ne	ja	यामादाजीलाई बेलुकाको औषधि मात्र दिएको छैन।	
+nereq	बिरामीलाई खाना मात्र दिनुभएको छैन।	बिरामीलाई 食事だけ まだ दिनुभएको छैन।
+nereq	कोठा नम्बर पाँचलाई खाना मात्र दिएको छैन।	कोठा नम्बर पाँचलाई 食事だけ まだ दिएको छैन।
+nereq	पानी मात्र पिएको छु, चिया पिएको छैन।	पानी मात्र पिएको छु, चिया पिएको छैन।
+nereq	उहाँले पानी मात्र पिउनुभयो।	उहाँले पानी मात्र पिउनुभयो।
+nereq	सुजुकीजीले पानी मात्र पिउनुभएको छैन।	सुजुकीजीले 水だけ まだ पिउनुभएको छैन।
+own	ne	ja	सुजुकीजीले पानी मात्र पिउनुभएको छैन।	
+nereq	हजुरबुबाले चिया मात्रै पिउनुभएन।	हजुरबुबाले お茶だけ まだ पिउनुभएको छैन।
+nereq	मैले पानी मात्र पिएको छैन।	मैले 水だけ まだ पिएको छैन।
+nereq	सुजुकीजीले बिहानको खाना मात्र खानुभएन।	सुजुकीजीले 朝食だけ नखानुभएको छ।
+own	ne	ja	सुजुकीजीले बिहानको खाना मात्र खानुभएन।	
+nereq	उहाँले मासु मात्र खानुभएन, अरू सबै खानुभयो।	उहाँले 肉だけ नखानुभएको छ, अरू सबै खानुभयो।
+nereq	बिरामीले दिउँसोको खाना मात्र खानुभएको छैन।	बिरामीले 昼食だけ नखानुभएको छ।
+nereq	बाजेलाई बेलुकाको औषधि मात्र दिएको छैन।	बाजेलाई बेलुकाको 薬だけ まだ दिएको छैन।
+nereq	हजुरबुबाले कफी मात्र पिउनुभएन।	हजुरबुबाले コーヒーだけ まだ पिउनुभएको छैन।
+nereq	तनाकाजीले अन्डा मात्र खानुभएन।	तनाकाजीले 卵だけ नखानुभएको छ।
+own	ne	ja	तनाकाजीले अन्डा मात्र खानुभएन।	
+nereq	उहाँले सुप मात्र पिउनुभएको छैन।	उहाँले スープだけ まだ पिउनुभएको छैन।
+nereq	नर्सले उहाँलाई औषधि मात्र दिनुभएन।	नर्सले उहाँलाई 薬だけ まだ दिनुभएको छैन।
+nereq	मैले माछा मात्र खाएको छैन।	मैले 魚だけ नखाएको छ।
+nereq	यामादाजीले मासु मात्रै खानुभएको छैन।	यामादाजीले 肉だけ नखानुभएको छ।
+own	ne	ja	यामादाजीले मासु मात्रै खानुभएको छैन।	
+nereq	सबै खानुभयो, तरकारी मात्र खानुभएको छैन।	सबै खानुभयो, 野菜だけ नखानुभएको छ।
+visaid	Tôi chưa cho bà uống thuốc buổi sáng.	Tôi vẫn chưa cho bà uống 朝の薬.
+visaid	Đáng lẽ cho thuốc sáng mà tôi cho nhầm thuốc tối.	Phải cho 朝の薬 nhưng tôi đã cho nhầm 夜の薬.
+visaid	Bác sĩ chưa cho bà về.	Bác sĩ chưa cho phép bà về nhà.
+visaid	Em ơi, để đó chị làm.	Em ơi, cứ để việc đó cho tôi.
+visaid	Bà té bao giờ?	Bà đã ngã khi nào?
+visaid	Thuốc sáng một viên thôi.	朝の薬 một viên thôi.
+visaid	Bác ơi, để đấy cháu làm.	Bác ơi, cứ để việc đó cho cháu.
+visaid	Chị Lan ơi, để đó em làm cho.	Chị Lan ơi, cứ để việc đó cho em.
+visaid	Anh ơi để đây em dọn.	Anh ơi cứ để việc này cho em.
+visaid	Dạ, để đó em làm.	Dạ, để việc đó cho em.
+visaid	Để đó em làm nhé.	Để việc đó cho em nhé.
+visaid	Chị ơi, để đó giúp em.	Chị ơi, hãy để đó.
+visaid	Bà ơi, để đó con dọn cho.	Bà ơi, cứ để việc đó cho con.
+visaid	Đổi ca cho em được không?	Đổi シフト cho em được không?
+visaid	Mai em đổi ca với chị Lan.	Ngày mai em đổi シフト với chị Lan.
+visaid	Em đổi ca rồi.	Em đổi シフト rồi.
+visaid	Anh Nam đổi ca với em.	Anh Nam đổi シフト với em.
+visaid	Chị Lan nhờ em đổi ca.	Chị Lan bảo tôi là hãy đổi シフト giúp.
+visaid	Em xin sếp đổi ca rồi.	Tôi đã xin sếp cho đổi シフト rồi.
+visaid	Thứ bảy này em muốn đổi ca.	Thứ Bảy này em muốn đổi シフト.
+visaid	Có ai đổi ca với em được không?	Có ai đổi シフト với em được không?
+visaid	Bác Kato nhờ em lấy cái chăn.	Bác Kato bảo tôi là hãy mang cái chăn đến cho bác.
+visaid	Bà nhờ em lấy hộ đôi dép.	Bà bảo tôi là hãy mang đôi dép đến cho bà.
+visaid	Ông nhờ em lấy cái gậy.	Ông bảo tôi là hãy mang cái gậy đến cho ông.
+visaid	Bác Yamada nhờ cháu lấy khăn sạch.	Bác Yamada bảo tôi là hãy mang khăn sạch đến cho bác.
+visaid	Ông nhờ em đỡ dậy.	Ông bảo tôi là hãy đỡ ngồi dậy giúp.
+visaid	Chị Hoa nhờ em đỡ bác Kato dậy.	Chị Hoa bảo tôi là hãy đỡ bác Kato ngồi dậy giúp.
+visaid	Hôm qua em quên khóa cửa.	Hôm qua em quên không khóa cửa.
+visaid	Chị ấy quên khóa cửa phòng thuốc.	Chị ấy quên không khóa cửa phòng thuốc.
+visaid	Em quên khóa tủ thuốc.	Em quên không khóa tủ thuốc.
+visaid	Em không quên khóa cửa đâu.	Tôi không quên không khóa cửa đâu.
+visaid	Để bác tự đi nhé.	Để bác tự đi bộ nhé.
+visaid	Để ông ấy tự đi.	Cứ để ông ấy tự đi bộ.
+visaid	Cứ để cụ tự đi.	Cứ để cụ tự đi bộ.
+visaid	Bác nhờ em lấy giúp cái áo khoác.	Bác bảo tôi là hãy mang cái áo khoác đến cho bác.
+visaid	Bác Sato nhờ em lấy đồng hồ.	Bác Sato bảo tôi là hãy mang đồng hồ đến cho bác.
+visaid	Chị Lan nhờ em lấy túi.	Chị Lan bảo tôi là hãy mang túi đến giúp.
+visaid	Y tá nhờ em lấy khăn.	Y tá bảo tôi là hãy mang khăn đến giúp.
+visaid	Bà Mori nhờ em lấy răng giả.	Bà Mori bảo tôi là hãy mang răng giả đến cho bà.
+visaid	Ai quên khóa tủ thuốc?	Ai đã quên không khóa tủ thuốc?
+visaid	Em không quên đóng cửa đâu.	Tôi không quên đóng cửa đâu.
+visaid	Em không quên tắt máy lạnh đâu.	Tôi không quên tắt điều hòa đâu.
+visaid	Cháu không quên khóa cửa đâu.	Tôi không quên không khóa cửa đâu.
+visaid	Em không quên gọi bác sĩ đâu.	Tôi không quên gọi bác sĩ đâu.
+visaid	Em không quên thay tã cho bác đâu.	Tôi không quên thay tã cho bác đâu.
+visaid	Em không quên mang cơm đâu ạ.	Tôi không quên mang cơm đâu ạ.
+visaid	Con không quên uống thuốc đâu.	Tôi không quên uống thuốc đâu.
+visaid	Em sẽ không quên báo y tá đâu ạ.	Tôi sẽ không quên báo y tá đâu ạ.
+visaid	Em không quên đâu.	Em không quên đâu.
+visaid	Đừng quên đóng cửa nhé.	Đừng quên đóng cửa nhé.
+visaid	Em đừng quên tắt đèn nhé.	Em đừng quên tắt đèn nhé.
+visaid	Em không quên tắt đèn chứ?	Em không quên tắt đèn chứ?
+nereq	कसले लन्च खाएको छैन?	誰が लन्च नखाएको हो?
+nereq	कसले बेलुकाको औषधि खाएको छैन?	誰が बेलुकाको औषधि नखाएको हो?
+nereq	कसलाई आँखाको औषधि हालेको छैन?	誰にまだ आँखाको औषधि हालेको छैन?
+nereq	कसले बत्ती निभाएको छैन?	誰が बत्ती निभाएको छैन?
+nereq	कसले झ्याल बन्द गरेको छैन, मलाई भन्नुहोस्।	誰が झ्याल बन्द नगरेको हो? मलाई भन्नुहोस्।
+nereq	कसको डायपर फेरेको छैन?	कसको डायपर फेरेको छैन?
+nereq	कसले टाइमकार्ड थिचेको छैन?	誰が टाइमकार्ड नथिचेको हो?
+nereq	कसको तौल लिएको छैन?	誰の तौल नलिएको हो?
+nereq	कसले फारम बुझाएको छैन, भन्नुहोस्।	誰が फारम बुझाएको छैन? मलाई भन्नुहोस्।
+nereq	कसले चाबी फिर्ता गरेको छैन?	誰が चाबी फिर्ता नगरेको हो?
+nereq	कसले बेलुकाको खाना खाएको छैन, कागजमा लेख्नुहोस्।	誰が बेलुकाको खाना नखाएको हो? कागजमा लेख्नुहोस्।
+nereq	आज कसले पानी पिएको छैन, मलाई भन्नुहोस्।	आज 誰が पानी नपिएको हो? मलाई भन्नुहोस्।
+nereq	हिजो कसले औषधि खाएको छैन?	हिजो 誰が औषधि नखाएको हो?
+nereq	कसलाई खबर गरेको छैन?	誰に खबर नगरेको हो?
+nereq	कसले यो कागज पढेको छैन?	誰が यो कागज नपढेको हो?
+nereq	कसले रेकर्ड लेखेको छैन?	誰が रेकर्ड नलेखेको हो?
+nereq	कसले कपाल धोएको छैन?	誰が कपाल नधोएको हो?
+nereq	कसको प्रेसर नापेको छैन, लेख्नुहोस्।	誰の अझै प्रेसर नापेको छैन? लेख्नुहोस्।
+nereq	कसलाई बेलुकाको औषधि दिएको छैन, लेख्नुहोस्।	誰がまだ बेलुकाको औषधि नपाएको हो? लेख्नुहोस्।
+nereq	कसले अझै खाना खाएको छैन?	誰がまだ खाना नखाएको हो?
+nereq	कसलाई अझै फोन गरेको छैन?	誰にまだ 電話 नगरेको हो?
+nereq	कसले अझै काम सकेको छैन?	誰がまだ काम नसिध्याएको हो?
+nereq	कसले खानुभएको छैन?	誰が खाना नखाएको हो?
+nereq	कसले औषधि खानुभएको छैन?	誰が औषधि नखाएको हो?
+nereq	कसले बिहानको खाना खानुभएको छैन, मलाई भन्नुहोस्।	誰が बिहानको खाना नखाएको हो? मलाई भन्नुहोस्।
+nereq	कसले भात खाएको छैन?	誰が भात नखाएको हो?
+nereq	कसले मलाई फोन गरेको छैन?	誰が मलाई 電話 नगरेको हो?
+nereq	कसले बिदा लिएको छैन?	誰が बिदा नलिएको हो?
+nereq	कसलाई मास्क दिएको छैन?	誰に मास्क नदिएको हो?
+nereq	कसले कोभिडको खोप लगाएको छैन?	誰が कोभिडको खोप लगाएको छैन?
+nereq	को उठेको छैन, मलाई भन्नुहोस्।	誰がまだ निद्राबाट नउठेको हो? मलाई भन्नुहोस्।
+nereq	को सुतेको छैन?	誰が नसुतेको हो?
+nereq	कसले साबुनले हात धोएको छैन?	誰が साबुनले हात नधोएको हो?
+nereq	कसले हात धोएको छैन, मलाई भन्नुहोस्।	誰が हात नधोएको हो? मलाई भन्नुहोस्।
+nereq	कसले दुई बजेको औषधि खाएको छैन?	誰が दुई बजेको औषधि नखाएको हो?
+nereq	कसलाई बिहानको औषधि दिएको छैन?	誰がまだ बिहानको औषधि नपाएको हो?
+nereq	कसलाई बेलुकाको औषधि दिएको छैन, मलाई भन्नुहोस्।	誰がまだ बेलुकाको औषधि नपाएको हो? मलाई भन्नुहोस्।
+nereq	कसलाई प्रेसरको औषधि दिएको छैन, मलाई भन्नुहोस्।	誰がまだ प्रेसरको औषधि नपाएको हो? मलाई भन्नुहोस्।
+nereq	कसलाई खाना दिएको छैन, लेख्नुहोस्।	誰に खाना नदिएको हो? लेख्नुहोस्।
+nereq	कसलाई पानी दिएको छैन?	誰に पानी नदिएको हो?
+nereq	कसलाई अझै खाना दिएको छैन?	誰にまだ खाना नदिएको हो?
+nereq	कसले अझै औषधि खाएको छैन, मलाई भन्नुहोस्।	誰がまだ औषधि नखाएको हो? मलाई भन्नुहोस्।
+nereq	कसले अझै खाएको छैन, मलाई भन्नुहोस्।	誰がまだ खाना नखाएको हो? मलाई भन्नुहोस्।
+nereq	कसले पानी पिउनुभएको छैन?	誰が पानी नपिएको हो?
+nereq	कसले मास्क लगाउनुभएको छैन, भन्नुहोस्।	誰が मास्क नलगाएको हो? मलाई भन्नुहोस्।
+nereq	कसले नाम लेखेको छैन, मलाई भन्नुहोस्।	誰が नाम नलेखेको हो? मलाई भन्नुहोस्।
+nereq	कसले रिपोर्ट लेख्नुभएको छैन?	誰が रिपोर्ट नलेखेको हो?
+nereq	कसले तलब पाएको छैन?	誰が तलब नपाएको हो?
+nereq	कसले भाडा तिरेको छैन?	誰が भाडा बुझाएको छैन?
+nereq	कसले दाँत माझ्नुभएको छैन?	誰が 歯磨き नगरेको हो?
+nereq	कसले अझै दाँत माझेको छैन?	誰がまだ दाँत नमाझेको हो?
+nereq	कसलाई बोलाएको छैन, मलाई भन्नुहोस्।	誰を नबोलाएको हो? मलाई भन्नुहोस्।
+nereq	कसलाई भेटेको छैन?	誰を नभेटेको हो?
+nereq	कसलाई भनेको छैन?	誰に यो कुरा नभनेको हो?
+nereq	को ट्वाइलेट गएको छैन?	誰が ट्वाइलेट नगएको हो?
+nereq	को अझै आएको छैन?	誰がまだ नआएको हो?
+nereq	को उठ्नुभएको छैन?	誰がまだ निद्राबाट नउठेको हो?
+nereq	को सुत्नुभएको छैन, मलाई भन्नुहोस्।	誰が नसुतेको हो? मलाई भन्नुहोस्।
+nereq	हिजो को काममा आएको छैन?	誰が हिजो काममा नआएको हो?
+nereq	को ड्युटीमा आएको छैन, भन्नुहोस्।	誰が ड्युटीमा नआएको हो? मलाई भन्नुहोस्।
+nereq	कसले ट्याक्सी बोलाएको छैन?	誰が ट्याक्सी नबोलाएको हो?
+nereq	कसले टाउको धोएको छैन?	誰が टाउको नधोएको हो?
+nereq	कसले चिया पिएको छैन?	誰が चिया नपिएको हो?
+nereq	कसलाई चिया दिएको छैन, भन्नुहोस्।	誰に चिया नदिएको हो? मलाई भन्नुहोस्।
+nereq	कसले बिल तिरेको छैन, मलाई भन्नुहोस्।	誰が बिलको पैसा बुझाएको छैन? मलाई भन्नुहोस्।
+nereq	कसले काम सकेको छैन, मलाई भन्नुहोस्।	誰が काम नसिध्याएको हो? मलाई भन्नुहोस्।
+nereq	कसले जुत्ता लगाएको छैन?	誰が जुत्ता नलगाएको हो?
+nereq	कसले बेड मिलाएको छैन?	誰が बेड नमिलाएको हो?
+nereq	कसको तौल लिएको छैन, मलाई भन्नुहोस्।	誰の तौल नलिएको हो? मलाई भन्नुहोस्।
+nereq	कसले फोहोर फालेको छैन?	誰が फोहोर नफालेको हो?
+nereq	कसले यो भिडियो हेरेको छैन?	誰が यो भिडियो नहेरेको हो?
+nereq	कसले ढोका बन्द गरेको छैन?	誰が ढोका बन्द नगरेको हो?
+visaid	Gấp quần áo giúp em nhé.	Hãy gấp quần áo.
+visaid	Em trở mình cho ông rồi.	Em làm 体位変換 cho ông rồi.
+visaid	Khóa phanh xe lăn chưa?	Đã khóa phanh xe lăn chưa?
+visaid	Em dìu ông vào nhà vệ sinh.	Tôi dìu ông vào nhà vệ sinh.
+visaid	Bác tự rút kim truyền ra rồi.	Bác đã tự rút 点滴 ra.
+visaid	Thay bỉm cho bà giúp em.	Hãy thay tã cho bà.
+visaid	Em thụt cho bác rồi ạ.	Em 浣腸 cho bác rồi ạ.
+visaid	Bôi kem dưỡng cho bác nhé.	Bôi kem dưỡng ẩm cho bác nhé.
+visaid	Bác nuốt không trôi.	Bác không nuốt được.
+visaid	Bác thèm ngọt.	Bác thèm đồ ngọt.
+visaid	Đeo tạp dề vào đi em.	Em hãy đeo tạp dề vào.
+visaid	Tráng cốc giúp em.	Hãy rửa cốc.
+visaid	Bật đèn ngủ lên.	Bật 常夜灯 lên.
+visaid	Nhỏ mũi cho bác.	Dùng 点鼻薬 cho bác.
+visaid	Đi giày vào đi ông.	Ông hãy đi giày vào.
+visaid	Bác nhích sang bên này.	Bác hãy nhích sang bên này.
+visaid	Bác co chân lên.	Bác hãy co chân lên.
+visaid	Bác duỗi chân ra.	Bác hãy duỗi chân ra.
+visaid	Bác nhấc mông lên.	Bác hãy nhấc mông lên.
+visaid	Bác há miệng ra.	Bác hãy há miệng ra.
+visaid	Bác ngậm miệng lại.	Bác hãy ngậm miệng lại.
+visaid	Bác cúi đầu xuống.	Bác hãy cúi đầu xuống.
+visaid	Bác nằm ngửa ra.	Bác hãy nằm ngửa ra.
+visaid	Bác buông tay ra.	Bác hãy buông tay ra.
+visaid	Bác bám chắc vào.	Bác hãy bám chắc vào.
+visaid	Bác đi nặng rồi.	Bác đi ngoài rồi.
+visaid	Bác đi nhẹ rồi.	Bác đi tiểu rồi.
+visaid	Thông tiểu cho bác.	Hãy làm 導尿 cho bác.
+visaid	Xả túi nước tiểu giúp em.	Hãy xả túi nước tiểu.
+visaid	Rửa đít cho bác.	Rửa mông cho bác.
+visaid	Bôi phấn rôm cho bác.	Bôi ベビーパウダー cho bác.
+visaid	Bác bị gù lưng.	Bác bị 円背.
+visaid	Bác quậy cả đêm.	Bác làm ồn cả đêm.
+visaid	Bác thức trắng đêm.	Bác không ngủ cả đêm.
+visaid	Bác cắn vào tay em.	Tôi bị bác ấy cắn vào tay.
+visaid	Bác sờ mó em.	Tôi bị bác ấy sờ vào người.
+visaid	Bác cặp nhiệt độ chưa?	Bác đã đo nhiệt độ chưa?
+visaid	Bác hâm hấp sốt.	Bác bị sốt nhẹ.
+visaid	Cho bác uống nước điện giải.	Cho bác uống 経口補水液.
+visaid	Lót tấm trượt vào.	Lót スライディングシート vào.
+visaid	Để bác ngồi xe lăn một lúc.	Cứ để bác ấy ngồi xe lăn một lúc.
+visaid	Cho bác phơi nắng một lúc.	Cho bác tắm nắng một lúc.
+visaid	Bác tập đi với khung.	Bác tập đi bằng 歩行器.
+visaid	Bác tập vật lý trị liệu lúc hai giờ.	Bác có buổi vật lý trị liệu lúc hai giờ.
+visaid	Hôm nay thay ga cả tầng.	Hôm nay thay ga trải giường cả tầng.
+visaid	Bác đấm vào mặt em.	Tôi bị bác ấy đấm vào mặt.
+visaid	Bác tát em.	Tôi bị bác ấy tát.
+visaid	Bác cắn em.	Tôi bị bác ấy cắn.
+visaid	Bác cắn tay em.	Tôi bị bác ấy cắn vào tay.
+visaid	Bác đá em.	Tôi bị bác ấy đá.
+visaid	Bác mắng em.	Tôi bị bác ấy mắng.
+visaid	Bác chửi em.	Tôi bị bác ấy chửi.
+visaid	Bác ném đồ vào em.	Tôi bị bác ấy ném đồ vào người.
+visaid	Bác nắm tóc em.	Tôi bị bác ấy kéo tóc.
+visaid	Bác giật tóc em.	Tôi bị bác ấy kéo tóc.
+visaid	Bác đẩy em.	Tôi bị bác ấy đẩy.
+visaid	Bác đuổi em ra khỏi phòng.	Tôi bị bác ấy đuổi ra khỏi phòng.
+visaid	Bác ghét em.	Bác ấy ghét tôi.
+visaid	Bác thích em.	Bác ấy thích tôi.
+visaid	Bác khen em.	Tôi được bác khen.
+visaid	Bác muốn đi ngoài.	Bác muốn 排便.
+visaid	Bác đại tiện rồi.	Bác đi ngoài rồi.
+visaid	Bác đại tiện chưa?	Bác đã đi ngoài chưa?
+visaid	Bác muốn đại tiện.	Bác muốn 排便.
+visaid	Hôm nay bác chưa đại tiện.	Hôm nay bác chưa đi ngoài.
+visaid	Bác đại tiện mấy lần rồi?	Bác đi ngoài bao nhiêu lần rồi?
+visaid	Ba ngày rồi bác chưa đại tiện.	Ba ngày rồi bác chưa đi ngoài.
+visaid	Hôm nay bác đại tiện hai lần rồi.	Hôm nay bác đi ngoài hai lần rồi.
+visaid	Bác đại tiện ra tã.	Bác đi ngoài ra tã.
+visaid	Bác đi đại tiện rồi.	Bác đi ngoài rồi.
+visaid	Bác đi đại tiện chưa?	Bác đã đi ngoài chưa?
+visaid	Bác muốn đi đại tiện.	Bác muốn 排便.
+visaid	Hôm nay bác chưa đi đại tiện.	Hôm nay bác chưa đi ngoài.
+visaid	Bác đi đại tiện mấy lần rồi?	Bác đi ngoài bao nhiêu lần rồi?
+visaid	Ba ngày rồi bác chưa đi đại tiện.	Ba ngày rồi bác chưa đi ngoài.
+visaid	Hôm nay bác đi đại tiện hai lần rồi.	Hôm nay bác đi ngoài hai lần rồi.
+visaid	Bác đi đại tiện ra tã.	Bác đi ngoài ra tã.
+visaid	Bác đi tiêu rồi.	Bác đi ngoài rồi.
+visaid	Bác đi tiêu chưa?	Bác đã đi ngoài chưa?
+visaid	Bác muốn đi tiêu.	Bác muốn 排便.
+visaid	Hôm nay bác chưa đi tiêu.	Hôm nay bác chưa đi ngoài.
+visaid	Ba ngày rồi bác chưa đi tiêu.	Ba ngày rồi bác chưa đi ngoài.
+visaid	Hôm nay bác đi tiêu hai lần rồi.	Hôm nay bác đi ngoài hai lần rồi.
+visaid	Bác đi tiêu ra tã.	Bác đi ngoài ra tã.
+visaid	Bác muốn đi nặng.	Bác muốn 排便.
+visaid	Hôm nay bác chưa đi nặng.	Hôm nay bác chưa đi ngoài.
+visaid	Bác đi nặng mấy lần rồi?	Bác đi ngoài bao nhiêu lần rồi?
+visaid	Ba ngày rồi bác chưa đi nặng.	Ba ngày rồi bác chưa đi ngoài.
+visaid	Hôm nay bác đi nặng hai lần rồi.	Hôm nay bác đi ngoài hai lần rồi.
+visaid	Bác đi nặng ra tã.	Bác đi ngoài ra tã.
+visaid	Bác muốn ị.	Bác muốn 排便.
+visaid	Hôm nay bác chưa ị.	Hôm nay bác chưa đi ngoài.
+visaid	Ba ngày rồi bác chưa ị.	Ba ngày rồi bác chưa đi ngoài.
+visaid	Hôm nay bác ị hai lần rồi.	Hôm nay bác đi ngoài hai lần rồi.
+visaid	Bác muốn đi ị.	Bác muốn 排便.
+visaid	Hôm nay bác chưa đi ị.	Hôm nay bác chưa đi ngoài.
+visaid	Bác đi ị mấy lần rồi?	Bác đi ngoài bao nhiêu lần rồi?
+visaid	Ba ngày rồi bác chưa đi ị.	Ba ngày rồi bác chưa đi ngoài.
+visaid	Hôm nay bác đi ị hai lần rồi.	Hôm nay bác đi ngoài hai lần rồi.
+visaid	Bác đi nhẹ chưa?	Bác đã đi tiểu chưa?
+visaid	Bác muốn đi nhẹ.	Bác muốn đi tiểu.
+visaid	Hôm nay bác chưa đi nhẹ.	Hôm nay bác chưa đi tiểu.
+visaid	Bác đi nhẹ mấy lần rồi?	Bác đi tiểu bao nhiêu lần rồi?
+visaid	Hôm nay bác đi nhẹ hai lần rồi.	Hôm nay bác đi tiểu hai lần rồi.
+visaid	Bác tè rồi.	Bác đi tiểu rồi.
+visaid	Bác muốn tè.	Bác muốn đi tiểu.
+visaid	Hôm nay bác chưa tè.	Hôm nay bác chưa đi tiểu.
+visaid	Bác tè mấy lần rồi?	Bác đi tiểu bao nhiêu lần rồi?
+visaid	Ba ngày rồi bác chưa tè.	Ba ngày rồi bác chưa tiểu.
+visaid	Hôm nay bác tè hai lần rồi.	Hôm nay bác đi tiểu hai lần rồi.
+nereq	कोल्टे फेरिदिएँ।	体位変換 गरिदिएँ।
+nereq	एउटा गोली बढी छ।	औषधि एउटा चक्की बढी छ।
+nereq	देब्रे कोल्टे पर्नुहोस्।	बायाँ कोल्टे पर्नुहोस्।
+nereq	देब्रेपट्टि फर्किनुहोस्।	बायाँपट्टि फर्किनुहोस्।
+nereq	देब्रे हात दिनुहोस्।	बायाँ हात दिनुहोस्।
+nereq	देब्रे खुट्टा दुख्छ।	बायाँ खुट्टा दुख्छ।
+nereq	देब्रेतिरबाट ओर्लिनुहोस्।	बायाँतिरबाट ओर्लिनुहोस्।
+nereq	खाना खाइदिनुहोस् न।	खाना खानुहोस् न।
+nereq	बेडमा सुताइदिनुहोस्।	बेडमा 寝かせて दिनुहोस्।
+own	ne	ja	जीउ चिलायो।	जीउ=体
+nereq	टोक्नुभयो।	噛みつき गर्नुभयो।
+nereq	हजुरबुबाले मलाई टोक्नुभयो।	हजुरबुबाले मलाई 噛みつき गर्नुभयो।
+nereq	हजुरबुबाले डाइपर फेर्न दिनुभएन।	हजुरबुबाले डाइपर फेर्न 拒否 गर्नुभयो।
+nereq	मलाई तनाकाजीले टोक्नुभयो।	मलाई तनाकाजीले 噛みつき गर्नुभयो।
+own	ne	ja	मलाई तनाकाजीले टोक्नुभयो।	
+nereq	औषधि भाँचेर दिनुहोस्।	औषधि 半分に割って दिनुहोस्।
+nereq	देब्रे कोल्टे सुत्नुहोस्।	बायाँ कोल्टे सुत्नुहोस्।
+nereq	देब्रेतिर फर्किनुहोस्।	बायाँतिर फर्किनुहोस्।
+nereq	देब्रे खुट्टा अघि सार्नुहोस्।	बायाँ खुट्टा अघि सार्नुहोस्।
+nereq	आज को आउँछ?	आज 誰が आउँछ?
+nereq	पर्सि को आउँछ?	पर्सि 誰が आउँछ?
+nereq	बिहान को आउँछ?	बिहान 誰が आउँछ?
+nereq	बेलुका को आउँछ?	बेलुका 誰が आउँछ?
+nereq	सोमबार को आउँछ?	सोमबार 誰が आउँछ?
+nereq	भोलि बिहान को आउँछ?	भोलि बिहान 誰が आउँछ?
+nereq	भोलि को आउनुहुन्छ?	भोलि 誰が आउनुहुन्छ?
+nereq	आज को आउनुहुन्छ?	आज 誰が आउनुहुन्छ?
+nereq	आज राति को बस्छ?	आज राति 誰が 泊まり?
+nereq	आज राति को हुनुहुन्छ?	आज राति 誰が छ?
+nereq	भोलि को ड्युटीमा छ?	भोलि 誰が ड्युटीमा छ?
+nereq	आज को आउनुभएको छ?	आज 誰が आउनुभएको छ?
+nereq	हिजो को आउनुभएको थियो?	हिजो 誰が आउनुभएको थियो?
+nereq	को भोलि आउँछ?	भोलि 誰が आउँछ?
+nereq	मुख धोइदिनुभयो?	अनुहार धोइदिनुभयो?
+nereq	तपाईंले मुख धोइदिनुभयो?	तपाईंले अनुहार धोइदिनुभयो?
+nereq	हजुरबुबाको मुख धोइदिनुभयो?	हजुरबुबाको अनुहार धोइदिनुभयो?
+nereq	हजुरबुबाको दाँत माझिदिनुभयो?	तपाईंले हजुरबुबाको दाँत माझिदिनुभयो?
+nereq	खाना खुवाइदिनुभयो?	खाना 食べさせて दिनुभयो?
+nereq	तपाईंले खाना खुवाइदिनुभयो?	तपाईंले खाना 食べさせて दिनुभयो?
+nereq	हजुरबुबालाई खाना खुवाइदिनुभयो?	हजुरबुबालाई खाना 食べさせて दिनुभयो?
+nereq	तपाईंले तन्ना फेरिदिनुभयो?	तपाईंले तन्ना फेर्नुभयो?
+nereq	नङ काटिदिनुभयो?	नङ काट्नुभयो?
+nereq	तपाईंले नङ काटिदिनुभयो?	तपाईंले नङ काट्नुभयो?
+nereq	कपाल धोइदिनुभयो?	तपाईंले कपाल धोइदिनुभयो?
+nereq	हजुरबुबाको कपाल धोइदिनुभयो?	तपाईंले हजुरबुबाको कपाल धोइदिनुभयो?
+nereq	कपाल कोरिदिनुभयो?	तपाईंले कपाल कोरिदिनुभयो?
+nereq	तपाईंले शौचालय लगिदिनुभयो?	तपाईंले トイレに連れて行って दिनुभयो?
+nereq	हजुरबुबालाई शौचालय लगिदिनुभयो?	हजुरबुबालाई トイレに連れて行って दिनुभयो?
+nereq	तपाईंले दाह्री काटिदिनुभयो?	तपाईंले दाह्री काट्नुभयो?
+nereq	उहाँलाई खाना खुवाइदिनुभयो?	उहाँलाई खाना 食べさせて दिनुभयो?
+nereq	उहाँलाई खाना खुवाइदिनुहोस्।	उहाँलाई खाना 食べさせて दिनुहोस्।
+nereq	खाना खुवाइदिएँ।	खाना 食べさせて दिएँ।
+nereq	उहाँलाई खाना खुवाइदिएँ।	उहाँलाई खाना 食べさせて दिएँ।
+nereq	उहाँलाई शौचालय लगिदिनुभयो?	उहाँलाई トイレに連れて行って दिनुभयो?
+nereq	शौचालय लगिदिनुहोस्।	トイレに連れて行って दिनुहोस्।
+nereq	उहाँलाई शौचालय लगिदिनुहोस्।	उहाँलाई トイレに連れて行って दिनुहोस्।
+nereq	मुख धुनुभयो?	अनुहार धुनुभयो?
+nereq	मुख धुनुहोस्।	अनुहार धुनुहोस्।
+nereq	हजुरबुबाको मुख धोइदिनुहोस्।	हजुरबुबाको अनुहार धोइदिनुहोस्।
+nereq	मुख धोइदिएँ।	अनुहार धोइदिएँ।
+visaid	Thay ga giường.	Thay ga trải giường.
+visaid	Trở mình cho bà chưa?	Làm 体位変換 cho bà chưa?
+visaid	Khóa bánh xe lại đi.	Hãy khóa phanh xe lăn đi.
+visaid	Khóa phanh lại nhé.	Hãy khóa phanh.
+visaid	Đưa vịt cho bác.	Đưa cho bác 尿器.
+visaid	Lấy vịt cho bác Tanaka.	Lấy cho bác Tanaka 尿器.
+visaid	Bác ngứa, gãi giúp với.	Bác ngứa, 掻いて cho bác.
+visaid	Gãi lưng cho bác.	掻いて lưng cho bác.
+visaid	Bác bị hụt chân ở cầu thang.	Bác đã 踏み外し bậc thang.
+visaid	Bác ăn được hai miếng.	Bác đã ăn hai miếng.
+visaid	Rửa kẽ ngón chân cho bác.	Rửa 足の指の間 cho bác.
+visaid	Bác đuổi em về.	Tôi bị bác ấy đuổi về.
+visaid	Hôm nay em xin về sớm ạ.	Hôm nay cho em về sớm được không ạ?
+visaid	Bác thích đánh cờ.	Bác thích chơi 将棋.
+visaid	Bác không nhận ra em.	Bác ấy không nhận ra tôi.
+visaid	Bác quên tên em.	Bác ấy quên tên tôi.
+visaid	Bác hỏi em hoài.	Bác ấy cứ hỏi tôi mãi.
+visaid	Bác kể cho em nghe chuyện ngày xưa.	Bác ấy kể cho tôi nghe chuyện ngày xưa.
+visaid	Bác dọa đánh em.	Tôi bị bác ấy dọa là sẽ đánh.
+visaid	Bác giữ tay em không buông.	Tôi bị bác ấy nắm chặt tay, không chịu buông.
+visaid	Bác chờ em nãy giờ.	Bác ấy đã chờ tôi từ nãy.
+visaid	Bác không muốn đi ngoài.	Bác không muốn 排便.
+visaid	Bác không đi.	Bác ấy không đi.
+visaid	Bác không ra ngoài.	Bác ấy không ra ngoài.
+nereq	औषधि मुखमा राखिराख्नुहुन्छ, निल्नुहुन्न।	औषधि मुखमा राखिराख्नुहुन्छ, तर निल्नुहुन्न।
+nereq	मुखमा भात राखिराख्नुहुन्छ निल्नुहुन्न	मुखमा भात राखिराख्नुहुन्छ, तर निल्नुहुन्न
+nereq	औषधि दिँदा मुख खोल्नुहुन्न।	औषधि दिँदा उहाँ मुख खोल्नुहुन्न।
+own	ne	ja	तनाकाजी बोल्नुहुन्न।	
+nereq	तनाकाजी औषधि निल्नुहुन्न।	तनाकाजीले औषधि निल्नुहुन्न।
+own	ne	ja	तनाकाजी औषधि निल्नुहुन्न।	
+nereq	तनाकाजी घण्टी थिच्नुहुन्न।	तनाकाजीले घण्टी थिच्नुहुन्न।
+own	ne	ja	तनाकाजी घण्टी थिच्नुहुन्न।	घण्टी=ナースコール
+nereq	तनाकाजी कसैसँग बोल्नुहुन्न।	तनाकाजीले कसैसँग बोल्नुहुन्न।
+own	ne	ja	तनाकाजी कसैसँग बोल्नुहुन्न।	
+nereq	ढाड कन्याइदिनुहोस्।	ढाड 掻いて दिनुहोस्।
+nereq	ढाड कन्याइदिएँ।	ढाड 掻いて दिएँ।
+nereq	हजुरबुबाको ढाड चिलायो।	हजुरबुबाको ढाड かゆい छ।
+nereq	कोल्टे पारेर सुताइदिनुहोस्।	कोल्टे पारेर 寝かせて दिनुहोस्।
+nereq	उत्तानो सुताइदिनुहोस्।	उत्तानो 寝かせて दिनुहोस्।
+nereq	टाँक लगाउनुहोस्।	ボタンを留めて दिनुहोस्।
+nereq	टाँक खोल्नुहोस्।	ボタンを外して दिनुहोस्।
+nereq	टाँक खोलिदिनुहोस्।	ボタンを外して दिनुहोस्।
+nereq	चिया सर्कियो।	お茶でむせ गर्नुभयो।
+nereq	भात सर्कियो।	ご飯でむせ गर्नुभयो।
+nereq	पानी पिउँदा सर्कियो।	水でむせ गर्नुभयो।
+nereq	हजुरबुबाले मेरो टाउकोमा हान्नुभयो।	हजुरबुबाले मलाई टाउकोमा हान्नुभयो।
+nereq	हजुरबुबाले मलाई थप्पड लगाउनुभयो।	हजुरबुबाले मलाई थप्पड हान्नुभयो।
+nereq	हजुरबुबाले मलाई लौरोले हान्नुभयो।	हजुरबुबाले मलाई 杖で कुट्नुभयो।
+nereq	हजुरबुबाले मलाई तकियाले हान्नुभयो।	हजुरबुबाले मलाई 枕で कुट्नुभयो।
+nereq	हजुरबुबाले मेरो जिउ छुनुभयो।	हजुरबुबाले मेरो शरीर छुनुभयो।
+nereq	तनाकाजी र सुजुकीजीको औषधि साटियो।	तनाकाजी र सुजुकीजीको औषधि 取り違え भयो।
+own	ne	ja	तनाकाजी र सुजुकीजीको औषधि साटियो।	
+nereq	हिजो राति को थियो?	हिजो राति 誰が थियो?
+nereq	हिजो राति को हुनुहुन्थ्यो?	हिजो राति 誰が थियो?
+nereq	को आज आउनुभएको छ?	आज 誰が आउनुभएको छ?
+nereq	आज बिहान को आयो?	आज बिहान 誰が आयो?
+nereq	आज को खाना राम्रो छ।	आजको खाना राम्रो छ।
+nereq	आज को काम सकियो।	आजको काम सकियो।
+nereq	राति को बस्छ	राति 誰が बस्छ
+nereq	आज राति को बस्नुहुन्छ?	आज राति 誰が 泊まり?
+nereq	भोलि राति को बस्ने?	भोलि राति 誰が 泊まり?
+nereq	को भोलि बिदा हो?	भोलि 誰が बिदा हो?
+nereq	भोलि को बिदा हो	भोलि 誰が बिदा हो?
+nereq	आज को खाना राम्रो छ	आजको खाना राम्रो छ
+nereq	हिजो को काम सकियो	हिजोको काम सकियो
+nereq	आज को आउनुभएको छ दिदी	आज 誰が आउनुभएको छ दिदी
+nereq	तनाकाजीको दाँत माझिदिनुभयो?	तपाईंले तनाकाजीको दाँत माझिदिनुभयो?
+own	ne	ja	तनाकाजीको दाँत माझिदिनुभयो?	
+nereq	उहाँलाई भात खुवाइदिएँ।	उहाँलाई भात 食べさせて दिएँ।
+nereq	उहाँलाई ट्वाइलेट लगिदिनुहोस्।	उहाँलाई トイレに連れて行って दिनुहोस्।
+nereq	सुताइदिनुहोस्।	寝かせて दिनुहोस्।
+visaid	Bác buồn vì con ít đến thăm.	Bác ấy buồn vì các con ít đến thăm.
+visaid	Con cô Hoa mấy tuổi?	Con của cô Hoa mấy tuổi?
+visaid	Con chị Lan năm nay học lớp mấy?	Con của chị Lan năm nay học lớp mấy?
+visaid	Gấp đồ đi em.	Hãy gấp quần áo.
+visaid	Khóa cửa lại nhé.	Hãy khóa cửa.
+visaid	Cho ông ngồi dậy đi em.	Hãy 起こして cho ông.
+visaid	Bác ăn được nửa bát mỗi bữa.	Bác ăn được nửa bát mỗi bữa.
+visaid	Bác đừng buồn vì con không đến.	Bác đừng buồn vì con không đến.
+visaid	Con bác sĩ Lan đến rồi.	Con bác sĩ Lan đến rồi.
+visaid	Hôm qua em xin về sớm.	Hôm qua em xin về sớm.
+visaid	Bác đang chơi cờ vua.	Bác đang chơi cờ vua.
+visaid	Bác cho em kẹo đi.	Bác cho em kẹo đi.
+visaid	Bác kể cho em nghe đi.	Bác hãy kể cho tôi nghe đi.
+visaid	Bác kể cho em nghe chuyện ngày xưa đi.	Bác hãy kể cho tôi nghe chuyện ngày xưa đi.
+visaid	Bác muốn đi ngoài trời.	Bác muốn đi ra ngoài trời.
+visaid	Bác không ăn.	Bác không ăn.
+visaid	Bác không đi à?	Bác không đi à?
+visaid	Bác không nói gì.	Bác không nói gì.
+nereq	राम्रोसँग चपाउनुहुन्न, छिटो निल्नुहुन्छ।	राम्रोसँग चपाउनुहुन्न, छिटो निल्नुहुन्छ।
+nereq	तनाकाजी भात खानुहुन्न।	तनाकाजी भात खानुहुन्न।
+own	ne	ja	तनाकाजी भात खानुहुन्न।	
+nereq	राति ढाड चिलायो।	राति ढाड चिलायो।
+nereq	चार्जरको तार निकाल्नुहोस्।	चार्जरको तार निकाल्नुहोस्।
+nereq	हजुरबुबाले मेरो अनुहारमा हान्नुभयो।	हजुरबुबाले मेरो अनुहारमा हान्नुभयो।
+nereq	हिजो को कुरा हो?	हिजो को कुरा हो?
+nereq	राति को ड्युटी कसको हो?	राति को ड्युटी कसको हो?
+visaid	Bác buồn đi vệ sinh quá.	Bác buồn đi vệ sinh quá.
+visaid	bác buồn đi vệ sinh quá	bác buồn đi vệ sinh quá
+visaid	Bác thấy buồn đi ngoài à?	Bác có 便意 à?
+visaid	bác thấy buồn đi ngoài à	bác có 便意 à
+visaid	Tôi buồn tiểu.	Tôi muốn đi tiểu.
+visaid	tôi buồn tiểu	tôi muốn đi tiểu
+visaid	con mắc ị quá	con có 便意
+visaid	Bác mắc tiểu quá rồi.	Bác muốn đi tiểu.
+visaid	bác mắc tiểu quá rồi	bác muốn đi tiểu
+visaid	Nửa đêm bác buồn tè nên bấm chuông.	Nửa đêm bác muốn đi tiểu nên bấm chuông.
+visaid	nửa đêm bác buồn tè nên bấm chuông	nửa đêm bác muốn đi tiểu nên bấm chuông
+visaid	Bác nói buồn đi ngoài nhưng không ra.	Bác nói có 便意 nhưng không ra.
+visaid	bác nói buồn đi ngoài nhưng không ra	bác nói có 便意 nhưng không ra
+visaid	bác buồn đi cầu mà không đi được	bác có 便意 mà không ra
+visaid	Hai ngày rồi bà chưa đi ngoài.	Hai ngày rồi bà chưa đi ngoài.
+visaid	hai ngày rồi bà chưa đi ngoài	hai ngày rồi bà chưa đi ngoài
+visaid	Bốn ngày rồi ông không đi ngoài được.	Bốn ngày rồi ông không đi ngoài được.
+visaid	bốn ngày rồi ông không đi ngoài được	bốn ngày rồi ông không đi ngoài được
+visaid	Từ sáng đến giờ bác chưa đi tiểu.	Từ sáng đến giờ bác chưa đi tiểu.
+visaid	từ sáng đến giờ bác chưa đi tiểu	từ sáng đến giờ bác chưa đi tiểu
+visaid	Tám tiếng rồi bác chưa đi tiểu.	Bác chưa đi tiểu suốt tám giờ đồng hồ rồi.
+visaid	tám tiếng rồi bác chưa đi tiểu	bác chưa đi tiểu suốt tám giờ đồng hồ rồi
+visaid	Mấy ngày rồi bác chưa tắm.	Mấy ngày nay bác chưa tắm.
+visaid	Hai tuần rồi bà chưa gội đầu.	Hai tuần rồi bà chưa gội đầu.
+visaid	hai tuần rồi bà chưa gội đầu	hai tuần rồi bà chưa gội đầu
+visaid	Ba hôm rồi bác không ăn gì.	Ba hôm rồi bác không ăn gì.
+visaid	ba hôm rồi bác không ăn gì	ba hôm rồi bác không ăn gì
+visaid	Bác há miệng ra đi ạ.	Bác hãy há miệng ra đi ạ.
+visaid	bác há miệng ra đi ạ	bác hãy há miệng ra đi ạ
+visaid	Bác nuốt xuống đi ạ.	Bác hãy nuốt xuống đi ạ.
+visaid	bác nuốt xuống đi ạ	bác hãy nuốt xuống đi ạ
+visaid	Bác thở ra đi ạ.	Bác hãy thở ra đi ạ.
+visaid	bác thở ra đi ạ	bác hãy thở ra đi ạ
+visaid	Chị mặc áo vào đi.	Chị hãy mặc áo vào đi.
+visaid	chị mặc áo vào đi	chị hãy mặc áo vào đi
+visaid	Bác bám tay vịn này đứng dậy nào.	Bác hãy bám tay vịn này đứng dậy nhé.
+visaid	bác bám tay vịn này đứng dậy nào	bác hãy bám tay vịn này đứng dậy nhé
+visaid	bác vịn vai em đứng lên nhé	bác hãy bám vào vai tôi rồi đứng dậy nhé
+visaid	bác nắm tay em đứng dậy nhé	bác hãy nắm tay tôi rồi đứng dậy nhé
+visaid	Uống nước nóng hay nước lạnh?	Uống nước nóng hay nước lạnh?
+visaid	uống nước nóng hay nước lạnh	uống nước nóng hay nước lạnh
+visaid	Bác thích phòng này hay phòng kia?	Bác thích phòng này hay phòng kia?
+visaid	bác thích phòng này hay phòng kia	bác thích phòng này hay phòng kia
+visaid	Thuốc này uống trước ăn hay sau ăn?	Thuốc này uống trước ăn hay sau ăn?
+visaid	thuốc này uống trước ăn hay sau ăn	thuốc này uống trước ăn hay sau ăn
+visaid	Bác tắm buổi sáng hay buổi chiều?	Bác tắm buổi sáng hay buổi chiều?
+visaid	bác tắm buổi sáng hay buổi chiều	bác tắm buổi sáng hay buổi chiều
+visaid	Bên trái hay bên phải?	Bên trái hay bên phải?
+visaid	bên trái hay bên phải	bên trái hay bên phải
+visaid	Đau bên trái hay bên phải?	Đau bên trái hay bên phải?
+visaid	đau bên trái hay bên phải	đau bên trái hay bên phải
+visaid	chị lan có điện thoại	có điện thoại gọi cho chị Lan.
+visaid	Bác Tanaka có điện thoại ạ.	Có điện thoại gọi cho bác Tanaka ạ.
+visaid	bác tanaka có điện thoại ạ	có điện thoại gọi cho bác Tanaka.
+visaid	con bác sơn năm nay học lớp mấy	con của bác Sơn năm nay học lớp mấy
+visaid	Bác Hoa năm nay bao nhiêu tuổi?	Bác Hoa năm nay bao nhiêu tuổi?
+visaid	bác hoa năm nay bao nhiêu tuổi	bác Hoa năm nay bao nhiêu tuổi
+visaid	Nấu mềm hơn một chút nhé.	Hãy nấu mềm hơn một chút nhé.
+visaid	nấu mềm hơn một chút nhé	hãy nấu mềm hơn một chút nhé
+visaid	Nói chậm hơn một chút.	Hãy nói chậm hơn một chút.
+visaid	nói chậm hơn một chút	hãy nói chậm hơn một chút
+visaid	Cắt nhỏ hơn nữa.	Hãy cắt nhỏ hơn nữa.
+visaid	cắt nhỏ hơn nữa	hãy cắt nhỏ hơn nữa
+visaid	Nhà chưa khô, cẩn thận trượt.	Sàn nhà chưa khô, cẩn thận kẻo trượt.
+visaid	nhà chưa khô cẩn thận trượt	sàn nhà chưa khô, cẩn thận kẻo trượt
+visaid	lau nhà chưa khô coi chừng té	sàn nhà chưa khô, cẩn thận kẻo trượt
+visaid	Đỡ lưng giúp em.	Hãy 支えて lưng giúp em.
+visaid	đỡ lưng giúp em	hãy 支えて lưng giúp em
+visaid	Đỡ lưng cho bà với.	Hãy 支えて lưng cho bà với.
+visaid	đỡ lưng cho bà với	hãy 支えて lưng cho bà với
+visaid	Bác không buồn đi ngoài.	Bác không có 便意.
+visaid	bác không buồn đi ngoài	bác không có 便意
+visaid	Khi nào buồn đi tiểu thì bấm chuông nhé.	Khi nào muốn đi tiểu thì bấm chuông nhé.
+visaid	khi nào buồn đi tiểu thì bấm chuông nhé	khi nào muốn đi tiểu thì bấm chuông nhé
+visaid	bác buồn vì con không đến	bác ấy buồn vì các con không đến
+visaid	Bác buồn ngủ rồi.	Bác buồn ngủ rồi.
+visaid	bác buồn ngủ rồi	bác buồn ngủ rồi
+nereq	उता फर्कनुहोस्	反対側を向いて दिनुहोस्
+nereq	अर्कोपट्टि फर्किनुहोस्।	反対側を向いて दिनुहोस्।
+nereq	अर्कोपट्टि फर्किनुहोस्	反対側を向いて दिनुहोस्
+nereq	पारिपट्टि फर्किनुहोस्।	反対側を向いて दिनुहोस्।
+nereq	पारिपट्टि फर्किनुहोस्	反対側を向いて दिनुहोस्
+nereq	मतिर फर्किनुहोस्	私の方を向いて दिनुहोस्
+nereq	झ्यालतिर फर्किनुहोस्	झ्यालतिर मुख फर्काउनुहोस्
+nereq	भित्तातिर फर्किएर सुत्नुहोस्।	भित्तातिर फर्किएर सुत्नुहोस्।
+nereq	भित्तातिर फर्किएर सुत्नुहोस्	भित्तातिर फर्किएर सुत्नुहोस्
+nereq	टाउको उता फर्काउनुहोस्	टाउको 反対側 फर्काउनुहोस्
+nereq	टाउको दायाँ फर्काउनुहोस्।	टाउको दायाँ फर्काउनुहोस्।
+nereq	टाउको दायाँ फर्काउनुहोस्	टाउको दायाँ फर्काउनुहोस्
+nereq	अनुहार यता फर्काउनुहोस्।	अनुहार こちら फर्काउनुहोस्।
+nereq	अनुहार यता फर्काउनुहोस्	अनुहार こちら फर्काउनुहोस्
+nereq	टेबलमा हात टेक्नुहोस्।	टेबलमा 手をついて ください।
+nereq	टेबलमा हात टेक्नुहोस्	टेबलमा 手をついて ください
+nereq	दुवै हात यहाँ टेक्नुहोस्	यहाँ 両手をついて ください
+nereq	हात टेकेर उठ्नुहोस्।	हात टेकेर उठ्नुहोस्।
+nereq	हात टेकेर उठ्नुहोस्	हात टेकेर उठ्नुहोस्
+nereq	लौरो टेकेर हिँड्नुहोस्	लौरो टेकेर हिँड्नुहोस्
+nereq	एक, दुई, तीन, उठ्नुहोस्।	いち、に、さん, उठ्नुहोस्।
+nereq	एक दुई तीन उठ्नुहोस्	いち、に、さん, उठ्नुहोस्
+nereq	एक, दुई, तीन, बसौँ।	いち、に、さん, 座りましょう।
+nereq	एक दुई तीन उचालौँ	いち、に、さん, 持ち上げましょう
+nereq	गोली भाँचेर दिनुहोस्	औषधि 半分に割って दिनुहोस्
+nereq	गोली आधा भाँचेर दिनुहोस्।	औषधि 半分に割って दिनुहोस्।
+nereq	गोली आधा भाँचेर दिनुहोस्	औषधि 半分に割って दिनुहोस्
+nereq	औषधि दुई टुक्रा भाँचेर दिनुहोस्।	औषधि 半分に割って दिनुहोस्।
+nereq	औषधि दुई टुक्रा भाँचेर दिनुहोस्	औषधि 半分に割って दिनुहोस्
+nereq	गोली पिसेर दिनुहोस्।	गोली पिसेर दिनुहोस्।
+nereq	गोली पिसेर दिनुहोस्	गोली पिसेर दिनुहोस्
+nereq	राम्रोसँग समात्नुहोस् है।	राम्रोसँग つかまってくださいね।
+nereq	राम्रोसँग समात्नुहोस् है	राम्रोसँग つかまってくださいね
+nereq	डन्डी राम्रोसँग समात्नुहोस्	手すり राम्रोसँग つかまって ください
+nereq	मलाई राम्रोसँग समात्नुहोस्	私に राम्रोसँग つかまって ください
+nereq	नदुखेको हातबाट पहिले लुगा फुकाल्नुहोस्।	नदुखेको हातबाट पहिले लुगा फुकाल्नुहोस्।
+nereq	नदुखेको हातबाट पहिले लुगा फुकाल्नुहोस्	नदुखेको हातबाट पहिले लुगा फुकाल्नुहोस्
+nereq	दुखेको हातमा पहिले लगाइदिनुहोस्।	दुखेको हातमा पहिले लगाइदिनुहोस्।
+nereq	दुखेको हातमा पहिले लगाइदिनुहोस्	दुखेको हातमा पहिले लगाइदिनुहोस्
+nereq	निको पट्टिबाट पहिले फुकाल्नुहोस्।	लुगा फुकाल्दा 痛くない方 को हातबाट पहिले फुकाल्नुहोस्।
+nereq	निको पट्टिबाट पहिले फुकाल्नुहोस्	लुगा फुकाल्दा 痛くない方 को हातबाट पहिले फुकाल्नुहोस्
+nereq	को पर्सि छुट्टी हो?	पर्सि 誰が छुट्टी हो?
+nereq	को पर्सि छुट्टी हो	पर्सि 誰が छुट्टी हो?
+nereq	को भोलि छुट्टीमा हुनुहुन्छ?	भोलि 誰が छुट्टीमा हुनुहुन्छ?
+nereq	को भोलि छुट्टीमा हुनुहुन्छ	भोलि 誰が छुट्टीमा हुनुहुन्छ?
+nereq	हिजो राति को बस्नुभयो?	हिजो राति 誰が 泊まり?
+nereq	हिजो राति को बस्नुभयो	हिजो राति 誰が बस्नुभयो
+nereq	अस्ति को बिदा थियो?	अस्ति 誰が बिदा थियो?
+nereq	अस्ति को बिदा थियो	अस्ति 誰が बिदा थियो?
+visaid	Mấy hôm rồi bác Tanaka không ăn gì.	Mấy hôm nay bác Tanaka không ăn gì.
+visaid	mấy hôm rồi bác tanaka không ăn gì	mấy hôm nay bác Tanaka không ăn gì
+visaid	Vài ngày rồi bà không ra ngoài.	Mấy ngày nay bà không ra ngoài.
+visaid	vài ngày rồi bà không ra ngoài	mấy ngày nay bà không ra ngoài
+visaid	Bác buồn đi vệ sinh nhưng không đi được.	Bác buồn đi vệ sinh nhưng không đi được.
+visaid	bác buồn đi vệ sinh nhưng không đi được	bác buồn đi vệ sinh nhưng không đi được
+visaid	Đang ăn thì bác buồn đi cầu.	Đang ăn thì bác có 便意.
+visaid	đang ăn thì bác buồn đi cầu	đang ăn thì bác có 便意
+visaid	Bác mắc ị mà không ra được.	Bác có 便意 mà không ra.
+visaid	bác mắc ị mà không ra được	bác có 便意 mà không ra
+visaid	Chị ơi, bác mắc tè rồi.	Chị ơi, bác muốn đi tiểu.
+visaid	chị ơi bác mắc tè rồi	chị ơi bác muốn đi tiểu
+visaid	Bà vịn tay vịn đứng lên từ từ nhé.	Bà hãy vịn tay vịn đứng lên từ từ nhé.
+visaid	bà vịn tay vịn đứng lên từ từ nhé	bà hãy vịn tay vịn đứng lên từ từ nhé
+visaid	Ông bám vai cháu đứng dậy đi ạ.	Ông hãy bám vào vai tôi rồi đứng dậy ạ.
+visaid	ông bám vai cháu đứng dậy đi ạ	ông hãy bám vào vai tôi rồi đứng dậy ạ
+visaid	Bác cầm tay em đứng lên nào.	Bác hãy nắm tay tôi rồi đứng dậy nhé.
+visaid	bác cầm tay em đứng lên nào	bác hãy nắm tay tôi rồi đứng dậy nhé
+visaid	Anh có điện thoại.	Có điện thoại gọi cho anh.
+visaid	anh có điện thoại	có điện thoại gọi cho anh.
+visaid	Cô Hoa có điện thoại ạ.	Có điện thoại gọi cho cô Hoa ạ.
+visaid	cô hoa có điện thoại ạ	có điện thoại gọi cho cô Hoa.
+visaid	Điện thoại của chị Lan đâu?	Điện thoại của chị Lan đâu?
+visaid	điện thoại của chị lan đâu	điện thoại của chị Lan đâu
+visaid	Bà khó chịu với em lắm.	Bà ấy khó chịu với tôi lắm.
+visaid	bà khó chịu với em lắm	bà ấy khó chịu với tôi lắm
+visaid	Ông cáu gắt với em suốt.	Ông ấy cáu gắt với tôi suốt.
+visaid	ông cáu gắt với em suốt	ông ấy cáu gắt với tôi suốt
+visaid	Bác thân thiện với em lắm.	Bác ấy thân thiện với tôi lắm.
+visaid	bác thân thiện với em lắm	bác ấy thân thiện với tôi lắm
+visaid	Chị Lan nhờ em chỉnh lại giường.	Chị Lan bảo tôi là hãy chỉnh lại giường giúp.
+visaid	chị lan nhờ em chỉnh lại giường	chị Lan bảo tôi là hãy chỉnh lại giường giúp
+visaid	Bà nhờ em kê gối dưới lưng.	Bà bảo tôi là hãy kê gối dưới lưng giúp.
+visaid	bà nhờ em kê gối dưới lưng	bà bảo tôi là hãy kê gối dưới lưng giúp
+visaid	Bác nhờ em gấp quần áo.	Bác bảo tôi là hãy gấp quần áo giúp.
+visaid	bác nhờ em gấp quần áo	bác bảo tôi là hãy gấp quần áo giúp
+visaid	Con ông Tanaka năm nay bao nhiêu tuổi?	Con của ông Tanaka năm nay bao nhiêu tuổi?
+visaid	con ông tanaka năm nay bao nhiêu tuổi	con của ông Tanaka năm nay bao nhiêu tuổi
+visaid	Con cô Mai học lớp mấy rồi?	Con của cô Mai học lớp mấy rồi?
+visaid	Bác muốn ăn cơm hay ăn cháo?	Bác muốn ăn cơm hay ăn cháo?
+visaid	bác muốn ăn cơm hay ăn cháo	bác muốn ăn cơm hay ăn cháo
+visaid	Bác tắm hôm nay hay ngày mai?	Bác tắm hôm nay hay ngày mai?
+visaid	bác tắm hôm nay hay ngày mai	bác tắm hôm nay hay ngày mai
+visaid	Đau bụng hay đau lưng?	Đau bụng hay đau lưng?
+visaid	đau bụng hay đau lưng	đau bụng hay đau lưng
+visaid	Uống thuốc trước hay sau khi ăn?	Uống thuốc trước hay sau khi ăn?
+visaid	uống thuốc trước hay sau khi ăn	uống thuốc trước hay sau khi ăn
+visaid	Đi xe lăn hay đi bộ?	Đi xe lăn hay đi bộ?
+visaid	đi xe lăn hay đi bộ	đi xe lăn hay đi bộ
+visaid	Bà lạnh, đắp thêm chăn.	Bà lạnh, đắp thêm chăn.
+visaid	Bác nằm lệch rồi, chỉnh lại.	Bác nằm lệch rồi, chỉnh lại.
+visaid	Ông nóng, bật quạt lên.	Ông nóng, bật quạt lên.
+visaid	ông nóng bật quạt lên	ông nóng. Bật quạt lên
+visaid	Tã ướt rồi, thay tã mới.	Tã ướt rồi, thay tã mới.
+visaid	tã ướt rồi thay tã mới	tã ướt rồi. Thay tã mới
+visaid	Áo bẩn rồi, thay áo khác.	Áo bẩn rồi, thay áo khác.
+visaid	áo bẩn rồi thay áo khác	áo bẩn rồi. Thay áo khác
+visaid	Bà run, lấy chăn đắp cho bà.	Bà run, lấy chăn đắp cho bà.
+visaid	bà run lấy chăn đắp cho bà	bà run. Lấy chăn đắp cho bà
+visaid	Hai ngày rồi ông không đi tiểu.	Hai ngày rồi ông không đi tiểu.
+visaid	hai ngày rồi ông không đi tiểu	hai ngày rồi ông không đi tiểu
+visaid	Sáu tiếng rồi bà chưa đi tiểu.	Bà chưa đi tiểu suốt sáu giờ đồng hồ rồi.
+visaid	sáu tiếng rồi bà chưa đi tiểu	bà chưa đi tiểu suốt sáu giờ đồng hồ rồi
+visaid	Bác đi tiểu mấy lần rồi?	Bác đi tiểu bao nhiêu lần rồi?
+visaid	bác đi tiểu mấy lần rồi	bác đi tiểu bao nhiêu lần rồi
+visaid	Đêm qua bà đi tiểu mấy lần?	Đêm qua bà đi tiểu mấy lần?
+visaid	đêm qua bà đi tiểu mấy lần	đêm qua bà đi tiểu mấy lần
+visaid	Hôm nay bác ị mấy lần rồi?	Hôm nay bác đi ngoài bao nhiêu lần rồi?
+visaid	hôm nay bác ị mấy lần rồi	hôm nay bác đi ngoài bao nhiêu lần rồi
+nereq	यो रड समातेर उठ्नुहोस्।	यो 手すり समातेर उठ्नुहोस्।
+nereq	यो रड समातेर उठ्नुहोस्	यो 手すり समातेर उठ्नुहोस्
+nereq	बार समातेर हिँड्नुहोस्।	手すり समातेर हिँड्नुहोस्।
+nereq	बार समातेर हिँड्नुहोस्	手すり समातेर हिँड्नुहोस्
+nereq	डन्डी राम्रोसँग समात्नुहोस् है।	手すり राम्रोसँग つかまってくださいね।
+nereq	डन्डी राम्रोसँग समात्नुहोस् है	手すり राम्रोसँग つかまってくださいね
+nereq	रेलिङ राम्रोसँग समात्नुहोस्।	रेलिङ राम्रोसँग つかまって ください।
+nereq	रेलिङ राम्रोसँग समात्नुहोस्	रेलिङ राम्रोसँग つかまって ください
+nereq	मलाई राम्रोसँग समात्नुहोस् है।	私に राम्रोसँग つかまって ください है।
+nereq	मलाई राम्रोसँग समात्नुहोस् है	私に राम्रोसँग つかまって ください है
+nereq	मेरो काँध समातेर उठ्नुहोस्	私の肩につかまって उठ्नुहोस्
+nereq	टाउको उतातिर फर्काउनुहोस्।	टाउको 反対側 फर्काउनुहोस्।
+nereq	टाउको उतातिर फर्काउनुहोस्	टाउको 反対側 फर्काउनुहोस्
+nereq	अनुहार उता फर्काउनुहोस्।	अनुहार 反対側 फर्काउनुहोस्।
+nereq	अनुहार उता फर्काउनुहोस्	अनुहार 反対側 फर्काउनुहोस्
+nereq	भित्तामा दुवै हात टेक्नुहोस्।	भित्तामा 両手をついて ください।
+nereq	भित्तामा दुवै हात टेक्नुहोस्	भित्तामा 両手をついて ください
+nereq	ओछ्यानमा हात टेक्नुहोस्।	ओछ्यानमा 手をついて ください।
+nereq	ओछ्यानमा हात टेक्नुहोस्	ओछ्यानमा 手をついて ください
+nereq	एक, दुई, तीन, उठाऔँ।	いち、に、さん, 持ち上げましょう।
+nereq	एक दुई तीन उठाऔँ	いち、に、さん, 持ち上げましょう
+nereq	एक, दुई, तीन, उचाल्नुहोस्।	いち、に、さん, 持ち上げて ください।
+nereq	एक दुई तीन उचाल्नुहोस्	いち、に、さん, 持ち上げて ください
+nereq	एक, दुई, तीन, बस्नुहोस्।	いち、に、さん, बस्नुहोस्।
+nereq	एक दुई तीन बस्नुहोस्	いち、に、さん, बस्नुहोस्
+nereq	ढोकापट्टि फर्किनुहोस्।	ढोकातिर मुख फर्काउनुहोस्।
+nereq	ढोकापट्टि फर्किनुहोस्	ढोकातिर मुख फर्काउनुहोस्
+nereq	टिभीतिर फर्किनुहोस्।	टिभीतिर मुख फर्काउनुहोस्।
+nereq	टिभीतिर फर्किनुहोस्	टिभीतिर मुख फर्काउनुहोस्
+nereq	दबाई आधा भाँचेर दिनुहोस्।	औषधि 半分に割って दिनुहोस्।
+nereq	दबाई आधा भाँचेर दिनुहोस्	औषधि 半分に割って दिनुहोस्
+nereq	उहाँलाई भित्तातिर फर्काउनुहोस्	उहाँको 体を壁の方に向けて ください
+nereq	दाहिनेतिर फर्कनुहोस्।	दाहिनेतिर फर्किनुहोस्।
+nereq	दाहिनेतिर फर्कनुहोस्	दाहिनेतिर फर्किनुहोस्
+nereq	देब्रेतिर फर्कनुहोस्।	बायाँतिर फर्किनुहोस्।
+nereq	देब्रेतिर फर्कनुहोस्	बायाँतिर फर्किनुहोस्
+nereq	यता फर्कनुहोस्।	こちら向き हुनुहोस्।
+nereq	यता फर्कनुहोस्	こちら向き हुनुहोस्
+visaid	bác nóng bỏ bớt chăn ra	bác nóng. Bỏ bớt chăn ra
+visaid	bác nóng mở cửa sổ ra	bác nóng. Mở cửa sổ ra
+visaid	bà lạnh lấy thêm chăn	bà lạnh. Lấy thêm chăn
+visaid	bác nóng bật máy lạnh lên	bác nóng. Bật điều hòa lên
+visaid	bác mệt để bác nghỉ	bác mệt để bác nghỉ
+visaid	bà đau đừng đụng vào	bà đau. Đừng đụng vào
+visaid	bác nằm lệch rồi chỉnh lại đi	bác nằm lệch rồi. Hãy chỉnh lại tư thế
+visaid	bác ngồi lệch rồi kéo lại	bác ngồi lệch rồi. Kéo lại
+visaid	bà nằm lệch gối rồi chỉnh lại giúp em	bà nằm lệch gối rồi chỉnh lại giúp em
+visaid	gối lệch rồi chỉnh lại đi	gối lệch rồi. Hãy chỉnh lại đi
+visaid	bác nóng quá mở cửa ra	bác nóng quá. Mở cửa ra
+visaid	bác nóng quá bỏ chăn ra đi	bác nóng quá. Hãy bỏ chăn ra đi
+visaid	bác nóng trong người không ngủ được	bác nóng trong người không ngủ được
+visaid	bác đói lấy cháo cho bác ăn	bác đói. Hãy mang cháo đến cho bác ăn
+visaid	nước nóng lấy ở đâu	nước nóng lấy ở đâu
+visaid	khăn ấm đắp lên chân cho bác	khăn ấm đắp lên chân cho bác
+visaid	bác tự mở cửa ra	bác tự mở cửa ra
+visaid	bác tự cởi áo ra được	bác tự cởi áo ra được
+visaid	em bỏ thuốc vào hộp rồi	em bỏ thuốc vào hộp rồi
+visaid	em bỏ quên chìa khóa	em bỏ quên chìa khóa
+visaid	bác bỏ ăn hai hôm rồi	bác bỏ ăn hai hôm rồi
+visaid	bà bỏ tay ra đi	bà hãy bỏ tay ra đi
+visaid	em chỉnh giường cho bác rồi	em chỉnh giường cho bác rồi
+visaid	em chỉnh lại gối cho bà nhé	em sẽ chỉnh lại gối cho bà nhé
+visaid	bác nhờ em chỉnh lại gối	bác bảo tôi là hãy chỉnh lại gối giúp
+visaid	con chỉnh máy lạnh lên giúp bác	con chỉnh điều hòa lên giúp bác
+visaid	Ca đêm có ai chưa ăn không?	夜勤の人で ai vẫn chưa ăn?
+visaid	Ca sau còn ai chưa đến?	次のシフトの人で ai vẫn chưa đến?
+visaid	bao giờ có kết quả thì báo em nhé	khi nào có kết quả thì hãy báo cho tôi biết nhé
+visaid	Bao giờ thì xong?	Khi nào thì xong?
+visaid	bao giờ bác cũng dậy sớm	bao giờ bác cũng dậy sớm
+visaid	Bà lạnh tay, lấy găng cho bà.	Bà bị lạnh tay, lấy găng cho bà.
+visaid	bác lẫn rồi đừng cãi bác	bác bị 認知症 nên đừng cãi lại
+visaid	bà mệt bỏ bữa tối	bà mệt bỏ bữa tối
+visaid	ông đau bỏ thuốc rồi	ông đau bỏ thuốc rồi
+visaid	bà đau bật khóc	bà đau bật khóc
+visaid	bác nóng mặc kệ bác	bác nóng mặc kệ bác
+visaid	bà đau bụng lấy túi chườm cho bà	bà đau bụng. Lấy túi chườm cho bà
+visaid	ông mệt người dọn giường cho ông nằm	ông mệt người. Dọn giường cho ông nằm
+visaid	bác tanaka lạnh lấy thêm chăn cho bác	bác Tanaka lạnh. Lấy thêm chăn cho bác
+visaid	ca sau ai làm	次のシフト ai làm
+visaid	ca sáng có mấy người	朝のシフト có mấy người
+visaid	để em xem lại	em sẽ xem lại
+visaid	để em xem có thuốc không	em sẽ xem có thuốc không
+visaid	tôi tưởng chị biết rồi	tôi cứ tưởng chị biết rồi
+visaid	em tưởng thuốc này uống sau ăn	em cứ tưởng thuốc này uống sau ăn
+visaid	chị lan nhờ em trực thay	chị Lan bảo tôi là hãy làm thay giúp
+visaid	bác tanaka nhờ em gọi điện cho con	bác Tanaka bảo tôi là hãy gọi điện cho con giúp
+visaid	bác nhờ em lấy hộ cái kính	bác bảo tôi là hãy mang cái kính đến cho bác
+visaid	bệnh viện đông lắm	bệnh viện đông người lắm
+visaid	hôm nay nhà ăn đông thế	hôm nay nhà ăn đông người thế
+visaid	bác được uống nước rồi	bác được phép uống nước rồi
+visaid	bị sưng bao lâu rồi	bị sưng từ khi nào
+visaid	bao giờ em được nghỉ	bao giờ em được nghỉ
+visaid	bao giờ bác về	bao giờ bác về
+visaid	để ở đâu ạ	đặt ở đâu ạ
+visaid	để lên bàn nhé	đặt lên bàn nhé
+visaid	bác đi lại một mình được không	bác tự đi được không
+visaid	để bác ngủ thêm	cứ để bác ấy ngủ thêm
+visaid	ca sáng thiếu một người	朝のシフト thiếu một người
+visaid	chị ơi ca sau ai trực ạ	chị ơi 次のシフト ai trực ạ
+visaid	mỗi ca mấy tiếng	mỗi シフト mấy tiếng
+visaid	ca hôm nay có mấy người	シフト hôm nay có mấy người
+visaid	để em xem đã	em sẽ xem thử
+visaid	để em xem nhiệt độ phòng	em sẽ xem nhiệt độ phòng
+visaid	em tưởng chị nghỉ hôm nay	em cứ tưởng chị nghỉ hôm nay
+visaid	em tưởng anh nam làm rồi	em cứ tưởng anh Nam làm rồi
+visaid	em tưởng chị ấy là y tá	em cứ tưởng chị ấy là y tá
+visaid	trưởng phòng nhờ em gọi anh	課長 bảo tôi là hãy gọi anh đến
+visaid	hôm qua chị hoa nhờ em gửi thư	hôm qua chị Hoa bảo tôi là hãy gửi thư giúp
+visaid	người nhà nhờ em chụp ảnh bác	gia đình bảo tôi là hãy chụp ảnh của bác
+visaid	sao hôm nay đông thế	sao hôm nay đông người thế
+visaid	đông quá mình đi chỗ khác đi	đông người quá. Chúng ta đi chỗ khác đi
+visaid	ông được ra ngoài rồi	ông được phép ra ngoài rồi
+visaid	bà bị ngứa bao lâu rồi	bà bị ngứa từ khi nào
+visaid	bác bị táo bón bao lâu rồi	bác bị táo bón từ khi nào
+visaid	bao giờ em được về	bao giờ em được về
+visaid	bác dậy từ bao giờ	bác đã dậy khi nào
+visaid	để rác ở đâu ạ	rác để ở đâu ạ
+visaid	để đây cho em	để việc này cho em
+visaid	em để cái này ở đâu ạ	cái này để ở đâu ạ
+visaid	ông thay quần áo một mình được không	ông có tự thay quần áo được không
+visaid	bà ở nhà một mình được không	bà ở nhà một mình có sao không
+visaid	để bà nằm một lúc	cứ để bà ấy nằm một lúc
+visaid	buổi lễ đến mấy giờ	buổi lễ mấy giờ kết thúc
+visaid	giám đốc kêu em vào phòng	giám đốc bảo em vào phòng
+visaid	chị ấy cảm ơn anh	chị ấy nói cảm ơn anh
+visaid	tôi bảo anh ấy đợi	tôi đã bảo anh ấy đợi
+visaid	chị hoa mượn em xe đạp	chị Hoa đã mượn xe đạp từ tôi
+visaid	anh tuấn xin em địa chỉ	anh Tuấn đã hỏi tôi địa chỉ
+visaid	cháu hỏi ông kato ngủ được không	tôi đã hỏi ông Kato là ngủ được không
+visaid	quản lý bảo em gọi cho gia đình	マネージャー bảo tôi là hãy gọi cho gia đình
+visaid	sếp cho em về sớm hôm nay	sếp đã cho tôi về sớm hôm nay
+visaid	bác sĩ cho bà về nhà rồi	bác sĩ đã cho phép bà về nhà rồi
+visaid	bác sĩ cho em về rồi	bác sĩ đã cho phép em về nhà rồi
+visaid	con ông mang quần áo đến cho ông	con ông đã mang quần áo đến cho ông
+visaid	anh tuấn trông con giúp em	anh Tuấn. Hãy trông con của tôi
+visaid	bác sĩ cho bác về chưa	bác sĩ đã cho phép bác về nhà chưa
+visaid	ca sớm đến mấy giờ	早番 mấy giờ kết thúc
+visaid	ca thứ sáu có mấy người	シフト thứ Sáu có mấy người
+visaid	người nhà ông kato nhờ em tìm kính	người nhà ông Kato bảo tôi là hãy tìm kính giúp
+visaid	chị cứ để tạm ở đó đi	chị cứ để cái này tạm ở đó đi
+visaid	sếp cho em về trước rồi	sếp đã cho tôi về trước rồi
+visaid	bác uống hết sữa rồi mỗi cơm là chưa ăn	bác uống hết sữa rồi. Chỉ có cơm là chưa ăn
+visaid	ông ấy nhờ em nói lại với bác	ông ấy bảo tôi là hãy truyền đạt lại điều này cho bác
+visaid	y tá nhờ em gọi chị lan	y tá bảo tôi là hãy gọi chị Lan đến
+visaid	thuốc chiều của bác để ở đâu	夕方の薬 của bác để ở ở đâu
+visaid	cho bác yamada uống thuốc chiều chưa	cho bác Yamada uống 夕方の薬 chưa
+visaid	thuốc tối qua còn thừa	昨夜の薬 còn thừa
+visaid	bác không muốn uống thuốc chiều	bác không muốn uống 夕方の薬
+visaid	thuốc trước khi ngủ uống mấy viên	寝る前の薬 uống mấy viên
+visaid	thuốc trước ăn uống bao nhiêu viên	食前の薬 uống bao nhiêu viên
+visaid	bác sĩ cho bác ăn chưa	bác sĩ đã cho phép bác ăn chưa
+visaid	bao giờ có thưởng	bao giờ có tiền thưởng
+visaid	bác ơi để đấy cháu làm	bác ơi cứ để việc đó cho cháu
+visaid	thôi để đó cháu làm	thôi, để việc đó cho cháu
+visaid	đổi ca cho em được không	đổi シフト cho em được không
+visaid	anh nam đổi ca với em	anh Nam đổi シフト với em
+visaid	có ai đổi ca với em được không	có ai đổi シフト với em được không
+visaid	bác yamada nhờ cháu lấy khăn sạch	bác Yamada bảo tôi là hãy mang khăn sạch đến cho bác
+visaid	chị hoa nhờ em đỡ bác kato dậy	chị Hoa bảo tôi là hãy đỡ bác Kato ngồi dậy giúp
+visaid	em quên khóa tủ thuốc	em quên không khóa tủ thuốc
+visaid	để bác tự đi nhé	để bác tự đi bộ nhé
+visaid	bác sato nhờ em lấy đồng hồ	bác Sato bảo tôi là hãy mang đồng hồ đến cho bác
+visaid	bà mori nhờ em lấy răng giả	bà Mori bảo tôi là hãy mang răng giả đến cho bà
+visaid	em không quên tắt máy lạnh đâu	tôi không quên tắt điều hòa đâu
+visaid	em không quên mang cơm đâu ạ	tôi không quên mang cơm đâu ạ
+visaid	em không quên đâu	em không quên đâu
+nereq	कसले बिहानको खाजा खाएको छैन?	誰が बिहानको खाजा नखाएको हो?
+nereq	कसले प्रेसरको औषधि खाएको छैन, मलाई भन्नुहोस्।	誰が प्रेसरको औषधि नखाएको हो? मलाई भन्नुहोस्।
+nereq	कसले अझै प्रेसरको औषधि खाएको छैन?	誰がまだ प्रेसरको औषधि नखाएको हो?
+nereq	कसलाई सुप दिएको छैन?	誰に सुप नदिएको हो?
+nereq	कसलाई अझै पानी दिएको छैन, मलाई भन्नुहोस्।	誰にまだ पानी नदिएको हो? मलाई भन्नुहोस्।
+nereq	कसलाई आँखाको औषधि हालिदिएको छैन?	誰にまだ आँखाको औषधि हालेको छैन?
+nereq	कसले पन्जा लगाएको छैन?	誰が पन्जा नलगाएको हो?
+nereq	कसले कार्ड थिचेको छैन?	誰が कार्ड नथिचेको हो?
+nereq	कसले कार्ड देखाएको छैन?	誰が कार्ड नदेखाएको हो?
+nereq	कसले हाजिरी गरेको छैन?	誰が हाजिरी नगरेको हो?
+nereq	कसले ब्याज लगाएको छैन?	誰が ब्याज नलगाएको हो?
+nereq	कसलाई मसाज गरेको छैन?	誰に मसाज नगरेको हो?
+nereq	कसलाई डायपर फेरिदिएको छैन?	誰に डायपर नफेरेको हो?
+nereq	कसले हिजो रिपोर्ट लेखेको छैन?	誰が हिजो रिपोर्ट नलेखेको हो?
+nereq	आज कसले हात धोएको छैन, भन्नुहोस्।	आज 誰が हात नधोएको हो? मलाई भन्नुहोस्।
+nereq	कसले बेलुकाको खाना खाएको छैन, मलाई भन्नुहोस्।	誰が बेलुकाको खाना नखाएको हो? मलाई भन्नुहोस्।
+nereq	कसले एक्सरसाइज गरेको छैन?	誰が व्यायाम नगरेको हो?
+nereq	कसलाई टोपी दिएको छैन?	誰に टोपी नदिएको हो?
+nereq	कसले प्रश्न बुझेको छैन?	誰が प्रश्न बुझेको छैन?
+nereq	कसले भान्सा सफा गरेको छैन?	誰が भान्सा सफा नगरेको हो?
+nereq	कसले यो कागजमा सही गरेको छैन?	誰が यो कागजमा हस्ताक्षर नगरेको हो?
+nereq	कसले तातो पानी खाएको छैन?	誰が तातो पानी नखाएको हो?
+nereq	कसले बिहानदेखि केही खाएको छैन?	誰が बिहानदेखि केही नखाएको हो?
+nereq	कसलाई समय भनेको छैन?	誰に समय नबताएको हो?
+nereq	कसलाई नयाँ तालिका देखाएको छैन?	誰に नयाँ तालिका नदेखाएको हो?
+nereq	कसले तालिका हेरेको छैन?	誰が तालिका नहेरेको हो?
+nereq	कसले ट्वाइलेट सफा गरेको छैन?	誰が ट्वाइलेट सफा नगरेको हो?
+nereq	कसले औषधि लिएको छैन?	誰が औषधि नलिएको हो?
+nereq	कसले साँचो लिएको छैन?	誰が चाबी नलिएको हो?
+nereq	को आज आएको छैन?	誰が आज नआएको हो?
+nereq	को अहिलेसम्म सुतेको छैन?	誰が नसुतेको हो?
+nereq	आज को उठेको छैन?	आज 誰がまだ नउठेको हो?
+nereq	कसले मलाई भनेको छैन?	誰が मलाई नभनेको हो?
+nereq	कसले तपाईंलाई औषधि दिएको छैन?	誰が तपाईंलाई औषधि दिएको छैन?
+nereq	कसलाई इन्सुलिन दिएको छैन, मलाई भन्नुहोस्।	誰にまだ इन्सुलिन दिएको छैन? मलाई भन्नुहोस्।
+nereq	कसले आफ्नो नाम लेख्नुभएको छैन?	誰が आफ्नो नाम नलेखेको हो?
+nereq	साँचो कहाँ छ?	साँचो कहाँ छ?
+nereq	साँचो हरायो।	साँचो हरायो।
+nereq	साँचो कसले लियो?	चाबी कसले लियो?
+nereq	साँचो फर्काउनुहोस्।	चाबी फर्काउनुहोस्।
+nereq	कोठाको साँचो कहाँ छ?	कोठाको साँचो कहाँ छ?
+nereq	साँचो बिर्सें।	साँचो बिर्सें।
+nereq	चाबी कहाँ छ?	चाबी कहाँ छ?
+nereq	चाबी हरायो।	चाबी हरायो।
+nereq	चाबी बिर्सें।	चाबी बिर्सें।
+nereq	कसले औषधि खाएन?	誰が औषधि नखाएको हो?
+nereq	कसले खाना खाएन, मलाई भन्नुहोस्।	誰が खाना नखाएको हो? मलाई भन्नुहोस्।
+nereq	कसलाई औषधि दिएन?	誰がまだ औषधि नपाएको हो?
+nereq	को आउँदैन?	誰が नआउने हो?
+nereq	भोलि को आउँदैन?	誰が भोलि नआउने हो?
+nereq	कसले मासु खाँदैन?	कसले मासु खाँदैन?
+nereq	कसले माछा खानुहुन्न?	कसले माछा खानुहुन्न?
+nereq	कसले नाम लेखेन?	誰が नाम नलेखेको हो?
+nereq	कसले बिहानको खाना खानुभएन?	誰が बिहानको खाना नखाएको हो?
+nereq	को सुतेन?	誰が नसुतेको हो?
+nereq	कसले मास्क लगाएन?	誰が मास्क नलगाएको हो?
+nereq	कसले फोन गरेन?	誰が 電話 नगरेको हो?
+nereq	कसले आफैं खान सक्दैन?	कसले आफैं खान सक्दैन?
+nereq	कसलाई दूध दिन हुँदैन?	कसलाई दूध दिन हुँदैन?
+nereq	कसले नुन खान हुँदैन?	कसले नुन खान हुँदैन?
+nereq	कसले औषधि खान मान्दैन?	कसले औषधि खान मान्दैन?
+nereq	कसले खान मानेन?	कसले खान मानेन?
+nereq	कसले खान सकेन?	कसले खान सकेन?
+nereq	कसलाई मास्क छैन?	कसलाई मास्क छैन?
+nereq	कसको मास्क छैन?	कसको मास्क छैन?
+nereq	कसलाई एलर्जी छैन?	कसलाई एलर्जी छैन?
+nereq	कसलाई चाहिँदैन?	誰に नचाहिने हो?
+nereq	कसलाई माछा मन पर्दैन?	कसलाई माछा मन पर्दैन?
+nereq	कसले बुझेन?	誰が बुझेको छैन?
+nereq	कसले चुरोट खाँदैन?	कसले चुरोट खाँदैन?
+nereq	कसले भात खाँदैन, मलाई भन्नुहोस्।	कसले भात खाँदैन, मलाई भन्नुहोस्।
+nereq	कसले चिया पिउँदैन?	कसले चिया पिउँदैन?
+nereq	कसले राति काम गर्दैन?	कसले राति काम गर्दैन?
+nereq	कसलाई दुख्दैन?	कसलाई दुख्दैन?
+nereq	कसले औषधि खाँदैन?	कसले औषधि खाँदैन?
+nereq	कसले खाना खानुहुन्न?	कसले खाना खानुहुन्न?
+nereq	को भोलि काममा आउँदैन?	誰が भोलि काममा नआउने हो?
+nereq	कसलाई पानी दिन हुँदैन?	कसलाई पानी दिन हुँदैन?
+nereq	को आउनुभएको छैन?	誰がまだ नआएको हो?
+nereq	कसलाई दुखेको छैन?	कसलाई दुखेको छैन?
+nereq	कसको रिपोर्ट आएको छैन?	कसको रिपोर्ट आएको छैन?
+nereq	कसको खाना आएको छैन?	कसको खाना आएको छैन?
+nereq	कसको काम सकिएको छैन?	कसको काम सकिएको छैन?
+nereq	कसको बेड मिलाएको छैन?	कसको बेड मिलाएको छैन?
+nereq	कसको लुगा फेरेको छैन?	कसको लुगा फेरेको छैन?
+nereq	कसको औषधि आएको छैन?	कसको औषधि आएको छैन?
+nereq	कसको दाँत माझेको छैन?	कसको दाँत माझेको छैन?
+nereq	कसको नाम लेखेको छैन?	कसको नाम लेखेको छैन?
+nereq	कसको कोठा सफा गरेको छैन?	कसको कोठा सफा गरेको छैन?
+nereq	कसको नङ काटेको छैन?	कसको नङ काटेको छैन?
+nereq	कसले खाना खाएको छैन भनेर सोध्नुहोस्।	誰が खाना नखाएको हो भनेर सोध्नुहोस्।
+nereq	कसले औषधि खाएको छैन, हेर्नुहोस्।	誰が औषधि नखाएको हो, हेर्नुहोस्।
+nereq	कसले औषधि खाएको छैन, जाँच गर्नुहोस्।	誰が औषधि नखाएको हो, जाँच गर्नुहोस्।
+nereq	कसले औषधि खाएको छैन थाहा छ?	誰が औषधि नखाएको हो थाहा छ?
+nereq	कसले औषधि खाएको छैन थाहा छैन।	誰が औषधि नखाएको हो थाहा छैन?
+nereq	कसलाई औषधि दिएको छैन, नाम लेख्नुहोस्।	誰がまだ औषधि नपाएको हो? नाम लेख्नुहोस्।
+nereq	कसले पनि खाना खाएको छैन।	誰も खाना खाएको छैन।
+nereq	कसले औषधि खाएन, लेख्नुहोस्।	誰が औषधि नखाएको हो? लेख्नुहोस्।
+nereq	कसले हिजो औषधि खाएन?	誰が हिजो औषधि नखाएको हो?
+nereq	आज बिहान कसले खाना खाएन?	आज बिहान 誰が खाना नखाएको हो?
+nereq	कसलाई बिहानको खाना दिएन?	誰に बिहानको खाना नदिएको हो?
+nereq	को काममा आएन?	誰が काममा नआएको हो?
+nereq	को घर गएन?	誰がまだ घर नगएको हो?
+nereq	को उठेन?	誰がまだ निद्राबाट नउठेको हो?
+nereq	आज को सुत्नुभएको छैन?	誰が आज नसुतेको हो?
+nereq	कसलाई यो कुरा थाहा छैन?	誰が यो कुरा थाहा नपाएको हो?
+nereq	को आज यहाँ छैन?	誰が आज यहाँ नभएको हो?
+nereq	को बस्न सक्दैन?	誰が बस्न नसक्ने हो?
+nereq	भोलि को काममा आउँदैन, मलाई भन्नुहोस्।	誰が भोलि काममा नआउने हो? मलाई भन्नुहोस्।
+nereq	म बिहान एक्सरसाइज गर्छु।	म बिहान व्यायाम गर्छु।
+nereq	एक्सरसाइजको समय भयो।	व्यायामको समय भयो।
+nereq	कोठाको साँचो फिर्ता गर्नुहोस्।	कोठाको चाबी फिर्ता गर्नुहोस्।
+nereq	कसलाई नर्सले औषधि दिएको छैन?	誰にまだ नर्सले औषधि दिएको छैन?
+nereq	आज कसलाई औषधि दिएको छैन?	आज 誰がまだ औषधि नपाएको हो?
+nereq	कसलाई दबाई दिएको छैन, मलाई भन्नुहोस्।	誰がまだ दबाई नपाएको हो? मलाई भन्नुहोस्।
+nereq	कसलाई चश्मा लगाइदिएको छैन?	誰に चश्मा नलगाएको हो?
+nereq	कसले थर्मोमिटर फर्काएको छैन?	誰が थर्मोमिटर नफर्काएको हो?
+nereq	कसले कपाल कोरेको छैन?	誰が कपाल नमिलाएको हो?
+nereq	कसले दारी काटेको छैन?	誰が दारी नकाटेको हो?
+nereq	कसले दही खाएको छैन?	誰が दही नखाएको हो?
+nereq	कसलाई दही दिएको छैन?	誰に दही नदिएको हो?
+nereq	कसले चश्मा लगाएको छैन?	誰が चश्मा नलगाएको हो?
+nereq	कसले ढोका थुनेन?	誰が ढोका नथुनेको हो?
+nereq	कसले सूचना पढेको छैन, मलाई भन्नुहोस्।	誰が सूचना नपढेको हो? मलाई भन्नुहोस्।
+nereq	कसलाई नयाँ नियम बताएको छैन?	誰に नयाँ नियम नबताएको हो?
+nereq	कसले ओभरटाइम गरेको छैन?	誰が ओभरटाइम नगरेको हो?
+nereq	को तालिममा आएन, मलाई भन्नुहोस्।	誰が तालिममा नआएको हो? मलाई भन्नुहोस्।
+nereq	को अस्पताल गएको छैन?	誰が अस्पताल नगएको हो?
+nereq	को बसमा चढेको छैन?	誰が बसमा नचढेको हो?
+nereq	को भोलि तालिममा आउँदैन?	誰が भोलि तालिममा नआउने हो?
+nereq	को सिँढी चढ्न सक्दैन?	誰が सिँढी चढ्न नसक्ने हो?
+nereq	को अहिले यहाँ छैन, मलाई भन्नुहोस्।	誰が अहिले यहाँ नभएको हो? मलाई भन्नुहोस्।
+nereq	कसलाई पासवर्ड थाहा छैन?	誰が पासवर्ड थाहा नपाएको हो?
+nereq	कसलाई खाजा चाहिँदैन?	誰に खाजा नचाहिने हो?
+nereq	कसको नाम छैन, मलाई भन्नुहोस्।	誰の नाम यहाँ छैन? मलाई भन्नुहोस्।
+nereq	कसलाई अन्डा दिन मिल्दैन?	कसलाई अन्डा दिन हुँदैन?
+nereq	कसलाई चिया दिनुभएन?	誰に चिया नदिएको हो?
+nereq	कसले रगत जाँच गरेको छैन?	誰が रगत जाँच नगरेको हो?
+nereq	कसले कागजमा नाम लेख्नुभएन?	誰が कागजमा नाम नलेखेको हो?
+nereq	कसले बिहानको औषधि खानुभएन, मलाई भन्नुहोस्।	誰が बिहानको औषधि नखाएको हो? मलाई भन्नुहोस्।
+nereq	को राति राम्रोसँग सुतेको छैन?	誰が राति राम्रोसँग नसुतेको हो?
+nereq	कसले पैसा फिर्ता गरेको छैन?	誰が पैसा फिर्ता नगरेको हो?
+nereq	कसले छुट्टी लिएको छैन?	誰が छुट्टी नलिएको हो?
+nereq	कसले तरकारी काटेको छैन?	誰が तरकारी काटेको छैन?
+nereq	कसले भान्साको बत्ती निभाएको छैन?	誰が भान्साको बत्ती निभाएको छैन?
+nereq	कसले परिवारलाई खबर गरेको छैन?	誰が परिवारलाई खबर नगरेको हो?
+nereq	कसले ह्वीलचेयर सफा गरेको छैन?	誰が ह्वीलचेयर सफा नगरेको हो?
+nereq	कसलाई खाना खुवाएको छैन?	誰に खाना नखुवाएको हो?
+nereq	कसलाई औषधि खुवाएको छैन, मलाई भन्नुहोस्।	誰がまだ औषधि नखाएको हो? मलाई भन्नुहोस्।
+nereq	कसले मिटिङको रिपोर्ट पठाएको छैन?	誰が मीटिङको रिपोर्ट नपठाएको हो?
+nereq	कसले हजुरलाई भनेको छैन?	誰が हजुरलाई नबताएको हो?
+nereq	कसले अझै तलब पाएको छैन?	誰がまだ तलब नपाएको हो?
+nereq	कसले दबाई खाएको छैन?	誰が दबाई नखाएको हो?
+nereq	कसले आज डायरी लेखेको छैन, भन्नुहोस्।	誰が आज डायरी नलेखेको हो? मलाई भन्नुहोस्।
+nereq	कसले जुस पिएको छैन?	誰が जुस नपिएको हो?
+nereq	कसलाई कम्मल दिएको छैन?	誰に कम्बल नदिएको हो?
+nereq	कसले साँचो बुझाएको छैन?	誰が चाबी बुझाएको छैन?
+nereq	को छुट्टीबाट फर्केको छैन?	誰が छुट्टीबाट नफर्केको हो?
+nereq	हिजो को मिटिङमा आएन?	誰が हिजो मीटिङमा नआएको हो?
+nereq	कसले एप्रोन लगाएको छैन, मलाई भन्नुहोस्।	誰が एप्रोन नलगाएको हो? मलाई भन्नुहोस्।
+nereq	कसलाई यो कागज देखाएको छैन, मलाई भन्नुहोस्।	誰に यो कागज नदेखाएको हो? मलाई भन्नुहोस्।
+nereq	कसैले पनि खाएको छैन।	誰も खाएको छैन।
+nereq	कसैले पनि नुहाएको छैन।	誰も नुहाएको छैन।
+nereq	कसैले पनि अहिलेसम्म खाना खाएको छैन।	誰もまだ खाना खाएको छैन।
+nereq	अझै कसैले पनि पानी पिएको छैन।	誰もまだ पानी पिएको छैन।
+nereq	कसैले मलाई खाना दिएको छैन।	誰も मलाई खाना दिएको छैन।
+nereq	कसैले पनि मलाई पानी दिनुभएको छैन।	誰も मलाई पानी दिएको छैन।
+nereq	कसैलाई पनि अझै चिया दिएको छैन।	誰にもまだ चिया दिएको छैन।
+nereq	कसैले पनि काम सकेको छैन।	誰も काम सकेको छैन।
+nereq	कसैले औषधि खानुभएको छैन।	誰も औषधि खाएको छैन।
+nereq	कसले पनि औषधि खाएको छैन।	誰も औषधि खाएको छैन।
+nereq	कसैले खाएको छैन।	誰も खाएको छैन।
+nereq	कसले नङ काटेको छैन?	誰がまだ नङ नकाटेको हो?
+nereq	कसले तरकारी काटेको छैन, मलाई भन्नुहोस्।	誰が तरकारी काटेको छैन? मलाई भन्नुहोस्।
+nereq	कसलाई नुहाइदिएको छैन, मलाई भन्नुहोस्।	誰がまだ नुहाएको छैन? मलाई भन्नुहोस्।
+nereq	कसलाई अस्पताल लगेको छैन?	誰を अस्पतालमा नलगेको हो?
+nereq	कसलाई ट्वाइलेट लगेको छैन, मलाई भन्नुहोस्।	誰を ट्वाइलेटमा नलगेको हो? मलाई भन्नुहोस्।
+nereq	कसलाई ह्वीलचेयरमा सारेको छैन?	誰を ह्वीलचेयरमा नसारेको हो?
+nereq	मिटिङ कति बजे हो?	मीटिङ कति बजे हो?
+nereq	मिटिङमा जानुहोस्।	मीटिङमा जानुहोस्।
+nereq	मिटिङको कोठा कहाँ छ?	मीटिङको कोठा कहाँ छ?
+nereq	कम्मल ओढाइदिनुहोस्।	कम्बल ओढाइदिनुहोस्।
+nereq	थप कम्मल छ?	थप कम्बल छ?
+nereq	कम्मल चाहिन्छ?	कम्बल चाहिन्छ?
+nereq	कसले एक्सरे गरेको छैन, लेख्नुहोस्।	誰が एक्सरे नखिचेको हो? लेख्नुहोस्।
+nereq	कसैले पनि मलाई भनेको छैन।	誰も मलाई भनेको छैन।
+nereq	कसैले बत्ती निभाएको छैन।	誰も बत्ती निभाएको छैन।
+nereq	कसैले कोठा सफा गरेको छैन।	誰も कोठा सफा गरेको छैन।
+nereq	कसैले भाँडा माझेको छैन।	誰も भाँडा धोएको छैन।
+nereq	कसैले मेरो कुरा सुनेको छैन।	誰も मेरो कुरा सुनेको छैन।
+nereq	कसैले पनि झ्याल बन्द गर्नुभएको छैन।	誰も झ्याल बन्द गरेको छैन।
+nereq	कसैले दिएको छैन।	誰も दिएको छैन।
+nereq	कसैले भनेको छैन।	誰も भनेको छैन।
+nereq	कसले अझै भाँडा माझेको छैन?	誰がまだ भाँडा नधोएको हो?
+nereq	को फर्केको छैन?	誰が नफर्केको हो?
+nereq	को बिहानको मिटिङमा आएको छैन?	誰が बिहानको मीटिङमा नआएको हो?
+nereq	कसैले खाएको छैन भन्नुहोस्।	誰も खाएको छैन भन्नुहोस्।
+nereq	कसैले पनि ओछ्यान मिलाएको छैन।	誰も ओछ्यान मिलाएको छैन।
+nereq	कसैले तपाईंको नाम लेखेको छैन।	誰も तपाईंको नाम लेखेको छैन।
+nereq	कसले यो फारममा नाम लेखेको छैन, मलाई भन्नुहोस्।	誰が यो फारममा नाम नलेखेको हो? मलाई भन्नुहोस्।
+nereq	कसले आज दाल खाएको छैन?	誰が आज दाल नखाएको हो?
+nereq	कसलाई फलफूल दिएको छैन?	誰に फलफूल नदिएको हो?
+nereq	कसले मोजा लगाएको छैन?	誰が मोजा नलगाएको हो?
+nereq	कसले टोपी लगाएन?	誰が टोपी नलगाएको हो?
+nereq	कसले झ्याल बन्द गरेन?	誰が झ्याल बन्द नगरेको हो?
+nereq	कसले फ्रिज सफा गरेको छैन?	誰が फ्रिज सफा नगरेको हो?
+nereq	कसलाई नयाँ कपडा दिएको छैन?	誰に नयाँ कपडा नदिएको हो?
+nereq	कसले हिजो रातिको ड्युटी गरेको छैन?	誰が हिजो रातिको ड्युटी नगरेको हो?
+nereq	कसलाई रिजल्ट भनेको छैन?	誰に नतिजा नबताएको हो?
+nereq	कसले कोठाको भाडा तिरेको छैन, मलाई भन्नुहोस्।	誰が कोठाको भाडा बुझाएको छैन? मलाई भन्नुहोस्।
+nereq	को आज स्कुल गएको छैन?	誰が आज स्कुल नगएको हो?
+nereq	को भोलि बिहान आउँदैन?	誰が भोलि बिहान नआउने हो?
+nereq	को आफैं उठ्न सक्दैन?	誰が आफैं उठ्न नसक्ने हो?
+nereq	कसलाई बाटो थाहा छैन?	誰が बाटो थाहा नपाएको हो?
+nereq	कसलाई मिठाई दिन मिल्दैन?	कसलाई मिठाई दिन हुँदैन?
+nereq	कसलाई चिनी चाहिँदैन?	誰に चिनी नचाहिने हो?
+nereq	कसले अझै प्रेसर नापेको छैन?	誰がまだ प्रेसर नापेको छैन?
+nereq	कसले अझै चिया पिएको छैन, भन्नुहोस्।	誰がまだ चिया नपिएको हो? मलाई भन्नुहोस्।
+nereq	कसले ज्वरो नापेन?	誰がまだ ज्वरो नापेको छैन?
+nereq	कसलाई बिहानको चिया दिएको छैन, लेख्नुहोस्।	誰に बिहानको चिया नदिएको हो? लेख्नुहोस्।
+nereq	कसलाई बाहिर लगेको छैन?	誰を बाहिर नलगेको हो?
+nereq	कसैले पनि हजुरबालाई खाना दिएको छैन।	誰も हजुरबालाई खाना दिएको छैन।
+nereq	कसैले पनि बिहानको औषधि खाएको छैन।	誰も बिहानको औषधि खाएको छैन।
+nereq	कसैले मलाई चाबी दिएको छैन।	誰も मलाई चाबी दिएको छैन।
+nereq	कसैलाई पनि खाजा दिएको छैन।	誰にもまだ खाजा दिएको छैन।
+nereq	अझै कसैले पनि रिपोर्ट लेखेको छैन।	誰もまだ रिपोर्ट लेखेको छैन।
+nereq	आज कसैले पनि नुहाएको छैन।	आज 誰も नुहाएको छैन।
+nereq	हजुरआमालाई कम्मल ओढाइदिनुहोस्।	हजुरआमालाई कम्बल ओढाइदिनुहोस्।
+nereq	कम्मल पातलो छ, अर्को दिनुहोस्।	कम्बल पातलो छ, अर्को दिनुहोस्।
+nereq	आजको मिटिङ कहाँ हुन्छ?	आजको मीटिङ कहाँ हुन्छ?
+nereq	मिटिङमा को को आउँछन्?	को को मीटिङमा आउँछन्?
+nereq	कसले मिटिङमा बोलेको छैन?	誰が मीटिङमा नबोलेको हो?
+nereq	कसले अझै जवाफ दिएको छैन?	誰がまだ जवाफ नदिएको हो?
+nereq	कसले टिकट काटेको छैन?	誰が टिकट नकाटेको हो?
+nereq	कसले सिरिन्ज फालेको छैन?	誰が सिरिन्ज नफालेको हो?
+nereq	कसले पानीको बोतल ल्याएको छैन?	誰が पानीको बोतल नल्याएको हो?
+own	ne	ja	मायाजीले फोन गर्नुभयो।	मायाजी=マヤさん
+own	ne	ja	श्रेष्ठज्यूलाई भन्नुहोस्।	श्रेष्ठज्यू=シュレスタさん
+own	ne	ja	थकाली खाना खाएँ।	
+own	ne	ja	बाहिर लान सक्नुहुन्छ।	
+own	ne	ja	एलर्जीले गर्दा खानुभएन।	
+own	ne	ja	लानजी आउनुभयो।	लानजी=ランさん
+own	ne	ja	कमलाजीको कोठा।	कमलाजी=カマラさん
+own	ja	ne	ミンさんの荷物はどこですか。	
+own	ja	ne	スシラさんが来ました。	スシラ=सुशीला
+own	ja	ne	ランさんから電話がありました。	
+own	ja	ne	アムリタさんは食べましたか。	アムリタ=अमृता
+viread	bác ăn cơm chưa	Bác ăn cơm chưa?
+viread	bác có đau không	Bác có đau không?
+viread	bác đau ở đâu	Bác bị đau ở chỗ nào?
+viread	mấy giờ bác uống thuốc	Mấy giờ bác uống thuốc?
+viread	bác uống thuốc lúc mấy giờ ạ	Bác uống thuốc lúc mấy giờ ạ?
+viread	ai trực đêm nay	Ai trực đêm nay?
+viread	bác muốn uống gì	Bác muốn uống gì?
+viread	bác ngủ được bao lâu rồi	Bác ngủ được bao lâu rồi?
+viread	hôm nay bà ăn được bao nhiêu	Hôm nay bà ăn được bao nhiêu?
+viread	bác uống trà hay cà phê	Bác uống trà hay cà phê?
+viread	nước nóng hay lạnh	Nước nóng hay lạnh?
+viread	bác tắm hôm nay hay ngày mai	Bác tắm hôm nay hay ngày mai?
+viread	đi xe lăn hay đi bộ	Đi xe lăn hay đi bộ?
+viread	uống thuốc trước hay sau khi ăn	Uống thuốc trước hay sau khi ăn?
+viread	sao bác không ăn	sao bác không ăn
+viread	bác mệt à	Bác mệt à?
+viread	bác ơi có đau không	Bác ơi có đau không?
+viread	em thay tã cho bà rồi	Em đã thay tã cho bà rồi.
+viread	bà ngã trong nhà vệ sinh	Bà ngã trong nhà vệ sinh.
+viread	huyết áp 150 trên 90	Huyết áp là 150/90 mmHg.
+viread	bác sốt 38 độ	Bác sốt 38 độ.
+viread	em không biết ai làm	em không biết ai làm
+viread	xem bác có sốt không	xem bác có sốt không
+viread	không ai thấy bà ngã	không ai thấy bà ngã
+viread	ai cũng mệt	ai cũng mệt
+viread	bác không ăn gì cả	bác không ăn gì cả
+viread	bác hay uống trà	bác hay uống trà
+viread	trà nóng hay trà lạnh cũng được	trà nóng hay trà lạnh cũng được
+viread	khi nào hạ sốt thì cho bác ăn	khi nào hạ sốt thì cho bác ăn
+viread	em không	em không
+viread	dạ chưa	dạ chưa
+viread	con trai ông sống ở osaka ạ	Con trai ông sống ở osaka ạ.
+viread	bà lạnh đắp thêm chăn	Bà lạnh. Đắp thêm chăn.
+viread	bác chưa ăn cơm	Bác chưa ăn cơm.
+viread	Bác ăn cơm chưa	Bác ăn cơm chưa
+viread	bác ăn cơm chưa?	bác đã ăn cơm chưa?
+viread	bác ăn, uống được rồi	bác ăn, uống được rồi
+viread	bác nóng bỏ bớt chăn ra	Bác nóng. Bỏ bớt chăn ra.
+viread	bác nóng mở cửa sổ ra	Bác nóng. Mở cửa sổ ra.
+viread	bà lạnh lấy thêm chăn	Bà lạnh. Lấy thêm chăn.
+viread	ông nóng bật quạt lên	Ông nóng. Bật quạt lên.
+viread	bác nóng bật máy lạnh lên	Bác nóng. Bật điều hòa lên.
+viread	bác mệt để bác nghỉ	Bác mệt để bác nghỉ.
+viread	bà đau đừng đụng vào	Bà đau. Đừng đụng vào.
+viread	bà run lấy chăn đắp cho bà	Bà run. Lấy chăn đắp cho bà.
+viread	bác nằm lệch chỉnh lại	Bác nằm lệch. Hãy chỉnh lại tư thế.
+viread	bác nằm lệch rồi chỉnh lại	Bác nằm lệch rồi. Hãy chỉnh lại tư thế.
+viread	bác nằm lệch rồi chỉnh lại đi	Bác nằm lệch rồi. Hãy chỉnh lại tư thế.
+viread	bác ngồi lệch rồi kéo lại	Bác ngồi lệch rồi. Kéo lại.
+viread	bà nằm lệch gối rồi chỉnh lại giúp em	Bà nằm lệch gối rồi chỉnh lại giúp em.
+viread	gối lệch rồi chỉnh lại đi	Gối lệch rồi. Hãy chỉnh lại đi.
+viread	chăn rơi rồi đắp lại cho bác	Chăn bị rơi xuống đất rồi. Đắp lại cho bác.
+viread	bác nóng quá mở cửa ra	Bác nóng quá. Mở cửa ra.
+viread	bác nóng quá bỏ chăn ra đi	Bác nóng quá. Hãy bỏ chăn ra đi.
+viread	bác nóng tính lắm đừng cãi	Bác nóng tính lắm. Đừng cãi lại.
+viread	bác nóng trong người không ngủ được	Bác nóng trong người không ngủ được.
+viread	bác lạnh chân lấy tất cho bác	Bác bị lạnh chân. Hãy mang tất đến cho bác.
+viread	bà lạnh lùng với em lắm	Bà ấy lạnh lùng với tôi lắm.
+viread	bác khát lấy nước cho bác	Bác khát. Hãy mang nước đến cho bác.
+viread	bác đói lấy cháo cho bác ăn	Bác đói. Hãy mang cháo đến cho bác ăn.
+viread	nước nóng mở bên nào	Nước nóng mở bên nào?
+viread	nước nóng lấy ở đâu	Nước nóng lấy ở đâu?
+viread	khăn ấm đắp lên chân cho bác	Khăn ấm đắp lên chân cho bác.
+viread	bác tự mở cửa ra	Bác tự mở cửa ra.
+viread	bác tự cởi áo ra được	Bác tự cởi áo ra được.
+viread	em bỏ thuốc vào hộp rồi	Em bỏ thuốc vào hộp rồi.
+viread	em bỏ quên chìa khóa	Em bỏ quên chìa khóa.
+viread	bác bỏ ăn hai hôm rồi	Bác bỏ ăn hai hôm rồi.
+viread	bà bỏ tay ra đi	Bà hãy bỏ tay ra đi.
+viread	em chỉnh giường cho bác rồi	Em chỉnh giường cho bác rồi.
+viread	em chỉnh lại gối cho bà nhé	Em sẽ chỉnh lại gối cho bà nhé.
+viread	bác nhờ em chỉnh lại gối	Bác bảo tôi là hãy chỉnh lại gối giúp.
+viread	con chỉnh máy lạnh lên giúp bác	Con chỉnh điều hòa lên giúp bác.
+viread	ca này còn ai chưa ăn	今のシフトの人で ai vẫn chưa ăn?
+viread	ca đêm có ai chưa ăn không	夜勤の人で ai vẫn chưa ăn?
+viread	ca sau còn ai chưa đến	次のシフト. Ai vẫn chưa đến?
+viread	bao giờ xong thì gọi em nhé	khi nào xong thì gọi em nhé
+viread	bao giờ có kết quả thì báo em nhé	khi nào có kết quả thì hãy báo cho tôi biết nhé
+viread	bao giờ thì xong	bao giờ thì xong
+viread	bao giờ bác cũng dậy sớm	bao giờ bác cũng dậy sớm
+viread	bà lạnh tay lấy găng cho bà	Bà bị lạnh tay. Lấy găng cho bà.
+viread	gối lệch rồi chỉnh lại	Gối lệch rồi. Chỉnh lại.
+viread	bác lẫn rồi đừng cãi bác	Bác bị 認知症 nên đừng cãi lại.
+viread	bà mệt bỏ ăn	Bà mệt bỏ ăn.
+viread	bà mệt bỏ bữa tối	Bà mệt bỏ bữa tối.
+viread	ông đau bỏ thuốc rồi	Ông đau bỏ thuốc rồi.
+viread	bác đau kéo dài mấy ngày nay	bác đau kéo dài mấy ngày nay
+viread	bà đau lấy tay ôm bụng	Bà đau lấy tay ôm bụng.
+viread	bà đau bật khóc	Bà đau bật khóc.
+viread	bác nóng mặc kệ bác	Bác nóng mặc kệ bác.
+viread	bác đau đầu lấy thuốc cho bác	Bác đau đầu. Lấy thuốc cho bác.
+viread	bà đau bụng lấy túi chườm cho bà	Bà đau bụng. Lấy túi chườm cho bà.
+viread	ông mệt người dọn giường cho ông nằm	Ông mệt người. Dọn giường cho ông nằm.
+viread	bác tanaka lạnh lấy thêm chăn cho bác	Bác Tanaka lạnh. Lấy thêm chăn cho bác.
+viread	bác buồn đi vệ sinh quá	Bác buồn đi vệ sinh quá.
+viread	bác thấy buồn đi ngoài à	Bác có 便意 à?
+viread	tôi buồn tiểu	Tôi muốn đi tiểu.
+viread	con mắc ị quá	Con có 便意.
+viread	bác mắc tiểu quá rồi	Bác muốn đi tiểu.
+viread	nửa đêm bác buồn tè nên bấm chuông	Nửa đêm bác muốn đi tiểu nên bấm chuông.
+viread	bác nói buồn đi ngoài nhưng không ra	Bác nói có 便意 nhưng không ra.
+viread	bác buồn đi cầu mà không đi được	Bác có 便意 mà không ra.
+viread	hai ngày rồi bà chưa đi ngoài	Hai ngày rồi bà chưa đi ngoài.
+viread	bốn ngày rồi ông không đi ngoài được	Bốn ngày rồi ông không đi ngoài được.
+viread	từ sáng đến giờ bác chưa đi tiểu	Từ sáng đến giờ bác chưa đi tiểu.
+viread	tám tiếng rồi bác chưa đi tiểu	Bác chưa đi tiểu suốt tám giờ đồng hồ rồi.
+viread	mấy ngày rồi bác chưa tắm	mấy ngày nay bác chưa tắm
+viread	hai tuần rồi bà chưa gội đầu	Hai tuần rồi bà chưa gội đầu.
+viread	ba hôm rồi bác không ăn gì	ba hôm rồi bác không ăn gì
+viread	bác há miệng ra đi ạ	bác hãy há miệng ra đi ạ
+viread	bác nuốt xuống đi ạ	bác hãy nuốt xuống đi ạ
+viread	bác thở ra đi ạ	bác hãy thở ra đi ạ
+viread	chị mặc áo vào đi	Chị hãy mặc áo vào đi.
+viread	bác bám tay vịn này đứng dậy nào	Bác hãy bám tay vịn này đứng dậy nhé.
+viread	bác vịn vai em đứng lên nhé	Bác hãy bám vào vai tôi rồi đứng dậy nhé.
+viread	bác nắm tay em đứng dậy nhé	Bác hãy nắm tay tôi rồi đứng dậy nhé.
+viread	uống nước nóng hay nước lạnh	Uống nước nóng hay nước lạnh?
+viread	bác thích phòng này hay phòng kia	Bác thích phòng này hay phòng kia?
+viread	thuốc này uống trước ăn hay sau ăn	Thuốc này uống trước ăn hay sau ăn?
+viread	bác tắm buổi sáng hay buổi chiều	Bác tắm buổi sáng hay buổi chiều?
+viread	bên trái hay bên phải	Bên trái hay bên phải?
+viread	đau bên trái hay bên phải	Đau bên trái hay bên phải?
+viread	chị lan có điện thoại	Có điện thoại gọi cho chị Lan.
+viread	bác tanaka có điện thoại ạ	Có điện thoại gọi cho bác Tanaka.
+viread	con bác sơn năm nay học lớp mấy	Con của bác Sơn năm nay học lớp mấy?
+viread	bác hoa năm nay bao nhiêu tuổi	Bác Hoa năm nay bao nhiêu tuổi?
+viread	nấu mềm hơn một chút nhé	Hãy nấu mềm hơn một chút nhé.
+viread	nói chậm hơn một chút	Hãy nói chậm hơn một chút.
+viread	cắt nhỏ hơn nữa	Hãy cắt nhỏ hơn nữa.
+viread	nhà chưa khô cẩn thận trượt	Sàn nhà chưa khô, cẩn thận kẻo trượt.
+viread	lau nhà chưa khô coi chừng té	Sàn nhà chưa khô, cẩn thận kẻo trượt.
+viread	đỡ lưng giúp em	Hãy 支えて lưng giúp em.
+viread	đỡ lưng cho bà với	Hãy 支えて lưng cho bà với.
+viread	bác không buồn đi ngoài	Bác không có 便意.
+viread	khi nào buồn đi tiểu thì bấm chuông nhé	khi nào muốn đi tiểu thì bấm chuông nhé
+viread	bác buồn vì con không đến	Bác ấy buồn vì các con không đến.
+viread	bác buồn ngủ rồi	Bác buồn ngủ rồi.
+viread	mấy hôm rồi bác tanaka không ăn gì	mấy hôm nay bác Tanaka không ăn gì
+viread	vài ngày rồi bà không ra ngoài	mấy ngày nay bà không ra ngoài
+viread	bác buồn đi vệ sinh nhưng không đi được	Bác buồn đi vệ sinh nhưng không đi được.
+viread	đang ăn thì bác buồn đi cầu	Đang ăn thì bác có 便意.
+viread	bác mắc ị mà không ra được	Bác có 便意 mà không ra.
+viread	chị ơi bác mắc tè rồi	Chị ơi bác muốn đi tiểu.
+viread	bà vịn tay vịn đứng lên từ từ nhé	Bà hãy vịn tay vịn đứng lên từ từ nhé.
+viread	ông bám vai cháu đứng dậy đi ạ	Ông hãy bám vào vai tôi rồi đứng dậy ạ.
+viread	bác cầm tay em đứng lên nào	Bác hãy nắm tay tôi rồi đứng dậy nhé.
+viread	anh có điện thoại	Có điện thoại gọi cho anh.
+viread	cô hoa có điện thoại ạ	Có điện thoại gọi cho cô Hoa.
+viread	điện thoại của chị lan đâu	Điện thoại của chị Lan đâu?
+viread	bà khó chịu với em lắm	Bà ấy khó chịu với tôi lắm.
+viread	ông cáu gắt với em suốt	Ông ấy cáu gắt với tôi suốt.
+viread	bác thân thiện với em lắm	Bác ấy thân thiện với tôi lắm.
+viread	chị lan nhờ em chỉnh lại giường	Chị Lan bảo tôi là hãy chỉnh lại giường giúp.
+viread	bà nhờ em kê gối dưới lưng	Bà bảo tôi là hãy kê gối dưới lưng giúp.
+viread	bác nhờ em gấp quần áo	Bác bảo tôi là hãy gấp quần áo giúp.
+viread	con ông tanaka năm nay bao nhiêu tuổi	Con của ông Tanaka năm nay bao nhiêu tuổi?
+viread	con cô mai học lớp mấy rồi	con của cô Mai học lớp mấy rồi
+viread	bác muốn ăn cơm hay ăn cháo	Bác muốn ăn cơm hay ăn cháo?
+viread	đau bụng hay đau lưng	Đau bụng hay đau lưng?
+viread	tã ướt rồi thay tã mới	Tã ướt rồi. Thay tã mới.
+viread	áo bẩn rồi thay áo khác	Áo bẩn rồi. Thay áo khác.
+viread	hai ngày rồi ông không đi tiểu	Hai ngày rồi ông không đi tiểu.
+viread	sáu tiếng rồi bà chưa đi tiểu	Bà chưa đi tiểu suốt sáu giờ đồng hồ rồi.
+viread	bác đi tiểu mấy lần rồi	bác đi tiểu bao nhiêu lần rồi
+viread	đêm qua bà đi tiểu mấy lần	Đêm qua bà đi tiểu mấy lần?
+viread	hôm nay bác ị mấy lần rồi	hôm nay bác đi ngoài bao nhiêu lần rồi
+viread	em lau người cho bác rồi ạ	Em đã lau người cho bác rồi ạ.
+viread	sấy tóc cho bà giúp em	Hãy sấy tóc cho bà.
+viread	em phơi khăn rồi ạ	Em phơi khăn rồi ạ.
+viread	trở người cho bác hai tiếng một lần	Làm 体位変換 cho bác cứ hai tiếng một lần.
+viread	kê cao đầu giường lên	Nâng cao đầu giường lên.
+viread	kéo rèm lại giúp em	Hãy kéo rèm lại.
+viread	cài khuy áo cho bà	Cài khuy áo cho bà.
+viread	em khóa bánh xe rồi	Em đã khóa phanh xe lăn rồi.
+viread	đỡ lưng cho bác	Hãy 支えて lưng cho bác.
+viread	rút dây điện ra	Rút dây điện ra.
+viread	truyền xong chưa	点滴 xong chưa?
+viread	chườm nóng ở lưng	Chườm nóng ở lưng.
+viread	tháo băng ra được chưa	Tháo băng ra được chưa?
+viread	lắp răng giả vào giúp bác	Lắp răng giả vào giúp bác.
+viread	bác khạc đờm ra đi	Bác hãy khạc đờm ra đi.
+viread	bác bị nấc cụt	Bác bị nấc cụt.
+viread	bác rặn mà không ra	Bác rặn mà không ra.
+viread	thay bỉm cho bà giúp em	Hãy thay tã cho bà.
+viread	đổ bô giúp em	Hãy đổ bô.
+viread	miếng lót ướt rồi	Miếng lót ướt rồi.
+viread	bác đi tiểu rồi màu hơi đậm	Bác đi tiểu rồi. Màu hơi đậm.
+viread	bác đi được một ít thôi	Bác đi được một ít thôi.
+viread	em thụt cho bác rồi ạ	Em 浣腸 cho bác rồi ạ.
+viread	bôi kem dưỡng cho bác nhé	Bôi kem dưỡng ẩm cho bác nhé.
+viread	mông bác đỏ lên rồi	Mông bác đỏ lên rồi.
+viread	vết loét khô rồi	Vết loét khô rồi.
+viread	môi bác tím tái	Môi bác đã chuyển sang màu tím.
+viread	bác vã mồ hôi	Bác ra rất nhiều mồ hôi.
+viread	bác thở gấp	Bác thở gấp.
+viread	gọi mà bác không thưa	Gọi tên mà bác không trả lời.
+viread	miệng bác méo sang một bên	Miệng bác méo sang một bên.
+viread	bác tê chân	Bác tê chân.
+viread	bác bước hụt	Bác 足を踏み外しました.
+viread	bác té từ trên giường xuống	Bác ngã từ trên giường xuống.
+viread	bác bị bầm tay	Bác bị bầm tay.
+viread	bác nuốt không trôi	Bác không nuốt được.
+viread	cắt nhỏ ra giúp bác	Hãy cắt nhỏ ra giúp bác.
+viread	nước có pha bột sánh chưa	Nước có pha bột sánh chưa?
+viread	bác bỏ bữa	Bác bỏ bữa.
+viread	bác thèm ngọt	Bác thèm đồ ngọt.
+viread	em dọn khay cơm rồi	Em đã dọn khay cơm rồi.
+viread	đeo găng tay vào rồi làm	Đeo găng tay vào rồi làm.
+viread	vứt vào thùng rác y tế	Vứt vào thùng rác y tế.
+viread	lau bàn giúp em	Hãy lau bàn.
+viread	phòng này hôi quá mở cửa ra	Phòng này hôi quá. Mở cửa ra.
+viread	bật điều hòa lên hai mươi sáu độ	Bật điều hòa lên 26 độ.
+viread	bác bấm chuông nãy giờ	Bác bấm chuông nãy giờ.
+viread	em ra xem phòng năm đi	Em ra xem phòng 5 đi.
+viread	bác tháo cảm biến ra rồi	Bác tháo cảm biến ra rồi.
+viread	bác giấu thuốc dưới gối	Bác giấu thuốc dưới gối.
+viread	pha thuốc với nước ấm	Pha thuốc với nước ấm.
+viread	dư một viên	Dư một viên.
+viread	bác dị ứng thuốc này	Bác dị ứng thuốc này.
+viread	xịt mũi cho bác	Xịt mũi cho bác.
+viread	rơ lưỡi cho bác	Vệ sinh lưỡi cho bác.
+viread	cắt móng chân cho bác	Cắt móng chân cho bác.
+viread	thay áo cho bác mặc tay đau trước	Thay áo cho bác hãy mặc áo từ bên bị đau trước.
+viread	mang tất cho bác	Mang tất cho bác.
+viread	đội mũ cho bác	Đội mũ cho bác.
+viread	máy trợ thính hết pin rồi	Máy trợ thính hết pin rồi.
+viread	bác vịn vào tay em nhé	Bác hãy vịn vào tay tôi nhé.
+viread	bác nhích sang bên này	Bác hãy nhích sang bên này.
+viread	bác duỗi chân ra	Bác hãy duỗi chân ra.
+viread	bác ngậm miệng lại	Bác hãy ngậm miệng lại.
+viread	bác hít vào thở ra	Bác hãy hít vào, rồi thở ra.
+viread	bác buông tay ra	Bác hãy buông tay ra.
+viread	bác đi nặng rồi	Bác đi ngoài rồi.
+viread	bác tè dầm	Bác tè dầm.
+viread	bác đi tiểu buốt	Bác đi tiểu buốt.
+viread	thông tiểu cho bác	Hãy làm 導尿 cho bác.
+viread	xả túi nước tiểu giúp em	Hãy xả túi nước tiểu.
+viread	bác đi phân đen	Bác đi phân đen.
+viread	lau khô chỗ kẽ tay	Lau khô chỗ 指の間.
+viread	bác bị rôm sảy	Bác bị rôm sảy.
+viread	bác bị lác đồng tiền	Bác bị たむし.
+viread	bác bị kiến cắn	Bác bị kiến cắn.
+viread	bác bị nứt gót chân	Bác bị nứt gót chân.
+viread	bác bị đau khớp	Bác bị đau khớp.
+viread	bác bị liệt nửa người	Bác bị liệt nửa người.
+viread	bác la hét suốt đêm	Bác la hét suốt đêm.
+viread	bác trằn trọc cả đêm	Bác trằn trọc cả đêm.
+viread	bác ngủ say rồi	Bác ngủ say rồi.
+viread	đánh thức bác dậy đi	Hãy đánh thức bác dậy đi.
+viread	bác không chịu thay đồ	Bác không chịu thay đồ.
+viread	bác đánh em	Tôi bị bác ấy đánh.
+viread	bác nhổ nước bọt vào em	Tôi bị bác ấy nhổ nước bọt vào người.
+viread	bác nhớ con	Bác thấy nhớ các con của mình.
+viread	con bác bận không đến được	Con của bác bận không đến được.
+viread	người nhà bác đang chờ ở dưới	Người nhà bác đang chờ ở dưới.
+viread	bác được về nhà mấy hôm	bác được về nhà mấy hôm
+viread	bác mất hôm qua rồi	Bác đã mất vào hôm qua.
+viread	bác hấp hối	Bác hấp hối.
+viread	bình oxy sắp hết	Bình oxy sắp hết.
+viread	mạch nhanh quá	Mạch nhanh quá.
+viread	huyết áp lên cao quá	Huyết áp lên cao quá.
+viread	tiêm xong đợi mười lăm phút rồi ăn	Tiêm xong đợi 15 phút rồi ăn.
+viread	bác ba mươi bảy độ tám	Bác 37,8 độ.
+viread	bác bị mất nước	Bác bị mất nước.
+viread	bác bị hóc xương cá	Bác bị hóc xương cá.
+viread	bác ăn xong ngồi một lúc rồi hãy nằm	Bác ăn xong ngồi một lúc rồi hãy nằm.
+viread	tráng ống bằng nước ấm	Tráng ống bằng nước ấm.
+viread	dán lại ống thông mũi cho bác	Dán lại ống thông mũi cho bác.
+viread	bác mòn hết răng rồi	Bác mòn hết răng rồi.
+viread	bác hôi miệng	Bác hôi miệng.
+viread	gối cao đầu cho bác	Gối cao đầu cho bác.
+viread	bác nặng quá em nhấc không nổi	Bác nặng quá. Em nhấc không nổi.
+viread	để bác ngồi xe lăn một lúc	Cứ để bác ấy ngồi xe lăn một lúc.
+viread	cho bác phơi nắng một lúc	Cho bác tắm nắng một lúc.
+viread	bác tập vật lý trị liệu lúc hai giờ	Bác có buổi vật lý trị liệu lúc hai giờ.
+viread	gấp giấy với bác	Gấp giấy với bác.
+viread	hôm nay thay ga cả tầng	Hôm nay thay ga trải giường cả tầng.
+viread	áo này không phải của bác	Áo này không phải của bác.
+viread	cất đồ vào tủ cho bác	Hãy cất đồ vào tủ cho bác.
+viread	em ghi rồi ạ	Em ghi rồi ạ.
+viread	có gì cần dặn không ạ	Có gì cần dặn không ạ?
+viread	bác đấm vào mặt em	Tôi bị bác ấy đấm vào mặt.
+viread	bác cắn tay em	Tôi bị bác ấy cắn vào tay.
+viread	bác mắng em	Tôi bị bác ấy mắng.
+viread	bác ném đồ vào em	Tôi bị bác ấy ném đồ vào người.
+viread	bác giật tóc em	Tôi bị bác ấy kéo tóc.
+viread	bác véo em	Tôi bị bác ấy つねられました.
+viread	bác không cho em chạm vào người	Bác không chịu để tôi chạm vào người.
+viread	bác thích em	Bác ấy thích tôi.
+viread	bác xin lỗi em	Bác xin lỗi em.
+viread	bác nhầm em với con gái	Tôi bị bác ấy nhầm với con gái.
+viread	bác tanaka đánh bác suzuki	Bác Tanaka đánh bác Suzuki.
+viread	em bị bác tanaka đánh	Em bị bác Tanaka đánh.
+viread	em giúp chị hoa	Em giúp chị Hoa.
+viread	bác đi ngoài rồi	Bác đi ngoài rồi.
+viread	hôm nay bác chưa đi ngoài	Hôm nay bác chưa đi ngoài.
+viread	hôm nay bác đi ngoài hai lần rồi	Hôm nay bác đi ngoài hai lần rồi.
+viread	bác đi cầu chưa	Bác đi cầu chưa?
+viread	bác đi cầu mấy lần rồi	bác đi cầu mấy lần rồi
+viread	bác đi cầu ra tã	Bác đi cầu ra tã.
+viread	bác muốn đại tiện	Bác muốn 排便.
+viread	ba ngày rồi bác chưa đại tiện	Ba ngày rồi bác chưa đi ngoài.
+viread	bác đi đại tiện rồi	Bác đi ngoài rồi.
+viread	hôm nay bác chưa đi đại tiện	Hôm nay bác chưa đi ngoài.
+viread	hôm nay bác đi đại tiện hai lần rồi	Hôm nay bác đi ngoài hai lần rồi.
+viread	bác đi tiêu chưa	Bác đi ngoài chưa?
+viread	bác đi tiêu mấy lần rồi	bác đi ngoài bao nhiêu lần rồi
+viread	bác đi tiêu ra tã	Bác đi ngoài ra tã.
+viread	bác muốn đi nặng	Bác muốn 排便.
+viread	ba ngày rồi bác chưa đi nặng	Ba ngày rồi bác chưa đi ngoài.
+viread	bác ị rồi	Bác ị rồi.
+viread	hôm nay bác chưa ị	Hôm nay bác chưa đi ngoài.
+viread	hôm nay bác ị hai lần rồi	Hôm nay bác đi ngoài hai lần rồi.
+viread	bác đi ị chưa	Bác đi ị chưa?
+viread	bác đi ị mấy lần rồi	bác đi ngoài bao nhiêu lần rồi
+viread	bác đi ị ra tã	Bác đi ị ra tã.
+viread	bác muốn đi nhẹ	Bác muốn đi tiểu.
+viread	ba ngày rồi bác chưa đi nhẹ	Ba ngày rồi bác chưa tiểu.
+viread	bác đi tè rồi	Bác đi tè rồi.
+viread	hôm nay bác chưa đi tè	Hôm nay bác chưa đi tè.
+viread	hôm nay bác đi tè hai lần rồi	Hôm nay bác đi tè hai lần rồi.
+viread	bác tè chưa	Bác đi tiểu chưa?
+viread	bác tè mấy lần rồi	bác đi tiểu bao nhiêu lần rồi
+viread	bác tè ra tã	Bác tè ra tã.
+viread	bác muốn tiểu	Bác muốn đi tiểu.
+viread	ba ngày rồi bác chưa tiểu	Ba ngày rồi bác chưa tiểu.
+viread	bác đi tiểu rồi	Bác đi tiểu rồi.
+viread	hôm nay bác chưa đi tiểu	Hôm nay bác chưa đi tiểu.
+viread	hôm nay bác đi tiểu hai lần rồi	Hôm nay bác đi tiểu hai lần rồi.
+viread	thay tã cho bác	Thay tã cho bác.
+viread	đỡ bác ngồi dậy	Hãy đỡ bác ngồi dậy.
+viread	rửa mặt cho bác	Rửa mặt cho bác.
+viread	đưa bác đi vệ sinh	Đưa bác đi vệ sinh.
+viread	gọi y tá	Hãy gọi y tá.
+viread	cho bác ngồi dậy	Hãy 起こして cho bác.
+viread	đổ rác	Đổ rác.
+viread	tắt đèn	Tắt đèn.
+viread	lấy xe lăn	Đi lấy xe lăn.
+viread	đeo găng tay	Đeo găng tay.
+viread	gấp đồ	Hãy gấp quần áo.
+viread	rửa bát	Rửa bát.
+viread	tháo răng giả ra	Tháo răng giả ra.
+viread	xả nước	Xả nước.
+viread	kiểm tra nhiệt độ nước	Kiểm tra nhiệt độ nước.
+viread	kéo rèm	Kéo rèm.
+viread	khóa cửa	Hãy khóa cửa.
+viread	trở mình cho bà chưa	Làm 体位変換 cho bà chưa?
+viread	khóa phanh xe lăn chưa	Đã khóa phanh xe lăn chưa?
+viread	đưa vịt cho ông đi tiểu	Đưa cho ông 尿器.
+viread	bác chưa đi được bụng hơi cứng	Bác chưa đi ngoài được bụng hơi cứng.
+viread	gãi lưng cho bác	掻いて lưng cho bác.
+viread	bác vã mồ hôi lạnh	Bác toát mồ hôi lạnh.
+viread	bác chê cơm	Bác không chịu ăn cơm.
+viread	bác ăn được hai miếng	Bác đã ăn hai miếng.
+viread	vịn thanh này đứng lên nào	Hãy bám vào thanh này rồi đứng dậy.
+viread	bác đuổi em ra ngoài	Tôi bị bác ấy đuổi ra ngoài.
+viread	con bác sĩ lan đến rồi	Con bác sĩ Lan đến rồi.
+viread	hôm nay em xin về sớm ạ	Hôm nay cho em về sớm được không ạ?
+viread	bác thích đánh cờ	Bác thích chơi 将棋.
+viread	bác quên tên em	Bác ấy quên tên tôi.
+viread	bác cho em kẹo đi	Bác cho em kẹo đi.
+viread	bác kể cho em nghe chuyện ngày xưa đi	Bác hãy kể cho tôi nghe chuyện ngày xưa đi.
+viread	bác không nói	Bác ấy không nói.
+viread	bác không ăn	Bác không ăn.
+viread	bác không nói gì	bác không nói gì
+viread	bác muốn đi cầu thang	Bác muốn đi cầu thang.
+viread	bác buồn vì phải ở viện	Bác ấy buồn vì phải ở viện.
+viread	con chị lan năm nay học lớp mấy	Con của chị Lan năm nay học lớp mấy?
+viread	khóa cửa lại nhé	Hãy khóa cửa.
+nereq	डाक्टरले यो औषधि लिन दिनुभएन।	डाक्टरले यो औषधि लिन हुँदैन भन्नुभयो।
+nereq	डाक्टरले मलाई सुई लगाउन दिनुभएको छैन।	डाक्टरले मलाई सुई लगाउन हुँदैन भन्नुभयो।
+punct	तपाईंले बिहानको औषधि खानुभयो	तपाईंले बिहानको औषधि खानुभयो?
+punct	तपाईंले गलत औषधि खानुभयो	तपाईंले गलत औषधि खानुभयो।
+punct	तपाईंले बिहानको औषधि खानुभएन	तपाईंले बिहानको औषधि खानुभएन।
+viread	 bông gòn	 bông gòn.
+viread	　ợ hơi	　ợ hơi.
+viread	con cáo𠮷	Con cáo𠮷.
