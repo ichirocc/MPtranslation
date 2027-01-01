@@ -23,12 +23,15 @@ static FROM_TO: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
     .map(|(f, t)| (p(f), t))
     .collect()
 });
-// a watching/waiting statement with no subject in the sentence is the speaker's own
+// a watching/waiting statement with no subject in the sentence is the speaker's own; 見ています
+// mostly not (外ばかり見ています), but ここで見ています and 見ていますね are
 static SELF_WATCH: LazyLock<Regex> = LazyLock::new(|| {
-    p("(見守って|見て|そばにいて|ここにいて)(います|いる|ます)(ね|よ)?(?=[。！!]?\\s*$)")
+    p("(?:(?:見守って|そばにいて|ここにいて)(?:います|いる|ます)[ねよ]?|(?<=ここで|そばで|側で|傍で|隣で|となりで|横で|近くで|後ろで|うしろで|交代で|代わりに|かわりに|るまで|ここで、|そばで、|隣で、|るまで、)見て(?:います|いる|ます)[ねよ]?|(?<=^|[。、！!？?\\s]|ちゃんと|ずっと|しっかり)見て(?:います|いる|ます)[ねよ])(?=[。！!]?\\s*$)")
 });
 static SENTENCE_END: LazyLock<Regex> = LazyLock::new(|| p("(?<=[。！!？?])"));
-static HAS_SUBJECT: LazyLock<Regex> = LazyLock::new(|| p("[はが]"));
+static HAS_SUBJECT: LazyLock<Regex> = LazyLock::new(|| {
+    p("[はが]|(?:私|わたし|あたし|僕|ぼく|俺|おれ|たち|さん|みんな|皆|先生|職員|スタッフ|家族|誰|だれ|[親母父子夫妻])も")
+});
 static NOT_SELF: LazyLock<Regex> =
     LazyLock::new(|| p("ください|下さい|ましょう|ませんか|[か？?][。]?$|て[ねよ]?[。！!]?$"));
 // an object before 見て is something watched (テレビを見ています), not a person watched over
