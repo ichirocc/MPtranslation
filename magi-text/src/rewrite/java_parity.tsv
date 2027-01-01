@@ -6282,6 +6282,9 @@ viin	Cho tôi uống nước được không?	Tôi uống nước được khôn
 viin	Bà nằm yên tâm nhé.	Bà hãy nằm yên tâm nhé.
 viin	Bà ngồi yên cho con cắt móng tay nhé.	Bà hãy ngồi yên, tôi sẽ cắt móng tay nhé.
 viin	Con cho bà uống thuốc rồi.	Con đã cho bà uống thuốc rồi.
+viin	Bác sĩ tăng thuốc lợi tiểu rồi.	Bác sĩ tăng 利尿剤 rồi.
+viin	Đừng cho bà uống thuốc lợi tiểu buổi tối.	Đừng cho bà uống 利尿剤 vào buổi tối.
+viread	tăng thuốc lợi tiểu lên hai viên	Sẽ tăng 利尿剤 lên hai viên.
 viin	Bà sốt 38 độ em cho uống thuốc hạ sốt rồi.	Bà sốt 38 độ, em đã cho uống thuốc hạ sốt rồi.
 viin	Bà chảy máu em băng lại rồi.	Bà chảy máu, em đã băng vết thương xong rồi.
 viin	Em cho thở oxy rồi.	Em đã cho thở oxy rồi.
@@ -8644,7 +8647,7 @@ viin	Giảm thuốc huyết áp còn một viên.	Sẽ giảm thuốc huyết á
 own	vi	ja	Sẽ giảm thuốc huyết áp xuống còn một viên.	thuốc huyết áp=血圧の薬
 viin	Giảm thuốc huyết áp của bà còn một viên.	Sẽ giảm thuốc huyết áp của bà xuống còn một viên.
 own	vi	ja	Sẽ giảm thuốc huyết áp của bà xuống còn một viên.	thuốc huyết áp=血圧の薬
-viin	Tăng thuốc lợi tiểu lên hai viên.	Tăng 利尿剤 lên hai viên.
+viin	Tăng thuốc lợi tiểu lên hai viên.	Sẽ tăng 利尿剤 lên hai viên.
 viin	Bác sĩ nói giảm thuốc huyết áp còn một viên.	Bác sĩ nói giảm thuốc huyết áp xuống còn một viên.
 own	vi	ja	Bác sĩ nói giảm thuốc huyết áp xuống còn một viên.	thuốc huyết áp=血圧の薬
 viin	Hôm nay bà bị đau bụng.	Hôm nay bà bị đau bụng.
