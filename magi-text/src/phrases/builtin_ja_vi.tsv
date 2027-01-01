@@ -1432,3 +1432,354 @@ AEDを持ってきてください。	Mang máy AED lại đây.
 すぐに行きます	Tôi đến ngay.
 休憩に行ってもいいですよ	Đi nghỉ giải lao được rồi ạ.
 休憩してもいいですよ	Nghỉ giải lao được rồi ạ.
+# --- magi.704: 介護の基本の声かけと頼み方 (MagiTranslator 作成、ベトナム語は未確認) ---
+起きてください	Dậy đi nhé.
+朝ですよ	Sáng rồi ạ.
+立ってください	Đứng lên nhé.
+横になってください	Nằm xuống nhé.
+上を向いてください	Ngửa mặt lên nhé.
+右を向いてください	Quay sang bên phải nhé.
+左を向いてください	Quay sang bên trái nhé.
+口を閉じてください	Ngậm miệng lại nhé.
+よく噛んでください	Nhai kỹ nhé.
+よく噛んで食べてください	Nhai kỹ khi ăn nhé.
+ゆっくり飲んでください	Uống từ từ nhé.
+ゆっくり飲み込んでください	Nuốt từ từ nhé.
+手すりにつかまってください	Bám vào tay vịn nhé.
+つかまってください	Bám vào nhé.
+靴を履いてください	Đi giày vào nhé.
+靴を脱いでください	Cởi giày ra nhé.
+靴下を履いてください	Đi tất vào nhé.
+上着を着てください	Mặc áo khoác vào nhé.
+服を着てください	Mặc quần áo vào nhé.
+服を脱いでください	Cởi quần áo ra nhé.
+トイレに行きましょう	Mình đi vệ sinh nhé.
+お風呂に入りましょう	Mình đi tắm nhé.
+ご飯を食べましょう	Mình ăn cơm nhé.
+お茶を飲みましょう	Mình uống trà nhé.
+水を飲みましょう	Mình uống nước nhé.
+水を飲みたいですか	Có muốn uống nước không ạ?
+お茶をどうぞ	Mời dùng trà ạ.
+どうぞ召し上がってください	Mời dùng ạ.
+薬を飲みましょう	Mình uống thuốc nhé.
+薬を飲んでください	Uống thuốc nhé.
+痛くないですか	Có đau không ạ?
+気分はどうですか	Thấy trong người thế nào ạ?
+少し待ってください	Chờ một chút nhé.
+誰か来てください	Ai đó đến đây với!
+車椅子に移りましょう	Mình chuyển sang xe lăn nhé.
+車椅子に乗ってください	Ngồi lên xe lăn nhé.
+ベッドに戻りましょう	Mình về giường nhé.
+手を洗ってください	Rửa tay nhé.
+手を拭いてください	Lau tay nhé.
+手を拭きますね	Tôi lau tay nhé.
+顔を拭きますね	Tôi lau mặt nhé.
+体を拭きますね	Tôi lau người nhé.
+歯を磨きましょう	Mình đánh răng nhé.
+うがいをしてください	Súc miệng nhé.
+入れ歯を外してください	Tháo răng giả ra nhé.
+入れ歯を入れてください	Lắp răng giả vào nhé.
+眼鏡をかけてください	Đeo kính vào nhé.
+眼鏡を外してください	Tháo kính ra nhé.
+テレビをつけてください	Bật tivi nhé.
+テレビを消してください	Tắt tivi nhé.
+息を吸ってください	Hít vào nhé.
+息を吐いてください	Thở ra nhé.
+力を抜いてください	Thả lỏng người nhé.
+動かないでください	Đừng cử động nhé.
+一人で歩かないでください	Đừng đi một mình nhé.
+一人で立たないでください	Đừng đứng dậy một mình nhé.
+危ないです	Nguy hiểm đấy ạ.
+危ないですよ	Nguy hiểm đấy ạ.
+紙をください	Cho tôi xin giấy nhé.
+歯磨きはまだです	Chưa đánh răng ạ.
+背中がかゆいですか	Có ngứa lưng không ạ?
+ナースコールを押してください	Bấm chuông gọi y tá nhé.
+何かあったら呼んでください	Có gì thì gọi tôi nhé.
+おしっこは出ましたか	Đã đi tiểu chưa ạ?
+便は出ましたか	Đã đi ngoài chưa ạ?
+危ないよ	Nguy hiểm đấy!
+紙ください	Cho tôi xin giấy nhé.
+気分はどう	Thấy trong người thế nào?
+家族に電話してください	Gọi điện cho gia đình nhé.
+そうですね	Đúng vậy ạ.
+そうですよね	Đúng vậy nhỉ.
+ですよね	Đúng vậy nhỉ.
+そうです	Đúng vậy ạ.
+そうそう	Đúng rồi, đúng rồi.
+そうでしたか	Ra là vậy ạ.
+そうだったんですね	Ra là vậy ạ.
+そうだったんですか	Ra là vậy ạ?
+そうなのですね	Ra là vậy ạ.
+わかります	Tôi hiểu ạ.
+分かります	Tôi hiểu ạ.
+私もです	Tôi cũng vậy ạ.
+私もそうです	Tôi cũng vậy ạ.
+本当ですね	Đúng thật ạ.
+本当ですよね	Đúng thật nhỉ.
+すごい	Tuyệt quá!
+そう思います	Tôi cũng nghĩ vậy ạ.
+それはいいですね	Thế thì tốt quá ạ.
+それは大変ですね	Vất vả quá ạ.
+それは大変でしたね	Chắc là vất vả lắm ạ.
+面白いですね	Thú vị quá ạ.
+どうですか	Thế nào ạ?
+美味しかったです	Ngon lắm ạ.
+美味しかったですか	Có ngon không ạ?
+夕飯は食べましたか	Đã ăn tối chưa ạ?
+朝ご飯は食べましたか	Đã ăn sáng chưa ạ?
+昼ご飯は食べましたか	Đã ăn trưa chưa ạ?
+お話ありがとうございました	Cảm ơn đã nói chuyện ạ.
+ですね	Đúng vậy ạ.
+ですです	Đúng vậy ạ.
+ですねぇ	Đúng vậy ạ.
+それです	Đúng vậy ạ.
+そうですそうです	Đúng vậy ạ.
+そうです、そうです	Đúng vậy ạ.
+ほんとそうです	Đúng vậy ạ.
+ほんとにそうです	Đúng vậy ạ.
+本当にそうです	Đúng vậy ạ.
+ほんとそうですね	Đúng vậy ạ.
+本当にそうですね	Đúng vậy ạ.
+ほんとそうですよね	Đúng vậy ạ.
+本当にそうですよね	Đúng vậy ạ.
+たしかにそうですね	Đúng vậy ạ.
+確かにそうですよね	Đúng vậy ạ.
+たしかにそうですよね	Đúng vậy ạ.
+それはそうですね	Đúng vậy ạ.
+やっぱりそうですよね	Đúng vậy ạ.
+そうでしたね	Đúng vậy ạ.
+それですね	Đúng vậy ạ.
+たしかに	Đúng là vậy ạ.
+あー確かに	Đúng là vậy ạ.
+あーたしかに	Đúng là vậy ạ.
+間違いないです	Đúng là vậy ạ.
+間違いないですね	Đúng là vậy ạ.
+本当に	Đúng thật ạ.
+ほんとに	Đúng thật ạ.
+ほんとうに	Đúng thật ạ.
+まさに	Đúng thật ạ.
+いえいえ	Không có gì đâu ạ.
+あはは	Haha.
+ははは	Haha.
+はは	Haha.
+ふふ	Haha.
+ふふふ	Haha.
+うふふ	Haha.
+あははは	Haha.
+うーん	Ừm.
+美味しいですよね	Ngon nhỉ.
+おいしいですよね	Ngon nhỉ.
+美味しいですね	Ngon nhỉ.
+おいしいですね	Ngon nhỉ.
+美味しいですよ	Ngon lắm ạ.
+おいしいですよ	Ngon lắm ạ.
+いいですよね	Hay nhỉ.
+良いですよね	Hay nhỉ.
+それいいですね	Thế thì tốt quá ạ.
+それもいいですね	Thế thì tốt quá ạ.
+あーいいですね	Thế thì tốt quá ạ.
+おお、いいですね	Thế thì tốt quá ạ.
+おーいいですね	Thế thì tốt quá ạ.
+わーいいですね	Thế thì tốt quá ạ.
+ではまた	Hẹn nói chuyện lần sau nhé.
+では、また	Hẹn nói chuyện lần sau nhé.
+それではまた	Hẹn nói chuyện lần sau nhé.
+またお話ししましょう	Hẹn nói chuyện lần sau nhé.
+またお話しましょう	Hẹn nói chuyện lần sau nhé.
+ではまたお話しましょう	Hẹn nói chuyện lần sau nhé.
+初めて聞きました	Lần đầu tôi nghe đấy ạ.
+初めて知りました	Lần đầu tôi biết đấy ạ.
+私も好きです	Tôi cũng thích ạ.
+私も大好きです	Tôi cũng rất thích ạ.
+わたしもです	Tôi cũng vậy ạ.
+私も	Tôi cũng vậy ạ.
+私もですよ	Tôi cũng vậy ạ.
+同じくです	Tôi cũng vậy ạ.
+私も同じくです	Tôi cũng vậy ạ.
+同じですね	Giống nhau ạ.
+すごいです	Tuyệt quá ạ.
+すごいですよね	Tuyệt quá ạ.
+すごーい	Tuyệt quá ạ.
+すごいなあ	Tuyệt quá ạ.
+すごいな	Tuyệt quá ạ.
+それはすごい	Tuyệt quá ạ.
+それはすごいですね	Tuyệt quá ạ.
+それはすごいです	Tuyệt quá ạ.
+えーすごい	Tuyệt quá ạ.
+素晴らしい	Tuyệt vời quá ạ.
+素晴らしいです	Tuyệt vời quá ạ.
+すばらしい	Tuyệt vời quá ạ.
+すばらしいです	Tuyệt vời quá ạ.
+素敵	Đẹp quá ạ.
+素敵です	Đẹp quá ạ.
+すてきです	Đẹp quá ạ.
+すてきですね	Đẹp quá ạ.
+それは素敵ですね	Đẹp quá ạ.
+最高です	Tuyệt vời ạ.
+ほうほう	Ồ, vậy à.
+ふむふむ	Ồ, vậy à.
+ほほう	Ồ, vậy à.
+あーなるほど	À, ra vậy.
+あ、なるほど	À, ra vậy.
+ああ、なるほど	À, ra vậy.
+あー、なるほど	À, ra vậy.
+なるほどです	À, ra vậy.
+なるほどですね	À, ra vậy.
+なるほどなるほど	À, ra vậy.
+なるほど、そうなんですね	À, ra là vậy ạ.
+あ、そうなんですね	À, ra là vậy ạ.
+あら、そうなんですね	À, ra là vậy ạ.
+え、そうなんですね	À, ra là vậy ạ.
+そうだったのですね	À, ra là vậy ạ.
+そうなのですか	Vậy ạ?
+え、そうなんですか	Vậy ạ?
+まじですか	Thật ạ?
+今日はありがとうございました	Hôm nay cảm ơn ạ.
+はい、今日はありがとうございました	Hôm nay cảm ơn ạ.
+はい、ありがとうございました	Vâng, cảm ơn ạ.
+はい、ありがとうございます	Vâng, cảm ơn ạ.
+情報ありがとうございます	Cảm ơn đã cho biết ạ.
+知らなかったです	Tôi không biết điều đó ạ.
+知らなかった	Tôi không biết điều đó ạ.
+それは知りませんでした	Tôi không biết điều đó ạ.
+それは知らなかったです	Tôi không biết điều đó ạ.
+知らないです	Tôi không biết ạ.
+わからないです	Tôi không rõ ạ.
+聞いたことあります	Tôi từng nghe rồi ạ.
+それ聞いたことあります	Tôi từng nghe rồi ạ.
+聞いたことないです	Tôi chưa nghe bao giờ ạ.
+それはよかったです	Tốt quá ạ.
+それは良かったです	Tốt quá ạ.
+それはよかったですね	Tốt quá ạ.
+それは良かったですね	Tốt quá ạ.
+よかったですね	Tốt quá ạ.
+良かったですね	Tốt quá ạ.
+よかった	May quá.
+良かった	May quá.
+調べてみます	Để tôi tìm hiểu xem ạ.
+ちょっと調べてみます	Để tôi tìm hiểu xem ạ.
+探してみます	Để tôi tìm thử ạ.
+楽しかったです	Vui lắm ạ.
+楽しかったですか	Có vui không ạ?
+楽しそう	Có vẻ vui nhỉ.
+楽しそうです	Có vẻ vui nhỉ.
+楽しいですよね	Vui nhỉ.
+楽しいですよ	Vui lắm ạ.
+面白いですよね	Thú vị nhỉ.
+面白そう	Có vẻ thú vị nhỉ.
+面白そうです	Có vẻ thú vị nhỉ.
+そうみたいです	Có vẻ vậy ạ.
+そうみたいですね	Có vẻ vậy ạ.
+そうかもしれませんね	Có lẽ vậy ạ.
+そうかもしれないですね	Có lẽ vậy ạ.
+そうかもしれないです	Có lẽ vậy ạ.
+そうかもですね	Có lẽ vậy ạ.
+どうなんでしょう	Không biết thế nào nhỉ.
+どうなんでしょうね	Không biết thế nào nhỉ.
+どうでしょう	Không biết thế nào nhỉ.
+どうなんですかね	Không biết thế nào nhỉ.
+どうでした？	Thế nào rồi ạ?
+どうでしたか	Thế nào rồi ạ?
+おはようございまーす	Chào buổi sáng ạ.
+よろしくおねがいしまーす	Mong được giúp đỡ ạ.
+よろしくお願いしまーす	Mong được giúp đỡ ạ.
+笑いました	Buồn cười quá ạ.
+懐かしい	Nhớ ngày xưa quá.
+懐かしいですね	Nhớ ngày xưa quá.
+かっこいい	Ngầu quá.
+かっこいいですよね	Ngầu quá.
+かっこいいです	Ngầu quá.
+かわいい	Dễ thương quá.
+かわいいです	Dễ thương quá.
+かわいいですね	Dễ thương quá.
+かわいいですよね	Dễ thương quá.
+可愛いですね	Dễ thương quá.
+可愛いですよね	Dễ thương quá.
+いいと思います	Tôi thấy được đấy ạ.
+良いと思います	Tôi thấy được đấy ạ.
+本当にそう思います	Tôi thật sự nghĩ vậy ạ.
+今日も暑いですね	Hôm nay cũng nóng nhỉ.
+暑いですね	Nóng nhỉ.
+今日も暑かったですね	Hôm nay cũng nóng nhỉ.
+怖いですね	Sợ nhỉ.
+怖いですよね	Sợ nhỉ.
+それは怖いですね	Sợ nhỉ.
+便利ですよね	Tiện nhỉ.
+便利ですね	Tiện nhỉ.
+難しいです	Khó ạ.
+難しいですよね	Khó ạ.
+残念	Tiếc quá ạ.
+残念です	Tiếc quá ạ.
+それは残念ですね	Tiếc quá ạ.
+それは残念です	Tiếc quá ạ.
+それは残念	Tiếc quá ạ.
+それは残念でしたね	Tiếc quá ạ.
+それは大変	Vất vả quá.
+びっくりです	Tôi bất ngờ quá ạ.
+びっくりしました	Tôi bất ngờ quá ạ.
+意外です	Bất ngờ thật ạ.
+行ってみたいです	Tôi muốn đi thử ạ.
+食べてみたいです	Tôi muốn ăn thử ạ.
+やってみたいです	Tôi muốn làm thử ạ.
+うれしいです	Tôi vui lắm ạ.
+頑張りましょう	Cùng cố gắng nhé.
+お互い頑張りましょう	Cùng cố gắng nhé.
+がんばってください	Cố lên nhé.
+すいません	Xin lỗi ạ.
+いやいや	Không đâu ạ.
+そんなことないですよ	Không phải vậy đâu ạ.
+今日はお休みですか	Hôm nay nghỉ ạ?
+今日はお仕事でしたか	Hôm nay có đi làm không ạ?
+趣味は何ですか	Có sở thích gì không ạ?
+趣味はありますか	Có sở thích gì không ạ?
+何か趣味はありますか	Có sở thích gì không ạ?
+趣味とかありますか	Có sở thích gì không ạ?
+好きな食べ物は何ですか	Thích ăn món gì ạ?
+好きな食べ物はなんですか	Thích ăn món gì ạ?
+好きな食べ物はありますか	Có món nào thích ăn không ạ?
+好きな食べ物ありますか	Có món nào thích ăn không ạ?
+何が好きですか	Thích gì ạ?
+何を食べましたか	Đã ăn gì ạ?
+何食べました？	Đã ăn gì ạ?
+何食べたんですか	Đã ăn gì ạ?
+朝ごはんは食べましたか	Đã ăn sáng chưa ạ?
+お昼ご飯は食べましたか	Đã ăn trưa chưa ạ?
+知ってますか	Có biết không ạ?
+ご存じですか	Có biết không ạ?
+ご存知ですか	Có biết không ạ?
+お酒は飲みますか	Có uống rượu không ạ?
+どちらにお住まいですか	Sống ở đâu ạ?
+行ったことありますか	Đã từng đi chưa ạ?
+分かりました	Tôi hiểu rồi ạ.
+わかる	Tôi hiểu ạ.
+めっちゃわかります	Tôi hiểu ạ.
+あーわかります	Tôi hiểu ạ.
+それわかります	Tôi hiểu ạ.
+それはわかります	Tôi hiểu ạ.
+わかりますよ	Tôi hiểu ạ.
+そうします	Tôi sẽ làm vậy ạ.
+そうなんです	Đúng vậy ạ.
+そうなんですよ	Đúng vậy ạ.
+そうなんですよね	Đúng vậy ạ.
+ぜひぜひ	Nhất định rồi ạ.
+是非是非	Nhất định rồi ạ.
+おいしそう	Trông ngon quá.
+美味しそう	Trông ngon quá.
+美味しそうです	Trông ngon quá.
+おいしそうです	Trông ngon quá.
+うんうん	Ừ, ừ.
+楽しみですね	Mong quá nhỉ.
+それは楽しみですね	Mong quá nhỉ.
+お、いいですね	Thế thì tốt quá ạ.
+憧れます	Tôi ngưỡng mộ lắm ạ.
+尊敬します	Tôi kính trọng lắm ạ.
+偉いですね	Giỏi quá ạ.
+えらいですね	Giỏi quá ạ.
+えらい	Giỏi quá ạ.
+えらいです	Giỏi quá ạ.
+そうかも	Có lẽ vậy.
+楽しいお話ありがとうございました	Cảm ơn đã nói chuyện vui ạ.
+楽しいお話をありがとうございました	Cảm ơn đã nói chuyện vui ạ.
+私も行ってみたいです	Tôi cũng muốn đi thử ạ.
+行ったことないです	Tôi chưa đi bao giờ ạ.
