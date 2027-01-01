@@ -195,3 +195,26 @@ fn no_change_leaves_half_a_character() {
     let found = fix::candidates("𠮷野さんは専問", 0, 1, "1: 𠮟野さんは専門").expect("lines");
     assert_eq!(offers(&found), ["7 問>門"]);
 }
+
+#[test]
+fn a_phrase_misread_by_a_few_letters() {
+    let books = "決めずに、管理者へ相談してください。\n日誌に名前を書かないでください\n二人で介助してください";
+    let fixed = |text: &str| {
+        let found = phrases::find(text, books.split('\n'));
+        found
+            .iter()
+            .map(|c| format!("{} {}>{}", c.start, c.before, c.after))
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    assert_eq!(
+        fixed("・決めすに管理者へ相談してくたさい"),
+        "3 すに管理者へ相談してくた>ずに、管理者へ相談してくだ"
+    );
+    assert_eq!(
+        fixed("日誌に名前を書いてください\n一人で介助してください"),
+        ""
+    );
+    assert_eq!(phrases::mark_end("① 手を洗う"), "① ".len());
+    assert_eq!(phrases::mark_end("①の薬"), 0);
+}

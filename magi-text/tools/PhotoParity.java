@@ -267,6 +267,8 @@ public final class PhotoParity {
             "体温36C", "体温 395", "KT 3６.5", "体温37.2℃", "血圧124779 mmHg", "血圧 12/3 128/76", "血圧 12/3 28/76", "138/82mmHg", "血圧100", "SpO2 9336", "Sp02：98%", "脈拍 640回", "脈 72", "9pO2 97", "脈拍64回7分", "|3:15",
             "138m1", "138し飲む", "200m [飲水", "5mq", "05mg", "05錠", "164.836円", "0.500円", "使わな", "置かなでください", "予約がなとできません", "洗わすに食べて", "見な", "平らなこと", "さかなでください", "行きませ", "できませ。", "痛みがなれば",
             "食べていなこと", "分からな", "飲まなし、", "使いませho", "ｶﾞｰｾﾞ", "ﾐﾎﾝ", "デ一タ", "お茶", "を飲む", "ことです", "ません", "。", "、", " ", "\t", "\t", "\n", "\n", "\n"};
+    private static final String[] PHRASES = {"お薬を飲んでください", "お薬を飲まないでください", "左足をゆっくり上げてください。", "家族へすぐに連絡してください", "決めずに、管理者へ相談してください", "ベッドの柵を確認しました", "お風呂に入れますか？", "一人で立てますか",
+            "二人で介助してください", "水分を100ml飲みました", "手すりを使うたびに拭いてください", "お疲れさまでした", "お茶です", "看護師に報告してください", "スプーンは正面から入れてください", "痛みはありません"};
     private static final String[] LIKE = {"待持", "末未", "士土", "はほ", "るろ", "ソン", "シツ", "ー一", "0O", "1l", "5S", "8B", "0８", "んな", "ない", "一二", ".:", ",.", "mｍ", "不入", "せん"};
 
     private String shapes() {
@@ -316,6 +318,14 @@ public final class PhotoParity {
         }
         if (shown.size() > 12) shown = new ArrayList<>(shown.subList(0, 12));
         List<PhotoFix.Candidate> offered = shown;
+        List<String> books = new ArrayList<>();
+        StringBuilder known = new StringBuilder();
+        for (int n = 2 + r.nextInt(8); n > 0; n--) {
+            String phrase = PHRASES[r.nextInt(PHRASES.length)];
+            books.add(phrase);
+            if (r.nextInt(4) > 0) known.append(r.nextInt(3) == 0 ? "・" : r.nextInt(6) == 0 ? "① " : "").append(another(phrase, 9)).append(r.nextInt(3) == 0 ? "。" : "\n");
+        }
+        pick("photo_phrases", () -> PhotoPhrases.find(known + all, books), known + all, String.join("\n", books));
         int[] places = PhotoFix.places(all, chars);
         if (rows > 0) {
             String[] reads = new String[rows];

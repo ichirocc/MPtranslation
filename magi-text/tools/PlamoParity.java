@@ -150,6 +150,12 @@ public final class PlamoParity {
             return ja ? p[0] : p[1];
         }
 
+        /** a line of the phrase book with a name (NamedPhrase) */
+        private String named(String name) {
+            String ja = PAIRS.get(say.nextInt(PAIRS.size()))[0];
+            return ja.contains("利用者さん") ? ja.replace("利用者さん", name) : name + "、" + ja;
+        }
+
         private String text(boolean ja) {
             String last = spoken;
             switch (say.nextInt(20)) {
@@ -161,7 +167,7 @@ public final class PlamoParity {
                 case 6: { StringBuilder b = new StringBuilder(); for (int i = 6 + say.nextInt(6); i > 0; i--) b.append(sentence(ja)).append(ja ? "、" : ", "); return b.toString(); }
                 case 7: return ja ? "マカオ、マニラ、トマト、ピザ。" : sentence(false);
                 case 8: return last.isEmpty() ? sentence(ja) : last;
-                case 9: return ja ? List.of("東さんは氷点下5度です", "優くんが来ました。", "佐藤さん、花子ちゃん、三人です。", "売上は8億5000万円です。", "食べないでください。").get(say.nextInt(5)) : "ब्रेक लगाउन बिर्सें।";
+                case 9: return ja ? List.of("東さんは氷点下5度です", "優くんが来ました。", "佐藤さん、花子ちゃん、三人です。", "売上は8億5000万円です。", "食べないでください。", named("田中さん"), named("アシャさん"), named("東様"), "ほかの" + named("佐藤さん")).get(say.nextInt(9)) : "ब्रेक लगाउन बिर्सें।";
                 case 10: return ja ? "「" + sentence(true) + "」" : " " + sentence(false) + " | ";
                 case 11: return "";
                 case 12: return "??";

@@ -70,7 +70,7 @@ the second tries and the choice between the answers. The app keeps the conversat
 translate (tables row by row, vertical writing in its tiers, what was crossed out left out). PhotoPage.java is the one
 door: `photo_page` for a page, `photo_cells` for its table, and jane/RustPhoto.java for the ruled lines of the picture.
 `photo::fix`, `second` and `shapes` are PhotoFix, PhotoSecond and PhotoShapes: what is likely misread and offered to the
-user (`photo_ask`, `photo_answer`, `photo_second`, `photo_shapes`, `photo_doubtful`; PhotoRepair.java writes the fields).
+user (`photo_ask`, `photo_answer`, `photo_second`, `photo_shapes`, `photo_phrases`, `photo_doubtful`; PhotoRepair.java writes the fields).
 
 - The setting rustPhoto (always on) uses it; what it cannot take goes the Java's way. With rustTextCompare both run and
   differences are counted under these kinds and `photo_grid`.

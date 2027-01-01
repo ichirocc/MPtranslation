@@ -22,6 +22,7 @@ public final class Parity {
             case "viin": return ViNormalizer.normalize(c[1]);
             case "viam": return ViAmounts.toDigits(c[1]);
             case "visaid": return ViNormalizer.forViJa(c[1]);
+            case "viread": return JaViTranslator.read(c[1], "vi");
             case "call": return String.join("|", NeCalls.split(c[1]));
             case "last": return NeCalls.withoutLast(c[1]);
             case "quote": return NeQuotes.mark(c[1]);

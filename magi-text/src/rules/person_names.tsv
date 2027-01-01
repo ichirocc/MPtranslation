@@ -1,5 +1,5 @@
 # Given names and surnames of Nepali and Vietnamese people and their Japanese spelling (PersonNames.java). Written by Claude, UNVERIFIED by a native speaker.
-# kind (ne = given name, ne-family = surname, vi = given name, vi-family = surname, only from Japanese), spellings separated by |, katakana, "word" = an ordinary word as well
+# kind (ne = given name, ne-family = surname, vi = given name, vi-family = surname, only from Japanese), spellings separated by |, katakana, "word" = an ordinary word as well, "heard" = a Vietnamese name in Nepali letters: read, never written (ミンさんの荷物 became मिन्हरूको)
 # vi-word = words that begin like a name (Quân đội = army): no name there
 ne	राम	ラム
 ne	श्याम	シャム
@@ -254,6 +254,123 @@ ne	जुना|जूना	ジュナ
 ne	मञ्जु|मन्जु	マンジュ
 ne	सुधा	スダ
 ne	लता	ラタ	word
+ne	रञ्जु|रन्जु|रंजु	ランジュ
+ne	जया	ジャヤ
+ne	विजया|बिजया	ビジャヤ	word
+ne	इन्दु|इन्दू	インドゥ
+ne	प्रमोद	プラモド
+ne	सिन्धु	シンドゥ	word
+ne	सुरेखा	スレカ
+ne	अर्चना	アルチャナ	word
+ne	कुमार	クマール	word
+ne	प्रीति|प्रिती|प्रीती	プリティ	word
+ne	स्वेता|श्वेता|स्वेटा	スウェタ
+ne	टीना|टिना	ティナ
+ne	करुणा	カルナ	word
+ne	अञ्जु|अन्जु|अंजु	アンジュ
+ne	अमृता|अम्रिता	アムリタ
+ne	नवराज|नबराज	ナバラジ
+ne	बबिता|बबीता	バビタ
+ne	मालती	マラティ
+ne	शान्ता|सान्ता	シャンタ	word
+ne	अमर	アマル	word
+ne	विद्या|बिद्या	ビディヤ	word
+ne	सुमित्रा	スミトラ
+ne	निरज|नीरज	ニラジ
+ne	धीरज|धिरज	ディラジ	word
+ne	मीरा|मिरा	ミラ
+ne	रुपा|रूपा	ルパ
+ne	रोजिना|रोजीना	ロジナ
+ne	नमिता	ナミタ
+ne	निकिता	ニキタ
+ne	अंकिता|अङ्किता	アンキタ
+ne	प्रतिभा	プラティバ	word
+ne	मोनिका	モニカ
+ne	जानकी	ジャナキ
+ne	सावित्री	サビトリ
+ne	गायत्री	ガヤトリ
+ne	शारदा|सारदा	シャラダ
+ne	शकुन्तला	シャクンタラ
+ne	सुशीला|सुशिला	スシラ
+ne	कुसुम	クスム	word
+ne	पम्फा|पम्पा	パンファ
+ne	देवकी	デバキ
+ne	मैना	マイナ	word
+ne	फूलमाया|फुलमाया	フルマヤ
+ne	डोल्मा|डोलमा	ドルマ
+ne	पेमा	ペマ
+ne	लाक्पा|लाकपा	ラクパ
+ne	साजन	サジャン	word
+ne	विक्रम|बिक्रम	ビクラム
+ne	हिमाल	ヒマル	word
+ne	कुलदीप	クルディプ
+ne	जगदीश	ジャグディシュ
+ne	हरीश|हरिश	ハリシュ
+ne	गिरीश	ギリシュ
+ne	सतीश	サティシュ
+ne	मोहित	モヒト	word
+ne	सोहन	ソハン
+ne	गौरव	ガウラブ	word
+ne	सौरभ	サウラブ
+ne	अनिश|अनीश	アニシュ
+ne	आशिष|आशीष	アシシュ	word
+ne	कैलाश	カイラシュ	word
+ne	दुर्गेश	ドゥルゲシュ
+ne	पुष्कर	プスカル
+ne	टंक|टङ्क	タンカ
+ne	खेम	ケム
+ne	कृपा	クリパ	word
+ne	प्रज्ञा	プラギャ	word
+ne	दिया	ディヤ	word
+ne	रिया	リヤ
+ne	प्रिया	プリヤ	word
+ne	नेहा	ネハ
+ne	पल्लवी	パラビ
+ne	दीपिका|दिपिका	ディピカ
+ne	दीपेश|दिपेश	ディペシュ
+ne	दीपेन्द्र|दिपेन्द्र	ディペンドラ
+ne	योगेन्द्र	ヨゲンドラ
+ne	शरद	シャラド	word
+ne	ऋतु|रितु	リトゥ	word
+ne	यशोधा	ヤショダ
+ne	मेनका	メナカ
+ne	रेणुका|रेनुका	レヌカ
+ne	अम्बिका	アンビカ
+ne	चम्पा	チャンパ	word
+ne	पार्वता	パルバタ
+ne	कृष्णमाया	クリシュナマヤ
+ne	सीतामाया	シタマヤ
+ne	धनमाया	ダンマヤ
+ne	आइती	アイティ
+ne	लान	ラン	heard
+ne	होआ	ホア	heard
+ne	हुङ	フン	heard
+ne	लिन्ह	リン	heard
+ne	थाओ	タオ	heard
+ne	फुओङ|फुओंग	フオン	heard
+ne	डुङ|जुङ	ズン	heard
+ne	तुआन	トゥアン	heard
+ne	न्गोक	ゴック	heard
+ne	ट्राङ|त्राङ	チャン	heard
+ne	क्वाङ	クアン	heard
+ne	मिन्ह	ミン	heard
+ne	बिन्ह	ビン	heard
+ne	आन्ह	アイン	heard
+ne	हान्ह	ハイン	heard
+ne	थुई	トゥイ	heard
+ne	हिएन	ヒエン	heard
+ne	न्हुङ	ニュン	heard
+ne	तुङ	トゥン	heard
+ne	थाङ	タン	heard
+ne	खान्ह	カイン	heard
+ne	अनिषा	アニシャ
+ne	चन्द्र	チャンドラ	word
+ne	छाया	チャヤ	word
+ne	रोश्नी	ロシャニ
+ne	पासांग	パサン
+ne	मिंग्मा	ミンマ
+ne	लक्षमण	ラクシュマン
+ne	सुबास	スバス
 ne-family	श्रेष्ठ|श्रेस्ठ	シュレスタ	word
 ne-family	गुरुङ|गुरूङ|गुरुंग	グルン
 ne-family	थापा	タパ
@@ -325,6 +442,32 @@ ne-family	बज्राचार्य	バジュラチャリャ
 ne-family	मानन्धर	マナンダル
 ne-family	प्रधान	プラダン	word
 ne-family	थारु|थारू	タルー	word
+ne-family	झा	ジャ	word
+ne-family	रावल	ラワル
+ne-family	कुँवर|कुवर	クンワル
+ne-family	पुरी	プリ	word
+ne-family	भारती	バラティ	word
+ne-family	योञ्जन	ヨンジャン
+ne-family	थकाली	タカリ	word
+ne-family	सिग्देल|सिग्द्याल	シグデル
+ne-family	ढुङ्गाना|ढुंगाना	ドゥンガナ
+ne-family	तिमल्सिना|तिमिल्सिना	ティマルシナ
+ne-family	भुसाल	ブサル
+ne-family	सिटौला	シタウラ
+ne-family	उप्रेती	ウプレティ
+ne-family	मैनाली	マイナリ
+ne-family	सेढाई|सेढाइँ	セダイ
+ne-family	गुप्ता	グプタ
+ne-family	मण्डल|मंडल	マンダル	word
+ne-family	ठाकुर	タクル
+ne-family	ऐर	アイル
+ne-family	सार्की	サルキ
+ne-family	सोती	ソティ
+ne-family	घर्ती	ガルティ
+ne-family	विक|बिक	ビシュワカルマ	word
+ne-family	वज्राचार्य	バジュラチャリャ
+ne-family	डङ्गोल	ダンゴル
+ne-family	वोहरा	ボハラ
 vi	Anh	アイン	word
 vi	An	アン	word
 vi	Ánh	アイン	word

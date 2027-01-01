@@ -678,7 +678,7 @@ impl Translator {
             None
         } else {
             match (src_code, dst_code) {
-                ("ja", "ne") => self.phrases.lookup_ja_ne(&text),
+                ("ja", "ne") => (self.phrases.lookup_ja_ne(&text)).or_else(|| self.named(&text)),
                 ("ne", "ja") => as_said
                     .iter()
                     .find_map(|t| self.phrases.lookup_ne_ja(t))
@@ -1338,6 +1338,20 @@ impl Translator {
             .collect();
         all.sort_by_key(|t| t.0);
         all.into_iter().map(|(_, ja, ne)| (ja, ne)).collect()
+    }
+
+    /// A line of the phrase book said with somebody's name (田中さん、手を洗ってください).
+    fn named(&self, text: &str) -> Option<String> {
+        if !self.rules.names || !crate::named::may(text) {
+            return None;
+        }
+        use crate::rewrite::{names, surnames};
+        let own = names_read(&self.names, text, Vec::new());
+        let known = names::add("ja", "ne", text, surnames::add(text, own));
+        let hints = self.hints("ja", "ne", text).into_iter();
+        let hints: Vec<(Term, bool)> = hints.map(|t| (t, false)).collect();
+        let look = |t: &str| self.phrases.lookup_ja_ne(t);
+        crate::named::ne(text, look, &known, &hints)
     }
 
     /// The words given to the model with `text`: the glossary, fixed expressions, names,
@@ -2042,6 +2056,7 @@ fn closed(mut ja: String) -> String {
 fn unsafe_kind(wrong: &str) -> &'static str {
     match wrong {
         "not" => "NEGATION_LOST",
+        "script" => "UNTRANSLATED_SOURCE_SCRIPT",
         _ => "NUMBER_LOST",
     }
 }
@@ -2169,9 +2184,9 @@ fn names_read(names: &[(String, String)], text: &str, mut terms: Vec<Term>) -> V
 }
 
 /// What a Vietnamese text goes through before the model reads it: the amounts and readings said in
-/// words in digits, then the rest of the rules.
+/// words in digits, the rest of the rules, and for speech the capital letter and the mark at its end.
 fn vi_as_read(text: &str) -> String {
-    crate::rewrite::vi_said(text)
+    crate::rewrite::vi_read(text)
 }
 
 /// A rule for the text and whether it is on.

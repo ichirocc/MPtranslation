@@ -106,6 +106,7 @@
 うん	Ừ
 ええ	Vâng
 はい、そうです	Vâng, đúng vậy
+はいそうです	Vâng, đúng vậy
 その通りです	Đúng như vậy
 おっしゃる通りです	Đúng như lời anh/chị nói
 まったくその通りです	Hoàn toàn chính xác
@@ -582,7 +583,7 @@ OKです	OK rồi
 これでいいですか	Làm thế này được chưa?
 合っていますか	Có đúng không vậy?
 間違っていませんか	Có bị sai chỗ nào không?
-調子はどうですか	Tình hình
+調子はどうですか	Tình hình thế nào ạ?
 進捗はどうですか	Tiến độ công việc thế nào rồi?
 準備はできましたか	Đã chuẩn bị xong chưa?
 終わりましたか	Đã xong chưa?
@@ -1144,7 +1145,9 @@ Wi-Fiはありますか	Ở đây có Wi-Fi không?
 薬がなくなったので、もらってきてください。	Hết thuốc rồi, đi lấy thuốc giúp nhé.
 お腹が下っています。	Đang bị tiêu chảy.
 瞳孔が開いています。すぐに看護師を呼んでください。	Đồng tử bị giãn. Gọi y tá ngay.
+瞳孔が開いていますすぐに看護師を呼んでください。	Đồng tử bị giãn. Gọi y tá ngay.
 息をしていません。救急車を呼んでください。	Không thở. Gọi xe cấp cứu ngay.
+息をしていません救急車を呼んでください。	Không thở. Gọi xe cấp cứu ngay.
 AEDを持ってきてください。	Mang máy AED lại đây.
 意識が戻りました。	Đã tỉnh lại rồi.
 容体が急変しました。	Tình trạng đột ngột chuyển nặng.
