@@ -23,6 +23,23 @@ pub fn read(java: &str) -> Result<Regex, String> {
     Regex::new(&convert(java)?).map_err(|e| e.to_string())
 }
 
+/// `f` of each, in the same order, on up to four cores: the patterns of the Vietnamese rules take 1.7 s of one core,
+/// and the first sentence waits for them.
+pub fn of_each<T: Sync, U: Send>(all: &[T], f: impl Fn(&T) -> U + Sync) -> Vec<U> {
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
+    let f = &f;
+    let mut made: Vec<_> = std::thread::scope(|s| {
+        let threads: Vec<_> = (0..cores)
+            .map(|k| s.spawn(move || all.iter().skip(k).step_by(cores).map(f).collect::<Vec<U>>()))
+            .collect();
+        let made = threads.into_iter().map(|t| t.join().expect("no panic"));
+        made.map(Vec::into_iter).collect()
+    });
+    (0..all.len())
+        .filter_map(|i| made[i % cores].next())
+        .collect()
+}
+
 /// One character of Android's `\s` (SPACE)
 pub fn space(c: char) -> bool {
     matches!(c, '\t'..='\r' | ' ' | '\u{85}' | '\u{A0}' | '\u{1680}' | '\u{2000}'..='\u{200A}')
@@ -184,7 +201,8 @@ impl Near {
             let loose: Vec<String> = loose.collect::<Option<_>>()?;
             Regex::new(&loose.join("|")).ok()
         };
-        Near(java.chunks(TOGETHER).map(any).collect())
+        let some: Vec<&[&str]> = java.chunks(TOGETHER).collect();
+        Near(of_each(&some, |some| any(some)))
     }
 
     /// Whether a pattern of the `n`-th few may match in `s`; false: none of them does.

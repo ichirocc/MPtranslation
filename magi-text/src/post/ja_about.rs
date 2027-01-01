@@ -124,6 +124,24 @@ static JA_GUESSED: LazyLock<Regex> = LazyLock::new(|| of("彼女?(?=[はがの�
 static JA_HE_OF: LazyLock<Regex> = LazyLock::new(|| of("^彼女?の"));
 static JA_THAT: LazyLock<Regex> = LazyLock::new(|| of(r"^その(?=[お\p{IsHan}\p{IsKatakana}])"));
 
+/// छिटो आउनुस्, उहाँ लड्नुभयो: what is asked first is asked of the listener, and उहाँ comes
+/// after it. Put in front of the whole answer it turned the order round
+/// (あの方は早く来てください、転びました), so he is said in what follows the order.
+static NE_ORDER: LazyLock<Regex> = LazyLock::new(|| {
+    of(
+        r"^(?:(?!उहा)[^,،।॥?!？！\n])*?(?:नुहोस्?|नुहोला|नुस्?|नू|<L>(?:न?आ[ऊउ]|न?जा[ऊउ]|न?हेर|न?गर|न?दे[ऊउ]|न?बोला[ऊउ]|न?राख|पर्ख))(?:\s+(?:है|न|ल|त|नि))*(?:\s*[,،।॥!！]\s*|\s+(?=उहा))",
+    )
+});
+static JA_ORDER: LazyLock<Regex> = LazyLock::new(|| {
+    of(r"^[^。！!？?]*?(?:ください|下さい|なさい|お願いします|ましょう|ないで)[ねよ]?[、。！!]\s*")
+});
+static JA_TE: LazyLock<Regex> = LazyLock::new(|| of(r"^[^。、！!？?]*?[てで][ねよ]?[、。！!]\s*"));
+static JA_STAFF: LazyLock<Regex> = LazyLock::new(|| {
+    of(
+        "看護師?|お?医者|医師|先生|介護(?:士|職|福祉士)|スタッフ|職員|ご?家族|息子|娘|みんな|皆|誰|私|あなた|(?<=師|者|族|子|娘)さん",
+    )
+});
+
 fn has(p: &Regex, s: &str) -> bool {
     j::is_match(p, s)
 }
@@ -174,8 +192,33 @@ fn first(body: &str) -> &str {
 /// the Japanese with the one told about; as it was when it names somebody, or the
 /// Nepali does not speak of उहाँ alone
 pub fn say(ne: &str, ja: &str) -> String {
-    let v = nfc(ne);
+    // what was said comes without marks: the sentences are told apart as they were for the model
+    let v = crate::rewrite::ne_punctuation(&nfc(ne));
     let v = &v[past(&NE_CALL, &v)..];
+    let order = if v.contains("उहा") {
+        past(&NE_ORDER, v)
+    } else {
+        0
+    };
+    if order > 0 {
+        let asked = past(&JA_ORDER, ja);
+        let mut cut = if asked == 0 { past(&JA_TE, ja) } else { asked };
+        let rest = &v[order..];
+        let next = &rest[..past(&NE_SENTENCE, rest)];
+        // छिटो आउनुस् मद्दत गर्नुस् उहाँ लड्नुभयो: two orders in one breath are one Nepali
+        // sentence and two Japanese ones
+        let mut more = cut;
+        while more > 0 && !has(&NE_ASKED, next) {
+            more = past(&JA_ORDER, &ja[cut..]);
+            cut += more;
+        }
+        let head = &ja[past(&JA_LEAD, ja).min(cut)..cut];
+        return if cut == 0 || has(&JA_NAMED, &j::replace(&JA_STAFF, head, "", 0)) {
+            ja.to_string()
+        } else {
+            format!("{}{}", &ja[..cut], say(rest, &ja[cut..]))
+        };
+    }
     let said = &v[..past(&NE_SENTENCE, v)];
     let Some(who) = j::captures(&NE_THIRD, said) else {
         return ja.to_string();
@@ -214,6 +257,10 @@ pub fn say(ne: &str, ja: &str) -> String {
         Some(m) => (&after[..m.start()], &after[m.end()..]),
         None => (after, ""),
     };
+    let order_first = |at: usize| at > 0 && has(&JA_ASKED, &first[..at]);
+    if first.find('、').is_some_and(order_first) && !has(&NE_ASKED, part) {
+        return t;
+    }
     let stop = if under {
         past(&JA_UNDER, first)
     } else if end.is_some() {

@@ -151,7 +151,7 @@ viin	Tôi buồn đi ngoài.	Tôi có 便意.
 own	vi	ja	Tôi buồn đi ngoài.	buồn đi ngoài=便がしたい
 viin	Tôi buồn quá.	Tôi buồn quá.
 own	vi	ja	Tôi buồn quá.	
-viin	Bà ngừng thở rồi.	Bà ngừng thở rồi.
+viin	Bà ngừng thở rồi.	Bà bị ngừng thở rồi.
 own	vi	ja	Bà ngừng thở rồi.	ngừng thở=呼吸が止まった
 viin	Mau lên, bà không thở được.	Mau lên! Bà không thở được.
 own	vi	ja	Mau lên, bà không thở được.	Mau lên=急いで
@@ -890,7 +890,7 @@ viin	Không sao đâu mà uống.	Không sao đâu mà uống.
 own	vi	ja	Không sao đâu mà uống.	
 viin	Không đau đâu mà sợ.	Không đau đâu mà sợ.
 own	vi	ja	Không đau đâu mà sợ.	
-viin	Thuốc đâu rồi?	Thuốc đâu rồi?
+viin	Thuốc đâu rồi?	Thuốc ở đâu rồi?
 own	vi	ja	Thuốc đâu rồi?	
 viin	Đến đâu có người đón.	Đến đâu có người đón.
 own	vi	ja	Đến đâu có người đón.	
@@ -1842,7 +1842,7 @@ viin	Đêm mai tôi trực.	Đêm ngày mai tôi trực.
 viin	Để con đo nhiệt độ cho bác nhé.	Em sẽ đo nhiệt độ cho bác nhé.
 viin	Để em kê gối cho bà dễ ngủ nhé.	Em sẽ kê gối cho bà dễ ngủ nhé.
 viin	Để em lấy giúp bà cái khăn.	Em sẽ lấy cái khăn cho bà.
-viin	Để tôi giúp một tay nhé?	Tôi sẽ giúp một tay nhé?
+viin	Để tôi giúp một tay nhé?	Tôi sẽ giúp nhé?
 viin	Để tôi nằm xuống.	Tôi nằm xuống được không ạ?
 spell	पौने तिन घण्टाको बाटो	पौने तीन घण्टाको बाटो
 spell	खल्तीमा हात हालेर नहिड्नुहोस्	खल्तीमा हात हालेर नहिँड्नुहोस्
@@ -2113,7 +2113,7 @@ viin	Đêm ngày mai tui trực.	Đêm ngày mai tôi trực.
 viin	Tôi hổng có thời gian dư	Tôi không có thời gian dư
 viin	Con trai bà sẽ đến vô thứ ba.	Con trai bà sẽ đến vào thứ Ba.
 viin	Ở đây có Wi-Fi hổng?	Ở đây có Wi-Fi không?
-viin	Để tui giúp một tay nhé?	Tôi sẽ giúp một tay nhé?
+viin	Để tui giúp một tay nhé?	Tôi sẽ giúp nhé?
 viin	Tôi hổng làm được	Tôi không làm được
 viin	Nhà ga ở mô vậy?	Nhà ga ở đâu vậy?
 viin	Có ai ở nhà hông ạ?	Có ai ở nhà không ạ?
@@ -3065,7 +3065,7 @@ viin	Rồi, trời mưa rồi.	Rồi, trời mưa rồi.
 viin	Rồi, ba ngày rồi.	Rồi, ba ngày rồi.
 viin	Rồi, Ba ngày rồi.	Rồi, Ba ngày rồi.
 viin	Rồi, ông ấy chết rồi.	Rồi, ông ấy chết rồi.
-viin	Rồi, bà ngã rồi.	Rồi, bà ngã rồi.
+viin	Rồi, bà ngã rồi.	Rồi, bà bị ngã rồi.
 viin	Rồi, bà đi rồi.	Rồi, bà đi rồi.
 viin	Rồi, cháu nhớ rồi.	Rồi, cháu nhớ rồi.
 viin	Rồi, tôi có uống rồi.	Rồi, tôi có uống rồi.
@@ -4089,7 +4089,7 @@ viin	Đừng di chuyển bà.	Đừng di chuyển bà.
 own	vi	ja	Đừng di chuyển xe.	
 viin	Đừng di chuyển xe.	Đừng di chuyển xe.
 own	vi	ja	Ông ngã rồi, đến nhanh lên!	đến nhanh lên=早く来てください
-viin	Ông ngã rồi, đến nhanh lên!	Ông ngã rồi, đến nhanh lên!
+viin	Ông ngã rồi, đến nhanh lên!	Ông bị ngã rồi, đến nhanh lên!
 own	vi	ja	Đến nhanh lên, ông bị hóc rồi!	bị hóc=のどに詰まった|Đến nhanh lên=早く来てください
 viin	Đến nhanh lên, ông bị hóc rồi!	Đến nhanh lên! Ông bị hóc rồi!
 own	vi	ja	Anh ấy đến nhanh lên được không?	
@@ -4627,7 +4627,7 @@ own	ne	ja	पट्टी फुकाल्न हुन्छ?	पट्टी
 viin	Nghiền thuốc này cho bà uống được không?	Nghiền thuốc này cho bà uống được không?
 own	vi	ja	Nghiền thuốc này cho bà uống được không?	Nghiền thuốc này=薬を砕いて
 viin	Không được nghiền thuốc này.	Không được nghiền thuốc này.
-own	vi	ja	Không được nghiền thuốc này.	
+own	vi	ja	Không được nghiền thuốc này.	nghiền thuốc=薬をすりつぶす
 viin	Cho bà tự đi lại được không?	Cho bà tự đi lại được không?
 own	vi	ja	Cho bà tự đi lại được không?	tự đi lại=一人で歩かせる
 viin	Đừng để giường cao rồi bỏ đi.	Đừng để giường cao rồi bỏ đi.
@@ -4998,7 +4998,7 @@ viin	Tay phải của ông có cử động được không?	Tay phải của ô
 viin	Sợ là bà sẽ ngã.	Sợ là bà sẽ ngã.
 viin	Bà kêu tôi lại.	Bà gọi tôi lại.
 viin	Ông xuống 80 cân rồi.	Ông xuống 80 kg rồi.
-viin	Đừng chạm vào ông.	Đừng chạm vào ông.
+viin	Đừng chạm vào ông.	Đừng chạm vào người ông.
 viin	Tay phải của ông ấy không cử động được.	Tay phải của ông ấy không cử động được.
 phrne	夕食後は禁食にしてください。	夕食後は利用者さんに何も食べさせないでください。
 phrne	今日は禁食にしてください。	今日は利用者さんに何も食べさせないでください。
@@ -6282,6 +6282,12 @@ viin	Cho tôi uống nước được không?	Tôi uống nước được khôn
 viin	Bà nằm yên tâm nhé.	Bà hãy nằm yên tâm nhé.
 viin	Bà ngồi yên cho con cắt móng tay nhé.	Bà hãy ngồi yên, tôi sẽ cắt móng tay nhé.
 viin	Con cho bà uống thuốc rồi.	Con đã cho bà uống thuốc rồi.
+viin	Bà sốt 38 độ em cho uống thuốc hạ sốt rồi.	Bà sốt 38 độ, em đã cho uống thuốc hạ sốt rồi.
+viin	Bà chảy máu em băng lại rồi.	Bà chảy máu, em đã băng vết thương xong rồi.
+viin	Em cho thở oxy rồi.	Em đã cho thở oxy rồi.
+viin	Bà muốn em cho uống thuốc rồi.	Bà muốn em cho uống thuốc rồi.
+viread	bà sốt 38 độ em cho uống thuốc hạ sốt rồi	Bà sốt 38 độ, em đã cho uống thuốc hạ sốt rồi.
+viread	em băng lại rồi	Em đã băng vết thương xong rồi.
 viin	Con đo nhiệt độ cho bà.	Tôi sẽ đo nhiệt độ cho bà nhé.
 viin	Con thay tã cho bà rồi.	Con đã thay tã cho bà rồi.
 viin	Em cho bà ăn rồi.	Em đã cho bà ăn rồi.
@@ -6468,7 +6474,7 @@ own	vi	ja	Bà hãy đứng yên đó nhé.	đứng yên=じっとしている
 own	vi	ja	Bà hãy vịn vào vai tôi nhé.	vịn vào vai=肩につかまる
 own	vi	ja	Con sẽ tắm cho bà nhé.	tắm cho=お風呂に入れる
 own	vi	ja	Con đã tắm cho bà xong rồi.	tắm cho=お風呂に入れる
-own	vi	ja	Hôm nay ai tắm cho bà?	tắm cho=お風呂に入れる
+own	vi	ja	Hôm nay ai tắm cho bà?	tắm cho=お風呂に入れる|ai=誰が
 own	vi	ja	Hãy giúp con tắm cho bà.	tắm cho=お風呂に入れる
 own	vi	ja	Tôi sẽ đỡ bà dậy nhé?	đỡ bà dậy=おばあさんを起こす
 own	vi	ja	Tôi sẽ nắm tay bà nhé.	nắm tay=手を握る
@@ -7197,17 +7203,17 @@ own	ne	ja	चक्का फुस्किन सक्छ।	फुस्क�
 own	ne	ja	मास्क फुस्किएर सास फेर्न गाह्रो भयो।	फुस्किएर=外れて
 own	ne	ja	कम्बल फुस्किएको छ, मिलाइदिनुहोस्।	फुस्किएको छ=ずり落ちた
 own	ne	ja	नक्कली दाँत फुस्किन्छ।	फुस्किन्छ=外れる
-own	vi	ja	Đổ túi nước tiểu cho ông rồi.	Đổ túi nước tiểu=尿バッグの中身を捨てた
+own	vi	ja	Đổ túi nước tiểu cho ông rồi.	ông=おじいさん|Đổ túi nước tiểu=尿バッグの中身を捨てた
 own	vi	ja	Đổ túi nước tiểu chưa?	Đổ túi nước tiểu=尿バッグの中身を捨てる
-own	vi	ja	Hãy thoa thuốc cho ông.	thoa thuốc=薬を塗る
-own	vi	ja	Hãy mặc áo cho ông.	mặc áo cho=服を着せる
+own	vi	ja	Hãy thoa thuốc cho ông.	ông=おじいさん|thoa thuốc=薬を塗る
+own	vi	ja	Hãy mặc áo cho ông.	ông=おじいさん|mặc áo cho=服を着せる
 own	vi	ja	Thoa thuốc cho bà.	Thoa thuốc=薬を塗る
-own	vi	ja	Mặc áo cho ông nhé.	Mặc áo cho=服を着せる
-own	vi	ja	Cởi áo cho ông nhé.	Cởi áo cho=服を脱がせる
+own	vi	ja	Mặc áo cho ông nhé.	ông=おじいさん|Mặc áo cho=服を着せる
+own	vi	ja	Cởi áo cho ông nhé.	ông=おじいさん|Cởi áo cho=服を脱がせる
 own	vi	ja	Đeo tất cho bà nhé.	Đeo tất cho=靴下を履かせる
 own	vi	ja	Mang tất cho bà nhé.	Mang tất cho=靴下を履かせる
-own	vi	ja	Đi giày cho ông nhé.	Đi giày cho=靴を履かせる
-own	vi	ja	Đi giày cho ông giúp em.	Đi giày cho=靴を履かせる
+own	vi	ja	Đi giày cho ông nhé.	ông=おじいさん|Đi giày cho=靴を履かせる
+own	vi	ja	Đi giày cho ông giúp em.	ông=おじいさん|Đi giày cho=靴を履かせる
 own	ne	ja	चक्का फुस्कियो।	फुस्कियो=外れた|चक्का=車輪
 own	vi	ja	Đi dép cho bà nhé.	Đi dép cho=スリッパを履かせる
 own	vi	ja	Chị đổ túi nước tiểu cho bà Hoa rồi.	đổ túi nước tiểu=尿バッグの中身を捨てた|bà Hoa=ホアさん
@@ -8137,7 +8143,7 @@ viin	Tăng oxy lên ba lít rồi, bà vẫn khó thở.	Tăng oxy lên ba lít 
 own	vi	ja	Tăng oxy lên ba lít rồi, bà vẫn khó thở.	oxy=酸素
 viin	Tăng oxy lên ba lít, theo dõi thêm mười phút.	Tăng oxy lên ba lít, theo dõi thêm mười phút.
 own	vi	ja	Tăng oxy lên ba lít, theo dõi thêm mười phút.	oxy=酸素
-viin	Giảm thuốc ngủ còn nửa viên, bà ngủ không được.	Giảm thuốc ngủ xuống còn nửa viên thuốc, bà ngủ không được.
+viin	Giảm thuốc ngủ còn nửa viên, bà ngủ không được.	Giảm thuốc ngủ xuống còn nửa viên thuốc, bà không ngủ được.
 own	vi	ja	Giảm thuốc ngủ còn nửa viên thuốc, bà ngủ không được.	nửa viên=半錠
 viin	Hôm qua giảm oxy xuống một lít.	Hôm qua giảm oxy xuống còn một lít.
 own	vi	ja	Hôm qua giảm oxy xuống còn một lít.	oxy=酸素
@@ -8225,7 +8231,7 @@ viin	Khi oxy trên 95 thì anh có thể giảm xuống còn một lít.	Khi oxy
 own	vi	ja	Khi oxy trên 95 thì anh có thể giảm xuống còn một lít.	oxy=酸素
 viin	Nếu ba ngày không đi ngoài thì uống mười giọt, bốn ngày thì đặt thuốc vào hậu môn.	Nếu ba ngày không đi ngoài thì uống mười giọt, bốn ngày thì đặt thuốc vào hậu môn.
 viin	Nếu ba ngày không đi ngoài thì uống mười giọt, bốn ngày thì dùng thuốc đặt hậu môn.	Nếu ba ngày không đi ngoài thì uống mười giọt, bốn ngày thì đặt thuốc vào hậu môn.
-viin	Bà táo bón, đặt thuốc cho bà nhé.	Bà bị táo bón, đặt thuốc vào hậu môn cho bà nhé.
+viin	Bà táo bón, đặt thuốc cho bà nhé.	Bà bị táo bón, hãy đặt thuốc vào hậu môn cho bà nhé.
 own	vi	ja	Bà bị táo bón, đặt thuốc vào hậu môn cho bà nhé.	đặt thuốc vào hậu môn=座薬を入れる
 viin	Buổi sáng tiêm 8 đơn vị, buổi trưa tiêm 6 đơn vị, buổi tối tiêm 10 đơn vị.	Buổi sáng tiêm 8 đơn vị, buổi trưa tiêm 6 đơn vị, buổi tối tiêm 10 đơn vị.
 own	vi	ja	Buổi sáng tiêm 8 đơn vị, buổi trưa tiêm 6 đơn vị, buổi tối tiêm 10 đơn vị.	đơn vị=単位|Buổi sáng=朝|buổi trưa=昼
@@ -8237,7 +8243,7 @@ viin	Từ 150 đến 200 tiêm hai đơn vị, từ 200 đến 250 tiêm bốn �
 own	vi	ja	Từ 150 đến 200 tiêm 2 đơn vị, từ 200 đến 250 tiêm 4 đơn vị, nếu trên 250 thì gọi bác sĩ.	đơn vị=単位
 viin	Đường huyết dưới 70 thì đừng tiêm, cho bà uống nước đường.	Đường huyết dưới 70 thì đừng tiêm, cho bà uống nước pha đường.
 own	vi	ja	Đường huyết dưới 70 thì đừng tiêm, cho bà uống nước đường.	nước đường=砂糖水|Đường huyết=血糖値
-viin	Nếu huyết áp dưới 100 thì không cho uống thuốc huyết áp, báo y tá ngay.	Nếu huyết áp dưới 100 thì không cho uống thuốc huyết áp, báo y tá ngay.
+viin	Nếu huyết áp dưới 100 thì không cho uống thuốc huyết áp, báo y tá ngay.	Nếu huyết áp dưới 100 thì không cho uống thuốc huyết áp, hãy báo cho y tá ngay.
 own	vi	ja	Nếu huyết áp dưới 100 thì không cho uống thuốc huyết áp, báo y tá ngay.	
 viin	Mạch dưới 50 thì không cho bà uống thuốc tim.	Nếu mạch dưới 50 thì không cho bà uống thuốc tim.
 own	vi	ja	Nếu mạch dưới 50 thì không cho bà uống thuốc tim.	mạch=脈拍
@@ -8245,7 +8251,7 @@ viin	Sốt trên 38 độ rưỡi mới cho uống thuốc hạ sốt.	Sốt tr�
 own	vi	ja	Sốt trên 38,5 độ mới cho uống thuốc hạ sốt.	thuốc hạ sốt=解熱剤
 viin	Đường huyết cao thì tiêm bốn đơn vị, thấp thì không cần tiêm.	Đường huyết cao thì tiêm 4 đơn vị, thấp thì không cần tiêm.
 own	vi	ja	Đường huyết cao thì tiêm 4 đơn vị, thấp thì không cần tiêm.	đơn vị=単位|Đường huyết=血糖値
-viin	Nếu ho ra máu thì ngưng thuốc, còn nếu chỉ ho thì cứ uống tiếp.	Nếu ho ra máu thì ngưng thuốc, còn nếu chỉ ho thì cứ uống tiếp.
+viin	Nếu ho ra máu thì ngưng thuốc, còn nếu chỉ ho thì cứ uống tiếp.	Nếu ho ra máu thì ngừng uống thuốc, còn nếu chỉ ho thì cứ uống tiếp.
 own	vi	ja	Nếu ho ra máu thì ngưng thuốc, còn nếu chỉ ho thì cứ uống tiếp.	ho=咳
 own	ne	ja	200 भन्दा माथि भए 6 युनिट, त्योभन्दा तल भए चार युनिट।	युनिट=単位
 own	ne	ja	प्रेसर 100 भन्दा कम भए प्रेसरको औषधि नदिनुहोस्, नर्सलाई भन्नुहोस्।	प्रेसरको औषधि=血圧の薬|प्रेसर=血圧|औषधि नदिनुहोस्=薬を飲ませないでください
@@ -8461,7 +8467,7 @@ own	ja	vi	夕食を食べなかったので、インスリンは注射する必�
 whone	今日はインスリンは打たなくていいです。	今日はインスリンは注射する必要はありません。
 whone	血糖値が低いので、インスリンは打たなくていいです。	血糖値が低いので、インスリンは注射する必要はありません。
 viin	Cứ mấy tiếng thì uống thuốc một lần?	Thuốc mấy tiếng thì uống một lần vậy?
-viin	Uống thuốc mấy tiếng một lần?	Uống thuốc mấy tiếng một lần?
+viin	Uống thuốc mấy tiếng một lần?	Thuốc mấy tiếng thì uống một lần vậy?
 own	vi	ja	Uống thuốc mấy tiếng một lần?	
 viin	Thuốc thì mấy tiếng uống một lần vậy?	Thuốc thì mấy tiếng thì uống một lần vậy?
 viin	Mấy tiếng thì cho bà uống thuốc một lần vậy?	Mấy tiếng thì cho bà uống thuốc một lần vậy?
@@ -8497,7 +8503,7 @@ viin	Tăng oxy thêm nửa lít.	Sẽ tăng oxy thêm 0,5 lít.
 own	vi	ja	Hãy tăng oxy thêm 0,5 lít.	oxy=酸素
 viin	Thuốc giảm đau này mấy tiếng thì uống một lần vậy?	Thuốc giảm đau này mấy tiếng thì uống một lần vậy?
 own	vi	ja	Thuốc giảm đau này mấy tiếng thì uống một lần vậy?	mấy tiếng=何時間おきに
-viin	Uống thuốc giảm đau mấy tiếng một lần?	Uống thuốc giảm đau mấy tiếng một lần?
+viin	Uống thuốc giảm đau mấy tiếng một lần?	Thuốc giảm đau mấy tiếng thì uống một lần vậy?
 own	vi	ja	Uống thuốc giảm đau mấy tiếng một lần?	
 viin	Thuốc giảm đau thì cứ mấy tiếng uống một lần?	Thuốc giảm đau thì mấy tiếng thì uống một lần vậy?
 viin	Thuốc giảm đau thì mấy tiếng thì uống một lần vậy?	Thuốc giảm đau thì mấy tiếng thì uống một lần vậy?
@@ -8602,7 +8608,7 @@ own	vi	ja	Đường huyết thấp thì cho bà uống nước pha đường.	Đ
 viin	Khi đường huyết thấp, hãy cho bà uống nước đường.	Khi đường huyết thấp, hãy cho bà uống nước pha đường.
 own	vi	ja	Khi đường huyết thấp, hãy cho bà uống nước pha đường.	đường huyết=血糖値
 viin	Cho ông uống một ly nước đường.	Hãy cho ông uống một ly nước pha đường.
-viin	Đường huyết 65, thấp quá, cho ông uống nước đường ngay.	Đường huyết 65, thấp quá, cho ông uống nước pha đường ngay.
+viin	Đường huyết 65, thấp quá, cho ông uống nước đường ngay.	Đường huyết 65, thấp quá, hãy cho ông uống nước pha đường ngay.
 own	vi	ja	Đường huyết 65, thấp quá, cho ông uống nước pha đường ngay.	Đường huyết=血糖値
 viin	Cho bà uống nước đường.	Hãy cho bà uống nước đường.
 own	vi	ja	Hãy cho bà uống nước đường.	nước đường=砂糖水
@@ -8638,7 +8644,7 @@ viin	Giảm thuốc huyết áp còn một viên.	Sẽ giảm thuốc huyết á
 own	vi	ja	Sẽ giảm thuốc huyết áp xuống còn một viên.	thuốc huyết áp=血圧の薬
 viin	Giảm thuốc huyết áp của bà còn một viên.	Sẽ giảm thuốc huyết áp của bà xuống còn một viên.
 own	vi	ja	Sẽ giảm thuốc huyết áp của bà xuống còn một viên.	thuốc huyết áp=血圧の薬
-viin	Tăng thuốc lợi tiểu lên hai viên.	Sẽ tăng thuốc lợi tiểu lên hai viên.
+viin	Tăng thuốc lợi tiểu lên hai viên.	Tăng 利尿剤 lên hai viên.
 viin	Bác sĩ nói giảm thuốc huyết áp còn một viên.	Bác sĩ nói giảm thuốc huyết áp xuống còn một viên.
 own	vi	ja	Bác sĩ nói giảm thuốc huyết áp xuống còn một viên.	thuốc huyết áp=血圧の薬
 viin	Hôm nay bà bị đau bụng.	Hôm nay bà bị đau bụng.
@@ -8724,7 +8730,7 @@ nereq	घाँटीमा मोची अड्कियो, सास फे
 nenum	घाउ सफा गर्ने औषधि ल्याउनुहोस्।	घाउ सफा गर्ने औषधि ल्याउनुहोस्।
 nereq	घाउ सफा गर्ने औषधि ल्याउनुहोस्।	घाउ सफा गर्ने औषधि ल्याउनुहोस्।
 nenum	घोचिएको चीज नतान्नुहोस्।	घोचिएको चीज नतान्नुहोस्।
-nereq	घोचिएको चीज नतान्नुहोस्।	घोचिएको चीज नतान्नुहोस्।
+nereq	घोचिएको चीज नतान्नुहोस्।	घोचिएको चीज 引っ張らないでください।
 nenum	छाती कसिएको छ भन्नुहुन्छ।	छाती कसिएको छ भन्नुहुन्छ।
 nereq	छाती कसिएको छ भन्नुहुन्छ।	छाती कसिएको छ भन्नुहुन्छ।
 nenum	छाती थिच्न सुरु गर्नुहोस्।	छाती थिच्न सुरु गर्नुहोस्।
@@ -8734,9 +8740,9 @@ nereq	छाती थिच्नुहोस्, म एम्बुलेन�
 nenum	झट्का दिनु पर्दैन, छाती थिचिरहनुहोस्।	झट्का दिनु पर्दैन, छाती थिचिरहनुहोस्।
 nereq	झट्का दिनु पर्दैन, छाती थिचिरहनुहोस्।	झट्का दिनु पर्दैन, छाती थिचिरहनुहोस्।
 nenum	तातो पानीले पोल्यो, चिसो पानी खन्याउनुहोस्।	तातो पानीले पोल्यो, चिसो पानी खन्याउनुहोस्।
-nereq	तातो पानीले पोल्यो, चिसो पानी खन्याउनुहोस्।	तातो पानीले पोल्यो, चिसो पानी खन्याउनुहोस्।
+nereq	तातो पानीले पोल्यो, चिसो पानी खन्याउनुहोस्।	तातो पानीले पोल्यो। चिसो पानी खन्याउनुहोस्।
 nenum	तातो पानीले पोल्यो, चिसो पानीले सेकाउनुहोस्।	तातो पानीले पोल्यो, चिसो पानीले सेकाउनुहोस्।
-nereq	तातो पानीले पोल्यो, चिसो पानीले सेकाउनुहोस्।	तातो पानीले पोल्यो, चिसो पानीले सेकाउनुहोस्।
+nereq	तातो पानीले पोल्यो, चिसो पानीले सेकाउनुहोस्।	तातो पानीले पोल्यो। चिसो पानीले सेकाउनुहोस्।
 nenum	तीस पटक थिचेपछि दुई पटक सास फुक्नुहोस्।	30 पटक थिचेपछि दुई पटक सास फुक्नुहोस्।
 nereq	30 पटक थिचेपछि दुई पटक सास फुक्नुहोस्।	30 पटक थिचेपछि दुई पटक सास फुक्नुहोस्।
 nenum	दायाँ हात उठ्दैन।	दायाँ हात उठ्दैन।
@@ -8846,7 +8852,7 @@ nereq	सास बन्द भयो।	सास बन्द भयो।
 nenum	सुगर चालीस छ, होस कम छ।	सुगर 40 छ, होस कम छ।
 nereq	सुगर 40 छ, होस कम छ।	सुगर 40 छ, होस कम छ।
 nenum	सुगर धेरै घटेको छ, चिनी पानी दिनुहोस्।	सुगर धेरै घटेको छ, चिनी पानी दिनुहोस्।
-nereq	सुगर धेरै घटेको छ, चिनी पानी दिनुहोस्।	सुगर धेरै घटेको छ, चिनी पानी दिनुहोस्।
+nereq	सुगर धेरै घटेको छ, चिनी पानी दिनुहोस्।	सुगर धेरै घटेको छ, चिनी पानी खुवाउनुहोस्।
 nenum	हल्लाउँदा पनि ब्युँझनुहुन्न।	हल्लाउँदा पनि ब्युँझनुहुन्न।
 nereq	हल्लाउँदा पनि ब्युँझनुहुन्न।	हल्लाउँदा पनि ब्युँझनुहुन्न।
 nenum	हात पोलेको छ, बरफले सेकिदिनुहोस्।	हात पोलेको छ, बरफले सेकिदिनुहोस्।
@@ -9164,7 +9170,7 @@ own	ne	ja	होस छैन, सास त छ।	होस=意識|सास �
 own	ne	ja	होस छैन, सास पनि छैन, एईडी ल्याउनुहोस्।	होस=意識|सास पनि छैन=息もしていません|एईडी=AED
 viin	Bà bị co giật.	Bà bị co giật.
 own	vi	ja	Bà bị co giật.	Bà=おばあさん|bị co giật=けいれん
-viin	Bà co giật, mắt trợn ngược.	Bà co giật, mắt trợn ngược.
+viin	Bà co giật, mắt trợn ngược.	Bà đang co giật, mắt trợn ngược.
 viin	Bà còn mạch không?	Bà còn mạch đập không?
 own	vi	ja	Bà còn mạch đập không?	mạch=脈
 viin	Bà còn thở không?	Bà vẫn đang thở chứ?
@@ -9176,13 +9182,13 @@ viin	Bà lên cơn co giật.	Bà lên cơn co giật.
 own	vi	ja	Bà lên cơn co giật.	lên cơn co giật=けいれん
 viin	Bà lên cơn động kinh, được hai phút rồi.	Đã hai phút kể từ khi bà bắt đầu lên cơn động kinh.
 viin	Bà lịm đi rồi.	Bà mất ý thức rồi.
-viin	Bà ngã rồi, lấy xe lăn lại đây.	Bà ngã rồi, hãy mang xe lăn lại đây.
+viin	Bà ngã rồi, lấy xe lăn lại đây.	Bà bị ngã rồi, hãy mang xe lăn đến đây.
 own	vi	ja	Bà ngã rồi, hãy mang xe lăn lại đây.	mang xe lăn lại=車椅子を持ってくる
-viin	Bà ngất rồi, đỡ bà nằm xuống.	Bà ngất rồi, hãy đỡ bà nằm xuống.
+viin	Bà ngất rồi, đỡ bà nằm xuống.	Bà bị ngất rồi, hãy đỡ bà nằm xuống.
 own	vi	ja	Bà ngất rồi, hãy đỡ bà nằm xuống.	đỡ bà nằm xuống=寝かせてあげて
-viin	Bà ngừng tim rồi, lấy máy AED!	Bà bị ngừng tim, hãy mang máy AED lại đây!
+viin	Bà ngừng tim rồi, lấy máy AED!	Bà bị ngừng tim rồi, hãy mang máy AED lại đây!
 own	vi	ja	Bà bị ngừng tim, hãy mang máy AED lại đây!	bị ngừng tim=心停止
-viin	Bà nôn rồi, cho bà nằm nghiêng.	Bà nôn rồi, hãy cho bà nằm nghiêng sang một bên.
+viin	Bà nôn rồi, cho bà nằm nghiêng.	Bà bị nôn rồi, hãy cho bà nằm nghiêng sang một bên.
 viin	Bà thở thoi thóp.	Bà thở thoi thóp.
 own	vi	ja	Bà thở thoi thóp.	thở thoi thóp=かすかに息をしている
 viin	Bà tím tái hết rồi.	Mặt và môi bà đã chuyển sang màu tím.
@@ -9223,7 +9229,7 @@ own	vi	ja	Hôm nay thực đơn khác mọi khi.	khác mọi khi=いつもと違
 viin	Lay bà mãi mà bà không dậy.	Dù lắc người bà, bà vẫn không dậy.
 viin	Lay gọi đều không phản ứng.	Dù lay người và gọi tên cũng không phản ứng.
 viin	Lay mãi không dậy.	Dù lay người cũng không dậy.
-viin	Lấy khăn lại đây.	Hãy mang khăn lại đây.
+viin	Lấy khăn lại đây.	Hãy mang khăn đến đây.
 viin	Lấy nẹp lại đây.	Hãy mang thanh nẹp đến đây.
 own	vi	ja	Hãy mang thanh nẹp đến đây.	thanh nẹp=添え木
 viin	Lắc mãi bà không dậy.	Dù lắc người bà, bà vẫn không dậy.
@@ -9364,7 +9370,7 @@ viin	Bà có khó thở không?	Bà có khó thở không?
 own	vi	ja	Bà có khó thở không?	
 viin	Bà thở đều rồi.	Bà thở đều rồi.
 own	vi	ja	Bà thở đều rồi.	
-viin	Dán miếng dán vào ngực bà sau khi tắm.	Dán miếng dán vào ngực bà sau khi tắm.
+viin	Dán miếng dán vào ngực bà sau khi tắm.	Hãy dán miếng dán vào ngực bà sau khi tắm.
 own	vi	ja	Dán miếng dán vào ngực bà sau khi tắm.	miếng dán=貼り薬
 viin	Gọi điện mãi không ai nghe máy.	Gọi điện mãi không ai nghe máy.
 own	vi	ja	Gọi điện mãi không ai nghe máy.	
@@ -9409,7 +9415,7 @@ own	vi	ja	Đã hai phút kể từ khi bà co giật.	co giật=けいれん
 viin	Bà ngã được mười lăm phút rồi.	Đã 15 phút kể từ khi bà ngã.
 viin	Bà ngất nửa tiếng rồi.	Đã 30 phút kể từ khi bà ngất.
 viin	Bà ngất được năm phút rồi.	Đã 5 phút kể từ khi bà ngất.
-viin	Bà ngừng thở ba phút rồi.	Đã ba phút kể từ khi bà ngừng thở.
+viin	Bà ngừng thở ba phút rồi.	Đã ba phút kể từ khi bà bị ngừng thở.
 own	vi	ja	Đã ba phút kể từ khi bà ngừng thở.	ngừng thở=呼吸が止まった
 viin	Co giật được ba phút rồi, gọi cấp cứu đi!	Đã ba phút kể từ khi bắt đầu co giật. Hãy gọi cấp cứu đi!
 own	vi	ja	Đã ba phút kể từ khi co giật, hãy gọi cấp cứu đi!	co giật=けいれん
@@ -9473,9 +9479,9 @@ viin	Bà ngất mấy phút rồi?	Đã mấy phút kể từ khi bà ngất?
 viin	Bà ngất một tiếng rưỡi rồi.	Đã một tiếng rưỡi kể từ khi bà ngất.
 viin	Bà ngất xỉu được ba phút rồi, mau gọi bác sĩ!	Đã ba phút kể từ khi bà ngất xỉu. Hãy mau gọi bác sĩ!
 viin	Bà ngất được năm phút rồi mà vẫn chưa tỉnh.	Đã 5 phút kể từ khi bà ngất. bà vẫn chưa tỉnh.
-viin	Bà ngừng thở bao lâu rồi?	Đã bao lâu kể từ khi bà ngừng thở?
+viin	Bà ngừng thở bao lâu rồi?	Đã bao lâu kể từ khi bà bị ngừng thở?
 own	vi	ja	Đã bao lâu kể từ khi bà ngừng thở?	ngừng thở=呼吸が止まった
-viin	Bà ngừng thở được một phút rồi, ép tim đi!	Đã một phút kể từ khi bà ngừng thở. hãy ép tim đi!
+viin	Bà ngừng thở được một phút rồi, ép tim đi!	Đã một phút kể từ khi bà bị ngừng thở. hãy ép tim đi!
 own	vi	ja	Đã một phút kể từ khi bà ngừng thở. hãy ép tim đi!	ngừng thở=呼吸が止まった|ép tim=心臓マッサージ
 viin	Bà ngừng tim được hai phút rồi.	Đã hai phút kể từ khi bà bị ngừng tim.
 own	vi	ja	Đã hai phút kể từ khi bà bị ngừng tim.	bị ngừng tim=心停止
@@ -9545,7 +9551,7 @@ viin	Tôi sốt mấy tiếng rồi mà không hạ.	Đã mấy giờ đồng h�
 viin	Tôi đau bụng hai tiếng rồi.	Đã hai giờ đồng hồ kể từ khi tôi bắt đầu đau bụng.
 viin	Vết thương vẫn còn chảy máu, chưa cầm được.	Vết thương vẫn còn chảy máu, vẫn chưa cầm được máu.
 viin	Ông bất tỉnh một tiếng rồi.	Đã một giờ đồng hồ kể từ khi ông bất tỉnh.
-viin	Ông nói ngọng được nửa tiếng rồi, đưa đi viện ngay!	Đã 30 phút kể từ khi ông bắt đầu nói ngọng. đưa đi viện ngay!
+viin	Ông nói ngọng được nửa tiếng rồi, đưa đi viện ngay!	Đã 30 phút kể từ khi ông bắt đầu nói ngọng. Hãy đưa đi viện ngay!
 own	vi	ja	Đã 30 phút kể từ khi ông bắt đầu nói ngọng. đưa đi viện ngay!	nói ngọng=ろれつが回らない
 viin	Ông nôn ói hai tiếng nay.	Đã hai giờ đồng hồ kể từ khi ông bắt đầu nôn.
 viin	Ông đau ngực bao lâu rồi?	Đã bao lâu kể từ khi ông bắt đầu đau ngực?
@@ -9563,7 +9569,7 @@ own	ne	ja	दुई घण्टापछि औषधि दिनुहोस�
 own	ne	ja	बेहोस भएको कति बेर भयो?	
 viin	Ba tiếng nữa bác sĩ đến.	Ba tiếng nữa bác sĩ đến.
 own	vi	ja	Ba tiếng nữa bác sĩ đến.	
-viin	Ba tiếng thay tã một lần.	Cứ ba tiếng thay tã một lần.
+viin	Ba tiếng thay tã một lần.	Thay tã cứ ba tiếng một lần.
 own	vi	ja	Cứ ba tiếng thay tã một lần.	
 viin	Bà bị ngã mấy giờ?	Bà bị ngã mấy giờ?
 own	vi	ja	Bà bị ngã mấy giờ?	
@@ -9859,7 +9865,7 @@ viin	Đỡ bà nằm xuống.	Hãy đỡ bà nằm xuống.
 own	vi	ja	Hãy đỡ bà nằm xuống.	đỡ bà nằm xuống=寝かせてあげて
 viin	Đỡ bà ngồi xuống ghế.	Hãy đỡ bà ngồi xuống ghế.
 own	vi	ja	Hãy đỡ bà ngồi xuống ghế.	đỡ bà ngồi xuống ghế=椅子に座るのを手伝う
-viin	Dìu bà ra phòng ăn.	Hãy dìu bà ra phòng ăn.
+viin	Dìu bà ra phòng ăn.	Hãy 支えて bà ra phòng ăn.
 viin	Chân bà bị kẹt dưới xe lăn.	Chân của bà bị kẹt dưới xe lăn.
 own	ne	ja	ओछ्यानबाट खस्न लाग्नुभयो।	खस्न=落ちる
 own	ne	ja	होस आयो।	होस=意識|होस आयो=意識が戻りました
@@ -9885,7 +9891,7 @@ viin	Khóa bánh xe lại rồi.	Khóa phanh xe lăn rồi.
 own	vi	ja	Khóa bánh xe lại rồi.	
 viin	Em khóa phanh rồi.	Em đã khóa phanh rồi.
 own	vi	ja	Em đã khóa phanh rồi.	khóa phanh=ブレーキをかける
-viin	Bà ngã rồi mới có người thấy.	Bà ngã rồi mới có người thấy.
+viin	Bà ngã rồi mới có người thấy.	Bà bị ngã rồi mới có người thấy.
 own	vi	ja	Bà ngã rồi mới có người thấy.	
 viin	Bà không tỉnh táo lắm.	Bà không tỉnh táo lắm.
 own	vi	ja	Bà không tỉnh táo lắm.	
@@ -9909,7 +9915,7 @@ own	vi	ja	Xe này chở nặng quá.
 viin	Bà không thở được.	Bà không thở được.
 own	vi	ja	Bà không thở được.	
 viin	Bà hết thở dốc rồi.	Bà hết thở dốc rồi.
-own	vi	ja	Bà hết thở dốc rồi.	
+own	vi	ja	Bà hết thở dốc rồi.	thở dốc=息切れ
 viin	Bà đi qua khỏi cầu rồi.	Bà đi qua khỏi cầu rồi.
 own	vi	ja	Bà đi qua khỏi cầu rồi.	
 viin	Uống cà phê cho tỉnh táo.	Uống cà phê cho tỉnh táo.
@@ -10026,7 +10032,7 @@ viin	Kính của bà cụ rơi xuống giường.	Kính của bà cụ rơi xu�
 own	vi	ja	Kính của bà cụ rơi xuống giường.	
 viin	Con gái bà ngã hai tiếng rồi mới có người thấy.	Con gái bà ngã hai tiếng rồi mới có người thấy.
 own	vi	ja	Con gái bà ngã hai tiếng rồi mới có người thấy.	Con gái bà=娘さん
-viin	Con gái bà ngừng thở ba phút rồi.	Con gái bà ngừng thở ba phút rồi.
+viin	Con gái bà ngừng thở ba phút rồi.	Con gái bà bị ngừng thở ba phút rồi.
 own	vi	ja	Con gái bà ngừng thở ba phút rồi.	Con gái bà=娘さん|ngừng thở=呼吸が止まった
 nenum	उहाँ रक्सी खाएर लठ्ठ पर्नुभयो।	उहाँ रक्सी खाएर लठ्ठ पर्नुभयो।
 nereq	उहाँ रक्सी खाएर लठ्ठ पर्नुभयो।	उहाँ रक्सी खाएर लठ्ठ पर्नुभयो।
@@ -10036,9 +10042,9 @@ own	ja	ne	吐かせようとしないでください。	吐かせようとしな
 own	ja	ne	疲れる前に、ほかの人と交代してください。	交代して=पालो फेर्नु
 viin	Hôm qua bà nôn, cho bà nằm nghiêng là đỡ.	Hôm qua bà nôn, cho bà nằm nghiêng là đỡ.
 own	vi	ja	Hôm qua bà nôn, cho bà nằm nghiêng là đỡ.	đỡ=楽になる
-viin	Bà nôn, cho bà nằm nghiêng là đỡ.	Bà nôn, cho bà nằm nghiêng là đỡ.
+viin	Bà nôn, cho bà nằm nghiêng là đỡ.	Bà bị nôn, cho bà nằm nghiêng là đỡ.
 own	vi	ja	Bà nôn, cho bà nằm nghiêng là đỡ.	đỡ=楽になる
-viin	Bà nôn rồi, cho bà nằm nghiêng đi.	Bà nôn rồi, hãy cho bà nằm nghiêng sang một bên đi.
+viin	Bà nôn rồi, cho bà nằm nghiêng đi.	Bà bị nôn rồi, hãy cho bà nằm nghiêng sang một bên đi.
 viin	Bà rớt xuống giường lúc ba giờ sáng.	Bà rơi khỏi giường lúc 3 giờ sáng.
 viin	Coi chừng bà rớt xuống giường!	Coi chừng bà rơi khỏi giường!
 viin	Đêm qua bà rơi xuống giường.	Đêm qua bà rơi khỏi giường.
@@ -10064,7 +10070,7 @@ whone	疲れる前に、代わってください。	疲れる前に、ほかの�
 whovi	疲れる前に、代わってください。	疲れる前に、ほかの人と交代してください。
 viin	Bà nằm trên giường, hôm qua bà ngã, đỡ bà ngồi dậy rồi.	Bà nằm trên giường, hôm qua bà ngã, đỡ bà ngồi dậy rồi.
 own	vi	ja	Bà nằm trên giường, hôm qua bà ngã, đỡ bà ngồi dậy rồi.	ngồi dậy=起き上がる|đỡ bà ngồi dậy=体を起こしてあげる
-viin	Bà ngất, đặt bà nằm nghiêng!	Bà ngất, hãy đặt bà nằm nghiêng!
+viin	Bà ngất, đặt bà nằm nghiêng!	Bà bị ngất, hãy đặt bà nằm nghiêng!
 viin	Uống thuốc là đỡ.	Uống thuốc là đỡ.
 own	vi	ja	Uống thuốc là đỡ.	đỡ=楽になる
 viin	Bà uống nước ấm thì đỡ.	Bà uống nước ấm thì đỡ.
@@ -10159,9 +10165,9 @@ viin	Bà Yamada nuốt phải hàm giả rồi, gọi bác sĩ ngay!	Bà Yamada 
 own	vi	ja	Bà Yamada nuốt phải hàm giả rồi. Hãy gọi bác sĩ ngay!	nuốt=飲み込む
 viin	Bà Yamada bị nghẹn, vỗ lưng cho bà Yamada đi!	Bà Yamada bị nghẹn, hãy vỗ lưng cho bà đi!
 own	vi	ja	Bà Yamada bị nghẹn, hãy vỗ lưng cho bà đi!	vỗ lưng=背中をたたく
-viin	Bà Yamada ngất rồi, gọi cấp cứu!	Bà Yamada ngất rồi. Hãy gọi cấp cứu!
+viin	Bà Yamada ngất rồi, gọi cấp cứu!	Bà Yamada bị ngất rồi. Hãy gọi cấp cứu!
 viin	Ông Watanabe không thở, gọi cấp cứu!	Ông Watanabe không thở, hãy gọi cấp cứu!
-viin	Em ơi, bà Yamada ngất rồi, gọi cấp cứu!	Em ơi, bà Yamada ngất rồi. Hãy gọi cấp cứu!
+viin	Em ơi, bà Yamada ngất rồi, gọi cấp cứu!	Em ơi, bà Yamada bị ngất rồi. Hãy gọi cấp cứu!
 own	vi	ja	Em ơi, bà Yamada ngất rồi. Hãy gọi cấp cứu!	Em ơi=ねえ
 viin	Bà Kato khó thở, gọi y tá!	Bà Kato khó thở, hãy gọi y tá!
 viin	Khi ông Kato ngã, gọi bác sĩ.	Khi ông Kato ngã, hãy gọi bác sĩ.
@@ -10182,7 +10188,7 @@ own	vi	ja	Môi bà Yamada bớt tím rồi.	bớt tím=紫色が薄くなる
 viin	Gọi mãi mà bà Yamada không mở mắt.	Bà Yamada không mở mắt khi được gọi tên.
 viin	Gọi ông Kato mãi không tỉnh.	Gọi tên mãi mà ông Kato không tỉnh.
 own	vi	ja	Gọi tên mãi mà ông Kato không tỉnh.	tỉnh=目が覚める
-viin	Gọi mãi bà Yamada không trả lời, không thở!	Bà Yamada không trả lời khi được gọi tên, không thở!
+viin	Gọi mãi bà Yamada không trả lời, không thở!	Gọi tên bà Yamada nhưng không trả lời, không thở!
 viin	Bà Yamada sốt mấy tiếng rồi?	Đã bao nhiêu giờ đồng hồ kể từ khi bà Yamada bị sốt?
 viin	Ông Kato ngã mấy tiếng rồi?	Đã mấy giờ đồng hồ kể từ khi ông Kato ngã?
 viin	Yamada xăng ơi, uống thuốc nhé.	Yamada san ơi, uống thuốc nhé.
@@ -10192,7 +10198,7 @@ own	vi	ja	Ông Kato ơi, đau thì bấm chuông nhé.	chuông=ナースコー�
 viin	Cần gì bà Yamada cứ gọi em nhé.	Bà Yamada ơi, cần gì thì hãy gọi tôi nhé.
 viin	Mời bà Yamada vào ạ.	Bà Yamada ơi, mời bà vào ạ.
 viin	Mời ông Kato lên xe.	Ông Kato hãy lên xe.
-viin	Gọi bác sĩ giúp em Yamada san.	Yamada san ơi, hãy gọi bác sĩ.
+viin	Gọi bác sĩ giúp em Yamada san.	Yamada san ơi, hãy gọi bác sĩ giúp em.
 viin	Đưa takahashi xăng vào phòng ăn giúp em với.	Hãy đưa Takahashi san vào phòng ăn.
 viin	Tối qua yamada xăng không ngủ được.	Tối hôm qua Yamada san không ngủ được.
 viin	Anh Kato tỉnh rồi.	Anh Kato tỉnh rồi.
@@ -10240,7 +10246,7 @@ viin	Bà Yamada đờ đẫn cả người.	Bà Yamada đờ đẫn cả ngườ
 own	vi	ja	Bà Yamada đờ đẫn cả người.	đờ đẫn=ぼんやりしている
 viin	Ông Watanabe không qua khỏi.	Ông Watanabe không qua khỏi.
 own	vi	ja	Ông Watanabe không qua khỏi.	không qua khỏi=助からなかった
-viin	Bà Yamada co giật, gọi cấp cứu đi!	Bà Yamada co giật, hãy gọi cấp cứu đi!
+viin	Bà Yamada co giật, gọi cấp cứu đi!	Bà Yamada đang co giật, hãy gọi cấp cứu đi!
 own	vi	ja	Bà Yamada co giật, hãy gọi cấp cứu đi!	co giật=けいれん
 viin	Hết xăng rồi.	Hết xăng rồi.
 own	vi	ja	Hết xăng rồi.	
@@ -10252,7 +10258,7 @@ viin	Cho bà insulin chưa?	Cho bà insulin chưa?
 own	vi	ja	Cho bà insulin chưa?	
 viin	Ông bà Yamada đến rồi.	Ông bà Yamada đến rồi.
 own	vi	ja	Ông bà Yamada đến rồi.	
-viin	Bà ơi bà Yamada đâu rồi?	Bà ơi bà Yamada đâu rồi?
+viin	Bà ơi bà Yamada đâu rồi?	Bà ơi bà Yamada ở đâu rồi?
 own	vi	ja	Bà ơi bà Yamada đâu rồi?	
 viin	Em học tiếng Anh ở Tokyo.	Em học tiếng Anh ở Tokyo.
 own	vi	ja	Em học tiếng Anh ở Tokyo.	
@@ -10284,7 +10290,7 @@ viin	Bà Yamada cười rồi.	Bà Yamada cười rồi.
 own	vi	ja	Bà Yamada cười rồi.	
 viin	Bà bị sặc rồi.	Bà bị sặc rồi.
 own	vi	ja	Bà bị sặc rồi.	bị sặc=むせる|Bà=おばあさん
-viin	Bà sặc rồi!	Bà sặc rồi!
+viin	Bà sặc rồi!	Bà bị sặc rồi!
 own	vi	ja	Bà sặc rồi!	sặc=むせる
 viin	Bà Yamada có bị sặc không?	Bà Yamada có bị sặc không?
 own	vi	ja	Bà Yamada có bị sặc không?	bị sặc=むせる
@@ -10327,7 +10333,7 @@ viin	Nâng thành giường lên kẻo ông Kato ngã xuống đất.	Hãy nâng
 viin	Bà mặc áo nhanh lên.	Bà hãy mặc áo nhanh lên.
 viin	Đi nhanh lên.	Hãy đi nhanh lên.
 own	vi	ja	Hãy đi nhanh lên.	đi nhanh lên=急いで行く
-viin	Bà ngã rồi, đi nhanh lên!	Bà ngã rồi, hãy đi nhanh lên!
+viin	Bà ngã rồi, đi nhanh lên!	Bà bị ngã rồi, hãy đi nhanh lên!
 own	vi	ja	Bà ngã rồi, hãy đi nhanh lên!	đi nhanh lên=急いで行く
 viin	Đi nhanh lên kẻo muộn.	Hãy đi nhanh lên để không muộn.
 own	vi	ja	Hãy đi nhanh lên để không muộn.	đi nhanh lên=急いで行く
@@ -10336,9 +10342,9 @@ viin	Ông Kato đừng với tay, ngã đấy.	Ông Kato đừng vươn tay ra �
 viin	Đừng với tay lấy cốc nước kẻo ngã.	Đừng vươn tay ra lấy cốc nước để không bị ngã.
 viin	Có gì, gọi bác sĩ.	Nếu có chuyện gì, hãy gọi bác sĩ.
 viin	Cần gì, gọi y tá nhé.	Nếu cần gì, hãy gọi y tá nhé.
-viin	Bà Yamada nuốt phải pin, gọi bác sĩ ngay.	Bà Yamada nuốt phải pin, hãy gọi bác sĩ ngay.
+viin	Bà Yamada nuốt phải pin, gọi bác sĩ ngay.	Bà Yamada lỡ nuốt nhầm pin, hãy gọi bác sĩ ngay.
 viin	Bà Yamada co cứng cả người, gọi bác sĩ!	Bà Yamada co cứng cả người, hãy gọi bác sĩ!
-viin	Bà Sato ngừng thở rồi, gọi cấp cứu và mang AED lại đây!	Bà Sato ngừng thở rồi. Hãy gọi cấp cứu và mang AED lại đây!
+viin	Bà Sato ngừng thở rồi, gọi cấp cứu và mang AED lại đây!	Bà Sato bị ngừng thở rồi. Hãy gọi cấp cứu và mang AED lại đây!
 own	vi	ja	Bà Sato ngừng thở rồi. Hãy gọi cấp cứu và mang AED lại đây!	ngừng thở=呼吸が止まった
 viin	Gọi bà Yamada mãi mà bà không tỉnh.	Gọi tên mãi mà bà Yamada không tỉnh.
 own	vi	ja	Gọi tên mãi mà bà Yamada không tỉnh.	tỉnh=目が覚める
@@ -10365,8 +10371,8 @@ viin	Để thuốc xa tầm tay trẻ em.	Hãy để thuốc xa tầm tay trẻ 
 own	vi	ja	Để thuốc xa tầm tay trẻ em.	xa tầm tay=手の届かないところ
 viin	Thuốc này để ngoài tầm với của bà Yamada nhé.	Thuốc này để ngoài tầm với của bà Yamada nhé.
 own	vi	ja	Thuốc này để ngoài tầm với của bà Yamada nhé.	ngoài tầm với=手の届かないところ
-viin	Để chuông gọi trong tầm tay bà.	Để chuông gọi trong tầm tay bà.
-own	vi	ja	Để chuông gọi trong tầm tay bà.	chuông gọi=ナースコール
+viin	Để chuông gọi trong tầm tay bà.	Hãy đặt chuông gọi trong tầm tay bà.
+own	vi	ja	Để chuông gọi trong tầm tay bà.	chuông gọi=ナースコール|Để chuông gọi=ナースコールを置く
 viin	Bà bị hăm rồi.	Bà bị hăm rồi.
 own	vi	ja	Bà bị hăm rồi.	bị hăm=おむつかぶれ
 viin	Thay tã cho bà kẻo hăm.	Hãy thay tã cho bà để không bị hăm.
@@ -10382,25 +10388,25 @@ own	vi	ja	Môi ông Kato có chuyển sang màu tím không?	Môi=唇
 own	vi	ja	Mặt và môi bà Yamada không còn tím nữa.	môi=唇
 own	vi	ja	Môi bà Yamada không chuyển sang màu tím.	Môi=唇
 own	vi	ja	Hãy để thuốc xa tầm tay trẻ em.	xa tầm tay=手の届かないところ
-viin	Bà không thở gọi cấp cứu	Bà không thở. Hãy gọi cấp cứu
-viin	Bà yamada không thở gọi cấp cứu	Bà Yamada không thở. Hãy gọi cấp cứu
-viin	Bà ngất rồi gọi bác sĩ đi	Bà ngất rồi. Hãy gọi bác sĩ đi
+viin	Bà không thở gọi cấp cứu	Bà không thở, hãy gọi cấp cứu
+viin	Bà yamada không thở gọi cấp cứu	Bà Yamada không thở, hãy gọi cấp cứu
+viin	Bà ngất rồi gọi bác sĩ đi	Bà bị ngất rồi. Hãy gọi bác sĩ đi
 viin	Bà ngất mau gọi bác sĩ	Bà ngất. Hãy mau gọi bác sĩ
-viin	Bà co giật gọi cấp cứu đi	Bà co giật. Hãy gọi cấp cứu đi
+viin	Bà co giật gọi cấp cứu đi	Bà đang co giật, hãy gọi cấp cứu đi
 own	vi	ja	Bà co giật. Hãy gọi cấp cứu đi	co giật=けいれん
-viin	Bà ngã rồi gọi bác sĩ giúp em	Bà ngã rồi. Hãy gọi bác sĩ giúp em
+viin	Bà ngã rồi gọi bác sĩ giúp em	Bà bị ngã rồi. Hãy gọi bác sĩ giúp em
 viin	Bà không thở được gọi cấp cứu ngay	Bà không thở được. Hãy gọi cấp cứu ngay
 viin	Bà không thở chị gọi cấp cứu đi	Bà không thở. Chị gọi cấp cứu đi
 viin	Bà ngất năm phút rồi gọi cấp cứu	Đã 5 phút kể từ khi bà ngất. Hãy gọi cấp cứu
 viin	Nếu bà không thở gọi cấp cứu	Nếu bà không thở, hãy gọi cấp cứu
 viin	Khi bà đau gọi y tá nhé	Khi bà đau, hãy gọi y tá nhé
-viin	Ông hóc gọi một một chín	Ông ấy hóc. Hãy gọi 119
+viin	Ông hóc gọi một một chín	Ông ấy bị hóc, hãy gọi 119
 own	vi	ja	Ông ấy hóc. Hãy gọi 119	hóc=のどに詰まる
-viin	Bà bất tỉnh gọi cấp cứu rồi ép tim đi	Bà bất tỉnh. Hãy gọi cấp cứu rồi ép tim đi
+viin	Bà bất tỉnh gọi cấp cứu rồi ép tim đi	Bà bất tỉnh, hãy gọi cấp cứu rồi ép tim đi
 own	vi	ja	Bà bất tỉnh. Hãy gọi cấp cứu rồi ép tim đi	ép tim=心臓マッサージ
-viin	Bà hóc rồi gọi điều dưỡng nhanh lên	Bà hóc rồi. Hãy gọi điều dưỡng nhanh lên
+viin	Bà hóc rồi gọi điều dưỡng nhanh lên	Bà bị hóc rồi. Hãy gọi điều dưỡng nhanh lên
 own	vi	ja	Bà hóc rồi. Hãy gọi điều dưỡng nhanh lên	hóc=のどに詰まる
-viin	Đi nhanh lên, bà ngã rồi!	Hãy đi nhanh lên! Bà ngã rồi!
+viin	Đi nhanh lên, bà ngã rồi!	Hãy đi nhanh lên! Bà bị ngã rồi!
 own	vi	ja	Hãy đi nhanh lên! Bà ngã rồi!	đi nhanh lên=急いで行く
 viin	Đưa bà vào nhà kẻo lạnh.	Hãy đưa bà vào nhà để không bị lạnh.
 viin	Để dao và kéo xa tầm tay của bà.	Hãy để dao và kéo xa tầm tay của bà.
@@ -10444,9 +10450,9 @@ viin	Cắt nhỏ ra không là bà hóc đấy.	Hãy cắt nhỏ ra để bà kh
 own	vi	ja	Hãy cắt nhỏ ra để bà không bị hóc.	bị hóc=のどに詰まった
 viin	Trông bà không là bà ngã đấy.	Hãy trông bà để bà không bị ngã.
 viin	Khóa bánh xe lại không là bà trượt đấy.	Hãy khóa phanh xe lăn để bà không bị trượt.
-viin	Bà hóc rồi!	Bà hóc rồi!
+viin	Bà hóc rồi!	Bà bị hóc rồi!
 own	vi	ja	Bà hóc rồi!	hóc=のどに詰まる
-viin	Canh nóng, bỏng đấy.	Canh nóng, bỏng đấy.
+viin	Canh nóng, bỏng đấy.	スープ nóng, bỏng đấy.
 own	vi	ja	Canh nóng, bỏng đấy.	Canh=スープ
 viin	Trông ông xanh lắm, ngã đấy.	Trông ông xanh lắm, ngã đấy.
 own	vi	ja	Trông ông xanh lắm, ngã đấy.	
@@ -10652,7 +10658,7 @@ viin	huyết áp của ông là mười cân rồi	huyết áp của ông là 10
 viin	lượng thuốc là mười một giọt đừng cho thêm	lượng thuốc là 11 giọt. Đừng cho thêm
 viin	bà tiêm mười hai mililít insulin rồi	bà tiêm 12 ml insulin rồi
 viin	đường huyết đo được mười ba gờ ram sau bữa ăn	đường huyết đo được 13 gờ ram sau bữa ăn
-viin	bà sốt mười bốn muỗng báo y tá đi	bà sốt 14 thìa. Hãy báo y tá đi
+viin	bà sốt mười bốn muỗng báo y tá đi	bà sốt 14 thìa. Hãy báo cho y tá đi
 viin	cho bà uống mười lăm yên thuốc hạ sốt nhé	hãy cho bà uống 15 yên thuốc hạ sốt nhé
 viin	ông vừa uống mười bảy ml lúc nãy	ông vừa uống 17 ml. Lúc nãy
 viin	mười tám gam insulin đã tiêm cho bà chưa	18 gam insulin đã tiêm cho bà chưa
@@ -10663,7 +10669,7 @@ viin	huyết áp của ông là hai mươi mốt ống rồi	huyết áp của �
 viin	lượng thuốc là hai mốt mililít đừng cho thêm	lượng thuốc là hai mốt ml. Đừng cho thêm
 viin	bà tiêm hai mươi hai ly insulin rồi	bà tiêm 22 ly insulin rồi
 viin	đường huyết đo được hai hai bước sau bữa ăn	đường huyết đo được hai hai bước sau bữa ăn
-viin	bà sốt hai mươi ba yên báo y tá đi	bà sốt 23 yên. Hãy báo y tá đi
+viin	bà sốt hai mươi ba yên báo y tá đi	bà sốt 23 yên. Hãy báo cho y tá đi
 viin	cho bà uống hai mươi bốn miligam thuốc hạ sốt nhé	hãy cho bà uống 24 mg thuốc hạ sốt nhé
 viin	ông vừa uống hai bốn lít lúc nãy	ông vừa uống hai bốn lít lúc nãy
 viin	hai mươi tư phút insulin đã tiêm cho bà chưa	24 phút insulin đã tiêm cho bà chưa
@@ -10674,7 +10680,7 @@ viin	huyết áp của ông là hai mươi nhăm cc rồi	huyết áp của ông
 viin	lượng thuốc là hai nhăm ly đừng cho thêm	lượng thuốc là hai nhăm ly. Đừng cho thêm
 viin	bà tiêm hai mươi sáu mét insulin rồi	bà tiêm 26 mét insulin rồi
 viin	đường huyết đo được hai mươi bảy đơn vị sau bữa ăn	đường huyết đo được 27 đơn vị sau bữa ăn
-viin	bà sốt hai bảy miligam báo y tá đi	bà sốt hai 7 mg. Hãy báo y tá đi
+viin	bà sốt hai bảy miligam báo y tá đi	bà sốt hai 7 mg. Hãy báo cho y tá đi
 viin	cho bà uống hai mươi tám lần thuốc hạ sốt nhé	hãy cho bà uống 28 lần thuốc hạ sốt nhé
 viin	ông vừa uống hai tám ngày lúc nãy	ông vừa uống hai tám ngày lúc nãy
 viin	hai mươi chín kí insulin đã tiêm cho bà chưa	29 kg insulin đã tiêm cho bà chưa
@@ -10718,7 +10724,7 @@ viin	huyết áp của ông là bốn nhăm lít rồi	huyết áp của ông l�
 viin	lượng thuốc là bốn mươi sáu phút đừng cho thêm	lượng thuốc là 46 phút. Đừng cho thêm
 viin	bà tiêm bốn sáu kí insulin rồi	bà tiêm bốn 6 kg insulin rồi
 viin	đường huyết đo được bốn mươi bảy tuổi sau bữa ăn	đường huyết đo được 47 tuổi sau bữa ăn
-viin	bà sốt bốn bảy ống báo y tá đi	bà sốt bốn bảy ống. Hãy báo y tá đi
+viin	bà sốt bốn bảy ống báo y tá đi	bà sốt bốn bảy ống. Hãy báo cho y tá đi
 viin	cho bà uống bốn mươi tám cc thuốc hạ sốt nhé	hãy cho bà uống 48 cc. Thuốc hạ sốt nhé
 viin	ông vừa uống bốn tám ly lúc nãy	ông vừa uống bốn tám ly. Lúc nãy
 viin	bốn mươi chín bước insulin đã tiêm cho bà chưa	49 bước insulin đã tiêm cho bà chưa
@@ -10729,7 +10735,7 @@ viin	huyết áp của ông là năm mốt ngày rồi	huyết áp của ông l�
 viin	lượng thuốc là năm mươi hai kí đừng cho thêm	lượng thuốc là 52 kg. Đừng cho thêm
 viin	bà tiêm năm hai phần trăm insulin rồi	bà tiêm năm hai phần trăm insulin rồi
 viin	đường huyết đo được năm mươi ba người sau bữa ăn	đường huyết đo được 53 người sau bữa ăn
-viin	bà sốt năm ba cc báo y tá đi	bà sốt năm 3 cc. Hãy báo y tá đi
+viin	bà sốt năm ba cc báo y tá đi	bà sốt năm 3 cc. Hãy báo cho y tá đi
 viin	cho bà uống năm mươi bốn thìa thuốc hạ sốt nhé	hãy cho bà uống 54 thìa thuốc hạ sốt nhé
 viin	ông vừa uống năm bốn mét lúc nãy	ông vừa uống năm bốn mét. Lúc nãy
 viin	năm tư đơn vị insulin đã tiêm cho bà chưa	năm 4 đơn vị insulin đã tiêm cho bà chưa
@@ -10740,7 +10746,7 @@ viin	huyết áp của ông là năm nhăm ký rồi	huyết áp của ông là 
 viin	lượng thuốc là năm mươi sáu phần trăm đừng cho thêm	lượng thuốc là 56 phần trăm. Đừng cho thêm
 viin	bà tiêm năm sáu phòng insulin rồi	bà tiêm năm sáu phòng insulin rồi
 viin	đường huyết đo được năm mươi bảy xê xê sau bữa ăn	đường huyết đo được 57 cc sau bữa ăn
-viin	bà sốt năm bảy thìa báo y tá đi	bà sốt năm bảy thìa. Hãy báo y tá đi
+viin	bà sốt năm bảy thìa báo y tá đi	bà sốt năm bảy thìa. Hãy báo cho y tá đi
 viin	cho bà uống năm mươi tám nghìn đồng thuốc hạ sốt nhé	hãy cho bà uống 58000 đồng thuốc hạ sốt nhé
 viin	ông vừa uống năm mươi chín viên lúc nãy	ông vừa uống 59 viên lúc nãy
 viin	năm chín mg insulin đã tiêm cho bà chưa	năm 9 mg insulin đã tiêm cho bà chưa
@@ -10784,7 +10790,7 @@ viin	huyết áp của ông là bảy nhăm mét rồi	huyết áp của ông l�
 viin	lượng thuốc là bảy sáu đơn vị đừng cho thêm	lượng thuốc là bảy sáu đơn vị. Đừng cho thêm
 viin	bà tiêm bảy mươi bảy mg insulin rồi	bà tiêm 77 mg insulin rồi
 viin	đường huyết đo được bảy bảy lần sau bữa ăn	đường huyết đo được bảy bảy lần sau bữa ăn
-viin	bà sốt bảy mươi tám ngày báo y tá đi	bà sốt 78 ngày. Hãy báo y tá đi
+viin	bà sốt bảy mươi tám ngày báo y tá đi	bà sốt 78 ngày. Hãy báo cho y tá đi
 viin	cho bà uống bảy tám ký thuốc hạ sốt nhé	hãy cho bà uống bảy 8 kg thuốc hạ sốt nhé
 viin	ông vừa uống bảy mươi chín phần trăm lúc nãy	ông vừa uống 79 phần trăm lúc nãy
 viin	bảy chín người insulin đã tiêm cho bà chưa	bảy chín người insulin đã tiêm cho bà chưa
@@ -10817,7 +10823,7 @@ viin	huyết áp của ông là chín mươi hai phút rồi	huyết áp của �
 viin	lượng thuốc là chín hai nhịp đừng cho thêm	lượng thuốc là chín hai nhịp. Đừng cho thêm
 viin	bà tiêm chín mươi ba tuổi insulin rồi	bà tiêm 93 tuổi insulin rồi
 viin	đường huyết đo được chín ba ống sau bữa ăn	đường huyết đo được chín ba ống sau bữa ăn
-viin	bà sốt chín mươi bốn mililít báo y tá đi	bà sốt 94 ml. Hãy báo y tá đi
+viin	bà sốt chín mươi bốn mililít báo y tá đi	bà sốt 94 ml. Hãy báo cho y tá đi
 viin	cho bà uống chín bốn ly thuốc hạ sốt nhé	hãy cho bà uống chín bốn ly thuốc hạ sốt nhé
 viin	ông vừa uống chín mươi tư bước lúc nãy	ông vừa uống 94 bước lúc nãy
 viin	chín tư yên insulin đã tiêm cho bà chưa	chín tư yên insulin đã tiêm cho bà chưa
@@ -10828,7 +10834,7 @@ viin	huyết áp của ông là chín mươi sáu kí rồi	huyết áp của ô
 viin	lượng thuốc là chín sáu tuổi đừng cho thêm	lượng thuốc là 96 tuổi. Đừng cho thêm
 viin	bà tiêm chín mươi bảy người insulin rồi	bà tiêm 97 người insulin rồi
 viin	đường huyết đo được chín bảy cc sau bữa ăn	đường huyết đo được chín 7 cc sau bữa ăn
-viin	bà sốt chín mươi tám ly báo y tá đi	bà sốt 98 ly. Hãy báo y tá đi
+viin	bà sốt chín mươi tám ly báo y tá đi	bà sốt 98 ly. Hãy báo cho y tá đi
 viin	cho bà uống chín tám mét thuốc hạ sốt nhé	hãy cho bà uống chín tám mét. Thuốc hạ sốt nhé
 viin	ông vừa uống chín chín đơn vị lúc nãy	ông vừa uống chín chín đơn vị lúc nãy
 viin	một trăm miligam insulin đã tiêm cho bà chưa	100 mg insulin đã tiêm cho bà chưa
@@ -10839,7 +10845,7 @@ viin	huyết áp của ông là một trăm lẻ hai phần trăm rồi	huyết 
 viin	lượng thuốc là một trăm linh ba người đừng cho thêm	lượng thuốc là 103 người. Đừng cho thêm
 viin	bà tiêm một trăm lẻ ba xê xê insulin rồi	bà tiêm 103 cc insulin rồi
 viin	đường huyết đo được một trăm linh bốn thìa sau bữa ăn	đường huyết đo được 104 thìa sau bữa ăn
-viin	bà sốt một trăm lẻ bốn mét báo y tá đi	bà sốt 104 mét. Hãy báo y tá đi
+viin	bà sốt một trăm lẻ bốn mét báo y tá đi	bà sốt 104 mét. Hãy báo cho y tá đi
 viin	cho bà uống một trăm lẻ năm viên thuốc hạ sốt nhé	hãy cho bà uống 105 viên thuốc hạ sốt nhé
 viin	ông vừa uống một trăm linh sáu mg lúc nãy	ông vừa uống 106 mg. Lúc nãy
 viin	một trăm lẻ sáu lần insulin đã tiêm cho bà chưa	106 lần insulin đã tiêm cho bà chưa
@@ -10861,7 +10867,7 @@ viin	huyết áp của ông là một trăm mười chín gờ ram rồi	huyết
 viin	lượng thuốc là một trăm hai mươi muỗng đừng cho thêm	lượng thuốc là 120 thìa. Đừng cho thêm
 viin	bà tiêm một trăm hai mươi mốt yên insulin rồi	bà tiêm 121 yên insulin rồi
 viin	đường huyết đo được một trăm hai mươi hai ml sau bữa ăn	đường huyết đo được 122 ml sau bữa ăn
-viin	bà sốt một trăm hai hai gam báo y tá đi	bà sốt một trăm hai hai gam. Hãy báo y tá đi
+viin	bà sốt một trăm hai hai gam báo y tá đi	bà sốt một trăm hai hai gam. Hãy báo cho y tá đi
 viin	cho bà uống một trăm hai mươi ba phút thuốc hạ sốt nhé	hãy cho bà uống 123 phút. Thuốc hạ sốt nhé
 viin	ông vừa uống một trăm hai ba nhịp lúc nãy	ông vừa uống một trăm hai ba nhịp lúc nãy
 viin	một trăm hai mươi bốn cân insulin đã tiêm cho bà chưa	124 kg insulin đã tiêm cho bà chưa
@@ -10872,7 +10878,7 @@ viin	huyết áp của ông là một trăm hai mươi lăm bước rồi	huyế
 viin	lượng thuốc là một trăm hai lăm yên đừng cho thêm	lượng thuốc là một trăm hai lăm yên. Đừng cho thêm
 viin	bà tiêm một trăm hai nhăm miligam insulin rồi	bà tiêm một trăm hai nhăm mg insulin rồi
 viin	đường huyết đo được một trăm hai mươi sáu lít sau bữa ăn	đường huyết đo được 126 lít sau bữa ăn
-viin	bà sốt một trăm hai sáu phút báo y tá đi	bà sốt một trăm hai sáu phút. Hãy báo y tá đi
+viin	bà sốt một trăm hai sáu phút báo y tá đi	bà sốt một trăm hai sáu phút. Hãy báo cho y tá đi
 viin	cho bà uống một trăm hai mươi bảy kí thuốc hạ sốt nhé	hãy cho bà uống 127 kg thuốc hạ sốt nhé
 viin	ông vừa uống một trăm hai bảy tuổi lúc nãy	ông vừa uống một trăm 27 tuổi. Lúc nãy
 viin	một trăm hai mươi tám ống insulin đã tiêm cho bà chưa	128 ống insulin đã tiêm cho bà chưa
@@ -10894,7 +10900,7 @@ viin	huyết áp của ông là một trăm ba mươi nhăm mg rồi	huyết áp
 viin	lượng thuốc là một trăm ba nhăm lần đừng cho thêm	lượng thuốc là một trăm ba nhăm lần. Đừng cho thêm
 viin	bà tiêm một trăm ba mươi sáu độ insulin rồi	bà tiêm 136 độ insulin rồi
 viin	đường huyết đo được một trăm ba sáu ký sau bữa ăn	đường huyết đo được một trăm ba 6 kg sau bữa ăn
-viin	bà sốt một trăm ba mươi bảy phần trăm báo y tá đi	bà sốt 137 phần trăm. Hãy báo y tá đi
+viin	bà sốt một trăm ba mươi bảy phần trăm báo y tá đi	bà sốt 137 phần trăm. Hãy báo cho y tá đi
 viin	cho bà uống một trăm ba bảy phòng thuốc hạ sốt nhé	hãy cho bà uống một trăm ba bảy phòng thuốc hạ sốt nhé
 viin	ông vừa uống một trăm ba mươi tám xê xê lúc nãy	ông vừa uống 138 cc lúc nãy
 viin	một trăm ba tám thìa insulin đã tiêm cho bà chưa	một trăm ba tám thìa insulin đã tiêm cho bà chưa
@@ -10949,7 +10955,7 @@ viin	huyết áp của ông là một trăm sáu hai xê xê rồi	huyết áp c
 viin	lượng thuốc là một trăm sáu mươi ba thìa đừng cho thêm	lượng thuốc là 163 thìa. Đừng cho thêm
 viin	bà tiêm một trăm sáu ba nghìn đồng insulin rồi	bà tiêm một trăm sáu 3000 đồng insulin rồi
 viin	đường huyết đo được một trăm sáu bốn viên sau bữa ăn	đường huyết đo được một trăm sáu bốn viên sau bữa ăn
-viin	bà sốt một trăm sáu mươi tư mg báo y tá đi	bà sốt 164 mg. Hãy báo y tá đi
+viin	bà sốt một trăm sáu mươi tư mg báo y tá đi	bà sốt 164 mg. Hãy báo cho y tá đi
 viin	cho bà uống một trăm sáu tư giờ thuốc hạ sốt nhé	hãy cho bà uống một trăm sáu tư giờ thuốc hạ sốt nhé
 viin	ông vừa uống một trăm sáu mươi lăm độ lúc nãy	ông vừa uống 165 độ lúc nãy
 viin	một trăm sáu lăm ký insulin đã tiêm cho bà chưa	một trăm sáu lăm ký insulin đã tiêm cho bà chưa
@@ -10960,7 +10966,7 @@ viin	huyết áp của ông là một trăm sáu sáu muỗng rồi	huyết áp 
 viin	lượng thuốc là một trăm sáu mươi bảy nghìn đồng đừng cho thêm	lượng thuốc là 167000 đồng. Đừng cho thêm
 viin	bà tiêm một trăm sáu mươi tám ml insulin rồi	bà tiêm 168 ml insulin rồi
 viin	đường huyết đo được một trăm sáu tám gam sau bữa ăn	đường huyết đo được một trăm sáu tám gam sau bữa ăn
-viin	bà sốt một trăm sáu mươi chín giờ báo y tá đi	bà sốt 169 giờ. Hãy báo y tá đi
+viin	bà sốt một trăm sáu mươi chín giờ báo y tá đi	bà sốt 169 giờ. Hãy báo cho y tá đi
 viin	cho bà uống một trăm sáu chín nhịp thuốc hạ sốt nhé	hãy cho bà uống một trăm sáu chín nhịp thuốc hạ sốt nhé
 viin	ông vừa uống một trăm bảy mươi cân lúc nãy	ông vừa uống 170 kg. Lúc nãy
 viin	một trăm bảy mươi mốt giọt insulin đã tiêm cho bà chưa	171 giọt insulin đã tiêm cho bà chưa
@@ -10982,7 +10988,7 @@ viin	huyết áp của ông là một trăm bảy bảy miligam rồi	huyết á
 viin	lượng thuốc là một trăm bảy mươi tám lít đừng cho thêm	lượng thuốc là 178 lít. Đừng cho thêm
 viin	bà tiêm một trăm bảy tám ngày insulin rồi	bà tiêm một trăm bảy tám ngày insulin rồi
 viin	đường huyết đo được một trăm bảy mươi chín kí sau bữa ăn	đường huyết đo được 179 kg sau bữa ăn
-viin	bà sốt một trăm bảy chín tuổi báo y tá đi	bà sốt một trăm 79 tuổi. Hãy báo y tá đi
+viin	bà sốt một trăm bảy chín tuổi báo y tá đi	bà sốt một trăm 79 tuổi. Hãy báo cho y tá đi
 viin	cho bà uống một trăm tám mươi người thuốc hạ sốt nhé	hãy cho bà uống 180 người thuốc hạ sốt nhé
 viin	ông vừa uống một trăm tám mươi mốt cc lúc nãy	ông vừa uống 181 cc lúc nãy
 viin	một trăm tám mốt ly insulin đã tiêm cho bà chưa	một trăm tám mốt ly insulin đã tiêm cho bà chưa
@@ -11015,7 +11021,7 @@ viin	huyết áp của ông là một trăm chín bốn cân rồi	huyết áp c
 viin	lượng thuốc là một trăm chín mươi tư giọt đừng cho thêm	lượng thuốc là 194 giọt. Đừng cho thêm
 viin	bà tiêm một trăm chín tư mililít insulin rồi	bà tiêm một trăm chín 4 ml insulin rồi
 viin	đường huyết đo được một trăm chín mươi lăm gờ ram sau bữa ăn	đường huyết đo được 195 gờ ram sau bữa ăn
-viin	bà sốt một trăm chín lăm muỗng báo y tá đi	bà sốt một trăm chín lăm thìa. Hãy báo y tá đi
+viin	bà sốt một trăm chín lăm muỗng báo y tá đi	bà sốt một trăm chín lăm thìa. Hãy báo cho y tá đi
 viin	cho bà uống một trăm chín mươi nhăm yên thuốc hạ sốt nhé	hãy cho bà uống 195 yên thuốc hạ sốt nhé
 viin	ông vừa uống một trăm chín mươi sáu ml lúc nãy	ông vừa uống 196 ml. Lúc nãy
 viin	một trăm chín sáu gam insulin đã tiêm cho bà chưa	một trăm chín sáu gam insulin đã tiêm cho bà chưa
@@ -11026,7 +11032,7 @@ viin	huyết áp của ông là một trăm chín tám ống rồi	huyết áp c
 viin	lượng thuốc là một trăm chín mươi chín mililít đừng cho thêm	lượng thuốc là 199 ml. Đừng cho thêm
 viin	bà tiêm một trăm chín chín ly insulin rồi	bà tiêm một trăm chín chín ly insulin rồi
 viin	đường huyết đo được năm trăm bước sau bữa ăn	đường huyết đo được 500 bước sau bữa ăn
-viin	bà sốt bảy trăm năm mươi yên báo y tá đi	bà sốt 750 yên. Hãy báo y tá đi
+viin	bà sốt bảy trăm năm mươi yên báo y tá đi	bà sốt 750 yên. Hãy báo cho y tá đi
 viin	cho bà uống hai triệu miligam thuốc hạ sốt nhé	hãy cho bà uống hai triệu miligam thuốc hạ sốt nhé
 viin	ông vừa uống ba ngàn lít lúc nãy	ông vừa uống 3000 lít lúc nãy
 viin	ba mươi bảy phẩy năm phút insulin đã tiêm cho bà chưa	37,5 phút. Insulin đã tiêm cho bà chưa
@@ -11037,7 +11043,7 @@ viin	huyết áp của ông là ba mươi tám độ rưỡi cc rồi	huyết á
 viin	lượng thuốc là một trăm hai mươi trên tám mươi ly đừng cho thêm	lượng thuốc là 120 trên 80 ly. Đừng cho thêm
 viin	bà tiêm một trăm bốn mươi lăm trên chín mươi lăm mét insulin rồi	bà tiêm 145 trên 95 mét insulin rồi
 viin	đường huyết đo được năm sáu đơn vị sau bữa ăn	đường huyết đo được năm sáu đơn vị sau bữa ăn
-viin	bà sốt hai ba miligam báo y tá đi	bà sốt hai 3 mg. Hãy báo y tá đi
+viin	bà sốt hai ba miligam báo y tá đi	bà sốt hai 3 mg. Hãy báo cho y tá đi
 viin	cho bà uống chín mươi lăm phần trăm lần thuốc hạ sốt nhé	hãy cho bà uống 95 phần trăm lần thuốc hạ sốt nhé
 viin	ông vừa uống không chín không ba bảy hai không năm một tám ngày lúc nãy	ông vừa uống không chín không ba bảy hai không năm một tám ngày. Lúc nãy
 viin	hai mươi đến hai mươi lăm kí insulin đã tiêm cho bà chưa	20 đến 25 kg insulin đã tiêm cho bà chưa
@@ -11104,7 +11110,7 @@ visaid	Hôm qua huyết áp một trăm sáu mươi trên một trăm thì hôm 
 visaid	Nếu hôm nay huyết áp tám mươi trên năm mươi thì gọi bác sĩ	Nếu hôm nay huyết áp là 80/50 mmHg thì gọi bác sĩ
 visaid	Bác nào huyết áp trên một trăm sáu mươi trên một trăm thì nghỉ tắm	Bác nào huyết áp trên 160/100 mmHg thì nghỉ tắm
 visaid	Ai huyết áp trên một trăm sáu mươi trên một trăm thì không tắm	Ai huyết áp trên 160/100 mmHg thì không tắm
-visaid	Đo huyết áp chín mươi trên sáu mươi thì báo y tá	Đo huyết áp là 90/60 mmHg thì báo y tá
+visaid	Đo huyết áp chín mươi trên sáu mươi thì báo y tá	Huyết áp đo được 90/60 mmHg thì báo y tá
 visaid	Huyết áp một trăm hai mươi trên tám mươi thì tốt rồi	Nếu huyết áp là 120/80 mmHg thì tốt rồi
 visaid	Huyết áp trên một trăm sáu mươi trên một trăm thì gọi bác sĩ	Nếu huyết áp trên 160/100 mmHg thì gọi bác sĩ
 visaid	Huyết áp dưới chín mươi trên sáu mươi thì gọi bác sĩ	Nếu huyết áp là dưới 90/60 mmHg thì gọi bác sĩ
@@ -11631,12 +11637,12 @@ visaid	Đau hai ba tiếng một lần	Đau 2 tới 3 tiếng một lần
 visaid	Hai ba tiếng nữa đo lại một lần nữa	2-3 tiếng nữa đo lại một lần nữa
 visaid	Một hai tiếng xoay người một lần	cứ 1 tới 2 tiếng xoay người một lần
 visaid	Bốn năm ngày đi cầu một lần	cứ 4 tới 5 ngày đi cầu một lần
-visaid	bà sốt ba tám rưỡi báo y tá đi	bà sốt 38,5 độ. Hãy báo y tá đi
+visaid	bà sốt ba tám rưỡi báo y tá đi	bà sốt 38,5 độ. Hãy báo cho y tá đi
 visaid	bác sốt ba chín độ hai em gọi bác sĩ nhé	bác sốt 39,2 độ. Em sẽ gọi bác sĩ nhé
-visaid	huyết áp một trăm bảy mươi trên chín mươi báo y tá đi	huyết áp là 170/90 mmHg. Hãy báo y tá đi
+visaid	huyết áp một trăm bảy mươi trên chín mươi báo y tá đi	huyết áp là 170/90 mmHg. Hãy báo cho y tá đi
 visaid	uống một viên rưỡi nhé nghỉ một chút rồi ăn cơm	uống 1,5 viên thuốc nhé nghỉ một chút rồi ăn cơm
 visaid	bà sốt ba tám phẩy năm chị ơi gọi y tá đi	bà sốt 38,5 độ. Chị ơi hãy gọi y tá đi
-visaid	mạch một trăm hai mươi oxy chín mươi báo bác sĩ nhé	mạch là 120, SpO2 là 90. Báo bác sĩ nhé
+visaid	mạch một trăm hai mươi oxy chín mươi báo bác sĩ nhé	mạch là 120, SpO2 là 90. Hãy báo cho bác sĩ nhé
 visaid	ông uống hai trăm rưỡi mi li lít nước rồi bác ăn cơm chưa	ông uống 250 ml nước rồi. Bác ăn cơm chưa
 visaid	huyết áp cao quá một trăm tám mươi trên một trăm chị ơi gọi bác sĩ đi	huyết áp cao quá, 180/100 mmHg. Chị ơi hãy gọi bác sĩ đi
 visaid	đường huyết sáu phẩy tám bác ăn sáng chưa	đường huyết là 6,8 bác ăn sáng chưa
@@ -11660,8 +11666,8 @@ visaid	Nếu sốt quá ba mươi tám độ thì gọi bác sĩ	Nếu sốt qu�
 visaid	Đừng uống hơn hai viên một ngày	Đừng uống hơn hai viên một ngày
 visaid	Uống tối đa ba viên một ngày thôi nhé	Uống tối đa ba viên một ngày thôi nhé
 visaid	bà không ăn được báo y tá đi	bà không ăn được báo y tá đi
-visaid	bà bị ngã rồi báo y tá đi	bà bị ngã rồi. Hãy báo y tá đi
-visaid	bác đau ngực báo bác sĩ ngay	bác đau ngực báo bác sĩ ngay
+visaid	bà bị ngã rồi báo y tá đi	bà bị ngã rồi. Hãy báo cho y tá đi
+visaid	bác đau ngực báo bác sĩ ngay	bác đau ngực, hãy báo cho bác sĩ ngay
 visaid	ông nôn hai lần rồi báo chị điều dưỡng giúp em	ông nôn hai lần rồi. Hãy báo chị điều dưỡng
 visaid	có gì thì báo em nhé	có gì thì hãy báo cho tôi biết nhé
 visaid	Mạch của bác bảy tám lần một phút	Mạch của bác là 78 lần một phút
@@ -12453,6 +12459,7 @@ nesaid	एक दशमलव दुई पाँच मिलिग्राम
 nesaid	दुई दशमलव पाँच लिटर	2.5 लिटर
 nesaid	तौल पचास दशमलव दुईको थियो	तौल 50.2को थियो
 nesaid	सैँतीस पोइन्ट पाँचभन्दा माथि	37.5 डिग्रीभन्दा माथि
+nesaid	０ पोइन्ट टु फाइभ एमजी	０.25 एमजी
 nesaid	सैंतीस दशमलव पाँचको ज्वरो	37.5 डिग्रीको ज्वरो
 nesaid	छत्तीस दशमलव पच्चीसभन्दा कम	36.25भन्दा कम
 nesaid	प्रेसर डेढ सय बाइ एक सय दुई छ	प्रेसर 150/102 छ
@@ -12514,7 +12521,7 @@ visaid	Nghỉ trưa mấy tiếng?	Nghỉ trưa bao nhiêu tiếng?
 visaid	Dạo này em căng thẳng lắm.	Dạo này em bị stress lắm.
 visaid	Tiền ga mùa đông cao lắm.	ガス代 mùa đông cao lắm.
 visaid	Em chưa đóng tiền ga.	Em chưa đóng ガス代.
-visaid	Rác cháy được đổ thứ mấy?	Rác cháy được đổ vào thứ mấy?
+visaid	Rác cháy được đổ thứ mấy?	Rác cháy được đổ vào 何曜日?
 visaid	Bác tắm thứ mấy?	Bác tắm vào thứ mấy?
 visaid	Em được nghỉ thứ mấy?	Em được nghỉ vào thứ mấy?
 visaid	Đây là lần thứ mấy?	Đây là lần thứ mấy?
@@ -13004,7 +13011,7 @@ visaid	Để cái này ở đâu ạ?	Cái này để ở đâu ạ?
 visaid	Khăn bẩn để ở đâu?	Khăn bẩn để ở đâu?
 visaid	Để lên bàn nhé.	Đặt lên bàn nhé.
 visaid	Để vào tủ lạnh nhé.	Để vào tủ lạnh nhé.
-visaid	Thuốc để trong tủ.	Thuốc để trong tủ.
+visaid	Thuốc để trong tủ.	Thuốc đang ở trong tủ.
 visaid	Đừng để ở đây.	Đừng đặt ở đây.
 visaid	Em để chìa khóa trên bàn rồi.	Em để chìa khóa trên bàn rồi.
 visaid	Để đó cho em.	Để việc đó cho em.
@@ -13260,7 +13267,7 @@ visaid	Y tá nhờ em làm gì?	Y tá nhờ em làm gì?
 visaid	Hôm nay bác được xuất viện rồi ạ.	Hôm nay bác được phép xuất viện rồi ạ.
 visaid	Bác ở đây bao lâu rồi?	Bác ở đây bao lâu rồi?
 visaid	Để khăn bẩn ở đâu?	Đặt khăn bẩn ở đâu?
-visaid	Để bác ngủ thêm nhé.	Để bác ngủ thêm nhé.
+visaid	Để bác ngủ thêm nhé.	Hãy để bác ngủ thêm nhé.
 visaid	Ca sớm ai làm?	早番 ai làm?
 visaid	Ca sớm ngày mai có mấy người?	早番 ngày mai có mấy người?
 visaid	Ca ngày có mấy người?	日勤 có mấy người?
@@ -13355,7 +13362,7 @@ visaid	buổi họp đến mấy giờ ạ	buổi họp mấy giờ kết thúc 
 visaid	anh tuấn xin lỗi em rồi	anh Tuấn nói xin lỗi em rồi
 visaid	ông kato cảm ơn em nhiều	ông Kato nói cảm ơn em nhiều
 visaid	tôi xin lỗi chị ấy rồi	tôi đã xin lỗi chị ấy rồi
-visaid	bác ngã rồi xin lỗi bác	bác ngã rồi. Xin lỗi bác
+visaid	bác ngã rồi xin lỗi bác	bác bị ngã rồi. Xin lỗi bác
 visaid	anh tuấn mượn em cái ô	anh Tuấn đã mượn cái ô từ tôi
 visaid	chị hoa vay em 5000 yên	chị Hoa đã vay 5000 yên từ tôi
 visaid	em cho anh tuấn vay tiền	anh Tuấn đã vay tiền từ tôi
@@ -13368,7 +13375,7 @@ visaid	chị ơi để đó em làm	chị ơi cứ để việc đó cho em
 visaid	dạ để đó em làm	dạ, để việc đó cho em
 visaid	thuốc tối của ông suzuki đâu ạ	夜の薬 của ông Suzuki ở đâu ạ
 visaid	Trở người cho bác hai tiếng một lần.	Làm 体位変換 cho bác cứ hai tiếng một lần.
-visaid	Kê gối dưới chân cho bà.	Đặt gối ở dưới 足 cho bà.
+visaid	Kê gối dưới chân cho bà.	Hãy đặt gối ở dưới 足 cho bà.
 visaid	Kê cao đầu giường lên.	Nâng cao đầu giường lên.
 visaid	Kéo khóa áo lên giúp ông.	Hãy kéo ファスナー áo lên giúp ông.
 visaid	Em khóa bánh xe rồi.	Em đã khóa phanh xe lăn rồi.
@@ -13380,7 +13387,7 @@ visaid	Tháo răng giả ra ngâm nhé.	Tháo răng giả ra ngâm nước nhé.
 visaid	Ông trớ hết cơm ra rồi.	Ông nôn hết cơm ra rồi.
 visaid	Bà xì hơi suốt.	Bà おなら suốt.
 visaid	Bỉm đầy rồi.	Tã đầy rồi.
-visaid	Đưa vịt cho ông đi tiểu.	Đưa cho ông 尿器.
+visaid	Đưa vịt cho ông đi tiểu.	Đưa 尿器 cho ông.
 visaid	Nhà em nuôi vịt.	Nhà em nuôi vịt.
 visaid	Bác són ra quần rồi.	Bác lỡ đi tiểu ra quần rồi.
 visaid	Bác chưa đi được, bụng hơi cứng.	Bác chưa đi ngoài được, bụng hơi cứng.
@@ -13443,7 +13450,7 @@ visaid	Bác có điện thoại.	Có điện thoại gọi cho bác.
 visaid	Bác được về nhà mấy hôm.	Bác được phép về nhà vài ngày.
 visaid	Bác mất hôm qua rồi.	Bác đã mất vào hôm qua.
 visaid	Kẹp nhiệt độ cho bác.	Đo nhiệt độ cho bác.
-visaid	Bác ăn qua ống.	Bác 経管栄養.
+visaid	Bác ăn qua ống.	Bác đang dùng 経管栄養.
 visaid	Bơm sữa cho bác.	Cho bác 経管栄養.
 visaid	Bác giật ống ra.	Bác đã tự rút ống ra.
 visaid	Bác thắng cờ rồi.	Bác thắng 将棋 rồi.
@@ -13492,16 +13499,16 @@ visaid	Bác nhờ em chỉnh lại gối.	Bác bảo tôi là hãy chỉnh lại
 visaid	chị mai đi làm chưa	chị Mai đi làm chưa
 visaid	chị mai đi làm	chị ngày mai đi làm
 visaid	con cô mai học lớp mấy rồi	con của cô Mai học lớp mấy rồi
-visaid	bác lạnh chân lấy tất cho bác	bác bị lạnh chân. Hãy mang tất đến cho bác
-visaid	bác khát lấy nước cho bác	bác khát. Hãy mang nước đến cho bác
+visaid	bác lạnh chân lấy tất cho bác	bác bị lạnh chân. Hãy lấy tất cho bác
+visaid	bác khát lấy nước cho bác	bác khát. Hãy lấy nước cho bác
 visaid	bác nằm lệch chỉnh lại	bác nằm lệch. Hãy chỉnh lại tư thế
 visaid	gối lệch rồi chỉnh lại	gối lệch rồi. Chỉnh lại
-visaid	chăn rơi rồi đắp lại cho bác	chăn bị rơi xuống đất rồi. Đắp lại cho bác
+visaid	chăn rơi rồi đắp lại cho bác	chăn bị rơi xuống đất rồi. Hãy đắp lại cho bác
 visaid	bác nóng tính lắm đừng cãi	bác nóng tính lắm. Đừng cãi lại
 visaid	bà mệt bỏ ăn	bà mệt bỏ ăn
 visaid	bác đau kéo dài mấy ngày nay	bác đau kéo dài mấy ngày nay
 visaid	bà đau lấy tay ôm bụng	bà đau lấy tay ôm bụng
-visaid	bác đau đầu lấy thuốc cho bác	bác đau đầu. Lấy thuốc cho bác
+visaid	bác đau đầu lấy thuốc cho bác	bác đau đầu. Hãy lấy thuốc cho bác
 nereq	कसले हात धोएन?	誰が हात नधोएको हो?
 nereq	कसले औषधि खाएन, मलाई भन्नुहोस्।	誰が औषधि नखाएको हो? मलाई भन्नुहोस्।
 nereq	कसलाई पानी दिनुभएन?	誰に पानी नदिएको हो?
@@ -13555,7 +13562,7 @@ nereq	को आएको छैन, भन्नुहोस्।	誰がまだ
 nereq	को आएको छैन?	誰がまだ नआएको हो?
 nereq	कसले सही गरेको छैन?	誰が हस्ताक्षर नगरेको हो?
 nereq	सही गर्न बिर्सनुभयो।	हस्ताक्षर गर्न बिर्सनुभयो।
-nereq	यहाँ सही गर्नुहोस्।	यहाँ सही गर्नुहोस्।
+nereq	यहाँ सही गर्नुहोस्।	यहाँ 署名 गर्नुहोस्।
 nereq	दुखे पनि खानुभयो।	दुखेको भए पनि खानुभयो।
 nereq	थाके पनि काम गर्नुपर्छ।	थाके पनि काम गर्नुपर्छ।
 nereq	मन नलागे पनि खानुहोस्।	खान मन नलागे पनि खानुहोस्।
@@ -13641,7 +13648,7 @@ nereq	कोपरा खन्याइदिनुहोस्।	कोपर
 nereq	पाइन्टमै भयो।	पाइन्टमै 失禁 भयो।
 nereq	ढाड चिलायो, कन्याइदिनुहोस्।	ढाड かゆい छ, 掻いて दिनुहोस्।
 nereq	सास फेर्दा घ्यारघ्यार आउँछ।	सास फेर्दा ゼーゼー आवाज आउँछ।
-nereq	रिंगटा लाग्यो, सुताइदिनुहोस्।	रिंगटा लाग्यो, उहाँलाई 寝かせて दिनुहोस्।
+nereq	रिंगटा लाग्यो, सुताइदिनुहोस्।	रिंगटा लाग्यो। उहाँलाई 寝かせて दिनुहोस्।
 nereq	उहाँलाई सुताइदिनुहोस्।	उहाँलाई 寝かせて दिनुहोस्।
 nereq	मुखमा भात राखिराख्नुहुन्छ, निल्नुहुन्न।	मुखमा भात राखिराख्नुहुन्छ, तर निल्नुहुन्न।
 nereq	तनाकाजी बोल्नुहुन्न।	तनाकाजीले बोल्नुहुन्न।
@@ -13749,8 +13756,8 @@ visaid	Tôi cho chị Hoa mượn 3000 yên.	Chị Hoa đã vay 3000 yên từ t
 visaid	Bà Suzuki xin em một cốc nước.	Bà Suzuki đã xin tôi một cốc nước.
 visaid	Anh Tuấn xin em địa chỉ.	Anh Tuấn đã hỏi tôi địa chỉ.
 visaid	Bà Suzuki hỏi em mấy giờ tắm.	Bà Suzuki đã hỏi tôi mấy giờ tắm.
-visaid	Chị Hoa hỏi em có rảnh không.	Chị Hoa đã hỏi tôi là có rảnh không.
-visaid	Em hỏi bà Suzuki có lạnh không.	Tôi đã hỏi bà Suzuki là có lạnh không.
+visaid	Chị Hoa hỏi em có rảnh không.	Chị Hoa hỏi em là em có rảnh không.
+visaid	Em hỏi bà Suzuki có lạnh không.	Em đã hỏi bà Suzuki là có lạnh không.
 visaid	Em hỏi chị Hoa mấy giờ xong.	Em hỏi chị Hoa mấy giờ xong.
 visaid	Cháu hỏi ông Kato ngủ được không.	Tôi đã hỏi ông Kato là ngủ được không.
 visaid	Em hỏi bác sĩ có được tắm không.	Tôi đã hỏi bác sĩ là có được tắm không.
@@ -14068,7 +14075,7 @@ own	ne	ja	तनाकाजीले बेलुकाको औषधि म�
 nereq	मैले औषधि मात्र खाएको छैन।	मैले औषधि मात्र नखाएको छ।
 visaid	Bác sĩ nhờ em nói lại với bà.	Bác sĩ bảo tôi là hãy truyền đạt lại điều này cho bác.
 visaid	Bác ăn hết rồi, còn mỗi canh chưa uống.	Bác ăn hết rồi, chỉ có món canh chưa uống.
-visaid	Thuốc chiều của bác để ở đâu?	夕方の薬 của bác để ở ở đâu?
+visaid	Thuốc chiều của bác để ở đâu?	夕方の薬 của bác để ở đâu?
 visaid	Em quên phát thuốc tối.	Em quên phát 夜の薬.
 visaid	Thuốc tối bác Sato uống rồi ạ.	夜の薬 bác Sato uống rồi ạ.
 visaid	Thuốc trưa hết rồi.	昼の薬 hết rồi.
@@ -14257,20 +14264,20 @@ visaid	Em trở mình cho ông rồi.	Em làm 体位変換 cho ông rồi.
 visaid	Khóa phanh xe lăn chưa?	Đã khóa phanh xe lăn chưa?
 visaid	Em dìu ông vào nhà vệ sinh.	Tôi dìu ông vào nhà vệ sinh.
 visaid	Bác tự rút kim truyền ra rồi.	Bác đã tự rút 点滴 ra.
-visaid	Thay bỉm cho bà giúp em.	Hãy thay tã cho bà.
+visaid	Thay bỉm cho bà giúp em.	Hãy thay tã cho bà giúp em.
 visaid	Em thụt cho bác rồi ạ.	Em 浣腸 cho bác rồi ạ.
-visaid	Bôi kem dưỡng cho bác nhé.	Bôi kem dưỡng ẩm cho bác nhé.
+visaid	Bôi kem dưỡng cho bác nhé.	Hãy bôi kem dưỡng ẩm cho bác nhé.
 visaid	Bác nuốt không trôi.	Bác không nuốt được.
 visaid	Bác thèm ngọt.	Bác thèm đồ ngọt.
 visaid	Đeo tạp dề vào đi em.	Em hãy đeo tạp dề vào.
 visaid	Tráng cốc giúp em.	Hãy rửa cốc.
 visaid	Bật đèn ngủ lên.	Bật 常夜灯 lên.
-visaid	Nhỏ mũi cho bác.	Dùng 点鼻薬 cho bác.
+visaid	Nhỏ mũi cho bác.	Hãy dùng 点鼻薬 cho bác.
 visaid	Đi giày vào đi ông.	Ông hãy đi giày vào.
 visaid	Bác nhích sang bên này.	Bác hãy nhích sang bên này.
 visaid	Bác co chân lên.	Bác hãy co chân lên.
 visaid	Bác duỗi chân ra.	Bác hãy duỗi chân ra.
-visaid	Bác nhấc mông lên.	Bác hãy nhấc mông lên.
+visaid	Bác nhấc mông lên.	Bác hãy nhấc お尻 lên.
 visaid	Bác há miệng ra.	Bác hãy há miệng ra.
 visaid	Bác ngậm miệng lại.	Bác hãy ngậm miệng lại.
 visaid	Bác cúi đầu xuống.	Bác hãy cúi đầu xuống.
@@ -14281,8 +14288,8 @@ visaid	Bác đi nặng rồi.	Bác đi ngoài rồi.
 visaid	Bác đi nhẹ rồi.	Bác đi tiểu rồi.
 visaid	Thông tiểu cho bác.	Hãy làm 導尿 cho bác.
 visaid	Xả túi nước tiểu giúp em.	Hãy xả túi nước tiểu.
-visaid	Rửa đít cho bác.	Rửa mông cho bác.
-visaid	Bôi phấn rôm cho bác.	Bôi ベビーパウダー cho bác.
+visaid	Rửa đít cho bác.	Hãy rửa mông cho bác.
+visaid	Bôi phấn rôm cho bác.	Hãy bôi ベビーパウダー cho bác.
 visaid	Bác bị gù lưng.	Bác bị 円背.
 visaid	Bác quậy cả đêm.	Bác làm ồn cả đêm.
 visaid	Bác thức trắng đêm.	Bác không ngủ cả đêm.
@@ -14426,13 +14433,13 @@ visaid	Thay ga giường.	Thay ga trải giường.
 visaid	Trở mình cho bà chưa?	Làm 体位変換 cho bà chưa?
 visaid	Khóa bánh xe lại đi.	Hãy khóa phanh xe lăn đi.
 visaid	Khóa phanh lại nhé.	Hãy khóa phanh.
-visaid	Đưa vịt cho bác.	Đưa cho bác 尿器.
-visaid	Lấy vịt cho bác Tanaka.	Lấy cho bác Tanaka 尿器.
+visaid	Đưa vịt cho bác.	Đưa 尿器 cho bác.
+visaid	Lấy vịt cho bác Tanaka.	Hãy mang 尿器 đến cho bác Tanaka.
 visaid	Bác ngứa, gãi giúp với.	Bác ngứa, 掻いて cho bác.
 visaid	Gãi lưng cho bác.	掻いて lưng cho bác.
 visaid	Bác bị hụt chân ở cầu thang.	Bác đã 踏み外し bậc thang.
 visaid	Bác ăn được hai miếng.	Bác đã ăn hai miếng.
-visaid	Rửa kẽ ngón chân cho bác.	Rửa 足の指の間 cho bác.
+visaid	Rửa kẽ ngón chân cho bác.	Hãy rửa 足の指の間 cho bác.
 visaid	Bác đuổi em về.	Tôi bị bác ấy đuổi về.
 visaid	Hôm nay em xin về sớm ạ.	Hôm nay cho em về sớm được không ạ?
 visaid	Bác thích đánh cờ.	Bác thích chơi 将棋.
@@ -14480,7 +14487,7 @@ nereq	को आज आउनुभएको छ?	आज 誰が आउनुभ�
 nereq	आज बिहान को आयो?	आज बिहान 誰が आयो?
 nereq	आज को खाना राम्रो छ।	आजको खाना राम्रो छ।
 nereq	आज को काम सकियो।	आजको काम सकियो।
-nereq	राति को बस्छ	राति 誰が बस्छ
+nereq	राति को बस्छ	राति 誰が बस्छ?
 nereq	आज राति को बस्नुहुन्छ?	आज राति 誰が 泊まり?
 nereq	भोलि राति को बस्ने?	भोलि राति 誰が 泊まり?
 nereq	को भोलि बिदा हो?	भोलि 誰が बिदा हो?
@@ -14642,7 +14649,7 @@ nereq	को पर्सि छुट्टी हो	पर्सि 誰が �
 nereq	को भोलि छुट्टीमा हुनुहुन्छ?	भोलि 誰が छुट्टीमा हुनुहुन्छ?
 nereq	को भोलि छुट्टीमा हुनुहुन्छ	भोलि 誰が छुट्टीमा हुनुहुन्छ?
 nereq	हिजो राति को बस्नुभयो?	हिजो राति 誰が 泊まり?
-nereq	हिजो राति को बस्नुभयो	हिजो राति 誰が बस्नुभयो
+nereq	हिजो राति को बस्नुभयो	हिजो राति 誰が बस्नुभयो?
 nereq	अस्ति को बिदा थियो?	अस्ति 誰が बिदा थियो?
 nereq	अस्ति को बिदा थियो	अस्ति 誰が बिदा थियो?
 visaid	Mấy hôm rồi bác Tanaka không ăn gì.	Mấy hôm nay bác Tanaka không ăn gì.
@@ -14667,7 +14674,7 @@ visaid	Anh có điện thoại.	Có điện thoại gọi cho anh.
 visaid	anh có điện thoại	có điện thoại gọi cho anh.
 visaid	Cô Hoa có điện thoại ạ.	Có điện thoại gọi cho cô Hoa ạ.
 visaid	cô hoa có điện thoại ạ	có điện thoại gọi cho cô Hoa.
-visaid	Điện thoại của chị Lan đâu?	Điện thoại của chị Lan đâu?
+visaid	Điện thoại của chị Lan đâu?	Điện thoại của chị Lan ở đâu?
 visaid	điện thoại của chị lan đâu	điện thoại của chị Lan đâu
 visaid	Bà khó chịu với em lắm.	Bà ấy khó chịu với tôi lắm.
 visaid	bà khó chịu với em lắm	bà ấy khó chịu với tôi lắm
@@ -14694,16 +14701,16 @@ visaid	Uống thuốc trước hay sau khi ăn?	Uống thuốc trước hay sau 
 visaid	uống thuốc trước hay sau khi ăn	uống thuốc trước hay sau khi ăn
 visaid	Đi xe lăn hay đi bộ?	Đi xe lăn hay đi bộ?
 visaid	đi xe lăn hay đi bộ	đi xe lăn hay đi bộ
-visaid	Bà lạnh, đắp thêm chăn.	Bà lạnh, đắp thêm chăn.
-visaid	Bác nằm lệch rồi, chỉnh lại.	Bác nằm lệch rồi, chỉnh lại.
-visaid	Ông nóng, bật quạt lên.	Ông nóng, bật quạt lên.
+visaid	Bà lạnh, đắp thêm chăn.	Bà lạnh, hãy đắp thêm chăn.
+visaid	Bác nằm lệch rồi, chỉnh lại.	Bác nằm lệch rồi, hãy chỉnh lại.
+visaid	Ông nóng, bật quạt lên.	Ông nóng, hãy bật quạt lên.
 visaid	ông nóng bật quạt lên	ông nóng. Bật quạt lên
-visaid	Tã ướt rồi, thay tã mới.	Tã ướt rồi, thay tã mới.
+visaid	Tã ướt rồi, thay tã mới.	Tã ướt rồi, hãy thay tã mới.
 visaid	tã ướt rồi thay tã mới	tã ướt rồi. Thay tã mới
-visaid	Áo bẩn rồi, thay áo khác.	Áo bẩn rồi, thay áo khác.
+visaid	Áo bẩn rồi, thay áo khác.	Áo bẩn rồi, hãy thay áo khác.
 visaid	áo bẩn rồi thay áo khác	áo bẩn rồi. Thay áo khác
-visaid	Bà run, lấy chăn đắp cho bà.	Bà run, lấy chăn đắp cho bà.
-visaid	bà run lấy chăn đắp cho bà	bà run. Lấy chăn đắp cho bà
+visaid	Bà run, lấy chăn đắp cho bà.	Bà run, hãy lấy chăn đắp cho bà.
+visaid	bà run lấy chăn đắp cho bà	bà run. Hãy lấy chăn đắp cho bà
 visaid	Hai ngày rồi ông không đi tiểu.	Hai ngày rồi ông không đi tiểu.
 visaid	hai ngày rồi ông không đi tiểu	hai ngày rồi ông không đi tiểu
 visaid	Sáu tiếng rồi bà chưa đi tiểu.	Bà chưa đi tiểu suốt sáu giờ đồng hồ rồi.
@@ -14765,7 +14772,7 @@ visaid	gối lệch rồi chỉnh lại đi	gối lệch rồi. Hãy chỉnh l�
 visaid	bác nóng quá mở cửa ra	bác nóng quá. Mở cửa ra
 visaid	bác nóng quá bỏ chăn ra đi	bác nóng quá. Hãy bỏ chăn ra đi
 visaid	bác nóng trong người không ngủ được	bác nóng trong người không ngủ được
-visaid	bác đói lấy cháo cho bác ăn	bác đói. Hãy mang cháo đến cho bác ăn
+visaid	bác đói lấy cháo cho bác ăn	bác đói. Hãy lấy cháo rồi cho bác ăn
 visaid	nước nóng lấy ở đâu	nước nóng lấy ở đâu
 visaid	khăn ấm đắp lên chân cho bác	khăn ấm đắp lên chân cho bác
 visaid	bác tự mở cửa ra	bác tự mở cửa ra
@@ -14783,15 +14790,15 @@ visaid	Ca sau còn ai chưa đến?	次のシフトの人で ai vẫn chưa đ�
 visaid	bao giờ có kết quả thì báo em nhé	khi nào có kết quả thì hãy báo cho tôi biết nhé
 visaid	Bao giờ thì xong?	Khi nào thì xong?
 visaid	bao giờ bác cũng dậy sớm	bao giờ bác cũng dậy sớm
-visaid	Bà lạnh tay, lấy găng cho bà.	Bà bị lạnh tay, lấy găng cho bà.
+visaid	Bà lạnh tay, lấy găng cho bà.	Bà bị lạnh tay, hãy lấy găng cho bà.
 visaid	bác lẫn rồi đừng cãi bác	bác bị 認知症 nên đừng cãi lại
 visaid	bà mệt bỏ bữa tối	bà mệt bỏ bữa tối
 visaid	ông đau bỏ thuốc rồi	ông đau bỏ thuốc rồi
 visaid	bà đau bật khóc	bà đau bật khóc
 visaid	bác nóng mặc kệ bác	bác nóng mặc kệ bác
-visaid	bà đau bụng lấy túi chườm cho bà	bà đau bụng. Lấy túi chườm cho bà
-visaid	ông mệt người dọn giường cho ông nằm	ông mệt người. Dọn giường cho ông nằm
-visaid	bác tanaka lạnh lấy thêm chăn cho bác	bác Tanaka lạnh. Lấy thêm chăn cho bác
+visaid	bà đau bụng lấy túi chườm cho bà	bà đau bụng. Hãy lấy túi chườm cho bà
+visaid	ông mệt người dọn giường cho ông nằm	ông mệt người. Hãy dọn giường cho ông nằm
+visaid	bác tanaka lạnh lấy thêm chăn cho bác	bác Tanaka lạnh. Hãy lấy thêm chăn cho bác
 visaid	ca sau ai làm	次のシフト ai làm
 visaid	ca sáng có mấy người	朝のシフト có mấy người
 visaid	để em xem lại	em sẽ xem lại
@@ -14858,7 +14865,7 @@ visaid	sếp cho em về trước rồi	sếp đã cho tôi về trước rồi
 visaid	bác uống hết sữa rồi mỗi cơm là chưa ăn	bác uống hết sữa rồi. Chỉ có cơm là chưa ăn
 visaid	ông ấy nhờ em nói lại với bác	ông ấy bảo tôi là hãy truyền đạt lại điều này cho bác
 visaid	y tá nhờ em gọi chị lan	y tá bảo tôi là hãy gọi chị Lan đến
-visaid	thuốc chiều của bác để ở đâu	夕方の薬 của bác để ở ở đâu
+visaid	thuốc chiều của bác để ở đâu	夕方の薬 của bác để ở đâu
 visaid	cho bác yamada uống thuốc chiều chưa	cho bác Yamada uống 夕方の薬 chưa
 visaid	thuốc tối qua còn thừa	昨夜の薬 còn thừa
 visaid	bác không muốn uống thuốc chiều	bác không muốn uống 夕方の薬
@@ -15149,7 +15156,7 @@ viread	bà ngã trong nhà vệ sinh	Bà ngã trong nhà vệ sinh.
 viread	huyết áp 150 trên 90	Huyết áp là 150/90 mmHg.
 viread	bác sốt 38 độ	Bác sốt 38 độ.
 viread	em không biết ai làm	em không biết ai làm
-viread	xem bác có sốt không	xem bác có sốt không
+viread	xem bác có sốt không	Hãy xem bác có sốt không.
 viread	không ai thấy bà ngã	không ai thấy bà ngã
 viread	ai cũng mệt	ai cũng mệt
 viread	bác không ăn gì cả	bác không ăn gì cả
@@ -15171,22 +15178,22 @@ viread	ông nóng bật quạt lên	Ông nóng. Bật quạt lên.
 viread	bác nóng bật máy lạnh lên	Bác nóng. Bật điều hòa lên.
 viread	bác mệt để bác nghỉ	Bác mệt để bác nghỉ.
 viread	bà đau đừng đụng vào	Bà đau. Đừng đụng vào.
-viread	bà run lấy chăn đắp cho bà	Bà run. Lấy chăn đắp cho bà.
+viread	bà run lấy chăn đắp cho bà	Bà run. Hãy lấy chăn đắp cho bà.
 viread	bác nằm lệch chỉnh lại	Bác nằm lệch. Hãy chỉnh lại tư thế.
 viread	bác nằm lệch rồi chỉnh lại	Bác nằm lệch rồi. Hãy chỉnh lại tư thế.
 viread	bác nằm lệch rồi chỉnh lại đi	Bác nằm lệch rồi. Hãy chỉnh lại tư thế.
 viread	bác ngồi lệch rồi kéo lại	Bác ngồi lệch rồi. Kéo lại.
 viread	bà nằm lệch gối rồi chỉnh lại giúp em	Bà nằm lệch gối rồi chỉnh lại giúp em.
 viread	gối lệch rồi chỉnh lại đi	Gối lệch rồi. Hãy chỉnh lại đi.
-viread	chăn rơi rồi đắp lại cho bác	Chăn bị rơi xuống đất rồi. Đắp lại cho bác.
+viread	chăn rơi rồi đắp lại cho bác	Chăn bị rơi xuống đất rồi. Hãy đắp lại cho bác.
 viread	bác nóng quá mở cửa ra	Bác nóng quá. Mở cửa ra.
 viread	bác nóng quá bỏ chăn ra đi	Bác nóng quá. Hãy bỏ chăn ra đi.
 viread	bác nóng tính lắm đừng cãi	Bác nóng tính lắm. Đừng cãi lại.
 viread	bác nóng trong người không ngủ được	Bác nóng trong người không ngủ được.
-viread	bác lạnh chân lấy tất cho bác	Bác bị lạnh chân. Hãy mang tất đến cho bác.
+viread	bác lạnh chân lấy tất cho bác	Bác bị lạnh chân. Hãy lấy tất cho bác.
 viread	bà lạnh lùng với em lắm	Bà ấy lạnh lùng với tôi lắm.
-viread	bác khát lấy nước cho bác	Bác khát. Hãy mang nước đến cho bác.
-viread	bác đói lấy cháo cho bác ăn	Bác đói. Hãy mang cháo đến cho bác ăn.
+viread	bác khát lấy nước cho bác	Bác khát. Hãy lấy nước cho bác.
+viread	bác đói lấy cháo cho bác ăn	Bác đói. Hãy lấy cháo rồi cho bác ăn.
 viread	nước nóng mở bên nào	Nước nóng mở bên nào?
 viread	nước nóng lấy ở đâu	Nước nóng lấy ở đâu?
 viread	khăn ấm đắp lên chân cho bác	Khăn ấm đắp lên chân cho bác.
@@ -15207,7 +15214,7 @@ viread	bao giờ xong thì gọi em nhé	khi nào xong thì gọi em nhé
 viread	bao giờ có kết quả thì báo em nhé	khi nào có kết quả thì hãy báo cho tôi biết nhé
 viread	bao giờ thì xong	bao giờ thì xong
 viread	bao giờ bác cũng dậy sớm	bao giờ bác cũng dậy sớm
-viread	bà lạnh tay lấy găng cho bà	Bà bị lạnh tay. Lấy găng cho bà.
+viread	bà lạnh tay lấy găng cho bà	Bà bị lạnh tay. Hãy lấy găng cho bà.
 viread	gối lệch rồi chỉnh lại	Gối lệch rồi. Chỉnh lại.
 viread	bác lẫn rồi đừng cãi bác	Bác bị 認知症 nên đừng cãi lại.
 viread	bà mệt bỏ ăn	Bà mệt bỏ ăn.
@@ -15217,10 +15224,10 @@ viread	bác đau kéo dài mấy ngày nay	bác đau kéo dài mấy ngày nay
 viread	bà đau lấy tay ôm bụng	Bà đau lấy tay ôm bụng.
 viread	bà đau bật khóc	Bà đau bật khóc.
 viread	bác nóng mặc kệ bác	Bác nóng mặc kệ bác.
-viread	bác đau đầu lấy thuốc cho bác	Bác đau đầu. Lấy thuốc cho bác.
-viread	bà đau bụng lấy túi chườm cho bà	Bà đau bụng. Lấy túi chườm cho bà.
-viread	ông mệt người dọn giường cho ông nằm	Ông mệt người. Dọn giường cho ông nằm.
-viread	bác tanaka lạnh lấy thêm chăn cho bác	Bác Tanaka lạnh. Lấy thêm chăn cho bác.
+viread	bác đau đầu lấy thuốc cho bác	Bác đau đầu. Hãy lấy thuốc cho bác.
+viread	bà đau bụng lấy túi chườm cho bà	Bà đau bụng. Hãy lấy túi chườm cho bà.
+viread	ông mệt người dọn giường cho ông nằm	Ông mệt người. Hãy dọn giường cho ông nằm.
+viread	bác tanaka lạnh lấy thêm chăn cho bác	Bác Tanaka lạnh. Hãy lấy thêm chăn cho bác.
 viread	bác buồn đi vệ sinh quá	Bác buồn đi vệ sinh quá.
 viread	bác thấy buồn đi ngoài à	Bác có 便意 à?
 viread	tôi buồn tiểu	Tôi muốn đi tiểu.
@@ -15294,12 +15301,12 @@ viread	bác đi tiểu mấy lần rồi	bác đi tiểu bao nhiêu lần rồi
 viread	đêm qua bà đi tiểu mấy lần	Đêm qua bà đi tiểu mấy lần?
 viread	hôm nay bác ị mấy lần rồi	hôm nay bác đi ngoài bao nhiêu lần rồi
 viread	em lau người cho bác rồi ạ	Em đã lau người cho bác rồi ạ.
-viread	sấy tóc cho bà giúp em	Hãy sấy tóc cho bà.
+viread	sấy tóc cho bà giúp em	Hãy sấy tóc cho bà giúp em.
 viread	em phơi khăn rồi ạ	Em phơi khăn rồi ạ.
 viread	trở người cho bác hai tiếng một lần	Làm 体位変換 cho bác cứ hai tiếng một lần.
 viread	kê cao đầu giường lên	Nâng cao đầu giường lên.
 viread	kéo rèm lại giúp em	Hãy kéo rèm lại.
-viread	cài khuy áo cho bà	Cài khuy áo cho bà.
+viread	cài khuy áo cho bà	Hãy cài ボタン cho bà.
 viread	em khóa bánh xe rồi	Em đã khóa phanh xe lăn rồi.
 viread	đỡ lưng cho bác	Hãy 支えて lưng cho bác.
 viread	rút dây điện ra	Rút dây điện ra.
@@ -15310,14 +15317,14 @@ viread	lắp răng giả vào giúp bác	Lắp răng giả vào giúp bác.
 viread	bác khạc đờm ra đi	Bác hãy khạc đờm ra đi.
 viread	bác bị nấc cụt	Bác bị nấc cụt.
 viread	bác rặn mà không ra	Bác rặn mà không ra.
-viread	thay bỉm cho bà giúp em	Hãy thay tã cho bà.
+viread	thay bỉm cho bà giúp em	Hãy thay tã cho bà giúp em.
 viread	đổ bô giúp em	Hãy đổ bô.
 viread	miếng lót ướt rồi	Miếng lót ướt rồi.
 viread	bác đi tiểu rồi màu hơi đậm	Bác đi tiểu rồi. Màu hơi đậm.
 viread	bác đi được một ít thôi	Bác đi được một ít thôi.
 viread	em thụt cho bác rồi ạ	Em 浣腸 cho bác rồi ạ.
-viread	bôi kem dưỡng cho bác nhé	Bôi kem dưỡng ẩm cho bác nhé.
-viread	mông bác đỏ lên rồi	Mông bác đỏ lên rồi.
+viread	bôi kem dưỡng cho bác nhé	Hãy bôi kem dưỡng ẩm cho bác nhé.
+viread	mông bác đỏ lên rồi	お尻 bác đỏ lên rồi.
 viread	vết loét khô rồi	Vết loét khô rồi.
 viread	môi bác tím tái	Môi bác đã chuyển sang màu tím.
 viread	bác vã mồ hôi	Bác ra rất nhiều mồ hôi.
@@ -15348,7 +15355,7 @@ viread	dư một viên	Dư một viên.
 viread	bác dị ứng thuốc này	Bác dị ứng thuốc này.
 viread	xịt mũi cho bác	Xịt mũi cho bác.
 viread	rơ lưỡi cho bác	Vệ sinh lưỡi cho bác.
-viread	cắt móng chân cho bác	Cắt móng chân cho bác.
+viread	cắt móng chân cho bác	Hãy cắt 足の爪 cho bác.
 viread	thay áo cho bác mặc tay đau trước	Thay áo cho bác hãy mặc áo từ bên bị đau trước.
 viread	mang tất cho bác	Mang tất cho bác.
 viread	đội mũ cho bác	Đội mũ cho bác.
@@ -15394,7 +15401,7 @@ viread	bác bị mất nước	Bác bị mất nước.
 viread	bác bị hóc xương cá	Bác bị hóc xương cá.
 viread	bác ăn xong ngồi một lúc rồi hãy nằm	Bác ăn xong ngồi một lúc rồi hãy nằm.
 viread	tráng ống bằng nước ấm	Tráng ống bằng nước ấm.
-viread	dán lại ống thông mũi cho bác	Dán lại ống thông mũi cho bác.
+viread	dán lại ống thông mũi cho bác	Hãy dán lại ống thông mũi cho bác.
 viread	bác mòn hết răng rồi	Bác mòn hết răng rồi.
 viread	bác hôi miệng	Bác hôi miệng.
 viread	gối cao đầu cho bác	Gối cao đầu cho bác.
@@ -15456,9 +15463,9 @@ viread	ba ngày rồi bác chưa tiểu	Ba ngày rồi bác chưa tiểu.
 viread	bác đi tiểu rồi	Bác đi tiểu rồi.
 viread	hôm nay bác chưa đi tiểu	Hôm nay bác chưa đi tiểu.
 viread	hôm nay bác đi tiểu hai lần rồi	Hôm nay bác đi tiểu hai lần rồi.
-viread	thay tã cho bác	Thay tã cho bác.
+viread	thay tã cho bác	Hãy thay tã cho bác.
 viread	đỡ bác ngồi dậy	Hãy đỡ bác ngồi dậy.
-viread	rửa mặt cho bác	Rửa mặt cho bác.
+viread	rửa mặt cho bác	Hãy rửa mặt cho bác.
 viread	đưa bác đi vệ sinh	Đưa bác đi vệ sinh.
 viread	gọi y tá	Hãy gọi y tá.
 viread	cho bác ngồi dậy	Hãy 起こして cho bác.
@@ -15470,12 +15477,12 @@ viread	gấp đồ	Hãy gấp quần áo.
 viread	rửa bát	Rửa bát.
 viread	tháo răng giả ra	Tháo răng giả ra.
 viread	xả nước	Xả nước.
-viread	kiểm tra nhiệt độ nước	Kiểm tra nhiệt độ nước.
+viread	kiểm tra nhiệt độ nước	Hãy kiểm tra nhiệt độ nước.
 viread	kéo rèm	Kéo rèm.
 viread	khóa cửa	Hãy khóa cửa.
 viread	trở mình cho bà chưa	Làm 体位変換 cho bà chưa?
 viread	khóa phanh xe lăn chưa	Đã khóa phanh xe lăn chưa?
-viread	đưa vịt cho ông đi tiểu	Đưa cho ông 尿器.
+viread	đưa vịt cho ông đi tiểu	Đưa 尿器 cho ông.
 viread	bác chưa đi được bụng hơi cứng	Bác chưa đi ngoài được bụng hơi cứng.
 viread	gãi lưng cho bác	掻いて lưng cho bác.
 viread	bác vã mồ hôi lạnh	Bác toát mồ hôi lạnh.
@@ -18119,3 +18126,1598 @@ own	ja	vi	誰も田中さんの話を聞かなかったので、田中さんが�
 own	ja	vi	私が髪を洗いましょうか。	髪を洗=gội đầu
 own	ja	vi	髪の毛を乾かしてもいいですか。	髪の毛を乾か=sấy tóc
 own	ja	vi	頭を洗ってもいいですか。	頭を洗=gội đầu
+viin	Ống dẫn tiểu tuột rồi, báo y tá.	尿道カテーテル bị tuột rồi, hãy báo cho y tá.
+viin	ông ngã kiểm tra xem ông có đau ở đâu không	ông bị ngã, hãy kiểm tra xem ông có đau ở đâu không.
+viin	bà ngủ hay ngưng thở	bà hay ngừng thở khi ngủ
+nereq	चिनी घट्यो, जुस दिनुस्।	सुगर घट्यो। जुस 飲ませてあげてください।
+viin	xe lăn hết hơi để em bơm	xe lăn bị 空気が抜けた, em sẽ bơm
+viin	nhắn giúp chị là mai họp nhé	hãy nhắn là ngày mai có họp nhé
+viin	bà oka không bị lao bị viêm phổi	bà Oka không bị bệnh lao nhưng bị viêm phổi
+viin	bà bị điện giật ngắt cầu dao ngay	bà bị 感電した, hãy ngắt ブレーカー ngay
+viin	bà bỏng nước sôi xả nước lạnh vào tay	bà bị bỏng nước sôi, hãy dội nước lạnh lên tay
+viin	bà nuốt phải pin không được cho uống gì	bà lỡ nuốt nhầm pin, đừng cho bà uống gì cả
+viin	Bà ngậm cơm không nuốt, moi ra giúp em.	Bà ngậm cơm trong miệng mà không nuốt, hãy lấy ra khỏi miệng giúp em.
+viin	mai tập đi	ngày mai 歩行訓練
+nereq	कहिले उठाऊँ	उहाँलाई कहिले निद्राबाट उठाऊँ
+viin	mai thụt nhé	ngày mai 浣腸 nhé
+viin	mai là giỗ bà	ngày mai là 命日 của bà
+nereq	यो काम को गर्छ	यो काम 誰が गर्छ?
+nereq	धारो थुन्नुभयो	蛇口 बन्द गर्नुभयो
+viin	cái kéo đâu rồi	ハサミ ở đâu rồi
+viin	mua hương cho bà	hãy mua 線香 cho bà
+viin	đẩy xe không được	không đẩy được xe
+nereq	मलाई अडेस लाग्नुस्	मेरो शरीरमा 寄りかかってください
+viin	lấy máy sốc tim đi	hãy mang AED lại đây đi
+viin	ô để ngoài cửa nhé	hãy để cái ô ở ngoài cửa nhé
+viin	bố chị rất nhớ chị	お父様 rất nhớ あなた
+nereq	एक छाक औषधि छुट्यो	औषधि एक पटक 飲み忘れた
+viin	móng chân ông bị quặp	ông bị 巻き爪
+viin	xả nước lạnh vào chậu	hãy xả nước lạnh vào 洗面器
+viin	mắc quá bớt được không	đắt quá, bớt được không
+nereq	घाममा नबस्नुस् लू लाग्छ	日なた मा नबस्नुस् हिट स्ट्रोक हुन सक्छ
+viin	Thuốc trắng của bà đâu?	白い薬 của bà ở đâu?
+viin	xốc nách bà dậy giúp em	hãy 両脇を抱えて cho bà đứng dậy
+viin	mẹ chị bị sốt từ sáng nay	お母様 bị sốt từ sáng nay đến giờ
+viin	ngưng tim rồi ép tim ngay	bị ngừng tim rồi, hãy ép tim ngay
+viin	Bà mệt, trông bà giúp em.	Bà thấy mệt, hãy trông bà giúp em.
+viin	chân giả lỏng siết lại ốc	chân giả bị lỏng siết lại ネジ
+viin	thái hành tây cay mắt quá	cắt hành tây 目にしみる quá
+nereq	तलबमा रातको पैसा छुटेको छ	तलबमा 夜勤手当 आएको छैन
+viin	ông hỏi em có về quê không	ông đã hỏi em là có 帰省する không
+viin	lật người bà thấy đỏ ở mông	khi lật người bà, thấy có vết đỏ ở お尻
+viin	con mực này bắt đầu ươn rồi	con イカ này bắt đầu bị hỏng rồi
+nereq	काँध फुस्कियो हात नतान्नुस्	काँध 脱臼 भयो हात 引っ張らないでください
+viin	bà ăn ngon không em nấu đấy	bà ăn ngon không? Em đã nấu món này đấy
+viin	ăn tết xong em quay lại nhật	sau Tết Nguyên đán. Em quay lại Nhật Bản
+viin	kiểm tra xem bà có thở không	hãy kiểm tra xem bà có thở không.
+viin	bà đòi nhảy cửa sổ giữ bà lại	bà định 窓から飛び降りる, hãy giữ bà lại
+viin	ông va ống đồng vào cạnh giường	ông bị va すね vào cạnh giường
+nereq	छोरालाई डे केयरबाट लिन जानुपर्छ	छोरालाई लिन 保育園 जानुपर्छ
+viin	rác không cháy được vứt thứ mấy ạ	燃えないごみ vứt vào 何曜日 ạ
+viin	bà ngưng thở mấy giây rồi thở lại	bà bị ngừng thở mấy giây rồi thở lại
+viin	không làm được thì thôi để em làm	không làm được thì không cần làm đâu, em sẽ làm
+viin	Xe đạp ai để đây? Chắn hết lối đi.	Ai đã để xe đạp ở đây? Nó đang chắn hết lối đi.
+viin	Ga rò rồi, mở cửa sổ, đừng bật lửa.	ガスが漏れている rồi, hãy mở cửa sổ, đừng bật lửa.
+viin	cụ không thở nữa hô hấp nhân tạo đi	cụ đã ngừng thở. Hãy hô hấp nhân tạo đi
+viin	Chị hỏi em có về nước ăn Tết không.	Chị hỏi em là em có 旧正月に帰国する không.
+viin	người nhà bác đang tìm anh ở tầng một	người nhà bác đang あなたを探しています ở tầng 1
+viin	bà nuốt phải cúc áo đưa bà đi bệnh viện	bà lỡ nuốt nhầm ボタン. Hãy đưa bà đi bệnh viện
+viin	bà mất lúc 3 giờ sáng gia đình đang đến	bà mất lúc 3 giờ sáng, gia đình đang trên đường đến
+viin	máy tạo oxy tắt rồi đổi sang bình oxy ngay	máy tạo oxy bị tắt rồi. Hãy đổi sang bình oxy ngay
+viin	em nhắn với chị lan là ngày mai có họp nhé	em hãy nhắn với chị Lan là ngày mai có họp nhé
+viin	để em làm mẫu trước sau đó chị làm theo nhé	em sẽ làm trước cho chị xem, sau đó chị làm giống như vậy nhé
+viin	em nói tiếng nhật chưa giỏi chị thông cảm nhé	tiếng Nhật của em chưa giỏi. ご理解ください nhé
+viin	Bà xuống máu mặt xanh mét, cho bà nằm đầu thấp.	Bà bị tụt huyết áp mặt xanh mét, hãy cho bà nằm đầu thấp.
+viin	Bà Abe thích tắm nước nóng, ông Abe thích nước ấm.	Bà Abe thích お湯に入る, ông Abe thích ぬるま湯.
+viin	bà mới đặt máy tạo nhịp không được chụp cộng hưởng từ	bà mới đặt máy tạo nhịp nên không được chụp MRI
+viin	Tiền phòng tháng này em đóng trễ vài ngày được không ạ?	家賃 tháng này em 数日遅れて払っても có được không ạ?
+viin	lần sau đến thăm chị mang giúp đôi giày vừa chân bác nhé	lần sau đến thăm chị hãy mang đôi giày vừa cỡ chân của bác đến nhé
+nereq	को आयो?	誰が आयो?
+nereq	लाइन गयो	停電 भयो
+nereq	यो को हो?	यो मान्छे को हो?
+nereq	को जान्छ?	誰が जाने?
+viin	bà say xe	bà bị 車酔い
+viin	đỡ bà dậy	hãy đỡ bà dậy
+nereq	बिजुली आयो	बत्ती आयो
+viin	mai mưa to	ngày mai mưa to
+viin	Ngưng thở.	Bị ngừng thở rồi.
+viin	Ngưng tim!	Bị ngừng tim rồi!
+nereq	ढोका थुनेँ	ढोका बन्द गरेँ
+viin	bà bốc phân	bà 便をいじる
+viin	có mùi khét	có 焦げ臭い匂い
+viin	mai bỏ băng	ngày mai tháo băng
+viin	đỡ cụ ra xe	hãy 支えて cụ lên xe
+viin	bà kêu nhột	bà kêu くすぐったい
+viin	mai giỗ ông	mai 命日 của ông
+nereq	सुतक सकियो।	忌み期間 सकियो।
+nereq	पञ्जा पुगेन	पञ्जा पर्याप्त छैन
+nereq	सिसी फुट्यो	ガラスびん फुट्यो
+nereq	भात उब्रियो	भात 余りました
+nereq	बाफ लिनुभयो	吸入 गर्नुभयो
+viin	tới lượt ai	đến lượt ai
+nereq	जुठो नखानुस्	食べ残し नखानुस्
+nereq	अचानो कहाँ छ	まな板 कहाँ छ
+nereq	पेट बिग्रियो	पेट खराब भयो
+viin	aed để ở đâu	AED để ở đâu
+viin	nói chậm lại	hãy nói chậm lại
+viin	ông say sóng	ông bị 船酔い
+nereq	धक नमान्नुस्	遠慮しないでください
+viin	mai tháo bột	ngày mai tháo ギプス
+nereq	साङ्लो मारेँ	ゴキブリ मारेँ
+viin	nói nhỏ thôi	hãy nói nhỏ thôi
+nereq	टिस्यु सकियो	ティッシュ सकियो
+nereq	कुर्सी कडा छ	कुर्सी 硬い छ
+nereq	पेट बटारिन्छ	お腹が差し込むように痛みます
+viin	khâu năm mũi	khâu 5針
+nereq	सावर लिनुभयो	शावर लिनुभयो
+nereq	भात साह्रो छ	भात 硬い छ
+nereq	सुप सर्कियो।	汁でむせ गर्नुभयो।
+nereq	गेट थुनेको छ	गेट बन्द गरेको छ
+viin	khâu bảy mũi	khâu 7針
+viin	bếp đang bật	bếp đang 火がついている
+viin	nước sôi rồi	nước đã sôi rồi
+nereq	हरेस नखानुस्	あきらめないでください
+nereq	म ढोका थुन्छु	म ढोका बन्द गर्छु
+viin	mai liên hoan	ngày mai có 懇親会
+nereq	म हरेस खान्नँ	म あきらめません
+nereq	ताप्के तातो छ	フライパン तातो छ
+nereq	कसले उठाइदिने	उहाँलाई कसले उठाइदिने
+nereq	चट्याङ पर्‍यो	雷 पर्‍यो
+nereq	एमसीबी झर्‍यो	ブレーカーが落ちました
+nereq	मलाई बस लाग्छ	मलाई 車酔い लाग्छ
+viin	Mạch vẫn còn.	Vẫn còn mạch.
+viin	canh nhạt quá	スープ nhạt quá
+viin	cúc áo bị đứt	ボタンが取れた
+nereq	एमसीबी कहाँ छ	ブレーカー कहाँ छ
+viin	bà thở hắt ra	bà đã thở hắt ra một hơi
+viin	cô em ở hà nội	おば của em ở Hà Nội
+viin	chú em ở osaka	おじ của em ở osaka
+nereq	उहाँ भेटिनुभयो	उहाँ 見つかりました
+nereq	पानी परे नजाऔँ	पानी पर्यो भने नजाऔँ
+viin	sữa này ôi rồi	sữa này bị hỏng rồi
+nereq	चाबी को सँग छ?	चाबी कोसँग छ?
+nereq	कोठा बढार्नुस्	कोठा ほうきで掃いてください
+viin	Chụp phim rồi.	Chụp X-quang rồi.
+viin	bà ngại nhờ em	bà ngại không muốn nhờ em
+nereq	टिकट काट्नुभयो	टिकट किन्नुभयो
+viin	mai là thứ mấy	ngày mai là 何曜日
+nereq	ढोका नथुन्नुस्	ढोका बन्द नगर्नुस्
+nereq	भोलि को जान्छ?	भोलि 誰が जान्छ?
+nereq	आँखा नमिच्नुस्	目をこすらないでください
+viin	tay bà bị chai	tay bà bị たこができている
+nereq	गमले टाँस्नुस्	のりで टाँस्नुस्
+nereq	जुत्ता कस्सियो	जुत्ता きついです
+nereq	भोलि आँधी आउँछ	भोलि 嵐 आउँछ
+viin	bà bị lở miệng	bà bị 口内炎
+nereq	बसको पास सकियो	बसको पासको म्याद सकियो
+viin	bà mới có chắt	bà mới có ひ孫
+nereq	कसले नुहाइदिने	उहाँलाई नुहाउन कसले मद्दत गर्नुपर्छ
+nereq	टाउको टन्किन्छ	टाउको ずきずき痛みます
+viin	phòng bà ở đâu	phòng của おばあさん ở đâu
+viin	Đỡ bà dậy mau.	Hãy đỡ bà dậy ngay.
+nereq	बिजुली चम्कियो	稲妻が光った
+nereq	धक मान्नुहुन्छ	遠慮しています
+viin	bác em đang ốm	親戚 của em đang ốm
+viin	ép tim mệt lắm	hãy ép tim mệt lắm
+nereq	राति ठेस लाग्छ	राति つまずきます
+nereq	मैले फोन खसालेँ	मैले फोन 落としました
+nereq	औषधि नखसाल्नुस्	औषधि 落とさないでください
+viin	Ai gọi cấp cứu?	Ai đã gọi cấp cứu?
+viin	bà đang thở máy	bà đang dùng 人工呼吸器
+viin	mợ của em bị ốm	おば của em bị ốm
+viin	tã để trong kho	tã đang ở trong kho
+nereq	यो गिलास जुठो छ	यो गिलास 使用済みです
+viin	bà thích tô màu	bà thích 塗り絵
+nereq	नयाँ सिम चाहियो	नयाँ SIMカード चाहिन्छ
+viin	mai ngừng thuốc	ngày mai ngừng uống thuốc
+nereq	डाइपर स्टोरमा छ	डाइपर 倉庫 मा छ
+nereq	पेट बिग्रिएको छ	पेट खराब भएको छ
+viin	bật cầu dao lên	hãy bật ブレーカー lên
+viin	ba người bị cúm	ba người bị bệnh cúm
+viin	bà bị nhột chân	bà bị くすぐったい ở chân
+nereq	टर्च बालिदिनुस्	टर्च लाइट बालिदिनुस्
+nereq	नातिले बुटी दिए	नातिले お守り दिए
+nereq	तरकारी तताउनुस्	おかず तताउनुस्
+nereq	खीर खुवाइदिनुस्	खीर खान मद्दत गर्नुस्
+viin	em mới đính hôn	em mới 婚約した
+viin	em đang có tang	em đang 喪中
+nereq	चिया नखसाल्नुस्	चिया こぼさないでください
+viin	trông bà hộ tôi	hãy trông bà
+viin	Bác ăn qua ống.	Bác đang dùng 経管栄養.
+nereq	चरा कराइरहेको छ	चरा 鳴いています
+nereq	आमा को फोन आयो?	आमाको फोन आयो?
+viin	Bà thở dốc lên.	Bà thở dốc.
+viin	ông làm đổ canh	ông làm đổ スープ
+viin	vẫn còn dư chấn	vẫn còn 余震
+viin	em bắt được mạch	đã có mạch đập
+viin	áo bà bị đứt cúc	áo bà ボタンが取れた
+nereq	खाना पकाउन आउँछ?	खाना पकाउन जान्नुहुन्छ?
+nereq	म जुठो बारेको छु	म 喪中です
+viin	Xem bà ngủ chưa.	Hãy xem bà ngủ chưa.
+viin	bài tập sàn chậu	bài tập 骨盤底筋
+viin	Cô ấy ngừng thở.	Cô ấy bị ngừng thở.
+viin	chị bận thì thôi	chị bận thì không cần làm đâu
+nereq	ढाड मुसारिदिनुस्	ढाड さすってあげてください
+nereq	आँखा मिच्नुहुन्छ	目をこすります
+viin	mai cúng giỗ ông	ngày mai có 法事 của ông
+viin	Báo cáo ai viết?	Ai viết báo cáo?
+viin	hết màng bọc rồi	hết ラップ rồi
+nereq	झ्याल थुनिदिनुस्	झ्याल बन्द गरिदिनुस्
+viin	dìu bà ra xe lăn	hãy đỡ bà ngồi lên xe lăn
+viin	đặt bà nằm xuống	hãy đặt bà nằm xuống
+viin	bà để lại cà rốt	bà 残した cà rốt
+viin	Để ông nghỉ nhé.	Hãy để ông nghỉ nhé.
+viin	nhảy aptomat rồi	ブレーカー nhảy rồi
+nereq	हरेक छाकमा 薬が出ます	毎食 薬が出ます
+nereq	यहाँ सही गर्नुस्	यहाँ 署名 गर्नुस्
+nereq	आज जादु देखाइन्छ	आज 手品 देखाइन्छ
+nereq	उहाँ घुर्नुहुन्छ	उहाँ いびきをかきます
+viin	cậu của em bị ốm	おじ của em bị ốm
+nereq	मैले पानी खसालेँ	मैले पानी こぼしました
+viin	bế bà lên giường	hãy bế bà lên và đặt xuống giường
+nereq	ढाडमा दाद आएको छ	ढाडमा 白癬 आएको छ
+viin	bà ăn không được	bà không ăn được
+viin	trông ông gầy đi	ông trông gầy đi
+nereq	उहाँलाई लू लागेछ	उहाँलाई हिट स्ट्रोक भएछ
+nereq	मिश्री खानुहुन्छ	あめ खानुहुन्छ
+nereq	खाटमुनि लुक्नुस्	ベッドの下に 隠れてください
+viin	ông lao vào tường	ông va mạnh vào tường
+nereq	हिजो एमआरआई गरियो	हिजो MRI गरियो
+nereq	सिँघान बगिरहेको छ	鼻水 बगिरहेको छ
+nereq	क्याथेटर निस्कियो	カテーテルが抜けた
+nereq	गँगटा खाएर चिलायो	カニ खाएर चिलायो
+viin	không có thì thôi	không có thì không sao
+viin	Làm CPR liên tục.	Hãy làm CPR liên tục.
+nereq	लू लागेर ढल्नुभयो	हिट स्ट्रोक भएर ढल्नुभयो
+viin	chảo còn nóng đấy	フライパン còn nóng đấy
+nereq	चार छाक खानुहुन्छ	4食 खानुहुन्छ
+nereq	मेरो टीकाटालो भयो	मेरो 婚約 भयो
+nereq	औषधि कसले दिने हो	औषधि कसले दिनुपर्छ
+viin	Bà ho, đo oxy 92.	Bà ho, oxy đo được 92.
+viin	Sắp giày cho gọn.	Hãy xếp giày cho gọn.
+nereq	टेबलमुनि लुक्नुस्	टेबलमुनि लुक्नुहोस्
+nereq	पराकम्प आइरहेको छ	余震 आइरहेको छ
+nereq	सीपीआर गर्न आउँछ?	सीपीआर गर्ने तरिका थाहा छ?
+viin	ông ăn sơ sơ thôi	ông chỉ ăn một chút
+viin	bà rút quẻ ở chùa	bà おみくじを引く ở chùa
+nereq	मुखबाट सास दिनुस्	人工呼吸 गर्नुस्
+nereq	साथीको डाहा लाग्छ	साथीको うらやましい लाग्छ
+nereq	उहाँलाई लू लाग्यो	उहाँलाई हिट स्ट्रोक भयो
+viin	dìu bà đi vệ sinh	hãy 支えて bà đi vệ sinh
+viin	ông thích ngậm đá	ông thích ngậm 氷
+viin	không ăn thì thôi	không muốn ăn thì không cần ăn đâu
+viin	gọi bà không thưa	gọi tên bà nhưng không trả lời
+viin	mông trái ông đau	お尻の左側 ông đau
+viin	Kiểm tra hơi thở.	Hãy kiểm tra hơi thở.
+viin	đẩy xe lăn ra đây	hãy mang xe lăn đến đây
+viin	khâu chín mũi rồi	khâu 9針 rồi
+nereq	अप्रेसनपछि दुख्यो	अपरेसनपछि दुख्यो
+nereq	फिर्ता पैसा मिलेन	お釣りが合いません
+nereq	आज साह्रै गुम्म छ	आज साह्रै 蒸し暑い छ
+nereq	उहाँलाई बाफ दिनुस्	उहाँलाई 吸入 गराइदिनुस्
+nereq	उहाँ अझै भेटिनुभएन	उहाँ अझै 見つかりません
+viin	bà đã chụp cắt lớp	bà đã chụp CT
+viin	bà bỏ túi ở nhà ăn	bà để quên バッグ ở nhà ăn
+viin	mạch ông bao nhiêu	mạch của ông là bao nhiêu
+viin	bác đừng khách sáo	bác 遠慮しないでください
+nereq	धर्के लुगा कसको हो	しま模様の लुगा कसको हो
+nereq	यो फूल बास्ना आउँछ	यो फूल いい匂い आउँछ
+viin	mai cho bà ăn sáng	ngày mai em sẽ cho bà ăn sáng
+viin	máy phô tô bị hỏng	コピー機 bị hỏng
+viin	ông đã mở khí quản	ông đã 気管切開をした
+nereq	फिर्ता पैसा कम भयो	お釣りが足りません
+viin	mực nướng thơm quá	イカ nướng thơm quá
+viin	Gọi thì bà mở mắt.	Gọi tên thì bà mở mắt.
+nereq	ट्रेनको टिकट काटेँ	ट्रेनको टिकट किनेँ
+nereq	खाना एक छाक छुट्यो	खाना 一食抜きました
+nereq	नास्ता खुवाइदिनुस्	नास्ता 食べさせてあげてください
+nereq	घरमा को हुनुहुन्छ?	घरमा को छ?
+nereq	मलाई पौडिन आउँदैन।	म पौडिन जान्दिनँ।
+viin	máy in hết mực rồi	máy in インク切れ rồi
+viin	người bà lạnh toát	người bà lạnh ngắt
+nereq	फिर्ता पैसा यहाँ छ	お釣り यहाँ छ
+viin	phô tô hai mặt nhé	両面コピーして nhé
+viin	ngày mổ là thứ hai	ngày phẫu thuật là thứ Hai
+viin	em bị móng bị quặp	em 巻き爪
+viin	sờ mạch không thấy	không bắt được mạch
+nereq	लुगा कसले लगाइदिने	उहाँलाई लुगा लगाउन कसले मद्दत गर्नुपर्छ
+nereq	मलाई काममा हेपिन्छ	मलाई काममा いじめられています
+viin	móc họng bà nôn ra	hãy lấy ra khỏi họng bà nôn ra
+nereq	एक छाक पनि खानुभएन	1食 पनि खानुभएन
+nereq	उहाँको जीउ बटारियो	उहाँलाई けいれん भयो
+viin	Gọi bà có trả lời.	Gọi tên thì bà có trả lời.
+nereq	माथि को हुनुहुन्छ?	माथि 誰が हुनुहुन्छ?
+viin	bạn gọi nhầm số rồi	番号をお間違えです
+nereq	बच्चालाई कसले हेर्छ	बच्चाको हेरचाह कसले गर्छ
+nereq	बाहिर को हुनुहुन्छ?	बाहिर 誰が हुनुहुन्छ?
+nereq	इसिजीको रिपोर्ट आयो	ECG को रिपोर्ट आयो
+nereq	पानी नदिनु भन्नुभयो	पानी दिनु हुँदैन भन्नुभयो
+nereq	जुठो भाँडा माझ्नुस्	使った食器 माझ्नुस्
+nereq	खुट्टामा दाद आएको छ	खुट्टामा 水虫 आएको छ
+viin	chải đầu cho bà nhé	hãy chải tóc cho bà nhé
+viin	mạch bắt không được	không bắt được mạch
+nereq	यहाँ दुई खुट्किलो छ	यहाँ दुई खुड्किलो छ
+nereq	उहाँले हरेस खानुभयो	उहाँले あきらめました
+nereq	नाकको पाइप निस्कियो	नाकको पाइप 抜けた
+nereq	औषधि दुई छाक छुट्यो	औषधि दुई पटक 飲み忘れた
+viin	lấy khăn mặt cho bà	hãy lấy フェイスタオル cho bà
+nereq	भात उब्रिए के गर्ने	भात 余った भने के गर्ने
+nereq	उहाँलाई कहाँ सुताऊँ	उहाँलाई कहाँ सुत्न लगाऊँ
+viin	phô tô cho em 5 bản	hãy 5部コピーして
+nereq	लुगा छतमा सुकाउनुस्	लुगा 屋上 मा सुकाउनुस्
+nereq	बिहानको छाक खानुभएन	朝食 खानुभएन
+nereq	बाहुला फर्काइदिनुस्	袖をまくってください
+nereq	उहाँको मुख बाङ्गो छ	उहाँको मुख एकातिर झरेको छ
+viin	đổ nước trong xô đi	hãy đổ バケツの水 đi
+nereq	नाकको पाइप बन्द भयो	नाकको पाइप जाम भयो
+nereq	मेरो कुरा नकाट्नुस्	話をさえぎらないでください
+nereq	उहाँ हाई गर्नुहुन्छ	उहाँ あくびをします
+nereq	पोहोर मेरो बिहे भयो	पोहोर म 結婚しました
+viin	thứ mấy bác đi khám	bác đi khám vào thứ mấy
+nereq	बिस्तारै हिँडाउनुस्	बिस्तारै 歩行介助をしてください
+nereq	बेलुकाको छाकमा के छ	夕食に के छ
+nereq	सीपीआर गर्न आउँदैन।	सीपीआर गर्ने तरिका थाहा छैन।
+nereq	दुई छाक खाना खान्छु	2食 खाना खान्छु
+nereq	उहाँ भेटिनुभएको छैन	उहाँ 見つかっていません
+viin	đo oxy không lên số	không đo được oxy
+viin	anh ấy keo kiệt lắm	anh ấy とても けち
+viin	tay bà khâu sáu mũi	tay bà khâu 6針
+viin	em để quên bảng tên	em để quên 名札
+viin	Bà ngã lúc mấy giờ?	Bà bị ngã lúc mấy giờ?
+viin	bà hay nói một mình	bà hay 独り言を言う
+viin	em ngâm chân cho bà	em làm 足浴 cho bà
+viin	bác của em ở hà nội	親戚 của em ở Hà Nội
+nereq	भुइँ टाँसिने भएको छ	भुइँ ベタベタしています
+nereq	ढोका थुन्न भन्नुभयो	ढोका बन्द गर्न भन्नुभयो
+nereq	बुबालाई पौडिन आउँछ।	बुबा पौडिन जान्नुहुन्छ।
+nereq	उहाँले हाई गर्नुभयो	उहाँले あくびをしました
+nereq	हातको हड्डी चर्कियो	हातको हड्डी ひびが入りました
+nereq	शरीर खुकुलो छोड्नुस्	शरीरको 力を抜いてください
+nereq	उहाँलाई लिन को आउँछ?	उहाँलाई 誰が लिन आउँछ?
+viin	mai không có ai trực	ngày mai không có ai 当番
+viin	lấy nước cho bà uống	hãy lấy nước rồi cho bà uống
+viin	sờ người bà lạnh rồi	sờ vào người bà thì thấy lạnh ngắt rồi
+viin	chân ông có cục chai	chân ông có たこ
+viin	men vi sinh để ở đâu	整腸剤 để ở đâu
+viin	Đừng nói to, bà mệt.	Đừng nói to vì bà đang mệt.
+nereq	बियाँ निकालेर दिनुस्	種 निकालेर दिनुस्
+nereq	अरूको कुरा नकाट्नुस्	अरूको 悪口を言わないでください
+nereq	बस छुट्यो ढिलो हुन्छ	बस छुट्यो, त्यसैले ढिलो हुन्छ
+nereq	दिउँसोको छाक खानुभएन	昼食 खानुभएन
+viin	mời khách ngồi đâu ạ	em nên cho khách ngồi ở đâu ạ
+nereq	ऊ कुरा लुकाउन सक्दैन	ऊ 秘密を守れません
+viin	cho thêm chút xì dầu	cho thêm chút しょうゆ
+nereq	झ्याल थुनेर सुत्नुस्	झ्याल बन्द गरेर सुत्नुस्
+viin	phòng ông ở tầng hai	phòng của おじいさん ở tầng hai
+viin	nước rửa tay hết rồi	ハンドソープ hết rồi
+nereq	परिवारलाई कसले भन्ने	यो कुरा परिवारलाई कसले भन्ने
+viin	ngày mai cúng giỗ bà	ngày mai có 法事 của bà
+nereq	बेलुकाको छाक खानुभयो	夕食 खानुभयो
+nereq	डाक्टरलाई फोन दिन्छु	電話を डाक्टरलाई 代わります
+viin	ông chưa xì hơi được	ông おなら chưa ra
+viin	giao ban lúc tám giờ	申し送り lúc tám giờ
+nereq	उहाँको इन्डोस्कोपी छ	उहाँको 内視鏡検査 छ
+nereq	हाजिरी गर्न बिर्सिएँ	タイムカード थिच्न बिर्सिएँ
+nereq	रातको भत्ता छुटेको छ	夜勤手当が入っていません
+nereq	आजको इन्सुलिन छुट्यो	आजको इन्सुलिन 打ち忘れた
+viin	bà phải đeo đai lưng	bà phải đeo 腰のコルセット
+nereq	जापानी बोल्न आउँदैन।	जापानी बोल्न जान्दिनँ।
+viin	mang máy AED đến đây	hãy mang máy AED đến đây
+viin	cơm thừa thì làm sao	残ったご飯 thì làm sao
+nereq	पाहुनालाई कहाँ बसाऊँ	पाहुनालाई कहाँ बस्न लगाऊँ
+viin	gọi mãi bà không dậy	gọi tên mãi nhưng vẫn không dậy
+viin	em nhắn giúp chị nhé	em 伝言して giúp chị nhé
+nereq	कागज अफिसमा बुझाउनुस्	कागज 事務所 मा बुझाउनुस्
+viin	bà mặc quần ngược rồi	bà mặc quần 前後逆に rồi
+viin	khóa phanh xe lăn lại	hãy khóa phanh xe lăn
+viin	chị cho em ghi âm nhé	chị cho em 録音させて nhé
+viin	ông bị mắc nghẹn bánh	ông bị nghẹn bánh
+nereq	राति दाँत किट्नुहुन्छ	राति 歯ぎしりをします
+nereq	उहाँ घुर्दै हुनुहुन्छ	उहाँ いびきをかいています
+nereq	मेन स्विच अफ गर्नुस्।	ブレーカー अफ गर्नुस्।
+viin	nhỏ thuốc mắt cho ông	hãy nhỏ 目薬 cho ông
+viin	gọi mãi bà không thưa	gọi tên mãi nhưng không trả lời
+viin	trưởng ca gọi anh kìa	trưởng ca đang あなたを呼んでいます
+viin	Đi vớ cho bà giúp em.	Hãy đi vớ cho bà.
+viin	bà hóc thở không được	bà bị hóc, không thở được
+viin	bác cúi cằm xuống nhé	bác あごを引く nhé
+viin	phô tô cho em bốn bản	hãy 4部コピーして
+viin	hết nước rửa chén rồi	hết 食器用洗剤 rồi
+viin	chân em khâu mười mũi	chân em khâu 10針
+nereq	उहाँ कन्जुस हुनुहुन्छ	उहाँ けちです
+viin	chơi ném bóng bay nhé	chơi 風船バレー nhé
+viin	ông cắn y tá cẩn thận	ông cắn y tá, hãy cẩn thận
+viin	hãy phô tô tờ này nhé	hãy コピーして tờ này nhé
+nereq	उहाँको मुख बाङ्गो भयो	उहाँको मुखको एक छेउ झर्यो
+nereq	उहाँले गाजर छोड्नुभयो	उहाँले गाजर 残しました
+nereq	फोन नर्सलाई दिन्छु है	電話を नर्सलाई 代わります है
+viin	trán ông khâu tám mũi	trán ông khâu 8針
+nereq	उहाँले मलाई हेप्नुभयो	उहाँले मलाई ばかにしました
+viin	Hãy viết ra giấy nhé.	Hãy viết vào giấy nhé.
+viin	áo bị nhăn là lại nhé	áo bị nhăn ủi lại nhé
+viin	mai gia đình đến thăm	ngày mai gia đình đến thăm
+viin	ông từng làm lao công	ông từng làm 清掃員
+viin	Em ngủ quên, xin lỗi.	Em 寝坊した, xin lỗi.
+viin	ăn không hết thì thôi	không ăn hết thì không sao
+viin	anh phô tô ba bản nhé	anh hãy 3部コピーして nhé
+viin	em ghen tị với chị quá	em 羨ましい chị quá
+nereq	हल्लाउँदा पनि उठ्नुभएन	हल्लाउँदा पनि 目を覚まし गर्नुभएन
+nereq	मेरो घरमा सुतक परेको छ	मेरो घर 忌み期間です
+nereq	उहाँले दाँत किट्नुभयो।	उहाँले 歯を食いしばっています।
+nereq	उहाँलाई मोतियाबिन्दु छ	उहाँलाई मोतिबिन्दु छ
+viin	bà hóc vỗ lưng năm lần	bà bị hóc, hãy vỗ vào lưng 5 lần
+viin	tháo thắt lưng cho ông	hãy tháo ベルト cho ông
+viin	Ngưng thở bao lâu rồi?	Bị ngừng thở từ khi nào?
+nereq	स्ट्रले पानी पियाउनुस्	स्ट्रले पानी पियाइदिनुस्
+viin	nếu sốt không được tắm	nếu sốt, không được tắm
+nereq	हात खुट्टा नसमात्नुस्।	हातखुट्टा नसमात्नुस्।
+viin	có khói cúi thấp xuống	có khói. Hãy cúi thấp xuống
+viin	mông phải của bà bị đỏ	お尻の右側 của bà bị đỏ
+viin	chị thối nhầm tiền rồi	お釣り bị nhầm rồi
+nereq	सुतिरहेर ढाडमा घाउ भयो	सुतिरहेकोले ढाडमा 床ずれ भयो
+nereq	साइकलको साङ्लो चुँडियो	साइकलको चेन चुँडियो
+viin	đừng để bà với tới dao	hãy cất dao ở chỗ bà không với tới được
+nereq	अलिकति सिर्का हाल्नुस्	अलिकति 酢 हाल्नुस्
+viin	túi rác để sau nhà nhé	túi rác để ở 家の裏 nhé
+viin	Ông không thở oxy nữa.	Ông đã ngừng thở oxy.
+nereq	खाना मुखमै राख्नुहुन्छ	खाना 口に入れたままにします
+viin	ở nhật cái gì cũng mắc	ở Nhật cái gì cũng đắt
+viin	thuốc trưa của bác đâu	昼の薬 của bác ở đâu
+nereq	चप्पलको फित्ता चुँडियो	चप्पलको ひも चुँडियो
+viin	chị thối tiền nhầm rồi	chị trả tiền thừa nhầm rồi
+viin	em hỏi bà có đau không	em đã hỏi bà là có đau không
+viin	phô tô hai bản giúp em	hãy 2部コピーして
+nereq	दाँत किटेर बस्नुभएको छ	歯を食いしばって बस्नुभएको छ
+nereq	उहाँ एक्लै बोल्नुहुन्छ	उहाँ 独り言 बोल्नुहुन्छ
+nereq	ज्याकेटको चेन बिग्रियो	ज्याकेटको ファスナー बिग्रियो
+viin	bà bị va vào thái dương	bà bị va vào こめかみ
+viin	Không muốn ăn thì thôi.	Không muốn ăn thì không cần ăn đâu.
+nereq	हरेक छाकपछि औषधि खानुस्	毎食後に औषधि खानुस्
+viin	bà có hai cháu sinh đôi	bà có 双子の孫
+viin	chị phô tô mười bản nhé	chị hãy 10部コピーして nhé
+viin	cái bàn này bị cập kênh	cái bàn này ガタガタします
+viin	Lấy vịt cho bác Tanaka.	Hãy mang 尿器 đến cho bác Tanaka.
+nereq	उहाँ आइसियुमा हुनुहुन्छ	उहाँ ICU मा हुनुहुन्छ
+viin	xe lăn để dưới sảnh nhé	xe lăn để ở sảnh tầng dưới nhé
+viin	chị thối thiếu tiền rồi	お釣り bị thiếu rồi
+viin	kiểm tra thở không thấy	kiểm tra thì không thấy thở
+nereq	दिनको तीन छाक खानुहुन्छ	दिनको 3食 खानुहुन्छ
+viin	đừng cạy vảy vết thương	đừng bóc vảy vết thương
+viin	bà nôn lau miệng cho bà	bà bị nôn, hãy lau miệng cho bà
+viin	vết thương khâu một mũi	vết thương khâu 1針
+viin	không uống hết thì thôi	không uống hết thì không sao
+viin	nói nhỏ nhé bà đang ngủ	hãy nói nhỏ nhé. Bà đang ngủ
+nereq	नयाँ स्टाफलाई नहेप्नुस्	नयाँ स्टाफलाई いじめないでください
+viin	cho bà ăn mất nửa tiếng	cho bà ăn đã mất 30 phút
+viin	cắt thịt nhỏ ra giúp em	hãy cắt thịt nhỏ ra giúp em
+viin	Bà thụt rồi mà chưa đi.	Bà 浣腸 rồi mà chưa đi ngoài.
+viin	xin lỗi chị em ngủ quên	xin lỗi chị em 寝坊しました
+viin	chỉnh cho bà ngồi thẳng	hãy chỉnh cho bà ngồi thẳng
+nereq	उनी अरूको कुरा काट्छिन्	उनी अरूको 悪口を言います
+viin	bà bảo bị mất trộm tiền	bà bảo bị ai lấy trộm tiền
+viin	Cẩn thận kẻo điện giật.	Cẩn thận kẻo 感電.
+nereq	उहाँलाई सुप खुवाइदिनुस्	उहाँलाई सुप पियाइदिनुस्
+nereq	दम बढ्यो इन्हेलर दिनुस्	दम बढ्यो उहाँलाई इन्हेलर दिनुस्
+viin	bố mẹ anh có khỏe không	ご両親 có khỏe không
+nereq	दिउँसोको छाकमा भात थियो	昼食に भात थियो
+nereq	सुरुवाल लामो छ अल्झिन्छ	सुरुवाल लामो छ, つまずきます
+viin	phân đen như nhựa đường	phân đen như タール
+viin	đo huyết áp của ông nhé	hãy đo huyết áp của ông nhé
+nereq	आमालाई को औषधि खुवाउँछ?	आमालाई 誰が औषधि खुवाउँछ?
+viin	anh làm mẫu giúp em với	anh お手本を見せて cho em với
+viin	ống quần dài quá dễ vấp	ズボンの裾 dài quá dễ vấp
+viin	Em lấy vịt cho ông rồi.	Em đã mang 尿器 đến cho ông rồi.
+nereq	दूध पिउँदा पेट बिग्रिन्छ	दूध पिउँदा पेट खराब हुन्छ
+viin	mai chưa biết làm ca nào	ngày mai em chưa biết làm ca nào
+viin	Đưa vịt cho ông đi tiểu.	Đưa 尿器 cho ông.
+viin	xốc nách bác dậy giúp em	hãy 両脇を抱えて cho bác đứng dậy
+viin	xốc nách ông dậy giúp em	hãy 両脇を抱えて cho ông đứng dậy
+nereq	उहाँ बाफ लिँदै हुनुहुन्छ	उहाँ 吸入 गर्दै हुनुहुन्छ
+viin	Có khói, cúi thấp xuống.	Có khói, hãy cúi thấp xuống.
+viin	ông được nuôi ăn qua ống	ông được 経管栄養
+nereq	जुत्ता ठूलो छ ठेस लाग्ला	जुत्ता ठूलो छ つまずくかもしれません
+viin	bà sặc cháo hút đờm ngay	bà bị お粥でむせた, hãy hút đờm ngay
+viin	em đi đổi thẻ ngoại kiều	em đi đổi 在留カード
+viin	năm nay em ăn tết ở nhật	năm nay em đón Tết Nguyên đán ở Nhật
+viin	ông bỏ gậy ở nhà vệ sinh	ông để quên gậy ở nhà vệ sinh
+viin	Bà sặc sữa, mặt tím lại.	Bà bị 牛乳でむせた, mặt đã chuyển sang màu tím.
+viin	bà thích bóng bay màu đỏ	bà thích 風船 màu đỏ
+nereq	आगो निभाउने मेसिन कहाँ छ	消火器 कहाँ छ
+nereq	कान सफा गर्ने कटन कहाँ छ	綿棒 कहाँ छ
+nereq	खाना खाने पाइप बन्द भयो।	経管栄養のチューブ बन्द भयो।
+viin	ống thở tuột gắn lại mau	ống thở bị tuột rồi, hãy gắn lại ngay
+viin	bà ngủ lúc nào không hay	bà いつの間にか眠っていました
+nereq	तपाईंलाई सुई लगाउन आउँछ?	तपाईंलाई सुई लगाउने तरिका थाहा छ?
+nereq	उहाँलाई च्याउको एलर्जी छ	उहाँलाई きのこ को एलर्जी छ
+viin	để chuông gọi gần tay bà	hãy đặt chuông gọi gần tay bà
+viin	bác viết tên ra giấy rồi	bác viết tên vào giấy rồi
+viin	em cho bà ăn qua ống nhé	em sẽ làm 経管栄養 cho bà nhé
+nereq	बिहानको छाकमा के खानुभयो	朝食に के खानुभयो
+nereq	मैले सही लेखेँ कि लेखिनँ	मैले लेखेको ठीक छ कि छैन
+nereq	उहाँको हाँसी हड्डी दुख्छ	उहाँको 鎖骨 दुख्छ
+viin	bà sốt run người nóng ran	bà sốt run, người nóng ran
+viin	nhờ chị nhắc mà em nhớ ra	vì chị đã nhắc nên em nhớ ra
+viin	Mười phút nữa gọi em nhé.	Hãy gọi em sau mười phút nữa nhé.
+viin	bà chưa ký giấy đồng ý mổ	bà chưa ký 手術の同意書
+viin	đầu ông phải khâu hai mũi	đầu ông phải khâu 2針
+viin	ông phải đeo dây treo tay	ông phải đeo 三角巾
+viin	Tim ngừng đập từ mấy giờ?	Bị ngừng tim từ mấy giờ?
+viin	Bà sốt, kiểm tra họng đỏ.	Bà bị sốt, kiểm tra thấy họng đỏ.
+nereq	आमालाई लेख्न पढ्न आउँदैन।	आमा लेख्न पढ्न जान्नुहुन्न।
+nereq	पोल्यो चिसो पानी हाल्नुस्	पोल्यो। चिसो पानी हाल्नुस्
+nereq	जाउलो सर्कियो कफ तान्नुस्	お粥でむせ गर्नुभयो कफ तान्नुस्
+nereq	नुहाउन मान्दै मान्नुहुन्न	नुहाउन 嫌がります
+viin	ăn bánh mochi dễ bị nghẹn	ăn 餅 dễ bị nghẹn
+nereq	उहाँ हाई काढ्दै हुनुहुन्छ	उहाँ あくびをしています
+viin	hút đờm mấy tiếng một lần	mấy tiếng thì hút đờm một lần vậy?
+viin	bác sĩ khâu cho bà ba mũi	bác sĩ khâu cho bà 3針
+viin	anh gọi mãi mà không được	anh gọi mãi mà vẫn không được
+nereq	भोलि घाम लागे लुगा धुन्छु	भोलि घाम लाग्यो भने लुगा धुन्छु
+viin	bà nghẹn ngào khi gặp con	bà xúc động muốn khóc khi gặp con
+nereq	माछाको काँडा निकालिदिनुस्	माछाको 小骨 निकालिदिनुस्
+viin	nước rửa tay khô để ở đâu	手指消毒液 để ở đâu
+nereq	बाहिर बिजुली चम्किरहेको छ	बाहिर 稲妻 चम्किरहेको छ
+nereq	जुत्ताको फित्ता खोलिदिनुस्	靴ひも खोलिदिनुस्
+viin	lấy bông ngoáy tai giúp em	hãy lấy 綿棒
+viin	anh ấy khỏe lắm bế được bà	anh ấy 力持ち bế được bà
+viin	lấy bô vịt cho ông giúp em	hãy lấy 尿器 cho ông giúp em
+viin	Bà ngừng thở một chút nhé.	Bà nín thở một chút nhé.
+nereq	तपाईंलाई लिफ्ट चलाउन आउँछ?	तपाईं लिफ्ट चलाउन जान्नुहुन्छ?
+viin	bụng bác căng xì hơi nhiều	bụng bác căng おなら nhiều
+nereq	बिस्तारै बोल्नुस् राति भयो	सानो स्वरमा बोल्नुस् राति भयो
+viin	bọc màng bọc thực phẩm lại	ラップをかけて
+nereq	उहाँलाई लू लागेको हुन सक्छ	उहाँलाई हिट स्ट्रोक भएको हुन सक्छ
+viin	sát trùng vết thương trước	hãy sát trùng vết thương trước
+nereq	उहाँ मिश्री चुसिरहनुभएको छ	उहाँ あめをなめています
+nereq	उहाँ आँखा मिच्दै हुनुहुन्छ	उहाँ 目をこすっています
+nereq	उहाँलाई बेलुका कसले हेर्ने	उहाँको हेरचाह बेलुका कसले गर्नुपर्छ
+viin	nhờ anh giúp em đỡ bác dậy	anh hãy giúp em đỡ 利用者さん dậy
+viin	hai người xốc nách ông nhé	hai người 脇を抱えて ông nhé
+viin	chị làm thử cho em xem nhé	chị hãy làm một lần để tôi xem nhé
+viin	đừng để bà nằm lâu một chỗ	đừng để bà 同じ姿勢で長く寝る
+viin	tôi sẽ làm mẫu cho bạn xem	tôi sẽ お手本を見せる cho em
+viin	hết màng bọc thực phẩm rồi	hết ラップ rồi
+viin	ông hỏi em có về nước không	ông đã hỏi em là có 帰国する không
+viin	cô ấy thối nhầm tiền cho em	cô ấy trả nhầm tiền thừa cho em
+viin	em sẽ mang nước đến giúp bà	em sẽ mang nước đến cho bà
+nereq	उहाँ गुम्म परेर बस्नुभएको छ	उहाँ चुपचाप बस्नुभएको छ
+nereq	बुद्धि बङ्गारो निकाल्नुपर्छ	親知らず निकाल्नुपर्छ
+viin	bác sĩ khâu cho ông bốn mũi	bác sĩ khâu cho ông 4針
+nereq	सुगर घट्यो चिनी पानी दिनुस्	सुगर घट्यो चिनी पानी खुवाउनुस्
+nereq	भात उब्रियो भने म खाइदिन्छु	भात 余った भने म खाइदिन्छु
+viin	Bà sặc cơm, vỗ lưng cho bà.	Bà bị ご飯でむせた, hãy vỗ lưng cho bà.
+viin	Bà sặc thuốc, vỗ lưng ngay.	Bà bị 薬でむせた, hãy vỗ lưng ngay.
+viin	thứ mấy bác cũng tắm được ạ	ngày nào bác cũng tắm được ạ
+nereq	बुझ्ने मान्छेलाई फोन दिन्छु	電話を分かる人に代わります
+viin	bánh sau của xe lăn bị hỏng	車椅子の後輪 bị hỏng
+viin	lay vai bà bà không phản ứng	lắc vai bà. Bà không phản ứng
+viin	thuốc màu vàng này để làm gì	黄色い薬 này để làm gì
+viin	ông đang uống thuốc lợi tiểu	ông đang uống 利尿剤
+viin	bà kêu lạnh lấy túi chườm ấm	bà kêu lạnh. Hãy lấy túi chườm ấm
+viin	ngực bà không phập phồng nữa	ngực không 上下に動く
+nereq	लू नलागोस् भनेर पानी पिउनुस्	हिट स्ट्रोक नहोस् भनेर पानी पिउनुस्
+nereq	उहाँ पलेँटी कसेर बस्नुभएको छ	उहाँ あぐらをかいて बस्नुभएको छ
+viin	bác nhón chân lên được không	bác つま先立ち được không
+viin	bác uống thuốc màu hồng chưa	bác uống ピンクの薬 chưa
+viin	chị phô tô cho em tờ này nhé	chị hãy コピーして tờ này nhé
+viin	bà ơi ăn không được thì thôi	bà ơi không ăn được thì không cần ăn đâu
+viin	lau người cho bà thấy vết đỏ	khi lau người cho bà, thấy có vết đỏ
+viin	thuốc nhỏ mắt của bà hết rồi	目薬 của bà hết rồi
+viin	gọi không nghe lay không dậy	gọi tên không trả lời, dù lay người cũng không dậy
+viin	Tã ướt rồi, thay tã cho ông.	Tã ướt rồi, hãy thay tã cho ông.
+viin	bà co giật đặt bà nằm nghiêng	bà đang co giật, hãy đặt bà nằm nghiêng
+viin	Tim bà ngừng đập lúc mấy giờ?	Bà bị ngừng tim lúc mấy giờ?
+viin	trông ông cho em đi lấy thuốc	hãy trông ông trong lúc em đi lấy thuốc
+viin	để tay lên mũi thấy không thở	鼻に手を近づけても息を感じません
+viin	tết nhật em được nghỉ ba ngày	お正月 em được nghỉ ba ngày
+viin	bánh trước xe lăn non hơi rồi	車椅子の前輪 bị 空気が抜けた rồi
+viin	bà thở khò khè gọi không thưa	bà thở khò khè gọi không trả lời
+nereq	बिजुली चम्कँदा उहाँ डराउनुभयो	稲妻が光ったとき उहाँ डराउनुभयो
+viin	kiểm tra xem bác có thở không	hãy kiểm tra xem bác có thở không.
+nereq	उहाँको घाँटीमा सुनको साङ्लो छ	उहाँको घाँटीमा सुनको सिक्री छ
+viin	xe lăn để ngoài hành lang nhé	hãy để xe lăn ở hành lang nhé
+nereq	हिजो रातदेखि बरबराइरहनुभएको छ	हिजो रातदेखि अर्थ नलाग्ने कुरा बोलिरहनुभएको छ
+viin	không phải phòng ba phòng năm	không phải phòng ba mà là phòng năm
+nereq	तपाईंलाई जापानी बोल्न आउँदैन?	तपाईं जापानी बोल्न जान्नुहुन्न?
+viin	chị mang giày vào giúp bác nhé	chị hãy đi giày cho bác nhé
+nereq	हरेक छाक अघि इन्सुलिन लगाउनुस्	毎食前に इन्सुलिन लगाउनुस्
+nereq	सुतक परेकोले पूजा गर्न मिल्दैन	忌み期間 भएकोले पूजा गर्न मिल्दैन
+viin	nghiêng người bà thấy vết loét	khi nghiêng người bà, thấy có vết loét
+viin	máy giặt kêu to không vắt được	máy giặt kêu to 脱水できない
+viin	bà ngã chụp phim gãy xương đùi	bà ngã chụp X-quang thấy gãy xương đùi
+viin	Ông sặc trà, ho mãi không hết.	Ông bị お茶でむせた, ho mãi không hết.
+viin	Cụ bất tỉnh, kiểm tra hơi thở.	Cụ 意識がない, hãy kiểm tra hơi thở ngay.
+viin	Hết cơm rồi, chị nấu thêm nhé.	Hết cơm rồi, chị hãy 追加で作って nhé.
+viin	sáng vào phòng thấy bà mất rồi	sáng vào phòng thấy bà đã qua đời rồi
+viin	em phải nộp giấy khám sức khỏe	em phải nộp 健康診断書
+nereq	करिडोरमा पानी पोखियो चिप्लिएला	करिडोरमा पानी पोखियो। चिप्लिन सक्छ
+viin	cái này có được bảo hiểm không	cái này có 保険が適用されますか
+viin	em xin nghỉ về chịu tang bà nội	em xin nghỉ về dự 葬儀 của bà nội
+nereq	मलाई अलि अलि जापानी बोल्न आउँछ।	म अलि अलि जापानी बोल्न जान्दछु।
+nereq	भित्तामा अडेस लागेर बस्नुभएको छ	भित्तामा 寄りかかって बस्नुभएको छ
+viin	Không phải phòng ba, phòng năm.	Không phải phòng ba mà là phòng năm.
+viin	Bà sặc thức ăn, đỡ bà ngồi dậy.	Bà bị 食べ物でむせた, hãy đỡ bà ngồi dậy.
+nereq	छोरीलाई डे केयर पुर्‍याएर आउँछु	छोरीलाई 保育園 पुर्‍याएर आउँछु
+viin	người bà không còn sức mềm nhũn	người bà không còn sức, mềm nhũn
+nereq	मैले सही गरेँ कि गरिनँ थाहा छैन	मैले गरेको ठीक छ कि छैन थाहा छैन
+nereq	डाक्टरले खाना खाएर खानु भन्नुभयो	डाक्टरले खाना खाएपछि औषधि खानु भन्नुभयो
+viin	Bao lâu thì đo huyết áp một lần?	Mấy tiếng thì đo huyết áp một lần vậy?
+viin	Xe hết hơi rồi, bơm giúp em nhé.	Xe bị 空気が抜けた rồi, bơm bánh xe giúp em nhé.
+viin	Ông sặc canh rồi, gọi y tá ngay.	Ông ấy bị 汁でむせた rồi. Hãy gọi y tá ngay.
+viin	đừng để bà lấy đồ của người khác	hãy trông để bà không lấy đồ của người khác
+viin	hồ sơ của bà em nộp bác sĩ rồi ạ	hồ sơ của bà em nộp cho bác sĩ rồi ạ
+viin	Dao để trên cao, đừng để bà với.	Hãy để dao ở trên cao để bà không với tới được.
+viin	bà ho uống kháng sinh từ hôm kia	bà ho uống kháng sinh từ hôm kia đến nay
+viin	máy lạnh hỏng rồi mở quạt cho mát	điều hòa hỏng rồi. Bật quạt cho mát
+viin	địa chỉ anh viết vào giấy giúp em	anh hãy viết địa chỉ vào giấy
+viin	ông ngủ không dậy gọi mấy lần rồi	ông ngủ không dậy em đã gọi tên mấy lần rồi
+nereq	घाँटीमा अड्कियो ढाडमा थप्थपाउनुस्	घाँटीमा अड्कियो ढाडमा हान्नुस्
+viin	Bà ngã hôm qua, chụp X quang rồi.	Hôm qua bà bị ngã, chụp X quang rồi.
+viin	anh nam vừa làm mẫu cách đỡ bà dậy	anh Nam vừa お手本を見せてくれた cách đỡ bà dậy
+viin	Bác đừng khách sáo, cứ gọi em nhé.	Bác 遠慮しないで, cứ gọi em nhé.
+nereq	आधा शरीर चलेन एम्बुलेन्स बोलाउनुस्	आधा शरीर चलेन। एम्बुलेन्स बोलाउनुस्
+nereq	जापानी बुझ्ने मान्छेलाई फोन दिन्छु	電話を日本語が分かる人に代わります
+viin	để dao ở chỗ bà không với tới được	hãy để dao ở chỗ bà không với tới được
+nereq	ढोका खोल्नुस् उहाँ बाहिर हुनुहुन्छ	ढोका खोल्नुस् उहाँ 外にいます
+viin	cho em trả tiền nhà muộn vài hôm ạ	家賃を数日遅れて払わせてください ạ
+nereq	सुई आफैँ तान्नुभयो कपासले थिच्नुस्	सुई आफैँ निकाल्नुभयो कपासले थिच्नुस्
+viin	thuốc này mấy tiếng uống một lần ạ	thuốc này mấy tiếng thì uống một lần vậy?
+viin	áp tai vào mũi không nghe thấy thở	鼻に耳を近づけても息の音がしません
+viin	bà lạnh tay chân mặt tái gọi bác sĩ	bà lạnh tay chân, mặt tái, hãy gọi bác sĩ
+nereq	निद्राबाट उठ्नुभएन धेरै चोटि बोलाएँ	निद्राबाट उठ्नुभएन धेरै पटक बोलाएँ
+viin	chị nhắn với chị lan là mai họp nhé	chị hãy nhắn với chị Lan là ngày mai có họp nhé
+viin	bà đau bụng xoa bụng cho bà thấy đỡ	bà đau bụng xoa bụng cho bà thì đỡ
+viin	Ông khó thở, kê đầu cao thì dễ thở.	Ông khó thở, em đã kê cao đầu nên dễ thở.
+viin	anh làm mẫu cách thay tã cho em với	anh お手本を見せて cách thay tã cho em với
+viin	nhắn giùm em với sếp là em đến muộn	hãy nhắn với sếp là em đến muộn
+viin	bà huyết áp cao đo huyết áp sáng tối	bà huyết áp cao đo huyết áp sáng và tối
+nereq	खाना खाने पाइप निस्कियो बन्द गर्नुस्	経管栄養のチューブ 抜けた बन्द गर्नुस्
+viin	bác sĩ bảo bà không qua khỏi đêm nay	bác sĩ bảo bà có lẽ sẽ mất trong đêm nay
+viin	bà ngậm cơm không nuốt moi ra giúp em	bà ngậm cơm trong miệng mà không nuốt moi, hãy ra giúp em
+viin	tã sắp hết rồi chị mang thêm giúp nhé	tã sắp hết rồi. Chị hãy mang thêm đến nhé
+viin	Nếu gọi bà không trả lời thì gọi 119.	Nếu gọi tên bà không trả lời thì gọi 119.
+viin	xe lăn của bà xì hơi rồi đẩy nặng lắm	xe lăn của bà bị 空気が抜けた rồi. Khi đẩy thì rất nặng
+viin	kim truyền tuột ra rồi ấn chặt chỗ đó	kim truyền bị tuột ra rồi. Ấn chặt chỗ đó
+viin	bà té trong lúc tắm xương đùi đau lắm	bà ngã trong lúc tắm, xương đùi đau lắm
+viin	bà đường huyết 50 cho bà ngậm kẹo ngay	bà đường huyết 50, hãy cho bà ngậm kẹo ngay
+viin	bác không bị dị ứng sữa bị dị ứng trứng	bác không bị dị ứng sữa nhưng bị dị ứng trứng
+viin	bà bỏ kính ở nhà ăn em mang về phòng rồi	bà để quên 眼鏡 ở nhà ăn. Em đã mang về phòng rồi
+viin	vết mổ bung chỉ rồi lấy gạc sạch che lại	vết mổ bị 糸が外れて開いた rồi, hãy lấy gạc sạch che lại
+viin	bác đã xem lịch chiếu phim tuần này chưa	bác đã xem 映画の上映予定 tuần này chưa
+nereq	अक्सिजन मेसिन बन्द भयो सिलिन्डर लगाउनुस्	अक्सिजन मेसिन बन्द भयो अक्सिजन सिलिन्डर लगाउनुस्
+viin	Bà nhổ hết thuốc ra, cho uống lại không?	Bà nhổ hết thuốc ra, có cần cho uống lại không?
+nereq	अरूलाई सामान फ्याँक्नुभयो कोठामा लैजानुस्	अरूलाई सामान फ्याँक्नुभयो उहाँलाई कोठामा लैजानुस्
+viin	mai chị mang thẻ bảo hiểm đến giúp em nhé	ngày mai chị hãy mang thẻ bảo hiểm đến nhé
+viin	bà chảy máu mũi bịt mũi mười phút mới cầm	bà chảy máu mũi bịt mũi mười phút thì máu mới ngừng chảy
+viin	huyết áp bà 200 cho bà nằm nghỉ rồi đo lại	huyết áp bà 200, hãy cho bà nằm nghỉ rồi đo lại
+viin	Ông ngưng tim 2 phút rồi, tiếp tục ép tim.	Đã 2 phút kể từ khi ông bị ngừng tim. hãy tiếp tục ép tim.
+viin	bà nghẹt mũi không thở được hút mũi cho bà	bà nghẹt mũi không thở được hút 鼻水 cho bà
+viin	tiền nhà em nộp muộn một ngày được không ạ	tiền nhà em 一日遅れて払っても có được không ạ
+viin	ông abe thích nước ấm không thích nước nóng	ông Abe thích ぬるま湯 không thích nước nóng
+viin	bà ngã từ trên giường không được di chuyển bà	bà ngã từ trên giường, đừng di chuyển bà
+nereq	झ्यालबाट हाम फाल्न खोज्दै हुनुहुन्छ समात्नुस्	झ्यालबाट 飛び降りよう गर्दै हुनुहुन्छ समात्नुस्
+viin	chị mai nhờ em nhắn lại là mai chị ấy đến trễ	chị mai nhắn là mai. Chị ấy đến trễ
+viin	chị mang giúp em hộp găng tay đến phòng ba nhé	chị hãy mang hộp găng tay đến phòng ba nhé
+viin	tiền nhà cho em nộp muộn một tuần được không ạ	tiền nhà 一週間遅れて払っても có được không ạ
+viin	tiền học cho em nộp chậm hai tuần có được không	tiền học 二週間遅れて払っても có được không
+viin	Ông Hara xuất viện thứ năm, bà Hara còn nằm lại.	Ông Hara xuất viện thứ Năm, bà Hara vẫn còn nằm viện.
+nereq	सास फेर्दा सिट्ठी बज्छ घाँटीमा केही अड्किएको होला	सास फेर्दा ヒューヒュー आवाज आउँछ घाँटीमा केही अड्किएको होला
+viin	Ông khó đi cầu ba ngày, hỏi bác sĩ xem có cho thuốc xổ không.	Ông khó đi cầu ba ngày, hãy hỏi bác sĩ xem có cho thuốc xổ không.
+visaid	Kiểm tra hơi thở không thấy.	Kiểm tra thì không thấy thở.
+visaid	Kiểm tra thở, không thấy thở.	Kiểm tra thì không thấy thở.
+visaid	Bà ngừng thở rồi.	Bà bị ngừng thở rồi.
+visaid	bà ngưng thở rồi	bà bị ngừng thở rồi
+visaid	Ngừng thở rồi.	Bị ngừng thở rồi.
+visaid	Tim ngừng đập rồi.	Bị ngừng tim rồi.
+visaid	Bà bị ngừng tim, làm CPR ngay.	Bà bị ngừng tim, hãy làm CPR ngay.
+visaid	bà ngưng tim bắt đầu ép tim	bà bị ngừng tim, hãy bắt đầu ép tim
+visaid	Nhồi tim liên tục cho tới khi xe cấp cứu đến.	Hãy nhồi tim liên tục cho tới khi xe cấp cứu đến.
+visaid	Bà uống nước không được.	Bà không uống nước được.
+visaid	bà uống nước không được	bà không uống nước được
+visaid	Bà thở không được.	Bà không thở được.
+visaid	Ông đi tiểu không được.	Ông không đi tiểu được.
+visaid	Bắt mạch không được.	Không bắt được mạch.
+visaid	Sờ mạch không thấy.	Không bắt được mạch.
+visaid	Đo huyết áp không được.	Không đo được huyết áp.
+visaid	Gọi bà không thưa.	Gọi tên bà nhưng không trả lời.
+visaid	Gọi mãi bà không trả lời.	Gọi tên bà nhưng không trả lời.
+visaid	Lay vai bà, bà không phản ứng.	Lắc vai bà, bà không phản ứng.
+visaid	Gọi bà dậy không được.	Không gọi bà dậy được.
+visaid	Bà không thở nữa.	Bà đã ngừng thở.
+visaid	Bà không còn thở.	Bà đã ngừng thở.
+visaid	Bà không còn thở oxy nữa.	Bà đã ngừng thở oxy.
+visaid	Mạch bà yếu lắm.	Mạch bà yếu lắm.
+visaid	Mạch bà bao nhiêu?	Mạch của bà là bao nhiêu?
+visaid	Bà ngã lúc mấy giờ?	Bà bị ngã lúc mấy giờ?
+visaid	Bà ngã, gọi ai bây giờ?	Bà bị ngã, gọi ai bây giờ?
+visaid	Thuốc này ai cho bà uống?	Thuốc này ai cho bà uống?
+visaid	Ai tiêm insulin cho bà?	Ai tiêm insulin cho bà?
+visaid	Nín thở một chút nhé.	Nín thở một chút nhé.
+visaid	Bà thở dốc quá.	Bà thở dốc quá.
+visaid	Bà thụt chưa?	Bà đã 浣腸 chưa?
+visaid	Bà thụt rồi mà chưa đi.	Bà 浣腸 rồi mà chưa đi ngoài.
+visaid	Không muốn ăn thì thôi.	Không muốn ăn thì không cần ăn đâu.
+visaid	Ông ngủ hay ngưng thở.	Ông hay ngừng thở khi ngủ.
+nereq	मुटु चल्न छोड्यो।	मुटु चल्न छोड्यो।
+nereq	मुटु रोकियो, सीपीआर गर्नुस्।	मुटु रोकियो। सीपीआर गर्नुस्।
+nereq	सीपीआर गर्नुस्।	सीपीआर गर्नुस्।
+nereq	तपाईंलाई सीपीआर गर्न आउँछ?	तपाईंलाई सीपीआर गर्ने तरिका थाहा छ?
+nereq	सास फेर्न छोड्नुभयो।	सास फेर्न छोड्नुभयो।
+nereq	धड्कन छैन।	धड्कन छैन।
+nereq	धड्कन पाइएन।	धड्कन पाइएन।
+nereq	नाडी पाइएन।	नाडी पाइएन।
+nereq	स्वाँ स्वाँ गरिरहनुभएको छ।	स्वाँ स्वाँ गरिरहनुभएको छ।
+nereq	बितिसक्नुभएको थियो।	बितिसक्नुभएको थियो।
+nereq	नर्स जानुभयो।	नर्स जानुभयो।
+nereq	डाक्टर जानुभयो।	डाक्टर जानुभयो।
+nereq	साथी गयो।	साथी गयो।
+nereq	आमा जानुभएन।	आमा जानुभएन।
+nereq	बुबा अझै जानुभएको छैन।	बुबा अझै जानुभएको छैन।
+nereq	औषधि को खुवाउँछ?	औषधि 誰が खुवाउँछ?
+nereq	औषधि को खुवाउनुहुन्छ?	औषधि 誰が खुवाउनुहुन्छ?
+nereq	इन्सुलिन को लगाउँछ?	इन्सुलिन 誰が लगाउँछ?
+nereq	को लड्नुभयो?	誰が लड्नुभयो?
+nereq	तपाईंलाई जापानी बोल्न आउँछ?	तपाईं जापानी बोल्न जान्नुहुन्छ?
+nereq	मुटु फेरि चल्यो।	मुटु फेरि चल्यो।
+nereq	दिदी हुनुहुन्न।	दिदी हुनुहुन्न।
+visaid	ngưng tim rồi ép tim ngay	bị ngừng tim rồi, hãy ép tim ngay
+visaid	Ngưng thở.	Bị ngừng thở rồi.
+visaid	Ngưng tim!	Bị ngừng tim rồi!
+visaid	aed để ở đâu	AED để ở đâu
+visaid	Mạch vẫn còn.	Vẫn còn mạch.
+visaid	sữa này ôi rồi	sữa này bị hỏng rồi
+visaid	Chụp phim rồi.	Chụp X-quang rồi.
+visaid	Ai gọi cấp cứu?	Ai đã gọi cấp cứu?
+visaid	Bà thở dốc lên.	Bà thở dốc.
+visaid	Cô ấy ngừng thở.	Cô ấy bị ngừng thở.
+visaid	Báo cáo ai viết?	Ai viết báo cáo?
+visaid	Làm CPR liên tục.	Hãy làm CPR liên tục.
+visaid	mạch ông bao nhiêu	mạch của ông là bao nhiêu
+visaid	Gọi thì bà mở mắt.	Gọi tên thì bà mở mắt.
+visaid	Gọi bà có trả lời.	Gọi tên thì bà có trả lời.
+visaid	Ngưng thở bao lâu rồi?	Bị ngừng thở từ khi nào?
+visaid	nếu sốt không được tắm	nếu sốt, không được tắm
+visaid	Ông không thở oxy nữa.	Ông đã ngừng thở oxy.
+visaid	Tim ngừng đập từ mấy giờ?	Bị ngừng tim từ mấy giờ?
+visaid	Bà ngừng thở một chút nhé.	Bà nín thở một chút nhé.
+visaid	Tim bà ngừng đập lúc mấy giờ?	Bà bị ngừng tim lúc mấy giờ?
+visaid	Hết cơm rồi, chị nấu thêm nhé.	Hết cơm rồi, chị hãy 追加で作って nhé.
+visaid	Nếu gọi bà không trả lời thì gọi 119.	Nếu gọi tên bà không trả lời thì gọi 119.
+visaid	bác không bị dị ứng sữa bị dị ứng trứng	bác không bị dị ứng sữa nhưng bị dị ứng trứng
+visaid	Quay mặt bà sang bên.	Hãy quay mặt bà sang bên.
+visaid	Ngửa đầu bà ra sau.	Hãy ngửa đầu bà ra sau.
+visaid	Nâng cằm bà lên.	Hãy nâng cằm bà lên.
+visaid	Móc đờm trong miệng ra.	Hãy móc đờm trong miệng ra.
+visaid	Mở miệng bà ra.	Hãy mở miệng bà ra.
+visaid	Bóp mũi bà lại.	Hãy bóp mũi bà lại.
+visaid	Cởi cúc áo của bà.	Cởi ボタン của bà.
+visaid	Kê đầu bà cao lên.	Hãy kê đầu bà cao lên.
+visaid	Kê chân bà cao lên.	Hãy kê chân bà cao lên.
+visaid	Giơ tay bà cao lên.	Hãy giơ tay bà cao lên.
+visaid	Tháo răng giả của bà ra.	Hãy tháo răng giả của bà ra.
+visaid	Băng vết thương lại.	Hãy băng vết thương lại.
+visaid	Xả nước lạnh vào chỗ bỏng.	Hãy dội nước lạnh lên chỗ bỏng.
+visaid	Đắp chăn cho bà.	Hãy đắp chăn cho bà.
+visaid	Ngắt điện.	Hãy ngắt điện.
+visaid	Nhìn đồng hồ, ghi lại giờ.	Hãy nhìn đồng hồ, ghi lại giờ.
+visaid	Theo dõi nhịp thở của bà.	Hãy theo dõi nhịp thở của bà.
+visaid	Gọi tên bà thật to.	Hãy gọi tên bà thật to.
+visaid	Vỗ vai bà xem có trả lời không.	Hãy vỗ vai bà xem có trả lời không.
+visaid	Dán miếng dán lên ngực.	Hãy dán miếng dán lên ngực.
+visaid	Tiếp tục ép tim.	Hãy tiếp tục ép tim.
+visaid	Ép ngực 30 lần rồi thổi 2 hơi.	Hãy ép ngực 30 lần rồi thổi 2 hơi.
+visaid	Đổi người ép tim sau 2 phút.	Hãy đổi người ép tim sau 2 phút.
+visaid	Nghiêng người bà sang phải.	Hãy nghiêng người bà sang phải.
+visaid	Cúi người bà về phía trước.	Hãy cúi người bà về phía trước.
+visaid	Cho bà ngậm đường.	Cho bà ngậm đường.
+visaid	Giữ đầu bà cho thẳng.	Hãy giữ đầu bà cho thẳng.
+nereq	टाउको एकातिर फर्काउनुस्।	टाउको एकातिर फर्काउनुस्।
+nereq	छाती बीचमा जोडले थिच्नुस्।	छाती बीचमा जोडले थिच्नुस्।
+nereq	नाक थुनेर मुखबाट सास फुक्नुस्।	नाक थुनेर मुखबाट सास फुक्नुस्।
+nereq	पोलेको ठाउँमा चिसो पानी खन्याउनुस्।	पोलेको ठाउँमा चिसो पानी खन्याउनुस्।
+nereq	कोल्टे पारेर सुताउनुस्।	कोल्टे पारेर सुताउनुस्।
+nereq	केही खान नदिनुस्।	केही खान नदिनुस्।
+nereq	सास फेरिरहनुभएको छ कि हेर्नुस्।	सास फेरिरहनुभएको छ कि हेर्नुस्।
+nereq	सबै जना टाढा बस्नुस्।	सबै जना टाढा बस्नुस्।
+nereq	छाती थिच्न जारी राख्नुस्।	छाती थिच्न जारी राख्नुस्।
+nereq	३० पटक थिचेर २ पटक सास फुक्नुस्।	३० पटक थिचेर २ पटक सास फुक्नुस्।
+nereq	अगाडि निहुराएर ढाडमा हान्नुस्।	अगाडि निहुराएर ढाडमा हान्नुस्।
+visaid	Bà Sato nôn ra máu, báo bác sĩ ngay.	Bà Sato nôn ra máu, hãy báo cho bác sĩ ngay.
+visaid	Ông bị dị ứng thuốc, ngưng thuốc lại.	Ông bị dị ứng thuốc, hãy ngừng uống thuốc lại.
+visaid	Bà thở gấp quá, cho bà thở oxy.	Bà thở gấp quá, hãy cho bà thở oxy.
+visaid	Ông ngã trong nhà tắm, đừng đỡ dậy vội.	Ông ngã trong nhà tắm, đừng đỡ dậy vội.
+visaid	Cụ hôn mê rồi, kiểm tra đường huyết ngay.	Cụ hôn mê rồi, hãy kiểm tra đường huyết ngay.
+visaid	Ông bị co giật, để ông nằm nghiêng.	Ông bị co giật, hãy để ông nằm nghiêng.
+visaid	Bà cắt trúng tay, ấn chặt vết thương lại.	Bà cắt trúng tay, hãy ấn chặt vết thương lại.
+visaid	Nước sôi đổ vào chân ông, xả nước lạnh ngay.	Nước sôi đổ vào chân ông, hãy xả nước lạnh ngay.
+visaid	Bà nuốt phải cúc áo, đưa bà đi bệnh viện.	Bà lỡ nuốt nhầm ボタン, hãy đưa bà đi bệnh viện.
+visaid	Ông không đi tiểu được từ sáng, báo y tá.	Ông không đi tiểu được từ sáng, hãy báo cho y tá.
+visaid	Bà sốt 39 độ, chườm mát cho bà.	Bà sốt 39 độ, hãy chườm mát cho bà.
+visaid	Ống thở của ông bị tuột, gắn lại ngay.	Ống thở của ông bị tuột rồi, hãy gắn lại ngay.
+visaid	Bà leo qua lan can, giữ bà lại.	Bà leo qua lan can, hãy giữ bà lại.
+visaid	Ông bị điện giật, ngắt điện trước đã.	Ông bị 感電した, hãy ngắt điện trước đã.
+visaid	Chăn bị cháy, lấy bình chữa cháy lại đây.	Chăn bị cháy, hãy mang bình chữa cháy lại đây.
+visaid	Ông trúng gió, cạo gió cho ông.	Ông trúng gió, hãy cạo gió cho ông.
+visaid	Bà bị ong đốt, gắp kim ra.	Bà bị ong đốt, hãy gắp kim ra.
+visaid	Bệnh nhân phòng 3 ngừng thở, hô hấp nhân tạo đi.	Bệnh nhân phòng 3 ngừng thở, hãy hô hấp nhân tạo đi.
+visaid	Có người té ở cầu thang, mang cáng đến.	Có người ngã ở cầu thang, hãy mang cáng đến.
+visaid	Bà uống nhầm thuốc của người khác, giữ vỏ thuốc lại.	Bà uống nhầm thuốc của người khác, hãy giữ vỏ thuốc lại.
+visaid	Ông đau bụng lăn lộn, đừng cho uống thuốc giảm đau.	Ông đau bụng lăn lộn, đừng cho uống thuốc giảm đau.
+nereq	उहाँले रगत बान्ता गर्नुभयो, डाक्टरलाई तुरुन्तै खबर गर्नुस्।	उहाँले रगत बान्ता गर्नुभयो। डाक्टरलाई तुरुन्तै खबर गर्नुस्।
+nereq	बाथरुममा लड्नुभयो, हतारमा नउठाउनुस्।	बाथरुममा लड्नुभयो। हतारमा नउठाउनुस्।
+nereq	काम्न थाल्नुभयो, कोल्टे पारेर सुताउनुस्।	काम्न थाल्नुभयो। कोल्टे पारेर सुताउनुस्।
+nereq	हात काट्नुभयो, घाउ जोडले थिच्नुस्।	हात काट्नुभयो। घाउ जोडले थिच्नुस्।
+nereq	खुट्टामा तातो पानी पोखियो, चिसो पानी खन्याउनुस्।	खुट्टामा तातो पानी पोखियो, चिसो पानी खन्याउनुस्।
+nereq	टाँक निल्नुभयो, अस्पताल लैजानुस्।	टाँक निल्नुभयो। अस्पताल लैजानुस्।
+nereq	अक्सिजनको पाइप फुस्कियो, फेरि जोड्नुस्।	अक्सिजनको पाइप 抜けた, फेरि जोड्नुस्।
+nereq	रोटी अड्कियो, ढाड थप्थपाइदिनुस्।	रोटी अड्कियो। ढाड थप्थपाइदिनुस्।
+nereq	उहाँ बाहिर निस्केर हराउनुभयो, सबै मिलेर खोज्नुस्।	उहाँ बाहिर निस्केर हराउनुभयो। सबै मिलेर खोज्नुस्।
+nereq	करेन्ट लाग्यो, पहिला लाइन काट्नुस्।	करेन्ट लाग्यो। पहिला लाइन काट्नुस्।
+nereq	कम्बलमा आगो लाग्यो, आगो निभाउने मेसिन ल्याउनुस्।	कम्बलमा आगो लाग्यो। 消火器 ल्याउनुस्।
+nereq	प्रेसर घट्यो, सुताइदिनुस्।	प्रेसर घट्यो। सुताइदिनुस्।
+nereq	अरूको औषधि खानुभयो, औषधिको खोल नफाल्नुस्।	अरूको औषधि खानुभयो। औषधिको खोल नफाल्नुस्।
+visaid	bà Sato nôn ra máu báo bác sĩ ngay	bà Sato nôn ra máu, hãy báo cho bác sĩ ngay
+visaid	ông bị dị ứng thuốc ngưng thuốc lại	ông bị dị ứng thuốc, hãy ngừng uống thuốc lại
+visaid	bà thở gấp quá cho bà thở oxy	bà thở gấp quá, hãy cho bà thở oxy
+visaid	ông ngã trong nhà tắm đừng đỡ dậy vội	ông ngã trong nhà tắm. Đừng đỡ dậy vội
+visaid	cụ hôn mê rồi kiểm tra đường huyết ngay	cụ hôn mê rồi. Hãy kiểm tra đường huyết ngay
+visaid	ông bị co giật để ông nằm nghiêng	ông bị co giật, hãy để ông nằm nghiêng
+visaid	bà cắt trúng tay ấn chặt vết thương lại	bà cắt trúng tay, hãy ấn chặt vết thương lại
+visaid	nước sôi đổ vào chân ông xả nước lạnh ngay	nước sôi đổ vào chân ông, hãy xả nước lạnh ngay
+visaid	bà nuốt phải cúc áo đưa bà đi bệnh viện	bà lỡ nuốt nhầm ボタン. Hãy đưa bà đi bệnh viện
+visaid	ông không đi tiểu được từ sáng báo y tá	ông không đi tiểu được từ sáng, hãy báo cho y tá
+visaid	bà sốt 39 độ chườm mát cho bà	bà sốt 39 độ, hãy chườm mát cho bà
+visaid	ống thở của ông bị tuột gắn lại ngay	ống thở của ông bị tuột rồi, hãy gắn lại ngay
+visaid	bà nghẹn bánh vỗ lưng cho bà	bà nghẹn bánh, hãy vỗ lưng cho bà
+visaid	bà leo qua lan can giữ bà lại	bà leo qua lan can, hãy giữ bà lại
+visaid	ông bị điện giật ngắt điện trước đã	ông bị 感電した, hãy ngắt điện trước đã
+visaid	chăn bị cháy lấy bình chữa cháy lại đây	chăn bị cháy, hãy mang bình chữa cháy lại đây
+visaid	bà tụt huyết áp cho bà nằm xuống	bà tụt huyết áp, hãy cho bà nằm xuống
+visaid	ông trúng gió cạo gió cho ông	ông trúng gió, hãy cạo gió cho ông
+visaid	bà bị ong đốt gắp kim ra	bà bị ong đốt, hãy gắp kim ra
+visaid	bệnh nhân phòng 3 ngừng thở hô hấp nhân tạo đi	bệnh nhân phòng 3 ngừng thở, hãy hô hấp nhân tạo đi
+visaid	có người té ở cầu thang mang cáng đến	có người ngã ở cầu thang, hãy mang cáng đến
+visaid	ông đau bụng lăn lộn đừng cho uống thuốc giảm đau	ông đau bụng lăn lộn. Đừng cho uống thuốc giảm đau
+nereq	बाथरुममा लड्नुभयो हतारमा नउठाउनुस्	बाथरुममा लड्नुभयो हतारमा नउठाउनुस्
+nereq	काम्न थाल्नुभयो कोल्टे पारेर सुताउनुस्	काम्न थाल्नुभयो कोल्टे पारेर सुताउनुस्
+nereq	खुट्टामा तातो पानी पोखियो चिसो पानी खन्याउनुस्	खुट्टामा तातो पानी पोखियो चिसो पानी खन्याउनुस्
+nereq	अक्सिजनको पाइप फुस्कियो फेरि जोड्नुस्	अक्सिजनको पाइप 抜けた फेरि जोड्नुस्
+nereq	रोटी अड्कियो ढाड थप्थपाइदिनुस्	रोटी अड्कियो ढाड थप्थपाइदिनुस्
+nereq	उहाँ बाहिर निस्केर हराउनुभयो सबै मिलेर खोज्नुस्	उहाँ बाहिर निस्केर हराउनुभयो सबै मिलेर खोज्नुस्
+nereq	करेन्ट लाग्यो पहिला लाइन काट्नुस्	करेन्ट लाग्यो पहिला लाइन काट्नुस्
+nereq	कम्बलमा आगो लाग्यो आगो निभाउने मेसिन ल्याउनुस्	कम्बलमा आगो लाग्यो 消火器 ल्याउनुस्
+nereq	प्रेसर घट्यो सुताइदिनुस्	प्रेसर घट्यो सुताइदिनुस्
+nereq	अरूको औषधि खानुभयो औषधिको खोल नफाल्नुस्	अरूको औषधि खानुभयो औषधिको खोल नफाल्नुस्
+visaid	Kiểm tra xem bà có thở không.	Hãy kiểm tra xem bà có thở không.
+visaid	kiểm tra xem bà có thở không	hãy kiểm tra xem bà có thở không.
+visaid	Kiểm tra xem ông có sốt không.	Hãy kiểm tra xem ông có sốt không.
+visaid	Kiểm tra xem bà uống thuốc chưa.	Hãy kiểm tra xem bà uống thuốc chưa.
+visaid	Kiểm tra xem cửa khóa chưa.	Hãy kiểm tra xem cửa khóa chưa.
+visaid	Xem bà ngủ chưa.	Hãy xem bà ngủ chưa.
+visaid	Coi bà ngủ chưa.	Hãy xem bà ngủ chưa.
+visaid	Kiểm tra mạch của bà.	Hãy kiểm tra mạch của bà.
+visaid	Kiểm tra hơi thở.	Hãy kiểm tra hơi thở.
+visaid	Đo huyết áp cho bà.	Hãy đo huyết áp cho bà.
+visaid	Đo nhiệt độ cho ông.	Hãy đo nhiệt độ cho ông.
+visaid	Nghiêng đầu bà sang một bên.	Hãy nghiêng đầu bà sang một bên.
+visaid	Kiểm tra xem bà có bị hạ đường huyết không.	Hãy kiểm tra xem bà có bị hạ đường huyết không.
+visaid	Kiểm tra xem chuông có kêu không.	Hãy kiểm tra xem chuông có kêu không.
+visaid	Cháy rồi, chạy ra ngoài.	Cháy rồi, hãy chạy ra ngoài.
+visaid	cháy rồi chạy ra ngoài	cháy rồi. Hãy chạy ra ngoài
+visaid	Có khói, cúi thấp xuống.	Có khói, hãy cúi thấp xuống.
+visaid	có khói cúi thấp xuống	có khói. Hãy cúi thấp xuống
+visaid	Động đất, chui xuống gầm bàn.	Động đất, hãy chui xuống gầm bàn.
+visaid	động đất chui xuống gầm bàn	động đất, hãy chui xuống gầm bàn
+visaid	Báo cháy kêu, rời khỏi phòng ngay.	Báo cháy kêu, hãy rời khỏi phòng ngay.
+visaid	báo cháy kêu rời khỏi phòng ngay	báo cháy kêu, hãy rời khỏi phòng ngay
+visaid	Cháy, đừng dùng thang máy, xuống bằng cầu thang bộ.	Cháy, đừng dùng thang máy, hãy xuống bằng cầu thang bộ.
+visaid	Ống dẫn tiểu tuột rồi, báo y tá.	尿道カテーテル bị tuột rồi, hãy báo cho y tá.
+visaid	bà bị điện giật ngắt cầu dao ngay	bà bị 感電した, hãy ngắt ブレーカー ngay
+visaid	bà nuốt phải pin không được cho uống gì	bà lỡ nuốt nhầm pin, đừng cho bà uống gì cả
+visaid	Bà ngậm cơm không nuốt, moi ra giúp em.	Bà ngậm cơm trong miệng mà không nuốt, hãy lấy ra khỏi miệng giúp em.
+visaid	bà đòi nhảy cửa sổ giữ bà lại	bà định 窓から飛び降りる, hãy giữ bà lại
+visaid	Ga rò rồi, mở cửa sổ, đừng bật lửa.	ガスが漏れている rồi, hãy mở cửa sổ, đừng bật lửa.
+visaid	cụ không thở nữa hô hấp nhân tạo đi	cụ đã ngừng thở. Hãy hô hấp nhân tạo đi
+visaid	bà mất lúc 3 giờ sáng gia đình đang đến	bà mất lúc 3 giờ sáng, gia đình đang trên đường đến
+visaid	máy tạo oxy tắt rồi đổi sang bình oxy ngay	máy tạo oxy bị tắt rồi. Hãy đổi sang bình oxy ngay
+visaid	Bà xuống máu mặt xanh mét, cho bà nằm đầu thấp.	Bà bị tụt huyết áp mặt xanh mét, hãy cho bà nằm đầu thấp.
+visaid	nói chậm lại	hãy nói chậm lại
+visaid	đẩy xe lăn ra đây	hãy mang xe lăn đến đây
+visaid	ông cắn y tá cẩn thận	ông cắn y tá, hãy cẩn thận
+visaid	bà sặc cháo hút đờm ngay	bà bị お粥でむせた, hãy hút đờm ngay
+visaid	ống thở tuột gắn lại mau	ống thở bị tuột rồi, hãy gắn lại ngay
+visaid	để chuông gọi gần tay bà	hãy đặt chuông gọi gần tay bà
+visaid	bà sốt run người nóng ran	bà sốt run, người nóng ran
+visaid	bà kêu lạnh lấy túi chườm ấm	bà kêu lạnh. Hãy lấy túi chườm ấm
+visaid	máy lạnh hỏng rồi mở quạt cho mát	điều hòa hỏng rồi. Bật quạt cho mát
+visaid	ông ngủ không dậy gọi mấy lần rồi	ông ngủ không dậy em đã gọi tên mấy lần rồi
+visaid	bà lạnh tay chân mặt tái gọi bác sĩ	bà lạnh tay chân, mặt tái, hãy gọi bác sĩ
+visaid	bác sĩ bảo bà không qua khỏi đêm nay	bác sĩ bảo bà có lẽ sẽ mất trong đêm nay
+visaid	bà ngậm cơm không nuốt moi ra giúp em	bà ngậm cơm trong miệng mà không nuốt moi, hãy ra giúp em
+visaid	kim truyền tuột ra rồi ấn chặt chỗ đó	kim truyền bị tuột ra rồi. Ấn chặt chỗ đó
+visaid	bà té trong lúc tắm xương đùi đau lắm	bà ngã trong lúc tắm, xương đùi đau lắm
+visaid	bà đường huyết 50 cho bà ngậm kẹo ngay	bà đường huyết 50, hãy cho bà ngậm kẹo ngay
+visaid	vết mổ bung chỉ rồi lấy gạc sạch che lại	vết mổ bị 糸が外れて開いた rồi, hãy lấy gạc sạch che lại
+visaid	Bà nhổ hết thuốc ra, cho uống lại không?	Bà nhổ hết thuốc ra, có cần cho uống lại không?
+visaid	huyết áp bà 200 cho bà nằm nghỉ rồi đo lại	huyết áp bà 200, hãy cho bà nằm nghỉ rồi đo lại
+visaid	Ông ngưng tim 2 phút rồi, tiếp tục ép tim.	Đã 2 phút kể từ khi ông bị ngừng tim. hãy tiếp tục ép tim.
+visaid	bà nghẹt mũi không thở được hút mũi cho bà	bà nghẹt mũi không thở được hút 鼻水 cho bà
+visaid	bà ngã từ trên giường không được di chuyển bà	bà ngã từ trên giường, đừng di chuyển bà
+visaid	Ông khó đi cầu ba ngày, hỏi bác sĩ xem có cho thuốc xổ không.	Ông khó đi cầu ba ngày, hãy hỏi bác sĩ xem có cho thuốc xổ không.
+visaid	Bà bị ngã rồi, đừng động vào bà.	Bà bị ngã rồi, đừng chạm vào người bà.
+visaid	bà ngã đừng động vào bà	bà ngã. Đừng chạm vào người bà
+visaid	đừng động vào bà bà bị gãy chân	đừng chạm vào người bà. Bà bị gãy chân
+visaid	đừng đụng vào ông nhé	đừng chạm vào người ông nhé
+visaid	Cụ bất tỉnh, kiểm tra hơi thở.	Cụ 意識がない, hãy kiểm tra hơi thở ngay.
+visaid	Đút cơm cho bà nhé.	Hãy đút cơm cho bà nhé.
+nereq	इन्सुलिन लगाउनुस्।	इन्सुलिन लगाउनुस्।
+nereq	इन्सुलिन नलगाउनुस्।	इन्सुलिन नलगाउनुस्।
+nereq	इन्सुलिन लगाउनु हुँदैन।	इन्सुलिन लगाउनु हुँदैन।
+nereq	इन्सुलिन लगाउनुपर्दैन।	इन्सुलिन लगाउनुपर्दैन।
+nereq	खाना खानुभएन भने इन्सुलिन नलगाउनुस्।	खाना खानुभएन भने इन्सुलिन नलगाउनुस्।
+nereq	आज इन्सुलिन नलगाउनुस्, सुगर कम छ।	आज इन्सुलिन नलगाउनुस्, सुगर कम छ।
+nereq	बिहान आठ युनिट इन्सुलिन लगाउनुस्।	बिहान इन्सुलिन आठ युनिट लगाउनुस्।
+nereq	हरेक छाक अघि इन्सुलिन लगाउनुस्।	毎食前に इन्सुलिन लगाउनुस्।
+nereq	ढोका थुन्नुस्, चिसो हावा आयो।	ढोका बन्द गर्नुस्, चिसो हावा आयो।
+nereq	झ्याल नथुन्नुस्।	झ्याल बन्द नगर्नुस्।
+nereq	बिर्को थुन्नुस्।	बिर्को बन्द गर्नुस्।
+visaid	Thuốc trắng của bà đâu?	白い薬 của bà ở đâu?
+visaid	ông va ống đồng vào cạnh giường	ông bị va すね vào cạnh giường
+visaid	mai ngừng thuốc	ngày mai ngừng uống thuốc
+visaid	bác đừng khách sáo	bác 遠慮しないでください
+visaid	Đừng chạm vào ông.	Đừng chạm vào người ông.
+visaid	lấy nước cho bà uống	hãy lấy nước rồi cho bà uống
+visaid	Đừng nói to, bà mệt.	Đừng nói to vì bà đang mệt.
+visaid	nhỏ thuốc mắt cho ông	hãy nhỏ 目薬 cho ông
+visaid	bà hóc thở không được	bà bị hóc, không thở được
+visaid	bác cúi cằm xuống nhé	bác あごを引く nhé
+visaid	bà hóc vỗ lưng năm lần	bà bị hóc, hãy vỗ vào lưng 5 lần
+visaid	đừng để bà với tới dao	hãy cất dao ở chỗ bà không với tới được
+visaid	đừng cạy vảy vết thương	đừng bóc vảy vết thương
+visaid	không uống hết thì thôi	không uống hết thì không sao
+visaid	ống quần dài quá dễ vấp	ズボンの裾 dài quá dễ vấp
+visaid	ông được nuôi ăn qua ống	ông được 経管栄養
+visaid	Bà sặc sữa, mặt tím lại.	Bà bị 牛乳でむせた, mặt đã chuyển sang màu tím.
+visaid	em cho bà ăn qua ống nhé	em sẽ làm 経管栄養 cho bà nhé
+visaid	đừng để bà nằm lâu một chỗ	đừng để bà 同じ姿勢で長く寝る
+visaid	Bà sặc cơm, vỗ lưng cho bà.	Bà bị ご飯でむせた, hãy vỗ lưng cho bà.
+visaid	Bà sặc thuốc, vỗ lưng ngay.	Bà bị 薬でむせた, hãy vỗ lưng ngay.
+visaid	thuốc màu vàng này để làm gì	黄色い薬 này để làm gì
+visaid	ông đang uống thuốc lợi tiểu	ông đang uống 利尿剤
+visaid	bác uống thuốc màu hồng chưa	bác uống ピンクの薬 chưa
+visaid	thuốc nhỏ mắt của bà hết rồi	目薬 của bà hết rồi
+visaid	trông ông cho em đi lấy thuốc	hãy trông ông trong lúc em đi lấy thuốc
+visaid	Ông sặc trà, ho mãi không hết.	Ông bị お茶でむせた, ho mãi không hết.
+visaid	Bà sặc thức ăn, đỡ bà ngồi dậy.	Bà bị 食べ物でむせた, hãy đỡ bà ngồi dậy.
+visaid	Ông sặc canh rồi, gọi y tá ngay.	Ông ấy bị 汁でむせた rồi. Hãy gọi y tá ngay.
+visaid	đừng để bà lấy đồ của người khác	hãy trông để bà không lấy đồ của người khác
+visaid	Dao để trên cao, đừng để bà với.	Hãy để dao ở trên cao để bà không với tới được.
+visaid	bà ho uống kháng sinh từ hôm kia	bà ho uống kháng sinh từ hôm kia đến nay
+visaid	Bác đừng khách sáo, cứ gọi em nhé.	Bác 遠慮しないで, cứ gọi em nhé.
+visaid	thuốc này mấy tiếng uống một lần ạ	thuốc này mấy tiếng thì uống một lần vậy?
+visaid	Ép tim được 2 phút thì bà tỉnh.	Ép tim được 2 phút thì bà tỉnh.
+visaid	Băng vết thương xong rồi.	Băng vết thương xong rồi.
+visaid	Quay mặt bà sang bên thì bà dễ thở hơn.	Quay mặt bà sang bên thì bà dễ thở hơn.
+visaid	Vỗ lưng bà một lúc thì hết ho.	Vỗ lưng bà một lúc thì hết ho.
+visaid	Nhìn đồng hồ mới biết muộn.	Nhìn đồng hồ mới biết muộn.
+visaid	Y tá ép tim cho ông.	Y tá ép tim cho ông.
+visaid	Ấn ngực bà có đau không?	Ấn ngực bà có đau không?
+visaid	Băng vết thương thế nào?	Băng vết thương thế nào?
+visaid	Dán miếng dán ở đâu?	Dán miếng dán ở đâu?
+visaid	Hôm qua ép tim cho ông 10 phút.	Hôm qua ép tim cho ông 10 phút.
+visaid	Nghiêng người bà sang phải được không?	Nghiêng người bà sang phải được không?
+visaid	Quay mặt ông đi chỗ khác hoài.	Quay mặt ông đi chỗ khác hoài.
+visaid	Nhìn đồng hồ, bà biết đến giờ ăn.	Nhìn đồng hồ, bà biết đến giờ ăn.
+visaid	Thổi hơi vào bóng.	Thổi hơi vào bóng.
+visaid	Bà đòi về, tháo dây truyền ra.	Bà đòi về, tháo dây truyền ra.
+visaid	Ông lẫn, bôi phân lên tường.	Ông lẫn, bôi phân lên tường.
+visaid	Ông buồn, hút thuốc nhiều.	Ông buồn, hút thuốc nhiều.
+visaid	Bà ấy giỏi, thông minh.	Bà ấy giỏi, thông minh.
+visaid	Bà đói, lấy bánh ăn.	Bà đói, lấy bánh ăn.
+visaid	Ông cáu, đẩy người khác.	Ông cáu, đẩy người khác.
+visaid	Bà mệt, nằm nghỉ.	Bà mệt, nằm nghỉ.
+visaid	Ông thấy lạnh, mặc thêm áo.	Ông thấy lạnh, mặc thêm áo.
+visaid	Bà bị sốt, ho nhiều.	Bà bị sốt, ho nhiều.
+visaid	Bà buồn ngủ, nhắm mắt lại.	Bà buồn ngủ, nhắm mắt lại.
+visaid	Bà khát, uống hết ly nước.	Bà khát, uống hết ly nước.
+visaid	Bà đau lưng, trở mình khó.	Bà đau lưng, trở mình khó.
+visaid	Bà đau ngực, bóp nghẹt.	Bà đau ngực, bóp nghẹt.
+visaid	Lúc nãy bà ngã, đưa bà đi bệnh viện.	Lúc nãy bà ngã, đưa bà đi bệnh viện.
+visaid	Con gái bà đến, đưa bà đi chơi.	Con gái bà đến, đưa bà đi chơi.
+visaid	Bà siêng lắm, lau nhà.	Bà siêng lắm, lau nhà.
+visaid	Bà nóng, cởi áo ra.	Bà nóng, cởi áo ra.
+visaid	Bà mất ngủ, bật đèn cả đêm.	Bà mất ngủ, bật đèn cả đêm.
+visaid	bà đòi về tháo dây truyền ra	bà đòi về tháo dây truyền ra
+visaid	ông lẫn bôi phân lên tường	ông lẫn bôi phân lên tường
+visaid	ông buồn hút thuốc nhiều	ông buồn hút thuốc nhiều
+visaid	bà ấy giỏi thông minh	bà ấy giỏi thông minh
+visaid	bà đói lấy bánh ăn	bà đói. Lấy bánh ăn
+visaid	ông cáu đẩy người khác	ông cáu đẩy người khác
+visaid	bà mệt nằm nghỉ	bà mệt nằm nghỉ
+visaid	ông thấy lạnh mặc thêm áo	ông thấy lạnh mặc thêm áo
+visaid	bà bị sốt ho nhiều	bà bị sốt ho nhiều
+visaid	bà buồn ngủ nhắm mắt lại	bà buồn ngủ nhắm mắt lại
+visaid	bà khát uống hết ly nước	bà khát uống hết ly nước
+visaid	bà đau lưng trở mình khó	bà đau lưng trở mình khó
+visaid	ông nôn đỡ hơn rồi	ông nôn đỡ hơn rồi
+visaid	bà đau ngực bóp nghẹt	bà đau ngực bóp nghẹt
+visaid	lúc nãy bà ngã đưa bà đi bệnh viện	lúc nãy bà ngã đưa bà đi bệnh viện
+visaid	con gái bà đến đưa bà đi chơi	con gái bà đến đưa bà đi chơi
+visaid	bà siêng lắm lau nhà	bà siêng lắm lau nhà
+visaid	bà nóng cởi áo ra	bà nóng. Cởi áo ra
+visaid	bà mất ngủ bật đèn cả đêm	bà mất ngủ bật đèn cả đêm
+visaid	Em đưa bác sĩ đến rồi.	Em đưa bác sĩ đến rồi.
+visaid	Khăn bẩn để trong giỏ nhé.	Khăn bẩn để trong giỏ nhé.
+visaid	Trái đất nằm trong thái dương hệ.	Trái đất nằm trong thái dương hệ.
+visaid	Bà còn nằm trên giường.	Bà còn nằm trên giường.
+visaid	Đừng khóc, bà ơi.	Đừng khóc.
+visaid	Em bị mệt, không được khỏe.	Em bị mệt, không được khỏe.
+visaid	Ở đây, không được hút thuốc.	Ở đây, không được hút thuốc.
+visaid	Em bỏ kính xuống bàn.	Em bỏ kính xuống bàn.
+visaid	Túi này của ai để đây?	Túi này của ai để đây?
+visaid	Em thông cảm với bà.	Em thông cảm với bà.
+visaid	Lấy mẫu nước tiểu của bà.	Lấy mẫu nước tiểu của bà.
+visaid	Hết việc rồi, em không phải làm thêm.	Hết việc rồi, em không phải làm thêm.
+visaid	Bác sĩ hỏi bà có đau không.	Bác sĩ hỏi bà có đau không.
+visaid	Không phải lỗi của em, chị đừng lo.	Không phải lỗi của em, chị đừng lo.
+visaid	Em đang đến công ty.	Em đang đến công ty.
+visaid	Tắt bếp ga chưa?	Tắt bếp ga chưa?
+visaid	Ông thích xem phim chiếu rạp.	Ông thích xem phim chiếu rạp.
+visaid	Miệng bà bị khô.	Miệng bà bị khô.
+visaid	Ba giờ bà uống thuốc một lần nữa.	Ba giờ bà uống thuốc một lần nữa.
+visaid	Để bà với ông ngồi cạnh nhau.	Để bà với ông ngồi cạnh nhau.
+visaid	Dán mẫu ở đây.	Dán mẫu ở đây.
+visaid	Xe đạp để ngoài mưa bị gỉ.	Xe đạp để ngoài mưa bị gỉ.
+visaid	Ống dẫn nước bị tuột.	Ống dẫn nước bị tuột.
+visaid	Đai an toàn bị đứt.	Đai an toàn bị đứt.
+nereq	50 सिसी पानी दिनुस्।	50 सिसी पानी दिनुस्।
+nereq	आज बत्ती बाल्न बिर्सिएँ।	आज बत्ती बाल्न बिर्सिएँ।
+nereq	टिकट हरायो।	टिकट हरायो।
+nereq	मलाई साह्रो गाह्रो भयो।	मलाई साह्रो गाह्रो भयो।
+nereq	दादालाई बोलाउनुस्।	दादालाई बोलाउनुस्।
+nereq	उहाँलाई पानी खुवाइदिनुस्।	उहाँलाई पानी खुवाइदिनुस्।
+nereq	म घर पुगेँ।	म घर पुगेँ।
+nereq	कपडा सुकेन।	कपडा सुकेन।
+nereq	नङ काट्ने कैँची कहाँ छ?	नङ काट्ने कैँची कहाँ छ?
+nereq	पानीको पाइप फुट्यो।	पानीको पाइप फुट्यो।
+nereq	नाकको पाइपबाट रगत निस्कियो।	नाकको पाइपबाट रगत निस्कियो।
+nereq	ढाडमा घाउ भएको छ।	ढाडमा घाउ भएको छ।
+nereq	लाइन लाग्नुस्।	लाइन लाग्नुस्।
+nereq	खुट्टामा घाउ छ।	खुट्टामा घाउ छ।
+nereq	सुप तातो छ।	सुप तातो छ।
+nereq	दही खुवाइदिनुभयो?	दही खुवाइदिनुभयो?
+nereq	मुख कुल्ला गर्नुस्।	मुख कुल्ला गर्नुस्।
+visaid	Trông bà mệt quá.	Trông bà mệt quá.
+visaid	Trông cụ xanh xao.	Trông cụ xanh xao.
+visaid	Trông bệnh nhân yếu lắm.	Trông bệnh nhân yếu lắm.
+visaid	trông bà mệt quá	trông bà mệt quá
+visaid	Trông bà giúp em.	Hãy trông bà.
+visaid	Trông bà lạ lắm, gọi y tá đi.	Trông bà lạ lắm, hãy gọi y tá đi.
+visaid	Nhìn bà mệt quá.	Nhìn bà mệt quá.
+visaid	Mở miệng đau lắm.	Mở miệng đau lắm.
+visaid	Vỗ vai thấy bà không phản ứng.	Vỗ vai thấy bà không phản ứng.
+visaid	Theo dõi nhịp thở thấy bình thường.	Theo dõi nhịp thở thấy bình thường.
+visaid	Ở cạnh bà em thấy yên tâm.	Ở cạnh bà em thấy yên tâm.
+visaid	Kiểm tra nhiệt độ thấy 38 độ.	Kiểm tra nhiệt độ thấy 38 độ.
+visaid	Hút đờm bà đau lắm.	Hút đờm bà đau lắm.
+visaid	Ghi sổ mất thời gian lắm.	Ghi sổ mất thời gian lắm.
+visaid	vỗ vai bà không phản ứng	vỗ vai bà không phản ứng
+visaid	Tháo răng giả của bà khó quá.	Tháo răng giả của bà khó quá.
+visaid	Ông bị sốt, trông ông yếu quá.	Ông bị sốt, trông ông yếu quá.
+visaid	Bà ho nhiều, trông bà mệt lắm.	Bà ho nhiều, trông bà mệt lắm.
+visaid	Bà khóc suốt, trông bà tội lắm.	Bà khóc suốt, trông bà tội lắm.
+visaid	Bà khó thở, trông bà hoảng sợ.	Bà khó thở, trông bà hoảng sợ.
+visaid	Hôm nay trông bà vui.	Hôm nay trông bà vui.
+visaid	Ông bị té, trông ông bình thường.	Ông bị ngã, trông ông bình thường.
+visaid	Bà ăn rồi, canh bà nấu ngon.	Bà ăn rồi, canh bà nấu ngon.
+visaid	Đẩy xe lăn lên dốc nặng lắm.	Đẩy xe lăn lên dốc nặng lắm.
+visaid	Bà ăn ít, cân lại còn 42 ký.	Bà ăn ít, cân lại còn 42 kg.
+visaid	Ông khó thở, cho thở oxy vẫn mệt.	Ông khó thở, cho thở oxy vẫn mệt.
+visaid	Bà ngứa, bôi thuốc hai ngày nay.	Bà ngứa, bôi thuốc hai ngày nay.
+visaid	Ông yếu, đi lại phải có người đỡ.	Ông yếu, đi lại phải có người đỡ.
+visaid	Bà đau tay, giơ tay lên là đau.	Bà đau tay, giơ tay lên là đau.
+visaid	Ông hay quên, nhắc mãi vẫn quên.	Ông hay quên, nhắc mãi vẫn quên.
+visaid	Bà khó tính, tắm cho bà vất vả lắm.	Bà khó tính, tắm cho bà vất vả lắm.
+visaid	Bà đau chân, dán cao dán cho bà hai hôm nay.	Bà đau chân, dán cao dán cho bà hai hôm nay.
+visaid	Bà ho, hút đờm ra nhiều.	Bà ho, hút đờm ra nhiều.
+visaid	Bà đau ngực, đưa đi viện lúc 8 giờ tối.	Bà đau ngực, đưa đi viện lúc 8 giờ tối.
+visaid	Bà mất ngủ, đổi thuốc từ tuần này.	Bà mất ngủ, đổi thuốc từ tuần này.
+visaid	Bà khóc, an ủi mãi không nín.	Bà khóc, an ủi mãi không nín.
+visaid	Bà ăn ít, đút được nửa bát.	Bà ăn ít, đút được nửa bát.
+visaid	trông bà khỏe hơn hôm qua	trông bà khỏe hơn hôm qua
+visaid	trông bà hôm nay không khỏe	trông bà hôm nay không khỏe
+visaid	trông cụ sato giúp chị	hãy trông cụ Sato
+visaid	nhìn ông có vẻ đau	nhìn ông có vẻ đau
+visaid	gọi tên mãi bà mới mở mắt	gọi tên mãi bà mới mở mắt
+visaid	ép tim mệt lắm	hãy ép tim mệt lắm
+visaid	giữ đầu bà khó quá	giữ đầu bà khó quá
+visaid	mở miệng ra thấy lưỡi trắng	mở miệng ra thấy lưỡi trắng
+visaid	bà mới tỉnh trông vẫn còn mệt	bà mới tỉnh trông vẫn còn mệt
+visaid	bà ngã trông có vẻ đau	bà ngã. Trông có vẻ đau
+visaid	bà nôn trông mặt bà tái lắm	bà nôn trông mặt bà tái lắm
+visaid	bôi thuốc này cho bà rát lắm	bôi thuốc này cho bà rát lắm
+visaid	ông sốt chườm đá mãi mới hạ	ông sốt chườm đá mãi mới hạ
+visaid	bà chóng mặt đứng lên là ngã	bà chóng mặt đứng lên là ngã
+visaid	ông nặng tai nói to mới nghe	ông nặng tai nói to mới nghe
+visaid	bà lú lẫn gọi tên con mình cũng nhầm	bà lú lẫn gọi tên con mình cũng nhầm
+visaid	ông tiểu khó đặt ống ra 500 ml	ông tiểu khó đặt ống ra 500 ml
+visaid	bà lạnh bật sưởi cả đêm	bà lạnh. Bật sưởi cả đêm
+visaid	bà hóc vỗ lưng ra được miếng thịt	bà hóc vỗ lưng ra được miếng thịt
+visaid	bà mệt đo huyết áp bình thường	bà mệt đo huyết áp bình thường
+visaid	bà sốt kiểm tra họng đỏ	bà sốt kiểm tra họng đỏ
+visaid	Bà khó thở, cho thở oxy bao nhiêu lít?	Bà khó thở, cho thở oxy bao nhiêu lít?
+visaid	Bà đau, gọi bác sĩ hả?	Bà đau, gọi bác sĩ hả?
+visaid	Bà lạnh, đắp thêm chăn hả chị?	Bà lạnh, đắp thêm chăn hả?
+visaid	Gọi ai bây giờ?	Gọi ai bây giờ?
+visaid	Kiểm tra mạch ở đâu?	Kiểm tra mạch ở đâu?
+visaid	Vỗ lưng bà thế nào?	Vỗ lưng bà thế nào?
+visaid	Thay tã cho bà lúc mấy giờ?	Thay tã cho bà lúc mấy giờ?
+visaid	Bôi thuốc cho bà chỗ nào?	Bôi thuốc cho bà chỗ nào?
+visaid	Trông bà giúp em được không?	Hãy trông bà giúp tôi nhé.
+visaid	Tắt điều hòa cho bà hả?	Tắt điều hòa cho bà hả?
+punct	पानी दिनुस् उहाँको मुख सुक्यो	पानी दिनुस्। उहाँको मुख सुक्यो।
+punct	उहाँलाई उठाउनुस् खाने बेला भयो	उहाँलाई उठाउनुस्। खाने बेला भयो।
+punct	ओछ्यान मिलाउनुस् उहाँ आउँदै हुनुहुन्छ	ओछ्यान मिलाउनुस्। उहाँ आउँदै हुनुहुन्छ।
+punct	दिदी छिटो आउनुस् उहाँ लड्नुभयो	दिदी छिटो आउनुस्। उहाँ लड्नुभयो।
+punct	दाइ छिटो आउनुस् आगो लाग्यो	दाइ छिटो आउनुस्। आगो लाग्यो।
+punct	आमा लड्नुभयो छिटो आउनुस्	आमा लड्नुभयो। छिटो आउनुस्।
+punct	छिटो आउनुस् आमा लड्नुभयो	छिटो आउनुस्। आमा लड्नुभयो।
+punct	पर्खनुस् दिदी	पर्खनुस् दिदी।
+punct	छिटो आउनुस् आगो लाग्यो	छिटो आउनुस्। आगो लाग्यो।
+punct	आगो लाग्यो छिटो आउनुस्	आगो लाग्यो। छिटो आउनुस्।
+punct	जाउलो दिनुस्	जाउलो दिनुस्।
+punct	जाउलो खानुभएन	जाउलो खानुभएन।
+punct	औषधि नदिनुस् उहाँलाई एलर्जी छ	औषधि नदिनुस्। उहाँलाई एलर्जी छ।
+punct	भन्नुस् कहाँ दुख्छ	भन्नुस् कहाँ दुख्छ?
+punct	खानुस् हुन्छ	खानुस् हुन्छ।
+punct	नचलाउनुस् हड्डी भाँचिएको होला	नचलाउनुस्। हड्डी भाँचिएको होला।
+punct	बोलाउनुस् न डाक्टरलाई	बोलाउनुस् न डाक्टरलाई।
+punct	ढोका नखोल्नुस् है बाहिर चिसो छ	ढोका नखोल्नुस् है। बाहिर चिसो छ।
+punct	उहाँलाई उठाउनुस् र कुर्सीमा राख्नुस्	उहाँलाई उठाउनुस् र कुर्सीमा राख्नुस्।
+punct	उहाँलाई पानी दिनुस् भन्नुभयो	उहाँलाई पानी दिनुस् भन्नुभयो।
+punct	औषधि दिनुस् भनेर डाक्टरले भन्नुभयो	औषधि दिनुस् भनेर डाक्टरले भन्नुभयो।
+punct	हात नछुनुस् तातो छ	हात नछुनुस्। तातो छ।
+punct	पानी तातो छ नछुनुस्	पानी तातो छ। नछुनुस्।
+punct	पहिले रगत रोक्नुस् अनि बोलाउनुस्	पहिले रगत रोक्नुस् अनि बोलाउनुस्।
+punct	नर्सलाई बोलाउनुस् मुटु रोकियो	नर्सलाई बोलाउनुस्। मुटु रोकियो।
+punct	आउनुस् छिटो	आउनुस् छिटो।
+punct	खोल्नुस् मुख	खोल्नुस् मुख।
+punct	बस्नुस् यहाँ	बस्नुस् यहाँ।
+punct	छिटो आउनुस् उहाँलाई सास फेर्न गाह्रो भएको छ	छिटो आउनुस्। उहाँलाई सास फेर्न गाह्रो भएको छ।
+punct	औषधि खानुस् अनि सुत्नुस्	औषधि खानुस् अनि सुत्नुस्।
+punct	उठ्नुस् बिहान भयो	उठ्नुस्। बिहान भयो।
+punct	नरुनुस् सबै ठीक हुन्छ	नरुनुस्। सबै ठीक हुन्छ।
+punct	हात दिनुस् सुई लगाइदिन्छु	हात दिनुस्। सुई लगाइदिन्छु।
+punct	बस्नुस् म पानी ल्याउँछु	बस्नुस्। म पानी ल्याउँछु।
+punct	हेर्नुस् यहाँ रगत आएको छ	हेर्नुस्। यहाँ रगत आएको छ।
+punct	पर्खनुस् डाक्टर आउँदै हुनुहुन्छ	पर्खनुस्। डाक्टर आउँदै हुनुहुन्छ।
+punct	रिसानी माफ गर्नुस् मैले बिर्सेँ	रिसानी माफ गर्नुस्। मैले बिर्सेँ।
+punct	कृपया बस्नुस्	कृपया बस्नुस्।
+punct	माफ गर्नुस् म बुझ्दिनँ	माफ गर्नुस्। म बुझ्दिनँ।
+punct	नआत्तिनुस् एम्बुलेन्स आउँदैछ	नआत्तिनुस्। एम्बुलेन्स आउँदैछ।
+punct	रिसानी माफ गर्नुस्	रिसानी माफ गर्नुस्।
+punct	उहाँलाई जाउलो खुवाइदिनुस्	उहाँलाई जाउलो खुवाइदिनुस्।
+punct	नरोउ बाबु	नरोउ बाबु।
+punct	बिस्तारै खानुहोस् हतार छैन	बिस्तारै खानुहोस्। हतार छैन।
+punct	हल्ला नगर्नुहोस् सबै सुत्नुभएको छ	हल्ला नगर्नुहोस्। सबै सुत्नुभएको छ।
+punct	माफ गर्नुहोस् म्याम म ढिला भएँ	माफ गर्नुहोस्। म्याम म ढिला भएँ।
+punct	मलाई फोन गर्नुस् उहाँ आउनुभयो भने	मलाई फोन गर्नुस् उहाँ आउनुभयो भने।
+punct	टुक्रुक्क नबस्नुहोस् घुँडा दुख्छ	टुक्रुक्क नबस्नुहोस्। घुँडा दुख्छ।
+punct	होसियार हुनुहोस् यो बाटोमा हिउँ जमेको छ	होसियार हुनुहोस्। यो बाटोमा हिउँ जमेको छ।
+punct	बोलाउनुहोस् उहाँ बिउँझिनुभयो भने	बोलाउनुहोस् उहाँ बिउँझिनुभयो भने।
+punct	औषधि नदिनुस् ज्वरो छैन भने	औषधि नदिनुस् ज्वरो छैन भने।
+punct	फोन गर्नुस् उहाँ आउनुभयो	फोन गर्नुस्। उहाँ आउनुभयो।
+punct	मद्दत चाहियो भने बोलाउनुस्	मद्दत चाहियो भने बोलाउनुस्।
+own	ne	ja	ढाडमा थप्थपाउनुस्।	थप्थपाउनु=軽くたたく|ढाडमा थप्थपाउनुस्=背中をたたいてあげてください
+own	ne	ja	टेबलमुनि लुक्नुहोस्	टेबलमुनि लुक्नुहोस्=机の下に隠れてください|लुक्नुहोस्=隠れてください
+own	vi	ja	Lấy ven cho ông chưa?	ông=おじいさん|Lấy ven=血管に針を入れる
+own	ne	ja	जाडोले थरथर काम्नुभयो।	जाडोले थरथर काम्नुभयो=寒さで震えた|काम्नुभयो=震えました
+own	ne	ja	चिमोट्दा हात तान्नुभयो	चिमोट्दा=つねると|हात तान्नुभयो=手を引っ込めました
+own	ne	ja	उत्तानो पारेर सुताउनुस्।	सुताउनुस्=寝かせてください|उत्तानो पारेर सुताउनुस्=仰向けに寝かせてください
+own	ne	ja	बिहान कोठामा जाँदा सास थिएन	सास थिएन=息をしていませんでした|कोठामा जाँदा=部屋に行ったら
+own	vi	ja	bà quên tắt bếp. Hãy tắt bếp	tắt bếp=コンロの火を消す|quên tắt bếp=コンロの火を消し忘れた
+own	ne	ja	नाक थुनेर मुखबाट सास फुक्नुस्	सास फुक्नुस्=息を吹き込んでください|नाक थुनेर=鼻をつまんで
+own	vi	ja	bà nghẹn cơm, hãy ép bụng ngay	nghẹn cơm=ご飯をのどに詰まらせた|ép bụng=お腹を強く突き上げる
+own	vi	ja	Bà bị ngừng thở, gọi ai bây giờ?	ngừng thở=呼吸が止まった|gọi ai bây giờ=誰を呼べばいいですか
+own	vi	ja	cháo vào phổi rồi. Ngưng đút ngay	cháo=お粥|Ngưng đút=食べさせるのをやめる
+own	ne	ja	खाना फोक्सोमा गयो खुवाउन रोक्नुस्	फोक्सोमा=肺に|खुवाउन रोक्नुस्=食べさせるのをやめてください
+own	ne	ja	सुई आफैँ निकाल्नुभयो कपासले थिच्नुस्	थिच्नुस्=押さえてください|कपासले=脱脂綿で
+own	ne	ja	ब्याट्री निल्नुभयो केही पनि खान नदिनुस्	ब्याट्री निल्नु=電池を飲み込む|केही पनि खान नदिनुस्=何も食べさせないでください
+own	ne	ja	अरूको औषधि खानुभयो औषधिको खोल नफाल्नुस्	अरूको =ほかの人の|औषधिको खोल=薬の包装
+own	ne	ja	उहाँ तारमा अल्झिएर लड्नुभयो ओठबाट रगत आयो	तारमा=電気コードに|ओठबाट=唇から
+own	ne	ja	मुटु रोकिएको दुई मिनेट भयो छाती थिचिरहनुस्	छाती थिचिरहनुस्=胸骨圧迫を続けてください|मुटु रोकिएको=心臓が止まって
+own	ne	ja	उहाँले अर्को मान्छेलाई पिट्नुभयो छुट्याउनुस्	पिट्नुभयो=たたきました|छुट्याउनुस्=引き離してください
+own	vi	ja	ống thở của ông bị tuột rồi, hãy gắn lại ngay	ông=おじいさん|ống thở=気管チューブ
+own	vi	ja	chân bà lạnh ngắt. Không thấy mạch ở mu bàn chân	mu bàn chân=足の甲|mạch=脈
+own	ne	ja	नरोऊ।	नरोऊ=泣かないで
+own	ne	ja	ऊ गयो	गयो=行きました
+own	vi	ja	Ai ngã?	Ai=誰が
+own	ne	ja	बोली आएन	बोली आएन=言葉が出ませんでした
+own	ne	ja	नरुनुस्।	नरुनुस्=泣かないでください
+own	ne	ja	धड्कन छ?	धड्कन=脈
+own	ne	ja	डाक्टर गए	डाक्टर गए=医者は行きました
+own	ne	ja	नटोक्नुस्।	नटोक्नुस्=かまないでください
+own	ne	ja	यो दिनुस्।	यो दिनुस्=これをください
+own	vi	ja	cố lên nhé	cố lên=頑張って
+own	ne	ja	बिल दिनुस्	बिल=請求書
+own	ne	ja	फूल ओइलायो	ओइलायो=枯れました
+own	ne	ja	नसा भेटिएन	नसा=血管
+own	ne	ja	सर जानुभयो	सर=上司|जानुभयो=行きました
+own	ne	ja	घाउ छुनुस्।	घाउ छुनुस्=傷に触ってください
+own	vi	ja	hãy giữ cửa	giữ cửa=ドアを押さえる
+own	ne	ja	नाडी पाइएन।	नाडी पाइएन=脈が見つかりません
+own	ne	ja	आमा जानुभएन	जानुभएन=行きませんでした
+own	vi	ja	Bà thở dốc.	thở dốc=息切れ
+own	ne	ja	घाउ नछुनुस्।	घाउ नछुनुस्=傷に触らないでください
+own	ne	ja	बितिसक्नुभयो	बितिसक्नुभयो=もう亡くなりました
+own	ne	ja	आँखा पल्टियो	आँखा पल्टियो=白目をむきました
+own	ne	ja	जाउलो दिनुस्	जाउलो=おかゆ
+own	ne	ja	हिजो जानुभयो	जानुभयो=行きました
+own	ne	ja	सातो जानुभएन	जानुभएन=行きませんでした
+own	vi	ja	Tim vẫn đập.	Tim vẫn đập=心臓はまだ動いています
+own	vi	ja	bà kêu to lắm	kêu to=大声を出す
+own	ne	ja	समय टिप्नुस्।	समय टिप्नुस्=時刻を書きとめてください
+own	ne	ja	सास रोक्नुस्।	सास रोक्नुस्=息を止めてください
+own	ne	ja	ऋण तिर्नुपर्छ	ऋण तिर्नुपर्छ=借金を返さなければならない
+own	vi	ja	ông ho ra máu	ho=咳|ho ra máu=咳をして血が出た
+own	vi	ja	hãy ngắt điện	ngắt điện=電源を切る
+own	ne	ja	बोली बन्द भयो	बोली बन्द भयो=言葉が出なくなりました
+own	ne	ja	चाबी कोसँग छ?	कोसँग छ=誰が持っていますか
+own	ne	ja	आमा हुनुहुन्न	हुनुहुन्न=いません
+own	ne	ja	यता फर्किनुस्।	यता फर्किनुस्=こちらを向いてください
+own	ne	ja	थाली उठाउनुस्।	उठाउनुस्=下げてください|थाली=お皿
+own	ne	ja	नेलकटर दिनुस्।	नेलकटर दिनुस्=爪切りを渡してください
+own	ne	ja	छाती थिच्नुस्।	छाती थिच्नुस्=胸骨圧迫をしてください
+own	vi	ja	ông làm đổ スープ	làm đổ=こぼす
+own	vi	ja	Bà nghẹn thịt.	nghẹn thịt=肉をのどに詰まらせた
+own	ne	ja	उहाँ हराउनुभयो	हराउनुभयो=行方不明になりました
+own	ne	ja	सर्पले टोक्यो।	टोक्यो=かまれた|सर्पले टोक्यो=蛇にかまれた
+own	ne	ja	होस फिर्ता आएन	होस=意識
+own	ne	ja	बिउँझाउन सकिनँ	बिउँझाउन सकिनँ=起こせませんでした
+own	ne	ja	सीपीआर दिनुस्।	सीपीआर=心肺蘇生
+own	ne	ja	आमा गइसक्नुभयो	गइसक्नुभयो=もう行きました
+own	ne	ja	डाक्टर जानुभयो	डाक्टर जानुभयो=医者は行きました
+own	ne	ja	डाक्टर जानुभएन	डाक्टर जानुभएन=医者は行きませんでした
+own	vi	ja	Nhồi tim ngay.	Nhồi tim=心臓マッサージ
+own	vi	ja	bà lả người đi	lả người đi=ぐったりした
+own	vi	ja	máy đo báo lỗi	báo lỗi=エラーが出る
+own	ne	ja	कागज नहराउनुस्।	नहराउनुस्=なくさないでください
+own	ne	ja	मोजा लगाइदिनुस्	लगाइदिनुस्=履かせてください
+own	vi	ja	đến lượt bà rồi	bà=おばあさん
+own	ne	ja	छ युनिट दिनुस्।	युनिट=単位|दिनुस्=注射してください
+own	ne	ja	दूध नखुवाउनुस्।	दूध नखुवाउनुस्=牛乳を飲ませないでください
+own	ne	ja	मुटु फेरि चल्यो	मुटु फेरि चल्यो=心臓がまた動き出しました
+own	ne	ja	बुबा जानुभएको छ	जानुभएको छ=もう行きました
+own	ne	ja	सीता गइसक्नुभयो	गइसक्नुभयो=もう行きました|सीता=シタさん
+own	vi	ja	Bà run cầm cập.	run cầm cập=ガタガタ震えています
+own	vi	ja	tim đập lại rồi	tim đập lại rồi=心臓がまた動き出しました
+own	vi	ja	mạch có lại rồi	mạch=脈
+own	vi	ja	đến lượt ông rồi	ông=おじいさん
+own	ne	ja	बरफले सेकाउनुस्।	बरफले सेकाउनुस्=氷で冷やしてください
+own	ne	ja	मुटु चल्न छोड्यो	मुटु चल्न छोड्यो=心臓が止まりました
+own	ne	ja	बित्नुभएको थियो।	बित्नुभएको थियो=亡くなっていました
+own	ne	ja	छाती तलमाथि भएन।	छाती तलमाथि भएन=胸が上下に動きませんでした
+own	ne	ja	आँखा पल्टिएको छ।	आँखा पल्टिएको छ=白目をむいています
+own	ne	ja	चल्दै चल्नुहुन्न	चल्दै चल्नुहुन्न=まったく動きません
+own	ne	ja	आमा जानुभएको छैन	जानुभएको छैन=まだ行っていません
+own	ne	ja	मीना जानुभएको छ।	जानुभएको छ=もう行きました|मीना=ミナさん
+own	vi	ja	Mạch bà yếu lắm.	Mạch=脈
+own	ne	ja	इन्सुलिन लगाउनुस्	लगाउनुस्=注射してください
+own	ne	ja	कुर्सीमा बस्नुस्।	बस्नुस्=座ってください
+own	ne	ja	एसी कम गरिदिनुस्।	एसी कम गरिदिनुस्=エアコンを弱くしてください
+own	ne	ja	चिनी पानी दिनुस्।	चिनी पानी=砂糖水|दिनुस्=飲ませてください
+own	vi	ja	bà dị ứng tôm cua	tôm cua=エビやカニ
+own	vi	ja	Bà nghẹn thức ăn.	nghẹn thức ăn=食べ物をのどに詰まらせた
+own	vi	ja	cho bà ngậm đường	ngậm đường=砂糖を口に含ませて
+own	ne	ja	डाक्टर हुनुहुन्न।	डाक्टर हुनुहुन्न=医者はいません
+own	ne	ja	गीता जानुभएको छैन	जानुभएको छैन=まだ行っていません|गीता=ギタさん
+own	vi	ja	Hãy ép ngực ngay.	ép ngực=胸骨圧迫
+own	vi	ja	người bà mềm nhũn	mềm nhũn=ぐったりしている
+own	vi	ja	mắt bà đứng tròng	đứng tròng=一点を見つめたまま動かない
+own	ne	ja	त्यो औषधि नदिनुस्।	औषधि नदिनुस्=薬を飲ませないでください
+own	vi	ja	hãy 支えて ông lên xe	ông=おじいさん
+own	ne	ja	पंखा कम गरिदिनुस्।	पंखा कम गरिदिनुस्=扇風機を弱くしてください
+own	ne	ja	इन्सुलिन नलगाउनुस्	नलगाउनुस्=注射しないでください
+own	ne	ja	भ्याक्सिन लगाउनुस्	भ्याक्सिन=ワクチン
+own	vi	ja	viện phí bao nhiêu	viện phí=入院費
+own	ne	ja	काँचो माछा नदिनुस्	काँचो माछा=生魚
+own	ne	ja	टुक्रुक्क नबस्नुस्	टुक्रुक्क=しゃがむ
+own	ne	ja	बिहानभरि सुत्नुभयो	बिहानभरि=午前中ずっと
+own	ne	ja	चिया पोखाउनुभएको छ	पोखाउनु=こぼす
+own	vi	ja	Ông nghẹn bánh mì.	nghẹn bánh mì=パンをのどに詰まらせた
+own	vi	ja	Hãy dọn giường đi.	dọn giường=ベッドを整える
+own	ne	ja	मलाई मौरीले चिल्यो	मौरीले चिल्यो=ハチに刺された
+own	vi	ja	hãy bóp mũi bà lại	bóp mũi=鼻をつまむ
+own	ne	ja	मुटु चल्न छोडेको छ	मुटु चल्न छोडेको छ=心臓が止まっています
+own	ne	ja	रिसानी माफ गर्नुस्	रिसानी माफ गर्नुस्=すみません
+own	ne	ja	उहाँ जानुभएको थियो	जानुभएको थियो=行っていました
+own	ne	ja	डाक्टर जानुभएको छ।	डाक्टर जानुभएको छ=医者はもう行きました
+own	ne	ja	डाक्टर गइसक्नुभयो।	डाक्टर गइसक्नुभयो=医者はもう行きました
+own	vi	ja	không lấy ven được	không lấy ven được=血管に針が入りません
+own	ne	ja	बायाँतिर फर्किनुस्।	बायाँतिर फर्किनुस्=左を向いてください
+own	ne	ja	चार युनिट लगाउनुस्।	युनिट=単位|लगाउनुस्=注射してください
+own	ne	ja	आज पट्टी नफेर्नुस्।	पट्टी=包帯|नफेर्नुस्=交換しないでください
+own	vi	ja	bà thích ăn mơ muối	mơ muối=梅干し
+own	ne	ja	अदुवाको पानी दिनुस्	अदुवाको पानी=しょうが湯
+own	ne	ja	सास फेर्न थाल्नुभयो	सास फेर्न थाल्नुभयो=息をし始めました
+own	ne	ja	हिजो राति बित्नुभयो	बित्नुभयो=亡くなりました
+own	ne	ja	बितिसक्नुभएको थियो।	बितिसक्नुभएको थियो=もう亡くなっていました
+own	ne	ja	सास फेर्न छोड्नुभयो	सास फेर्न छोड्नुभयो=呼吸が止まりました
+own	ne	ja	नर्स जानुभएको थिएन।	जानुभएको थिएन=行っていませんでした
+own	ne	ja	आमा जाँदै हुनुहुन्छ	जाँदै हुनुहुन्छ=行くところです
+own	ne	ja	डाक्टर जानुभएको छैन	डाक्टर जानुभएको छैन=医者はまだ行っていません
+own	ne	ja	मीना जानुभएको थियो।	जानुभएको थियो=行っていました|मीना=ミナさん
+own	ne	ja	मीना जानुभएको थिएन।	जानुभएको थिएन=行っていませんでした|मीना=ミナさん
+own	ne	ja	राम जाँदै हुनुहुन्छ	जाँदै हुनुहुन्छ=行くところです|राम=ラムさん
+own	ne	ja	दाहिनेतिर फर्किनुस्।	दाहिनेतिर फर्किनुस्=右を向いてください
+own	ne	ja	मास्क फुस्काइदिनुस्।	फुस्काइदिनुस्=外してください
+own	ne	ja	ओइलाएको फूल फाल्नुस्	ओइलाएको=枯れた
+own	ne	ja	सबै जना टाढा बस्नुस्	टाढा बस्नुस्=離れてください
+own	ne	ja	सास फेरि चल्न थाल्यो	सास फेरि चल्न थाल्यो=また息をし始めました
+own	ne	ja	छाती तलमाथि भएको छैन	छाती तलमाथि भएको छैन=胸が上下に動いていません
+own	ne	ja	दुखेको सहेर नबस्नुस्।	सहेर नबस्नुस्=我慢しないでください
+own	ne	ja	उहाँलाई पानी नदिनुस्।	पानी नदिनुस्=水をあげないでください
+own	vi	ja	hãy đỡ cụ dậy giúp em	đỡ cụ dậy=利用者さんを起こす
+own	ne	ja	खीर खान मद्दत गर्नुस्	खीर=ミルクがゆ
+own	vi	ja	ngày mai là 命日 của bà	bà=おばあさん
+own	ne	ja	डायपर आफैँ नथुत्नुस्।	नथुत्नुस्=引きはがさないでください
+own	ne	ja	इन्सुलिन लगाउनुपर्दैन	लगाउनुपर्दैन=注射しなくていい
+own	ne	ja	एक प्याकेट खुवाउनुस्।	खुवाउनुस्=飲ませてください
+own	ne	ja	ढोकामा पहरा कुर्नुस्।	पहरा कुर्नुस्=見張る
+own	vi	ja	mát-xa vai cho bà nhé	mát-xa=マッサージ
+own	ne	ja	सुन्तला छोडाएर दिनुस्	छोडाएर=皮をむいて
+own	vi	ja	Kê gối cao bao nhiêu?	Kê gối=枕を当てる|Kê gối cao=枕を高くする
+own	vi	ja	cho bà túi chườm nóng	túi chườm nóng=湯たんぽ
+own	vi	ja	Hãy xếp giày cho gọn.	xếp giày cho gọn=靴をきちんとそろえる
+own	ne	ja	डाक्टर जानुभएको थियो।	डाक्टर जानुभएको थियो=医者は行っていました
+own	ne	ja	डाक्टर जानुभएको थिएन।	डाक्टर जानुभएको थिएन=医者は行っていませんでした
+own	vi	ja	Nín thở một chút nhé.	Nín thở=息を止めて
+own	ne	ja	अहिलेलाई खाना नदिनुस्।	खाना नदिनुस्=ご飯をあげないでください
+own	ne	ja	हिटर अलि कम गरिदिनुस्।	हिटर अलि कम गरिदिनुस्=暖房を弱くしてください
+own	ne	ja	इन्सुलिन लगाउनु हुँदैन	लगाउनु हुँदैन=注射してはいけない
+own	ne	ja	हप्तामा एक पटक खानुस्।	खानुस्=飲んでください
+own	ne	ja	चिसो पानीले सेकाउनुस्।	चिसो पानीले सेकाउनुस्=冷たい水で冷やしてください
+own	vi	ja	bác khoanh tay lại nhé	khoanh tay=腕を組む
+own	ne	ja	नलीखुट्टामा चोट लाग्यो	नलीखुट्टा=すね
+own	vi	ja	Cho bà túi chườm lạnh.	túi chườm lạnh=氷のう
+own	ne	ja	उहाँलाई कुकुरले टोक्यो	टोक्यो=かまれた|कुकुरले टोक्यो=犬にかまれた
+own	vi	ja	hãy gọi tên bà thật to	thật to=大きな声で
+own	ne	ja	सास फेर्न छोड्नुभएको छ	सास फेर्न छोड्नुभएको छ=息が止まっています
+own	ne	ja	चिमोट्दा पनि बोल्नुभएन	चिमोट्दा पनि=つねっても
+own	ne	ja	स्वाँ स्वाँ आवाज आउँछ।	स्वाँ स्वाँ=ゼーゼー
+own	vi	ja	Bà bị ngã, báo cho ai?	báo cho ai=誰に知らせればいいですか
+own	vi	ja	Gọi tên thì bà mở mắt.	mở mắt=目を開けました
+own	ne	ja	उहाँलाई खाना खुवाउनुस्।	खुवाउनुस्=食べさせてください
+own	ne	ja	उहाँलाई उठाएर बसाउनुस्।	उठाएर बसाउनुस्=体を起こして座らせてください
+own	vi	ja	hãy dũa móng tay cho bà	dũa móng tay=爪をやすりで整える
+own	vi	ja	hãy nghiền thuốc cho bà	nghiền thuốc=薬をすりつぶす
+own	vi	ja	bà đau ở vùng thượng vị	vùng thượng vị=みぞおち
+own	ne	ja	टाउको एकातिर फर्काउनुस्	एकातिर फर्काउनुस्=横に向けてください
+own	vi	ja	Một bên chân bà bị yếu.	Một bên chân=片方の足
+own	vi	ja	chuông báo cháy kêu rồi	chuông báo cháy kêu=火災報知器が鳴っている
+own	vi	ja	giặt riêng đồ dính phân	đồ dính phân=便で汚れた服
+own	ne	ja	उहाँलाई जाउलो खुवाउनुस्	जाउलो खुवाउनुस्=おかゆを食べさせてください
+own	ne	ja	डाक्टर जाँदै हुनुहुन्छ।	डाक्टर जाँदै हुनुहुन्छ=医者は行くところです
+own	ne	ja	नरिसाउनुस्, म सम्झाउँछु।	नरिसाउनुस्=怒らないでください
+own	ne	ja	छाती थिच्न जारी राख्नुस्	छाती थिच्न जारी राख्नुस्=胸骨圧迫を続けてください
+own	ne	ja	प्रेसर घट्यो सुताइदिनुस्	प्रेसर=血圧|सुताइदिनुस्=寝かせてあげてください
+own	ne	ja	नाकमा हात राख्दा सास आएन	सास आएन=息をしていませんでした
+own	vi	ja	bà đã thở hắt ra một hơi	thở hắt ra một hơi=大きく息を吐きました
+own	vi	ja	Nước sôi tạt vào mắt ông.	tạt vào mắt=目に入る
+own	vi	ja	bà không ngủ dỗ bà cả đêm	dỗ bà=なだめる
+own	ne	ja	छाती बीचमा जोडले थिच्नुस्	छाती बीचमा=胸の真ん中を
+own	vi	ja	hãy xếp dép cho ngay ngắn	xếp dép cho ngay ngắn=スリッパをきちんとそろえる
+own	ne	ja	सास फेर्न सकिरहनुभएको छैन	सास फेर्न सकिरहनुभएको छैन=息ができていません
+own	ne	ja	यहाँ つまずきます होसियार हुनुस्	होसियार हुनुस्=気をつけてください
+own	ne	ja	ढाडमा ढ्याप्प हिर्काउनुस्।	हिर्काउनुस्=叩く|हिर्काउनु=叩く
+own	ne	ja	नसर्कियोस् भनेर खुवाउनुस्।	नसर्कियोस् भनेर=むせないように|खुवाउनुस्=食べさせてください
+own	ne	ja	उहाँ ऊनको बुनाइ गर्नुहुन्छ	ऊन=毛糸
+own	ne	ja	お粥でむせ गर्नुभयो कफ तान्नुस्	कफ तान्नुस्=痰を吸引してください
+own	vi	ja	bà sốt run, người nóng ran	sốt run=熱で震えている
+own	ne	ja	सास फेर्न छोड्नुभएको थियो।	सास फेर्न छोड्नुभएको थियो=息が止まっていました
+own	ne	ja	पानी पर्‍यो, लुगा उठाउनुस्।	लुगा उठाउनुस्=洗濯物を取り込んでください
+own	vi	ja	ống nuôi ăn tuột ra kẹp lại	ống nuôi ăn=経管栄養のチューブ
+own	ne	ja	नाकमा कान राख्दा सास सुनिएन	सास सुनिएन=息の音がしませんでした
+own	ne	ja	आमा लेख्न पढ्न जान्नुहुन्न।	लेख्न पढ्न=読み書き
+own	vi	ja	bà khó nuốt cho ăn cháo xay	khó nuốt=飲み込みにくい|cháo xay=ミキサー粥
+own	vi	ja	bà ngã kiểm tra đầu có cục u	cục u=こぶ
+own	ne	ja	दिनको दुई पटक यो औषधि दिनुस्।	दुई पटक=2回|दिनुस्=飲ませてください
+own	ne	ja	ग्यास गन्हायो बत्ती नबाल्नुस्	गन्हायो=臭い|बत्ती नबाल्नुस्=電気をつけないでください
+own	vi	ja	cháy khét rồi. Hãy tắt bếp đi	tắt bếp=コンロの火を消す|cháy khét rồi=焦げています
+own	vi	ja	hãy đặt chuông gọi gần tay bà	chuông gọi=ナースコール|đặt chuông gọi=ナースコールを置く
+own	ne	ja	ज्वरोले थरथर काम्नुभएको थियो।	थरथर काम्नुभएको थियो=震えていました|ज्वरो=熱
+own	vi	ja	bà nghẹt thở, hãy nới cổ áo ra	nghẹt thở=息が詰まっている
+own	vi	ja	bà ho sù sụ rót nước ấm cho bà	ho=咳|rót=注ぐ|nước ấm=お湯|ho sù sụ=ひどく咳き込む
+own	vi	ja	hãy dội nước lạnh lên chỗ bỏng	chỗ bỏng=やけどしたところ
+own	ne	ja	सास फेरिरहनुभएको छ कि हेर्नुस्	सास फेरिरहनुभएको छ कि=息をしているかどうか
+own	ne	ja	ढोका अड्कियो फोडेर भित्र जानुस्	ढोका अड्कियो=ドアが開かなくなった
+own	ne	ja	घोप्टो पर्नुभएको छ, फर्काउनुस्।	फर्काउनुस्=仰向けにしてあげてください|घोप्टो=うつ伏せ
+own	ne	ja	सास घ्यारघ्यार छ ओठ निलो भइसक्यो	सास घ्यारघ्यार=息がゼーゼー|ओठ निलो=唇が紫
+own	vi	ja	lưng bà trầy da bôi thuốc mỡ vào	trầy da=すりむいた
+own	ne	ja	कम्बलमा आगो लाग्यो 消火器 ल्याउनुस्	कम्बल=毛布
+own	ne	ja	डाक्टरले सिफारिस पत्र लेखिदिनुभयो	सिफारिस पत्र=紹介状
+own	ne	ja	करेन्ट लाग्यो पहिला लाइन काट्नुस्	करेन्ट लाग्यो=感電した|लाइन काट्नुस्=電源を切ってください
+own	vi	ja	ông trúng gió, hãy cạo gió cho ông	trúng gió=急に具合が悪くなる|ông=おじいさん|cạo gió=コインで背中をこする
+own	ne	ja	निद्राबाट उठ्नुभएन धेरै पटक बोलाएँ	निद्राबाट उठ्नुभएन=目を覚ましませんでした
+own	ne	ja	पोलेको ठाउँमा चिसो पानी खन्याउनुस्	खन्याउनुस्=注いでください|पोलेको ठाउँ=やけどしたところ
+own	ne	ja	बाथरुममा लड्नुभयो हतारमा नउठाउनुस्	नउठाउनुस्=抱き起こさないでください
+own	vi	ja	bà leo qua lan can, hãy giữ bà lại	leo qua lan can=手すりを乗り越えようとしている
+own	ne	ja	नाकमा हात राख्दा सास आएको थाहा भएन	सास आएको थाहा भएन=息を感じませんでした
+own	ne	ja	नसर्कियोस् भनेर बिस्तारै खुवाउनुस्।	नसर्कियोस् भनेर=むせないように|बिस्तारै खुवाउनुस्=ゆっくり食べさせてください
+own	ne	ja	आधा शरीर चलेन। एम्बुलेन्स बोलाउनुस्	आधा शरीर=半身
+own	ne	ja	एक्लै नछोड्नुस् उहाँ बाहिर जानुहुन्छ	एक्लै नछोड्नु=一人にしないで
+own	ne	ja	पेट दुखेर छटपटिनुभयो उठ्न सक्नुहुन्न	छटपटिनु=苦しがる
+own	vi	ja	bà thở rít chắc có gì mắc trong họng	thở rít=息がゼーゼーしている
+own	ne	ja	घर जान्छु भन्दै हुनुहुन्छ सम्झाउनुस्	सम्झाउनुस्=なだめてください
+own	vi	ja	bà nói một bên tay không nhấc lên được	một bên tay=片方の腕
+own	vi	ja	ông ngã trong nhà tắm. Đừng đỡ dậy vội	Đừng đỡ dậy vội=慌てて起こさないでください
+own	vi	ja	ông không ngủ được. Trông ông phờ phạc	phờ phạc=やつれている
+own	vi	ja	bà vấp dây điện ngã sấp mặt môi chảy máu	ngã sấp mặt=顔から転んだ
+own	ne	ja	पसिना आएर लत्रिनुभयो चिनी पानी ल्याउनुस्	चिनी पानी=砂糖水|लत्रिनु=ぐったりする
+own	vi	ja	bà đau bụng quằn quại không đứng lên được	đau bụng quằn quại=お腹が痛くてのたうち回っている
+own	vi	ja	ông ấy nuốt nhầm pin. Hãy gọi cấp cứu ngay	pin=電池
+own	ne	ja	थरथर काम्दै हुनुहुन्छ अर्को कम्बल ओढाउनुस्	काम्दै=震える|अर्को कम्बल=もう一枚の毛布
+own	vi	ja	bà đường huyết 50, hãy cho bà ngậm kẹo ngay	ngậm kẹo=飴をなめさせて|đường huyết=血糖値
+own	vi	ja	ông Suzuki ngã cầu thang, chân cong vẹo rồi	cong vẹo=変な方向に曲がっている
+own	vi	ja	có bão, hãy kéo rèm lại và tránh xa cửa kính	cửa kính=窓ガラス
+own	vi	ja	Nhịp thở của bà yếu dần, hãy chuẩn bị máy thở.	Nhịp thở=呼吸数|chuẩn bị =準備してください
+own	ne	ja	खुट्टामा तातो पानी पोखियो चिसो पानी खन्याउनुस्	खन्याउनुस्=注いでください|तातो पानी पोखियो=熱湯がかかりました
+own	ne	ja	लुगा धुने कोठामा डढेको गन्ध आयो बिजुली काट्नुस्	बिजुली काट्नुस्=電源を切ってください
+own	ne	ja	उहाँ बाहिर निस्केर हराउनुभयो सबै मिलेर खोज्नुस्	हराउनुभयो=行方不明になりました
+own	vi	ja	bà mới đặt máy tạo nhịp nên không được chụp MRI	máy tạo nhịp=ペースメーカー
+own	ne	ja	अक्सिजन मेसिन बन्द भयो अक्सिजन सिलिन्डर लगाउनुस्	अक्सिजन मेसिन=酸素濃縮器|अक्सिजन सिलिन्डर=酸素ボンベ
+own	ne	ja	अरूलाई सामान फ्याँक्नुभयो उहाँलाई कोठामा लैजानुस्	फ्याँक्नुभयो=投げつけました
+own	vi	ja	bà bị tụt huyết áp mặt xanh mét cho bà nằm đầu thấp	bị tụt huyết áp=血圧が下がる|nằm đầu thấp=頭を低くして寝る
+own	vi	ja	Bà bị ngừng thở rồi.	ngừng thở=呼吸が止まった
+own	vi	ja	bà bị ngừng thở rồi	ngừng thở=呼吸が止まった
+own	vi	ja	Bị ngừng thở rồi.	ngừng thở=呼吸が止まった
+own	vi	ja	Bị ngừng tim rồi.	Bị ngừng tim=心停止
+own	vi	ja	Bà bị ngừng tim, hãy làm CPR ngay.	bị ngừng tim=心停止
+own	vi	ja	bà bị ngừng tim, hãy bắt đầu ép tim	ép tim=心臓マッサージ|bị ngừng tim=心停止
+own	vi	ja	Hãy nhồi tim liên tục cho tới khi xe cấp cứu đến.	nhồi tim=心臓マッサージ
+own	vi	ja	Không bắt được mạch.	Không bắt được mạch=脈が触れません
+own	vi	ja	Bà đã ngừng thở.	ngừng thở=呼吸が止まった
+own	vi	ja	Mạch của bà là bao nhiêu?	Mạch=脈
+own	vi	ja	Bà bị ngã, gọi ai bây giờ?	gọi ai bây giờ=誰を呼べばいいですか
+own	vi	ja	Thuốc này ai cho bà uống?	ai=誰が
+own	vi	ja	Ai tiêm insulin cho bà?	Ai=誰が
+own	vi	ja	Bà thở dốc quá.	thở dốc=息切れ
+own	vi	ja	Bà 浣腸 rồi mà chưa đi ngoài.	đi ngoài=便が出る
+own	ne	ja	मुटु चल्न छोड्यो।	मुटु चल्न छोड्यो=心臓が止まりました
+own	ne	ja	मुटु रोकियो। सीपीआर गर्नुस्।	सीपीआर=心肺蘇生
+own	ne	ja	सीपीआर गर्नुस्।	सीपीआर=心肺蘇生
+own	ne	ja	तपाईंलाई सीपीआर गर्ने तरिका थाहा छ?	सीपीआर=心肺蘇生
+own	ne	ja	सास फेर्न छोड्नुभयो।	सास फेर्न छोड्नुभयो=呼吸が止まりました
+own	ne	ja	धड्कन छैन।	धड्कन=脈
+own	ne	ja	धड्कन पाइएन।	धड्कन पाइएन=脈が見つかりません
+own	ne	ja	स्वाँ स्वाँ गरिरहनुभएको छ।	स्वाँ स्वाँ=ゼーゼー
+own	ne	ja	नर्स जानुभयो।	जानुभयो=行きました
+own	ne	ja	डाक्टर जानुभयो।	डाक्टर जानुभयो=医者は行きました
+own	ne	ja	साथी गयो।	गयो=行きました
+own	ne	ja	आमा जानुभएन।	जानुभएन=行きませんでした
+own	ne	ja	बुबा अझै जानुभएको छैन।	जानुभएको छैन=まだ行っていません
+own	ne	ja	औषधि 誰が खुवाउँछ?	खुवाउँछ=飲ませる
+own	ne	ja	औषधि 誰が खुवाउनुहुन्छ?	खुवाउनुहुन्छ=飲ませる
+own	ne	ja	मुटु फेरि चल्यो।	मुटु फेरि चल्यो=心臓がまた動き出しました
+own	ne	ja	दिदी हुनुहुन्न।	हुनुहुन्न=いません
+own	vi	ja	bị ngừng tim rồi, hãy ép tim ngay	ép tim=心臓マッサージ|bị ngừng tim=心停止
+own	vi	ja	Bị ngừng tim rồi!	Bị ngừng tim=心停止
+own	vi	ja	Vẫn còn mạch.	mạch=脈
+own	vi	ja	Ai đã gọi cấp cứu?	Ai=誰が
+own	vi	ja	Cô ấy bị ngừng thở.	ngừng thở=呼吸が止まった
+own	vi	ja	Ai viết báo cáo?	Ai=誰が
+own	ne	ja	सीपीआर गर्ने तरिका थाहा छ?	सीपीआर=心肺蘇生
+own	vi	ja	mạch của ông là bao nhiêu	mạch=脈|ông=おじいさん
+own	ne	ja	सीपीआर गर्ने तरिका थाहा छैन।	सीपीआर=心肺蘇生
+own	vi	ja	Bị ngừng thở từ khi nào?	ngừng thở=呼吸が止まった
+own	ne	ja	आमालाई 誰が औषधि खुवाउँछ?	खुवाउँछ=飲ませる
+own	ne	ja	तपाईंलाई सुई लगाउने तरिका थाहा छ?	सुई=注射
+own	vi	ja	Bị ngừng tim từ mấy giờ?	Bị ngừng tim=心停止
+own	vi	ja	Bà nín thở một chút nhé.	nín thở=息を止めて
+own	vi	ja	Bà bị ngừng tim lúc mấy giờ?	bị ngừng tim=心停止
+own	vi	ja	Hết cơm rồi, chị hãy 追加で作って nhé.	Hết=もうない
+own	vi	ja	Hãy ngửa đầu bà ra sau.	ngửa đầu=頭を後ろに倒す
+own	vi	ja	Hãy nâng cằm bà lên.	nâng cằm bà lên=あごを上げて
+own	vi	ja	Hãy móc đờm trong miệng ra.	đờm=痰
+own	vi	ja	Hãy mở miệng bà ra.	mở miệng=口を開ける
+own	vi	ja	Hãy bóp mũi bà lại.	bóp mũi=鼻をつまむ
+own	vi	ja	Hãy tháo răng giả của bà ra.	tháo răng giả=入れ歯を外す
+own	vi	ja	Hãy dội nước lạnh lên chỗ bỏng.	chỗ bỏng=やけどしたところ
+own	vi	ja	Hãy ngắt điện.	ngắt điện=電源を切る
+own	vi	ja	Hãy theo dõi nhịp thở của bà.	nhịp thở=呼吸数
+own	vi	ja	Hãy gọi tên bà thật to.	thật to=大きな声で
+own	vi	ja	Hãy dán miếng dán lên ngực.	miếng dán=貼り薬
+own	vi	ja	Hãy tiếp tục ép tim.	ép tim=心臓マッサージ
+own	vi	ja	Hãy ép ngực 30 lần rồi thổi 2 hơi.	thổi=息を吹き込む|ép ngực=胸骨圧迫
+own	vi	ja	Hãy đổi người ép tim sau 2 phút.	ép tim=心臓マッサージ
+own	vi	ja	Hãy cúi người bà về phía trước.	cúi người=前にかがむ
+own	vi	ja	Cho bà ngậm đường.	ngậm đường=砂糖を口に含ませて
+own	ne	ja	टाउको एकातिर फर्काउनुस्।	एकातिर फर्काउनुस्=横に向けてください
+own	ne	ja	छाती बीचमा जोडले थिच्नुस्।	छाती बीचमा=胸の真ん中を
+own	ne	ja	नाक थुनेर मुखबाट सास फुक्नुस्।	सास फुक्नुस्=息を吹き込んでください|नाक थुनेर=鼻をつまんで
+own	ne	ja	पोलेको ठाउँमा चिसो पानी खन्याउनुस्।	खन्याउनुस्=注いでください|पोलेको ठाउँ=やけどしたところ
+own	ne	ja	कोल्टे पारेर सुताउनुस्।	सुताउनुस्=寝かせてください
+own	ne	ja	केही खान नदिनुस्।	केही खान नदिनुस्=何も食べさせないでください
+own	ne	ja	सास फेरिरहनुभएको छ कि हेर्नुस्।	सास फेरिरहनुभएको छ कि=息をしているかどうか
+own	ne	ja	सबै जना टाढा बस्नुस्।	टाढा बस्नुस्=離れてください
+own	ne	ja	छाती थिच्न जारी राख्नुस्।	छाती थिच्न जारी राख्नुस्=胸骨圧迫を続けてください
+own	ne	ja	30 पटक थिचेर 2 पटक सास फुक्नुस्।	सास फुक्नुस्=息を吹き込んでください
+own	ne	ja	अगाडि निहुराएर ढाडमा हान्नुस्।	हान्नु=叩く
+own	vi	ja	Bà thở gấp quá, hãy cho bà thở oxy.	thở gấp=息が荒い
+own	vi	ja	Ông ngã trong nhà tắm, đừng đỡ dậy vội.	đừng đỡ dậy vội=慌てて起こさないでください
+own	vi	ja	Cụ hôn mê rồi, hãy kiểm tra đường huyết ngay.	hôn mê=昏睡状態|đường huyết=血糖値
+own	vi	ja	Ông bị co giật, hãy để ông nằm nghiêng.	Ông=おじいさん|ông=おじいさん|bị co giật=けいれん
+own	vi	ja	Ống thở của ông bị tuột rồi, hãy gắn lại ngay.	ông=おじいさん|Ống thở=気管チューブ
+own	vi	ja	Bà leo qua lan can, hãy giữ bà lại.	leo qua lan can=手すりを乗り越えようとしている
+own	vi	ja	Ông bị 感電した, hãy ngắt điện trước đã.	ngắt điện=電源を切る
+own	vi	ja	Ông trúng gió, hãy cạo gió cho ông.	trúng gió=急に具合が悪くなる|ông=おじいさん|cạo gió=コインで背中をこする
+own	vi	ja	Bệnh nhân phòng 3 ngừng thở, hãy hô hấp nhân tạo đi.	ngừng thở=呼吸が止まった|hô hấp nhân tạo=人工呼吸
+own	vi	ja	Có người ngã ở cầu thang, hãy mang cáng đến.	cáng=ストレッチャー
+own	vi	ja	Bà uống nhầm thuốc của người khác, hãy giữ vỏ thuốc lại.	thuốc của người khác=他の人の薬|vỏ thuốc=薬の包装
+own	vi	ja	Ông đau bụng lăn lộn, đừng cho uống thuốc giảm đau.	đau bụng lăn lộn=お腹が痛くてのたうち回っている
+own	ne	ja	बाथरुममा लड्नुभयो। हतारमा नउठाउनुस्।	नउठाउनुस्=抱き起こさないでください
+own	ne	ja	काम्न थाल्नुभयो। कोल्टे पारेर सुताउनुस्।	काम्न=震える|सुताउनुस्=寝かせてください
+own	ne	ja	खुट्टामा तातो पानी पोखियो, चिसो पानी खन्याउनुस्।	खन्याउनुस्=注いでください|तातो पानी पोखियो=熱湯がかかりました
+own	ne	ja	टाँक निल्नुभयो। अस्पताल लैजानुस्।	टाँक=ボタン
+own	ne	ja	रोटी अड्कियो। ढाड थप्थपाइदिनुस्।	ढाड थप्थपाइदिनुस्=背中をたたいてあげてください
+own	ne	ja	उहाँ बाहिर निस्केर हराउनुभयो। सबै मिलेर खोज्नुस्।	हराउनुभयो=行方不明になりました
+own	ne	ja	करेन्ट लाग्यो। पहिला लाइन काट्नुस्।	करेन्ट लाग्यो=感電した|लाइन काट्नुस्=電源を切ってください
+own	ne	ja	कम्बलमा आगो लाग्यो। 消火器 ल्याउनुस्।	कम्बल=毛布
+own	ne	ja	प्रेसर घट्यो। सुताइदिनुस्।	प्रेसर=血圧|सुताइदिनुस्=寝かせてあげてください
+own	ne	ja	अरूको औषधि खानुभयो। औषधिको खोल नफाल्नुस्।	अरूको =ほかの人の|औषधिको खोल=薬の包装
+own	vi	ja	bà thở gấp quá, hãy cho bà thở oxy	thở gấp=息が荒い
+own	vi	ja	cụ hôn mê rồi. Hãy kiểm tra đường huyết ngay	hôn mê=昏睡状態|đường huyết=血糖値
+own	vi	ja	ông bị co giật, hãy để ông nằm nghiêng	ông=おじいさん|ông=おじいさん|bị co giật=けいれん
+own	vi	ja	bà nghẹn bánh, hãy vỗ lưng cho bà	vỗ lưng=背中をたたく
+own	vi	ja	ông bị 感電した, hãy ngắt điện trước đã	ngắt điện=電源を切る
+own	vi	ja	bà tụt huyết áp, hãy cho bà nằm xuống	tụt huyết áp=血圧が下がる|cho bà nằm xuống=寝かせてあげて
+own	vi	ja	bệnh nhân phòng 3 ngừng thở, hãy hô hấp nhân tạo đi	ngừng thở=呼吸が止まった|hô hấp nhân tạo=人工呼吸
+own	vi	ja	có người ngã ở cầu thang, hãy mang cáng đến	cáng=ストレッチャー
+own	vi	ja	ông đau bụng lăn lộn. Đừng cho uống thuốc giảm đau	đau bụng lăn lộn=お腹が痛くてのたうち回っている
+own	ne	ja	काम्न थाल्नुभयो कोल्टे पारेर सुताउनुस्	काम्न=震える|सुताउनुस्=寝かせてください
+own	ne	ja	रोटी अड्कियो ढाड थप्थपाइदिनुस्	ढाड थप्थपाइदिनुस्=背中をたたいてあげてください
+own	vi	ja	Hãy kiểm tra mạch của bà.	mạch=脈
+own	vi	ja	Hãy đo nhiệt độ cho ông.	đo nhiệt độ=体温を測る|ông=おじいさん
+own	vi	ja	Hãy kiểm tra xem bà có bị hạ đường huyết không.	bị hạ đường huyết=低血糖
+own	vi	ja	Báo cháy kêu, hãy rời khỏi phòng ngay.	Báo cháy kêu=火災報知器が鳴っている
+own	vi	ja	báo cháy kêu, hãy rời khỏi phòng ngay	báo cháy kêu=火災報知器が鳴っている
+own	vi	ja	bà lỡ nuốt nhầm pin, đừng cho bà uống gì cả	pin=電池
+own	vi	ja	ガスが漏れている rồi, hãy mở cửa sổ, đừng bật lửa.	bật lửa=ライター
+own	vi	ja	cụ đã ngừng thở. Hãy hô hấp nhân tạo đi	ngừng thở=呼吸が止まった|hô hấp nhân tạo=人工呼吸
+own	vi	ja	Bà bị tụt huyết áp mặt xanh mét, hãy cho bà nằm đầu thấp.	bị tụt huyết áp=血圧が下がる|nằm đầu thấp=頭を低くして寝る
+own	vi	ja	hãy mang xe lăn đến đây	mang xe lăn đến=車椅子を持ってくる
+own	ne	ja	दम बढ्यो उहाँलाई इन्हेलर दिनुस्	दम=喘息
+own	vi	ja	bà bị お粥でむせた, hãy hút đờm ngay	hút đờm=痰の吸引
+own	vi	ja	ống thở bị tuột rồi, hãy gắn lại ngay	ống thở=気管チューブ
+own	vi	ja	bà kêu lạnh. Hãy lấy túi chườm ấm	túi chườm ấm=湯たんぽ
+own	ne	ja	करिडोरमा पानी पोखियो। चिप्लिन सक्छ	पोखियो=こぼれた
+own	ne	ja	घाँटीमा अड्कियो ढाडमा हान्नुस्	घाँटीमा=のどに|हान्नु=叩く
+own	vi	ja	bà lạnh tay chân, mặt tái, hãy gọi bác sĩ	tái=青白い
+own	vi	ja	kim truyền bị tuột ra rồi. Ấn chặt chỗ đó	kim truyền=点滴の針
+own	vi	ja	bà ngã trong lúc tắm, xương đùi đau lắm	xương đùi=大腿骨
+own	vi	ja	vết mổ bị 糸が外れて開いた rồi, hãy lấy gạc sạch che lại	gạc=ガーゼ
+own	vi	ja	Bà nhổ hết thuốc ra, có cần cho uống lại không?	nhổ hết thuốc ra=薬を吐き出す
+own	vi	ja	Đã 2 phút kể từ khi ông bị ngừng tim. hãy tiếp tục ép tim.	ép tim=心臓マッサージ|bị ngừng tim=心停止
+own	vi	ja	bà ngã từ trên giường, đừng di chuyển bà	di chuyển=動かす
+own	ne	ja	सास फेर्दा ヒューヒュー आवाज आउँछ घाँटीमा केही अड्किएको होला	घाँटीमा=のどに
+own	vi	ja	Ông khó đi cầu ba ngày, hãy hỏi bác sĩ xem có cho thuốc xổ không.	thuốc xổ=下剤|đi cầu=便が出る
+own	vi	ja	Bà bị ngã rồi, đừng chạm vào người bà.	Bà=おばあさん
+own	vi	ja	Hãy đút cơm cho bà nhé.	đút cơm=食べさせる
+own	ne	ja	इन्सुलिन लगाउनुस्।	लगाउनुस्=注射してください
+own	ne	ja	इन्सुलिन नलगाउनुस्।	नलगाउनुस्=注射しないでください
+own	ne	ja	इन्सुलिन लगाउनु हुँदैन।	लगाउनु हुँदैन=注射してはいけない
+own	ne	ja	इन्सुलिन लगाउनुपर्दैन।	लगाउनुपर्दैन=注射しなくていい
+own	ne	ja	खाना खानुभएन भने इन्सुलिन नलगाउनुस्।	नलगाउनुस्=注射しないでください
+own	ne	ja	आज इन्सुलिन नलगाउनुस्, सुगर कम छ।	सुगर=血糖値|नलगाउनुस्=注射しないでください
+own	ne	ja	बिहान इन्सुलिन आठ युनिट लगाउनुस्।	लगाउनुस्=注射してください|युनिट=単位
+own	ne	ja	毎食前に इन्सुलिन लगाउनुस्।	लगाउनुस्=注射してください
+own	ne	ja	बिर्को बन्द गर्नुस्।	बिर्को=ふた
+own	ne	ja	औषधि दुई पटक 飲み忘れた	दुई पटक=2回
+own	vi	ja	hãy nhỏ 目薬 cho ông	ông=おじいさん
+own	vi	ja	bà bị hóc, không thở được	bị hóc=のどに詰まった
+own	vi	ja	bà bị hóc, hãy vỗ vào lưng 5 lần	bị hóc=のどに詰まった
+own	vi	ja	hãy cất dao ở chỗ bà không với tới được	không với tới=手が届かない
+own	vi	ja	Bà bị 牛乳でむせた, mặt đã chuyển sang màu tím.	mặt=顔
+own	vi	ja	Bà bị ご飯でむせた, hãy vỗ lưng cho bà.	vỗ lưng=背中をたたく
+own	vi	ja	Bà bị 薬でむせた, hãy vỗ lưng ngay.	vỗ lưng=背中をたたく
+own	ne	ja	毎食前に इन्सुलिन लगाउनुस्	लगाउनुस्=注射してください
+own	vi	ja	Ông bị お茶でむせた, ho mãi không hết.	ho=咳
+own	vi	ja	Bà bị 食べ物でむせた, hãy đỡ bà ngồi dậy.	ngồi dậy=起き上がる|đỡ bà ngồi dậy=体を起こしてあげる
+own	vi	ja	Hãy để dao ở trên cao để bà không với tới được.	không với tới=手が届かない
+own	vi	ja	bà ho uống kháng sinh từ hôm kia đến nay	ho=咳|hôm kia=おととい
+own	vi	ja	thuốc này mấy tiếng thì uống một lần vậy?	mấy tiếng=何時間おきに
+nereq	तपाईंलाई नर्स सुई लगाउन आउँछ।	तपाईंलाई नर्स सुई लगाउन आउँछ।
+nereq	तपाईंलाई दिदी नुहाउन आउँछ।	तपाईंलाई दिदी नुहाउन आउँछ।
+nereq	तपाईंलाई नर्स औषधि खुवाउन आउँछ।	तपाईंलाई नर्स औषधि खुवाउन आउँछ।
+nereq	तपाईंलाई इन्सुलिन लगाउन आउँछ?	तपाईंलाई इन्सुलिन लगाउने तरिका थाहा छ?
+nereq	उहाँको औषधि अस्पतालमा छुटेको छ।	उहाँको औषधि अस्पतालमा बिर्सेर आएँ।
+nereq	आज बिहानको औषधि छुट्यो।	आज बिहानको औषधि 飲み忘れた।
+nereq	भोलि छोरालाई फोन दिन्छु।	भोलि छोरालाई फोन दिन्छु।
+nereq	म भोलि परिवारलाई फोन दिन्छु।	म भोलि परिवारलाई फोन दिन्छु।
+nereq	छोरालाई फोन दिन्छु।	電話を छोरालाई 代わります।
+nereq	अड्कियो, थप्थपाउनुस्।	अड्कियो। थप्थपाउनुस्।
+nereq	बच्चा सर्कियो, ढाडमा बिस्तारै थप्थपाउनुस्।	बच्चा सर्कियो। ढाडमा बिस्तारै हान्नुस्।
+nereq	उहाँ सर्किनुभयो, हात थप्थपाउनुहोस्।	उहाँ सर्किनुभयो। हात थप्थपाउनुहोस्।
+nereq	सुतक परेको छ, मन्दिर जान मिल्दैन।	忌み期間 परेको छ, मन्दिर जान मिल्दैन।
+nereq	मुटु चलिरहेको छ।	मुटु चलिरहेको छ।
+nereq	सास फुक्नुस्, चिया तातो छ।	सास फुक्नुस्, चिया तातो छ।

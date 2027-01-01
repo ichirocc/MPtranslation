@@ -18,7 +18,7 @@ impl Rules {
     pub fn new(rows: Vec<(&'static str, &'static str)>) -> Rules {
         Rules {
             near: j::Near::new(rows.iter().map(|r| r.0)),
-            rows: rows.iter().map(|(from, to)| (j::p(from), *to)).collect(),
+            rows: j::of_each(&rows, |(from, to)| (j::p(from), *to)),
         }
     }
 
