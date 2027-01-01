@@ -801,7 +801,7 @@ OKです	OK rồi
 腹が立ちます	Tôi thấy bực mình
 イライラします	Tôi thấy cáu kỉnh
 ムカつきます	Bực cả mình
-怒っています	Tôi đang giận
+怒っています	Bác ấy đang giận
 怖いです	Tôi sợ
 恐ろしいです	Đáng sợ
 ビクビクしています	Tôi đang run sợ
@@ -1218,3 +1218,217 @@ AEDを持ってきてください。	Mang máy AED lại đây.
 ブレーキかけてください	Khóa phanh lại!
 早く来て	Đến đây nhanh lên!
 早く来てください	Đến đây nhanh lên!
+# --- magi.698: くだけた短い言い方 (MagiTranslator 作成、ベトナム語は未確認) ---
+トイレ行く？	Có đi vệ sinh không ạ?
+トイレに行く？	Có đi vệ sinh không ạ?
+トイレ行きたい？	Có muốn đi vệ sinh không ạ?
+トイレに行きたい？	Có muốn đi vệ sinh không ạ?
+ご飯食べた？	Đã ăn cơm chưa ạ?
+ご飯食べる？	Có ăn cơm không ạ?
+お茶飲む？	Có uống trà không ạ?
+お水飲む？	Có uống nước không ạ?
+水飲む？	Có uống nước không ạ?
+痛い？	Có đau không ạ?
+どこが痛い？	Đau ở đâu ạ?
+どこ痛い？	Đau ở đâu ạ?
+まだ痛い？	Vẫn còn đau ạ?
+大丈夫？	Có sao không ạ?
+寒い？	Có lạnh không ạ?
+暑い？	Có nóng không ạ?
+眠い？	Có buồn ngủ không ạ?
+眠れた？	Có ngủ được không ạ?
+よく眠れた？	Ngủ có ngon không ạ?
+昨日眠れた？	Tối qua có ngủ được không ạ?
+昨日は眠れた？	Tối qua có ngủ được không ạ?
+お腹すいた？	Có đói bụng không ạ?
+お腹空いた？	Có đói bụng không ạ?
+お腹痛い？	Có đau bụng không ạ?
+お腹が痛い？	Có đau bụng không ạ?
+気持ち悪い？	Có buồn nôn không ạ?
+気分悪い？	Có thấy khó chịu không ạ?
+めまいする？	Có chóng mặt không ạ?
+薬飲んだ？	Đã uống thuốc chưa ạ?
+お薬飲んだ？	Đã uống thuốc chưa ạ?
+お風呂入る？	Có đi tắm không ạ?
+お風呂に入る？	Có đi tắm không ạ?
+お風呂入った？	Đã tắm chưa ạ?
+お風呂に入った？	Đã tắm chưa ạ?
+起きる？	Có dậy không ạ?
+立てる？	Có đứng lên được không ạ?
+歩ける？	Có đi được không ạ?
+座る？	Có ngồi không ạ?
+横になる？	Có nằm xuống không ạ?
+疲れた？	Có mệt không ạ?
+終わった？	Xong chưa ạ?
+手伝おうか？	Để tôi giúp nhé?
+ちょっと手伝って	Giúp tôi một chút nhé.
+ちょっと来て	Lại đây một chút nhé.
+ちょっと待って	Chờ một chút nhé.
+こっち来て	Lại đây nhé.
+こっちに来て	Lại đây nhé.
+これ持って	Cầm cái này nhé.
+これ持ってて	Cầm giúp cái này nhé.
+ここ押さえて	Giữ chặt chỗ này nhé.
+ゆっくりでいいよ	Cứ từ từ thôi ạ.
+ゆっくり食べて	Ăn từ từ nhé.
+ゆっくり立って	Đứng lên từ từ nhé.
+ゆっくり歩いて	Đi từ từ nhé.
+ここ座って	Ngồi đây nhé.
+ここに座って	Ngồi đây nhé.
+無理しなくていいよ	Không cần cố quá đâu ạ.
+急がなくていいよ	Không cần vội đâu ạ.
+心配しないで	Đừng lo nhé.
+手洗った？	Đã rửa tay chưa ạ?
+手洗って	Rửa tay nhé.
+手袋して	Đeo găng tay vào nhé.
+手袋つけて	Đeo găng tay vào nhé.
+マスクして	Đeo khẩu trang vào nhé.
+マスクつけて	Đeo khẩu trang vào nhé.
+オムツ替えた？	Đã thay tã chưa ạ?
+おむつ替えた？	Đã thay tã chưa ạ?
+オムツ替えるね	Tôi thay tã nhé.
+おむつ替えるね	Tôi thay tã nhé.
+体の向き変えるね	Tôi đổi tư thế nằm nhé.
+今行く	Tôi đến ngay đây.
+今行くね	Tôi đến ngay đây.
+すぐ行く	Tôi đến ngay.
+すぐ行くね	Tôi đến ngay.
+分かった	Tôi hiểu rồi.
+分かった？	Đã hiểu chưa ạ?
+分からなかった	Tôi không hiểu.
+何時？	Mấy giờ rồi ạ?
+今何時？	Mấy giờ rồi ạ?
+何時に終わる？	Mấy giờ xong ạ?
+休憩行っていいよ	Đi nghỉ giải lao được rồi ạ.
+先に休憩行って	Đi nghỉ giải lao trước nhé.
+お先に休憩どうぞ	Mời đi nghỉ giải lao trước ạ.
+これ何？	Đây là cái gì ạ?
+これどうする？	Cái này làm thế nào ạ?
+どうしたの？	Có chuyện gì vậy ạ?
+どうした？	Có chuyện gì vậy ạ?
+何かあった？	Có chuyện gì không ạ?
+熱ある？	Có sốt không ạ?
+熱測った？	Đã đo nhiệt độ chưa ạ?
+血圧測った？	Đã đo huyết áp chưa ạ?
+血圧測るね	Tôi đo huyết áp nhé.
+体温測るね	Tôi đo nhiệt độ nhé.
+看護師さん呼んで	Gọi y tá giúp tôi.
+看護師呼んで	Gọi y tá giúp tôi.
+ナース呼んで	Gọi y tá giúp tôi.
+誰か来て	Có ai không, lại đây giúp với!
+ブレーキかけた？	Đã khóa phanh chưa ạ?
+ドア閉めて	Đóng cửa lại nhé.
+ドア開けて	Mở cửa ra nhé.
+窓開けて	Mở cửa sổ ra nhé.
+窓閉めて	Đóng cửa sổ lại nhé.
+電気消して	Tắt đèn nhé.
+電気つけて	Bật đèn nhé.
+テレビ消して	Tắt tivi nhé.
+テレビつけて	Bật tivi nhé.
+口開けて	Há miệng ra nhé.
+飲み込んで	Nuốt xuống nhé.
+飲み込んだ？	Đã nuốt chưa ạ?
+足上げて	Nhấc chân lên nhé.
+手上げて	Giơ tay lên nhé.
+ここつかまって	Bám vào đây nhé.
+ここにつかまって	Bám vào đây nhé.
+ありがとう、助かった	Cảm ơn nhé, đỡ cho tôi quá.
+また明日ね	Hẹn mai gặp lại nhé.
+今日休み？	Hôm nay nghỉ ạ?
+明日休み？	Ngày mai nghỉ ạ?
+明日来る？	Ngày mai có đến không ạ?
+明日早番？	Ngày mai làm ca sáng ạ?
+日本語難しい？	Tiếng Nhật có khó không ạ?
+日本語上手だね	Nói tiếng Nhật giỏi quá.
+家族元気？	Gia đình có khỏe không ạ?
+# --- magi.699: 毎日の基本の言い方 (MagiTranslator 作成、ベトナム語は未確認) ---
+トイレに行きますか	Có đi vệ sinh không ạ?
+お手洗いに行きますか	Có đi vệ sinh không ạ?
+トイレに行きたいですか	Có muốn đi vệ sinh không ạ?
+ご飯を食べましたか	Đã ăn cơm chưa ạ?
+ご飯は食べましたか	Đã ăn cơm chưa ạ?
+ご飯を食べますか	Có ăn cơm không ạ?
+お茶を飲みますか	Có uống trà không ạ?
+お水を飲みますか	Có uống nước không ạ?
+水を飲みますか	Có uống nước không ạ?
+痛いですか	Có đau không ạ?
+痛みはありますか	Có đau không ạ?
+痛みがありますか	Có đau không ạ?
+どこが痛いですか	Đau ở đâu ạ?
+まだ痛いですか	Vẫn còn đau ạ?
+眠いですか	Có buồn ngủ không ạ?
+よく眠れましたか	Ngủ có ngon không ạ?
+眠れましたか	Có ngủ được không ạ?
+昨日はよく眠れましたか	Tối qua ngủ có ngon không ạ?
+お腹がすきましたか	Có đói bụng không ạ?
+お腹が空きましたか	Có đói bụng không ạ?
+お腹が痛いですか	Có đau bụng không ạ?
+気持ち悪いですか	Có buồn nôn không ạ?
+吐き気がありますか	Có buồn nôn không ạ?
+吐き気はありますか	Có buồn nôn không ạ?
+めまいがしますか	Có chóng mặt không ạ?
+めまいはありますか	Có chóng mặt không ạ?
+薬を飲みましたか	Đã uống thuốc chưa ạ?
+お薬を飲みましたか	Đã uống thuốc chưa ạ?
+薬は飲みましたか	Đã uống thuốc chưa ạ?
+お薬は飲みましたか	Đã uống thuốc chưa ạ?
+お風呂に入りますか	Có đi tắm không ạ?
+お風呂に入りましたか	Đã tắm chưa ạ?
+起きますか	Có dậy không ạ?
+立てますか	Có đứng lên được không ạ?
+歩けますか	Có đi được không ạ?
+座りますか	Có ngồi không ạ?
+横になりますか	Có nằm xuống không ạ?
+疲れましたか	Có mệt không ạ?
+手伝いましょうか	Để tôi giúp nhé?
+何時に終わりますか	Mấy giờ xong ạ?
+今何時ですか	Bây giờ là mấy giờ ạ?
+これは何ですか	Đây là cái gì ạ?
+どうしましたか	Có chuyện gì vậy ạ?
+何かありましたか	Có chuyện gì không ạ?
+熱はありますか	Có sốt không ạ?
+熱がありますか	Có sốt không ạ?
+熱を測りましたか	Đã đo nhiệt độ chưa ạ?
+熱は測りましたか	Đã đo nhiệt độ chưa ạ?
+血圧を測りましたか	Đã đo huyết áp chưa ạ?
+血圧は測りましたか	Đã đo huyết áp chưa ạ?
+血圧を測ります	Tôi đo huyết áp nhé.
+血圧を測りますね	Tôi đo huyết áp nhé.
+体温を測ります	Tôi đo nhiệt độ nhé.
+体温を測りますね	Tôi đo nhiệt độ nhé.
+熱を測りますね	Tôi đo nhiệt độ nhé.
+看護師さんを呼んでください	Gọi y tá giúp tôi.
+ブレーキをかけましたか	Đã khóa phanh chưa ạ?
+ドアを閉めてください	Đóng cửa lại nhé.
+ドアを開けてください	Mở cửa ra nhé.
+窓を開けてください	Mở cửa sổ ra nhé.
+窓を閉めてください	Đóng cửa sổ lại nhé.
+電気を消してください	Tắt đèn nhé.
+電気をつけてください	Bật đèn nhé.
+口を開けてください	Há miệng ra nhé.
+飲み込んでください	Nuốt xuống nhé.
+飲み込みましたか	Đã nuốt chưa ạ?
+足を上げてください	Nhấc chân lên nhé.
+手を上げてください	Giơ tay lên nhé.
+ここにつかまってください	Bám vào đây nhé.
+手袋をしてください	Đeo găng tay vào nhé.
+手袋をつけてください	Đeo găng tay vào nhé.
+マスクをしてください	Đeo khẩu trang vào nhé.
+マスクをつけてください	Đeo khẩu trang vào nhé.
+おむつを替えましたか	Đã thay tã chưa ạ?
+おむつを替えますね	Tôi thay tã nhé.
+今日は休みですか	Hôm nay nghỉ ạ?
+明日は休みですか	Ngày mai nghỉ ạ?
+明日来ますか	Ngày mai có đến không ạ?
+明日は来ますか	Ngày mai có đến không ạ?
+明日は早番ですか	Ngày mai làm ca sáng ạ?
+手を洗いましたか	Đã rửa tay chưa ạ?
+ゆっくり食べてください	Ăn từ từ nhé.
+ゆっくり立ってください	Đứng lên từ từ nhé.
+ゆっくり歩いてください	Đi từ từ nhé.
+ここに座ってください	Ngồi đây nhé.
+今行きます	Tôi đến ngay đây.
+すぐ行きます	Tôi đến ngay.
+すぐに行きます	Tôi đến ngay.
+休憩に行ってもいいですよ	Đi nghỉ giải lao được rồi ạ.
+休憩してもいいですよ	Nghỉ giải lao được rồi ạ.

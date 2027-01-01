@@ -32,7 +32,7 @@ While the Java is still the source (until the app's default is the Rust, issue 3
    that lives in a table needs nothing more.
 3. A rule written as code (ViNormalizer, NeNumberNormalizer, JaRequests, the checks ...) is changed by hand in the
    Rust file of the same name (`src/rewrite`, `src/check`, `src/prep`, `src/post`), with the same sentences in its test.
-4. `sh magi-text/tools/parity.sh` (desktop Java, a few minutes) shows the lines that differ; the workflow
+4. `sh magi-text/tools/parity.sh` (desktop Java, about 40 minutes; `parity.sh 1 20` takes a twentieth of the lines, CI runs four parts side by side) shows the lines that differ; the workflow
    "magi-text on Android" does the same against Android's Java on every pull request that touches a rule and fails on
    a difference. Sentences of a new rule belong in a JUnit test or a table, where `tools/corpus.py` finds them.
 5. `\s` and `\d` are Unicode on the phone: a no-break or ideographic space is a space, ०-९ and ０-９ are digits.

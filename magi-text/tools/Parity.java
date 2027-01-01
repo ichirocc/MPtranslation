@@ -58,7 +58,7 @@ public final class Parity {
                     .map(x -> x.source + "=" + x.target).collect(java.util.stream.Collectors.joining("|"));
             case "kana": return orDash(KanaDevanagari.transliterate(c[1]));
             case "terms": return terms(c[1], c[2], c[3]);
-            case "book": return orDash(c[1].equals("ne") ? Books.B.phrases.lookupNeJa(c[3]) : c[2].equals("vi") ? Books.B.vi.lookupJaVi(c[3]) : Books.B.phrases.lookupJaNe(c[3]));
+            case "book": return orDash(c[1].equals("ne") ? Books.B.phrases.lookupNeJa(c[3]) : c[2].equals("vi") ? Books.B.vi.inBook(c[3]) : Books.B.phrases.lookupJaNe(c[3]));
             case "jarep": return String.valueOf(nie.translator.rtranslator.jane.ir.Traps.jaRepeats(c[1]));
             case "tone": return JaTone.fit(c[2], c[1], c[3]);
             case "dialect": return ShinshuDialect.toStandard(c[1]);

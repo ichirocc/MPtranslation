@@ -1,6 +1,8 @@
 #!/bin/sh
 # The same lines (tools/corpus.py, about half a million) through the app's Java and through Rust: parity.sh.
-# Prints what differs and fails on it. JDK 17 or later, Rust, Python 3; about a quarter of an hour on four cores.
+# Prints what differs and fails on it. JDK 17 or later, Rust, Python 3; about 40 minutes on four cores.
+# parity.sh 2 4: only the second of four parts of the lines (CI gives each part a machine of its own); all parts together
+# are all the lines.
 # The Java side runs as the app does with the setting rustTextCompare on (-Dmagi.compare, tools/jni-host): every rule that
 # the app asks of the Rust is asked here too, by the fields the app's own code gives, and a difference there fails as well.
 # Left out on purpose: 錠=viên for a counted tablet in ja -> vi (glossary.rs, from the Windows version; the app has it for Nepali only).
@@ -18,6 +20,14 @@ javac -nowarn -encoding UTF-8 -d "$work" -sourcepath "$java" "$here/Parity.java"
 (cd "$here/jni-host" && cargo build --release --locked)
 app="-Dmagi.compare=1 -Dstderr.encoding=UTF-8 -Djava.library.path=$here/jni-host/target/release"
 (cd "$android" && python3 "$here/corpus.py" "$work/in.tsv" "$work/flow.tsv")
+part=${1:-1}
+parts=${2:-1}
+[ "$part" -ge 1 ] && [ "$part" -le "$parts" ]
+for lines in in flow; do
+    awk -v n="$parts" -v k="$((part - 1))" '(NR - 1) % n == k' "$work/$lines.tsv" > "$work/part.tsv"
+    echo "$lines: $(wc -l < "$work/part.tsv") of $(wc -l < "$work/$lines.tsv") lines, part $part of $parts"
+    mv "$work/part.tsv" "$work/$lines.tsv"
+done
 
 # compare <lines> [the user's files dir]: the lines through both sides
 compare() {
