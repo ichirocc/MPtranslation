@@ -355,6 +355,69 @@ static JA: LazyLock<Ja> = LazyLock::new(|| {
                 j::p(r"((?:^|[。！!？?])(?![^。！!？?]*(?:部屋|席|便利|場所|階|ベッドの位置))[^。！!？?]{0,20}?(?:夜|眠|寝|最近|このところ)[^。！!？?]{0,20}?)トイレが近い"),
                 "$1何度もトイレに行きたくなる",
             ),
+            // お風呂から出てください came out as "please take a bath" (reversed), 浴室から出て is right (own sentences, 2027-01-01)
+            (
+                j::p(r"お?風呂場?から、?(?:上が|あが)り(?=ま|た[いくかが]|に|ながら|、)"),
+                "浴室から出",
+            ),
+            (
+                j::p(r"お?風呂場?から、?(?:上が|あが)っ(?=て|た)"),
+                "浴室から出",
+            ),
+            (
+                j::p(r"お?風呂場?から、?(?:上が|あが)る"),
+                "浴室から出る",
+            ),
+            (
+                j::p(r"お?風呂場?から、?出(?=て|ま|る|た|よう|ら)"),
+                "浴室から出",
+            ),
+            // ろうそくは、本物を使わないで: "do not use the real thing for the candle"
+            (
+                j::p(r"(?<=^|[。、！!？?])([^、。！!？?はがをも]{1,8})は、?本物を使わ(?=ない|ず)"),
+                "本物の$1は使わ",
+            ),
+            // 折り返し電話してほしいそうです: "wants to call again"; もっとゆっくり話してほしいそうです: "wants to be called slowly"
+            (
+                j::p(r"折り返し、?お?電話(?:を)?(?:し|かけ)(?=て(?:ほしい|欲しい))"),
+                "こちらから電話をかけ直し",
+            ),
+            (
+                j::p(r"(?<=(?:話し|しゃべっ|喋っ|言っ|説明し|教え)て(?:ほしい|欲しい))そうです(?=[。！!よ]|$|ので|が、)"),
+                "と言っています",
+            ),
+            (
+                j::p(r"(?<=^|[。、！!？?\s])(?=(?:ゆっくり(?:と)?|大きな声で|大きい声で|はっきり(?:と)?)、?(?:話し|しゃべっ|喋っ|言っ|説明し)て(?:ほしい|欲しい)と言っています)"),
+                "もう少し",
+            ),
+            // お弁当を利用者さんに持たせました: "to a friend", ジュースを利用者さんに: "you carry it, to him"
+            (
+                j::p(r"((?:保険証|診察券|お薬手帳|薬手帳|着替え(?:の服)?|替えの服|水筒|お?弁当|連絡帳|連絡ノート|上着|ハンカチ|ティッシュ|傘|(?:ハンド)?タオル|荷物|お?薬|飲み物|お茶|お水|ジュース|ブドウ糖|ぶどう糖|おやつ|お菓子|手袋|帽子|マスク|(?:眼鏡|めがね|メガネ)|補聴器|杖|ナースコール|リモコン|ぬいぐるみ|携帯|スマホ|財布|お金|鍵|カギ|名札|書類|手紙|メモ|ペン|クッション|ボール|スプーン|お?箸|コップ)を)、?利用者さんに持たせ"),
+                "利用者さんに$1持たせ",
+            ),
+            // 財布は預かれません: "my purse is not kept"
+            (
+                j::p(r"(?<!お)預かれ(?=ません)"),
+                "お預かりでき",
+            ),
+            // 暖房をつけましょうか, 食器を下げましょうか: "will you"
+            (
+                j::p(r"(?<=^|[。！!？?\s]|そろそろ|そろそろ、|では、|じゃあ、)(?=(?:(?:暖房|冷房|エアコン|ヒーター|ストーブ|扇風機|電気毛布)を(?:つけ|付け)|(?:食器|お?皿|お?膳|お盆|コップ)を(?:下げ|片付け|片づけ)|(?:代わりに|かわりに)、?[^。、！!？?はが]{0,8}(?:書き|読み|やり|持ち|行き|押し)|もう(?:一|1)枚、?(?:毛布を|布団を)?(?:かけ|掛け))ましょうか(?!、?(?:一緒|いっしょ)))"),
+                "私が",
+            ),
+            // 手荒れがひどいです: "scratched"
+            (
+                j::p(r"手荒れが、?ひどいです"),
+                "手がひどく荒れています",
+            ),
+            (
+                j::p(r"手荒れが、?ひどい(?=[。！!]|$|ので|から)"),
+                "手がひどく荒れている",
+            ),
+            (
+                j::p(r"手荒れが、?ひどく(?=なっ|なり|て)"),
+                "手がひどく荒れるように",
+            ),
         ],
         birds: p("BIRDS"),
     }
@@ -369,6 +432,35 @@ const THING: &str = r"(?!(?:お?歌|漢字|お?名前|言葉|顔|道|住所|場�
 pub fn ja_for_vi(ja: &str) -> String {
     let r = &*JA;
     let mut t = ja.to_string();
+    if t.contains("ましょ") {
+        // 新聞を読みましょうか: "I read it, help me" (JaRequests.READ_OUT, SOUND)
+        static SOUND: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaRequests.SOUND"));
+        static READ_OUT: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaRequests.READ_OUT"));
+        t = j::replace_all_with(&SOUND, &t, |c| {
+            let less = j::group(c, 0).contains(['下', '小']);
+            if less {
+                "音を小さくしてあげ"
+            } else {
+                "音を大きくしてあげ"
+            }
+            .to_string()
+        });
+        t = j::replace_java(&READ_OUT, &t, "$1を読んであげ", 0);
+    }
+    if t.contains("までに") {
+        // 来月の希望休は、十日までに出して: "on the 10th of next month" (JaRequests.MONTH_OF)
+        static MONTH_OF: LazyLock<Regex> = LazyLock::new(|| tables::pattern("JaRequests.MONTH_OF"));
+        t = j::replace_java(&MONTH_OF, &t, "$1の$2を、", 0);
+        static WRITTEN_BY: LazyLock<Regex> =
+            LazyLock::new(|| tables::pattern("JaRequests.WRITTEN_BY"));
+        t = j::replace(&WRITTEN_BY, &t, "書き終えて", 0);
+    }
+    if t.contains("いらっしゃいます") {
+        // 午後、ご家族がいらっしゃいます: "the family is here" (JaRequests.WILL_COME)
+        static WILL_COME: LazyLock<Regex> =
+            LazyLock::new(|| tables::pattern("JaRequests.WILL_COME"));
+        t = j::replace(&WILL_COME, &t, "来られます", 0);
+    }
     if t.contains("ましょ") {
         t = j::replace_all_with(&r.together, &t, |c| {
             let asks = j::group(c, 0).ends_with(['？', '?']);
