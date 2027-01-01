@@ -230,8 +230,9 @@ struct Said<'a> {
     w: Vec<W>,
 }
 
+/// A digit as Java's `Character.isDigit` reads the ones said here: ASCII, Devanagari, full-width
 fn digit(c: char) -> bool {
-    c.is_ascii_digit() || matches!(c, '०'..='९')
+    c.is_ascii_digit() || matches!(c, '०'..='९' | '０'..='９')
 }
 
 impl Said<'_> {
@@ -276,7 +277,16 @@ impl Said<'_> {
         let rest = head.trim_end_matches(digit);
         let digits: Vec<i64> = head[rest.len()..]
             .chars()
-            .map(|c| i64::from(c as u32 % 0x10 - if c.is_ascii() { 0 } else { 6 }))
+            .map(|c| {
+                i64::from(
+                    c as u32 % 0x10
+                        - if c.is_ascii() || matches!(c, '０'..='９') {
+                            0
+                        } else {
+                            6
+                        },
+                )
+            })
             .collect();
         if digits.is_empty()
             || !(1..=2).contains(&spaces)

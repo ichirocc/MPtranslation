@@ -11,6 +11,7 @@ const PERSON: &str =
 const GOES_ON_AFTER: &str = "đỡ cho giúp mời tới ơi và của là thì nếu khi để đừng đã đang sẽ phải bị mà kẻo dìu nhờ xin bảo báo";
 const GOES_ON_WITH: &str = "nên và nhưng mà để kẻo thì là rồi hoặc hay vì do khi nếu ạ nhé nha à đấy đó sau quá một hai ba bốn năm sáu bảy tám chín mười trăm nghìn lại khoảng vậy thấp";
 const POLITE: &str = "ạ nhé à ơi nha";
+const CANNOT_ENDS: &str = "# nữa luôn ạ nên vì do tại chỉ toàn phải hả à đâu chị anh";
 const ASKED: &str = "chưa à hả nhỉ";
 const DO: &str = "báo lấy gọi đỡ dìu dọn rót lau đo xoa thay nhắc mang đưa đắp bật tắt mở đóng cho ra xem kiểm giữ đừng để cởi mặc rửa đút mau chờ";
 const REQUEST_ENDS: &str = "đi với nhé em giùm ngay liền";
@@ -41,6 +42,10 @@ const HOLD: &str = "vịn bám nắm cầm tựa giữ";
 const FEELS: &str = "nóng lạnh rét mệt run khát đói ướt bẩn lệch đau";
 const WENT_WRONG: &str = "lệch ướt bẩn rơi tuột nguội đổ tràn";
 const TO_DO: &str = "bỏ đắp lấy mở bật tắt thay chỉnh kéo cởi mặc lau dọn";
+const ANY: &str = "nào gì đâu mấy ai sao";
+const FOR_ME: &str = "giúp hộ giùm dùm";
+const DONE_TO: &str =
+    "đỡ dìu lau rửa cắt thay xoa chải gãi bế nâng kê kéo cởi mặc đắp gội sấy cạo bôi dán băng mang đeo tháo giữ nhấc đút đẩy";
 const BODY: &str = "chân tay lưng đầu bụng vai cổ người";
 const NOT_TOLD: &str = "bỏ_ăn bỏ_bữa bỏ_cơm bỏ_uống bỏ_thuốc bỏ_đi bỏ_về bỏ_ngủ bỏ_làm bỏ_cuộc bỏ_dở lấy_tay lấy_cớ bật_khóc tắt_thở kéo_dài kéo_đến kéo_theo mặc_kệ";
 const WHEN: &str = "hôm sáng trưa chiều tối đêm bây lúc";
@@ -329,6 +334,28 @@ fn goes_on(w: &[&str], i: usize, last: usize) -> bool {
     }
     // không là ngã đấy: a sentence that begins with không is read as the answer "no"
     if x == "không" && matches!(y, "lại" | "là" | "thì") {
+        return true;
+    }
+    // bà đứng dậy | không được, em mở cửa | không được nên gọi thợ: cannot; cut, it became "stand up. No!"
+    if x == "không"
+        && y == "được"
+        && is(CANNOT_ENDS, at(i + 2))
+        && !matches!(w[last], "đừng" | "thôi")
+    {
+        return true;
+    }
+    // tối nào | ông cũng mất ngủ, cái gì | bà cũng ăn: every night, anything; thịt này | ôi rồi: gone bad; đỡ lưng | bà giúp em: do it to her for me
+    if is(ANY, a) && (y == "cũng" || at(i + 2) == "cũng" || at(i + 3) == "cũng")
+        || x == "ôi" && y == "rồi"
+    {
+        return true;
+    }
+    if is(PERSON, x)
+        && is(FOR_ME, y)
+        && i + 3 == w.len()
+        && (is(SPEAKER, w[i + 2]) || is(PERSON, w[i + 2]))
+        && is(DONE_TO, w[last])
+    {
         return true;
     }
     // cho bà nằm xuống; đường huyết có bốn mươi, bà lơ mơ rồi
